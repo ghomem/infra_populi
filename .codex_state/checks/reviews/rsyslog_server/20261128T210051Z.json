@@ -1,0 +1,36 @@
+{
+ "class": "rsyslog_server",
+ "at": "20261128T210051Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "custom-tls-listener-on-the-port: manifests/rsyslog_server.pp:6 'Integer $port = 6514' is the port parameter; the custom params fixture (variants/custom/rsyslog_server.json) sets port 16514, and the template (listener_simple.conf.epp:12,15) renders it as a TLS-only imtcp input, so a verified TLS handshake on 127.0.0.1:16514 with the node's certname is what the code produces; the mismatch changes only -verify_hostname to p8test-wrong.invalid, which must turn the verdict, and it failed after apply",
+  "remote-message-lands-in-the-host-tree: listener_simple.conf.epp:16 streamdriver.authMode=\"x509/certvalid\" accepts any client whose cert is signed by the CA; with lines 18-23/34-35 (dynaFile remote = <log_root>/hosts/<hostname>/<programname>.log) a CA-signed client (the node's own Puppet cert, copied by rsyslog_base) sending HOSTNAME p8testremote, tag p8test must land in /var/log/hosts/p8testremote/p8test.log under the defaults (log_root /var/log); the effect reads that file, not the sender's output",
+  "self-forward-config-absent: manifests/rsyslog_server.pp:41-42 file '/etc/rsyslog.d/40-forward-self.conf' ensure => absent; the probe tests exactly that path's absence; as an invariant it is plausible (a stock Ubuntu 24.04 rsyslog ships no such file) and it passed on the clean node",
+  "purpose covered: Purpose matches the baseline header (manifests/rsyslog_server.pp:1-3) and code. Every resource and template line is in the outcomes table: the TLS listener (config rendered plus a verified handshake on 6514 with mismatch), per-host routing to <program>.log and unknown.log, CA-signed client accepted and self-signed client refused (journal 'signer not found', marker absent), the server's own logs in its host directory (no ruleset binding, so local logs pass the same rules), 40-forward-self absent, the logrotate timer override taking effect (DropInPaths, AccuracyUSec=1min, OnCalendar 00:00, so daemon-reload and restart ran), a forced rotation producing date-suffixed uncompressed files with rsyslog reopening after the HUP, the retention cron at 03:17 and a real run of the script compressing/keeping/deleting by date and mtime; the custom variant exercises port, log_root, active/retention days and both times, which production sets. My reviewer run: ALL_PASS in both phases, base and variant. The uncovered max_sessions/notify_on_connection_close row is truly those parameters' variants (fleet_variant_usage.md lists only the 8 others for rsyslog_server), and nothing lab-testable hides behind it. Left untested: a sender on another host (the listener's address is rsyslog's default, not set by the class; the tree path is taken from the message's HOSTNAME, which the loopback tests exercise) and a plaintext (non-TLS) sender, which is not probed separately but is subsumed by streamdriver.mode=1 plus the certvalid refusal shown for a self-signed client."
+ ],
+ "review_s": 239.0,
+ "check_file_sha256": "c961b8272598bddc49dd23cd23f0ada7609c4bff25f40d90cbdf5cdd8fbdd9e1",
+ "content_sha256": "c961b8272598bddc49dd23cd23f0ada7609c4bff25f40d90cbdf5cdd8fbdd9e1",
+ "reviewer_result": "20261128T205652Z-reviewer",
+ "author_result": "20261128T092253Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "90fb9878-adff-4587-8ebe-690e9666b0a8",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "90fb9878-adff-4587-8ebe-690e9666b0a8",
+   "fresh": true
+  }
+ }
+}
