@@ -1,0 +1,36 @@
+{
+ "class": "user_desktop",
+ "at": "20261128T231102Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "user-with-own-primary-group: user_base.pp:25-31 takes mygrouplist[0] as primary unless it is sudo/wheel/empty; user_desktop.pp:9 prepends the fixture's ['users'] to [title, cdrom, dip, plugdev, lp], so primary 'users' is what the code produces; gecos 'P8 Test User' (fixture myname), /home/p8testuser (myhome '' default) and /bin/bash (user_shell default) follow from user_base.pp:8-10, 63-70",
+  "the-given-key-is-pushed: user_desktop.pp:7 defaults ignorekey to false, so user_base.pp:94-100 declares ssh_authorized_key '<title>@puppet' type ssh-rsa with the fixture key (AAAAB3NzaC1yc2EAAAADAQAB...); purge_ssh_keys makes it the only line, matching the anchored single-line expect",
+  "kde-lock-settings-applied-in-the-session: user_desktop.pp:7 defaults timeout 5 / grace 0 and line 11 passes them to user_kde_lock_screen, whose exec runs configure_lock_screen.sh as the user; the script (lines 62-96) writes Daemon Autolock=true, LockOnResume=true, Timeout=5, LockGrace=0 to ~/.config/kscreenlockerrc when the user is logged in (the runner logs p8testuser in to Plasma first), so the user-owned file with those four keys is what the code produces",
+  "purpose covered: Purpose matches the baseline header ('defines a desktop user') and code: a user_base user with the grouplist [mygrouplist, title, cdrom, dip, plugdev, lp] plus user_kde_lock_screen. The checks test the class doing its job on the kubuntu node: account with gecos/home/shell, primary group from the first given group (users) and, in variant sudofirst, the own group kept primary with sudo membership; exact group set incl. the four desktop groups; the password logs in via su in a pty and a wrong one is refused; the key is pushed; the lock script installed root 0755; and with p8testuser logged in to Plasma the lock settings land in the user's kscreenlockerrc. Left out and honestly listed: ignorekey, ecryptfs values, non-default lock values, myhomemode, user_shell as accepted gaps (no production statement sets them; their effects are tested in user_base's and user_kde_lock_screen's own sets, which carry with-ignorekey, ecryptfs, the live reload and idle-lock checks). Not separately checked: the empty mygrouplist default (it reaches user_base's else branch with the title first, giving the same own-group-primary outcome the sudofirst variant observes) and wheel (a RedHat group, absent on the Ubuntu node); the qdbus live reload is delegated to user_kde_lock_screen's applied-in-the-session-and-reloaded-live check. My run: valid, ALL_PASS in base and variant sudofirst."
+ ],
+ "review_s": 430.7,
+ "check_file_sha256": "0dfe8a4040451abd192fb74e71165f93bbefe16d0cf9da944c32b814a50e41ab",
+ "content_sha256": "0dfe8a4040451abd192fb74e71165f93bbefe16d0cf9da944c32b814a50e41ab",
+ "reviewer_result": "20261128T230352Z-reviewer",
+ "author_result": "20261128T224651Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "94153ed5-454c-484d-99bf-bad93bf9f9bd",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "94153ed5-454c-484d-99bf-bad93bf9f9bd",
+   "fresh": true
+  }
+ }
+}
