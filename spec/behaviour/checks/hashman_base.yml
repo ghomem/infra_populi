@@ -399,7 +399,7 @@ checks:
   effect: |
     for id in $(postqueue -j | sed -n 's/.*"queue_id": *"\([^"]*\)".*/\1/p'); do postcat -hq "$id" | sed -n 's/^Subject: //p'; done | sed -E 's/ at [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$//' | LC_ALL=C sort -u
     python3 -c '
-    import runpy, sys, json, subprocess, email
+    import runpy, sys, json, subprocess, email, email.utils
     c = runpy.run_path(sys.argv[1])
     sender, team = c["MAIL_FROM"], list(c["SUPPORT_TEAM"])
     print("configured sender and team:", "yes" if sender and team else "no")
@@ -408,8 +408,8 @@ checks:
     print("mails:", len(queue))
     print("header From other than the configured sender:", sum(h["From"] != sender for h in heads))
     print("header To other than the support team:", sum(h["To"] != ",".join(team) for h in heads))
-    print("envelope sender other than the configured sender:", sum(m["sender"] != sender for m in queue))
-    print("envelope recipients other than the support team:", sum(sorted(r["address"] for r in m["recipients"]) != sorted(team) for m in queue))
+    print("envelope sender other than the configured sender:", sum(m["sender"] != email.utils.parseaddr(sender)[1] for m in queue))
+    print("envelope recipients other than the support team:", sum({r["address"] for r in m["recipients"]} != {email.utils.parseaddr(a)[1] for a in team} for m in queue))
     ' {{LOCALDIR}}/hashman/common/libhashman/config.py
   expect:
     rc: 0

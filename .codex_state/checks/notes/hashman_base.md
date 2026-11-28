@@ -49,3 +49,7 @@ subjects, though its outcome says they go from the Hiera sender to the support t
 queued mail, the From and To headers and the envelope sender and recipients with MAIL_FROM and SUPPORT_TEAM read from
 the rendered config.py (config.py.erb:6-7; hashman_utils.py:37-38, 45 set them from those values), so the set names no
 address; every count must be 0.
+Round 2, authoring fix within it (results/hashman_base/20261128T160127Z-author: headers 0 and 0, envelopes 19 and 19):
+the envelope carries addresses only (MAIL_FROM is `Name <address>`; smtplib sends the address) and Postfix delivers to a
+recipient once (the lab's SUPPORT_TEAM lists one address twice), so the envelope is compared with the parsed addresses,
+as sets.
