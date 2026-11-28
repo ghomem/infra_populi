@@ -24,4 +24,4 @@ Recommendation: C now, and A, as it worked for the Ubuntu node.
 Related, not this class: on 2026-11-28 four RHEL variant runs (extra_packages_el, hello_world_flask, node_base,
 packages_base) failed when `subscription-manager repos --list-enabled`, the guard of extra_packages_el's
 codeready-builder exec, exceeded Puppet's exec timeout (300 s), while the same command took 7.6-8.1 s at 11:50 UTC on a
-fresh rhel9 node; the four re-runs passed (extra_packages_el, hello_world_flask, node_base, packages_base, 2026-11-28 12:00-13:40 UTC).
+fresh rhel9 node; the four re-runs passed (extra_packages_el, hello_world_flask, node_base, packages_base: results/<class>/ of 2026-11-28).
