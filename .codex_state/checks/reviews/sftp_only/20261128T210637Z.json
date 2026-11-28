@@ -1,0 +1,36 @@
+{
+ "class": "sftp_only",
+ "at": "20261128T210637Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "allow-block-from-the-whitelist: manifests/sftp_only.pp:49-58 declares the User match block for user_name from the whitelist with ChrootDirectory=dirname(directory), ForceCommand 'internal-sftp -d basename -u umask', PasswordAuthentication (default no), AllowTcpForwarding/X11Forwarding no; under the fixture (p8testuser, [127.0.0.1], /srv/p8test-jail/upload, umask default 007) sshd -T for p8testuser@127.0.0.1 must print exactly chrootdirectory /srv/p8test-jail, forcecommand internal-sftp -d upload -u 007, passwordauthentication no and both forwardings no, as expected; the mismatch varies only the user (p8testother) and must lose the block (my run: chroot none, forwarding yes)",
+  "sftp-works-in-the-jail-and-nothing-else (ref 66-71): the deny block 'Address *,!127.0.0.1' with DenyUsers user_name means a login from ::1 is refused; sshd listens on [::]:22 on the node (ss -tln), so the refusal is sshd's, and deny-block-from-other-addresses confirms sshd -T gives denyusers p8testuser for ::1; the expected 'from ::1: refused' follows from these lines",
+  "sftp-works-in-the-jail-and-nothing-else (ref 49-58): ChrootDirectory=parent and ForceCommand internal-sftp -d upload -u 007 mean the jail root lists only upload, an upload lands there with mode 0640 (0644 minus umask 007), and an ssh command is answered 'This service allows sftp connections only'; the expectation matches what these lines produce; the effect file holds the client's view of sshd's answers plus a stat of the file on disk (the on-disk result), which is the only place those answers can be seen",
+  "purpose covered: Purpose (header lines 1-20 and code 21-73: restrict a user to SFTP, in one directory, only from given IPs) is read correctly. The checks exercise it live: from the whitelisted 127.0.0.1 a real SFTP upload succeeds inside the chroot, lands in the subdirectory with the umask applied (640), the jail root shows only the directory, a shell command is refused by the forced internal-sftp, and a login from the non-whitelisted ::1 is refused; sshd -T verifies the allow block's full option set (incl. no TCP/X11 forwarding, no password) and the deny block, each with a mismatch control that changes only the user or the address. The open variant (ip_whitelist [], password_authentication yes) verifies lines 40-42/55/61-62: jail from any address (::1, 203.0.113.9), password auth on, no deny block. Not exercised live: a password login and actual forwarding attempts; they are verified as sshd's own effective-config decision (sshd -T), which is what sshd enforces. Comment-line-6 setup (user, group, jail dirs not managed by the define) is supplied by a declared mutating check. No uncovered rows; outcomes table covers every outcome of the define."
+ ],
+ "review_s": 160.5,
+ "check_file_sha256": "4b3b9f8770340729f735c93db75d1100efd50b34d064f035f7c10df943b74dc3",
+ "content_sha256": "4b3b9f8770340729f735c93db75d1100efd50b34d064f035f7c10df943b74dc3",
+ "reviewer_result": "20261128T210357Z-reviewer",
+ "author_result": "20261128T092612Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "918199f0-1ff6-428d-b8ff-760fc7ea4c94",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "918199f0-1ff6-428d-b8ff-760fc7ea4c94",
+   "fresh": true
+  }
+ }
+}
