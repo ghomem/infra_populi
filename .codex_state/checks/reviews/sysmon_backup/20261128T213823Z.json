@@ -1,0 +1,36 @@
+{
+ "class": "sysmon_backup",
+ "at": "20261128T213823Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "a-run-deletes-only-its-own-old-archives: backup.sh.erb:22-23 'let DAYS=$INTERVAL*$NC-1' with sysmon::backdays '10' (master p8test_fixtures.yaml) gives DAYS=9, and the retention find (:35-37, -mtime +9 -name \"$FILEPREFIX*\") deletes only the prefix's 12-day-old file and keeps its 5-day-old one and the other prefix's 30-day-old file, exactly the listing the effect expects after the run",
+  "backup-script-installed: backup.pp:15-16 (mode '0755', owner 'root'; group 'root' on :17) on the file ${bindir}/backup-${title}.sh with title sysmon (sysmon_backup.pp:13) and bindir filesystem::bindir = {{LOCALDIR}}/bin; stat expecting 'root root 755' tests exactly that",
+  "script-carries-the-sysmon-keys: sysmon_backup.pp:6-9 look up sysmon::basedir/address/backdir/backdays and pass them to the template's FILETARGETDIRS/FILEPREFIX/BACKDIR/NC lines; the expected values are the master's fixture values (/var/tmp/p8test-sysmon/, sysmon.p8test.invalid, filesystem::backdir/sysmon, 10; sysmon::compression unset so default true, :10), and the quoted FILETARGETDIRS line is the shared template's local change #26 (backup row), which the 00a2c224 set change follows",
+  "purpose covered: Purpose (nightly dated gzip tar of the sysmon data dir in its backup dir, keeping backdays of archives) matches the class header and code. The checks test the job end to end: the rendered script and root's 23:00 cron entry, the backup directory (local change #14), a by-hand run as cron would that exits 0 and writes a gzip archive from which the fixture file restores byte for byte, retention deleting only the prefix's archives older than 9 days, and a failed run (full tmpfs) that exits non-zero with the ERROR line on stderr and in the journal and keeps old archives (local change #15; derived_from cites the baseline tar/cron lines since refs must resolve at the baseline). My run: clean phase all 8 negatives failed, applied phase all 8 passed, no findings. Uncovered, honestly: cron actually firing at 23:00 (the runner cannot advance or wait for the node's cron clock) and compression off (sysmon::compression is a Hiera key; variants carry only node/params/node_fixture, setfile VARIANT_KEYS, so no per-run Hiera fixture exists; the template's uncompressed branch is exercised by backup's variant plain)"
+ ],
+ "review_s": 118.2,
+ "check_file_sha256": "58cc6bc678aa7a9e3edcb29fd8f12b0172b322f86474e008db8f355cf0a6d96f",
+ "content_sha256": "58cc6bc678aa7a9e3edcb29fd8f12b0172b322f86474e008db8f355cf0a6d96f",
+ "reviewer_result": "20261128T213625Z-reviewer",
+ "author_result": "20261128T120020Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "2e457c39-73b5-4066-b605-dcad009b5f7f",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "2e457c39-73b5-4066-b605-dcad009b5f7f",
+   "fresh": true
+  }
+ }
+}
