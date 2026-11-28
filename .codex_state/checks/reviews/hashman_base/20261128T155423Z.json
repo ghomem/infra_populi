@@ -1,0 +1,45 @@
+{
+ "class": "hashman_base",
+ "at": "20261128T155423Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "admin-sets-a-key-and-revokes-users @ dbutils.py.erb:431-445: setpubkey validates the user and base64 key and writes it with setent into DBFILE_KEY (keys.pp, suffix _ssh_key per config.py.erb:33,41); the action runs setpubkey p8hashuser and the effect greps the exact line $p8hashuser_ssh_key = '<key>' in keys.pp: supported",
+  "admin-sets-a-key-and-revokes-users @ dbutils.py.erb:780-791: lockpw (the lock command) validates and finds the user; together with its continuation at 796 (pwentry = LOCKPREFIX + pwentry) and the cited config.py.erb:58-59 (LOCKPREFIX '!'), the locked hash in hashes.pp starts with '!', which the effect counts (p8hashlocked_pwd_hash = '!'), and the CLI's auth of the locked user fails: supported",
+  "the-next-agent-run-keeps-the-database @ hashman_base.pp:160-167: the seven db files are ensure present, content '', replace => 'no'; after the server's own agent run (rc 0, 0 changed) the effect finds p8hashuser's hash and key still in hashes.pp/keys.pp, i.e. the empty content was not put back: supported",
+  "purpose gap: Tested: the CLI and library installed and configured (DBDIR, company, URL, TESTENV, DEBUG_MODE, password defaults), the Python packages, the wrapper starting the CLI, the empty 0644 database, useradd/unlock/setpw/auth end to end, replace-no surviving an agent run, a second machine (kubuntu peer) applying the user with its name, password (pamtester) and key through the master's catalog, lock/expire refused and the locked key withheld, userdel, setecryptfs data reaching the client and opening its encrypted home, the hashman_web refusal; uncovered rows (user mails need hashman_web, debug_mode accepted_gap, Hiera password variants needing per-run Hiera) are honest. GAP: the outcome 'every notifying CLI command mails the support team its result' is only half tested. The-support-team-is-notified-of-each-command's effect reads only the Subject headers of the queued mails (postcat -hq | sed Subject), although its what claims 'from the Hiera sender to the support team'; nothing checks the From (MAIL_FROM = hashman::mailfrom, config.py.erb:6) or the recipients (SUPPORT_TEAM = hashman::team, config.py.erb:7; hashman_utils.py:37-38,45 set From/To and the envelope from them), and config-rendered-from-hiera's grep omits MAIL_FROM and SUPPORT_TEAM too. The lab can exercise it: the same postcat -hq output carries the From:/To: headers and postqueue -j the recipients. Add the sender and the support-team recipients to that effect's expectation."
+ ],
+ "review_s": 295.9,
+ "check_file_sha256": "b88ba06e5d9f3c773fe3f213cf91cb377632069a6bb3b2d502e5d218fdd43efd",
+ "content_sha256": "b88ba06e5d9f3c773fe3f213cf91cb377632069a6bb3b2d502e5d218fdd43efd",
+ "reviewer_result": "20261128T154928Z-reviewer",
+ "author_result": "20261128T054649Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver",
+   "dest": "p8lab-puppetserver",
+   "boot_id": "fc0b242a-54c2-4688-be08-c58fa6bb8c28",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "fc0b242a-54c2-4688-be08-c58fa6bb8c28",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "7a1b2792-9dd9-4953-9646-bf9c1a048356",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "7a1b2792-9dd9-4953-9646-bf9c1a048356",
+   "fresh": true
+  }
+ }
+}
