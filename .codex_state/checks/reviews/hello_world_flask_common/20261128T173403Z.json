@@ -1,0 +1,36 @@
+{
+ "class": "hello_world_flask_common",
+ "at": "20261128T173403Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-applications-directory (manifests/hello_world_flask_common.pp:12-17): the baseline declares ${localdir}/hello_world_flask ensure=>directory, owner/group root, mode '0644'; Puppet adds the search bits on a directory, so stat '%F %U:%G %a' = 'directory root:root 755' under {{LOCALDIR}} (rendered /opt/puppet-infrastructure, the lab's filesystem::localdir) is exactly what those lines produce; failed on the clean node, passed after apply in both runs",
+  "gunicorn-serves-a-flask-app (manifests/hello_world_flask_common.pp:7-8): the lines install python3-gunicorn and python3-flask as 'Packages needed for the applications to run'; the action serves a one-route Flask app with the installed gunicorn and the effect reads the HTTP status and body the server answered (200 + 'p8test hello'), i.e. the packages doing their job, not the action's own output. mutates declares everything changed (/run/p8test-flask with app.py and out.txt, transient unit p8test-gunicorn on 127.0.0.1:18080, until the next revert); on the clean node the effect alone fails (no out.txt)",
+  "gunicorn-serves-a-flask-app (templates/hello_world_flask/hello-world-flask.service.erb:10): the Debian branch of the consumer's unit runs 'python3 -m gunicorn --bind <ip>:<port> wsgi:app'; the probe uses the same invocation form (python3 -m gunicorn --bind 127.0.0.1:18080 app:app) on the Ubuntu node, so it tests the way hello_world_flask actually starts its apps on Debian",
+  "purpose covered: The baseline class (manifests/hello_world_flask_common.pp) does two things: installs python3-gunicorn + python3-flask (line 8, comment 'Packages needed for the applications to run') and creates ${localdir}/hello_world_flask root:root (lines 11-17; $os_family on line 3 is assigned but unused). The outcomes table lists both plus the RedHat side, and each is probed: the directory (stat owner/type/mode), the packages installed and importable, and the purpose itself, gunicorn actually serving a Flask app with a 200 and its body via python3 -m gunicorn as the Debian unit runs it; the rhel variant (rhel9, active, with extra_packages_el for EPEL) checks the packages install and import and the directory on RedHat. No uncovered rows; nothing the lab can exercise is left untested (the RedHat 'gunicorn' binary invocation belongs to the hello_world_flask define, not this class). My reviewer run 20261128T172245Z: clean phase all negatives failed, applied phase ALL_PASS on ubuntu and on the rhel variant, no findings."
+ ],
+ "review_s": 678.7,
+ "check_file_sha256": "22745a7e41d189a82f8042d5fd20ea77ab467c798e3ade7e71e171f09245e0a6",
+ "content_sha256": "22745a7e41d189a82f8042d5fd20ea77ab467c798e3ade7e71e171f09245e0a6",
+ "reviewer_result": "20261128T172245Z-reviewer",
+ "author_result": "20261128T061205Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "00e50f65-44fa-4cbe-9998-74fa1fd5f812",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "00e50f65-44fa-4cbe-9998-74fa1fd5f812",
+   "fresh": true
+  }
+ }
+}
