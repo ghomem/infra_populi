@@ -1,0 +1,45 @@
+{
+ "class": "hashman_base",
+ "at": "20261128T162440Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "a-client-gets-the-encrypted-home-data: interface.py.erb:369 puts 'ignorekey => true' in printinfo's user_desktop line, so user_base.pp:94-102 declares no ssh_authorized_key and the effect's 'no-authorized-key' follows; with user_base.pp:119-133 (b64 file with the stored ppwrapped, exec decoding it beside it) the b64/decoded comparisons against the setecryptfs value are what the code produces",
+  "the-next-agent-run-keeps-the-database: hashman_base.pp:160-167 declares the seven db files content '' with replace => 'no', so the server's agent run (node agent run rc 0, 0 changed) must leave p8hashuser's hash and key in hashes.pp/keys.pp; the effect reads exactly those lines after that run",
+  "a-client-applies-the-user-from-the-database: user_base.pp:71 sets password => $myhash from the database's _pwd_hash variable (config.py.erb:38), so pamtester accepting the setpw password and refusing a wrong one on the peer, plus the comment (myname) and the setpubkey key in authorized_keys (user_base.pp:52-59, 96-100, not locked), is what the lines declare",
+  "purpose gap: Tested (my run 20261128T161802Z ALL_PASS, all 13 negative controls failed clean, no findings): the CLI and library rendered (DBDIR, company, URL, TESTENV, DEBUG_MODE, password defaults), the Python packages, the wrapper starting the CLI, the empty 0644 database, useradd/unlock/setpw/auth end to end, replace-no across the server's agent run, a kubuntu peer applying the user (name, PAM password, key) through the master's catalog, lock/expire refused and the locked key withheld, userdel, setecryptfs data reaching the peer and opening its encrypted home, the hashman_web refusal, and the 18 support-team subjects. Uncovered rows (user mails need hashman_web, debug_mode accepted_gap, Hiera password variants) are honest. GAP, still the mail addressing: the-support-team-is-notified-of-each-command now compares From/To and the envelope with MAIL_FROM/SUPPORT_TEAM read back from the rendered config.py (runpy) and only checks those are non-empty, so it proves the CLI mails whatever the config holds, not that it mails the Hiera sender and team its what claims ('from the Hiera sender to the support team'). Nothing ties the rendered values to Hiera: config-rendered-from-hiera's grep still omits MAIL_FROM and SUPPORT_TEAM (config.py.erb:6-7 from hashman_base.pp:21-22 lookup('hashman::mailfrom'/'hashman::team')). A wrong but valid rendering (e.g. of the team, which the lab Hiera gives as the string \"[ 'name01@mycompany.com' , 'name01@mycompany.com' ]\" spliced raw into Python) would mail the wrong recipients and still pass. The lab can exercise it: the master's data/common.yaml holds hashman::mailfrom 'Hashman My Company <hashman@mycompany.com>' and that team string; add MAIL_FROM and SUPPORT_TEAM with those values to config-rendered-from-hiera's grep and expectation (or to the mail check). Minor, not decisive: the mail outcome calls its 7 listed commands 'every notifying CLI command', but NOTIFCMDS (config.py.erb:19) also has unexpire and extauth, which run without hashman_web through the same notif path (pp_auth.py.erb:529, 547); name them or say why they are left out."
+ ],
+ "review_s": 398.1,
+ "check_file_sha256": "2604d0bfadd3daf52c8e28ee6e51751ea1e509ec1b74cc94cf597e1095e2debe",
+ "content_sha256": "2604d0bfadd3daf52c8e28ee6e51751ea1e509ec1b74cc94cf597e1095e2debe",
+ "reviewer_result": "20261128T161802Z-reviewer",
+ "author_result": "20261128T161031Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver",
+   "dest": "p8lab-puppetserver",
+   "boot_id": "c0521502-69db-4ea1-8556-dc16a28e3d27",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "c0521502-69db-4ea1-8556-dc16a28e3d27",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "7136cb28-84bc-4b61-9730-32843896ac67",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "7136cb28-84bc-4b61-9730-32843896ac67",
+   "fresh": true
+  }
+ }
+}
