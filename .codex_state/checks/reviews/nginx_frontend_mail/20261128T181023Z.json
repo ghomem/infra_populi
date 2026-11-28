@@ -1,0 +1,45 @@
+{
+ "class": "nginx_frontend_mail",
+ "at": "20261128T181023Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "auth-servers-point-each-protocol-at-its-stream: baseline 126-160 declare three nginx::resource::server on 4242/4243/4244 whose /auth location adds Auth-Status OK, Auth-Server 127.0.0.1 and Auth-Port 9993/9465/9925 and returns 204; the probe curls each /auth and expects exactly 204 plus those three headers in that order, which is what those lines render",
+  "imaps-993-wrong-password-is-refused-by-the-backend: baseline 54-65 declare the IMAPS mailhost on $imaps_port (993) with imap_auth 'login plain' and auth_http localhost:4242, whose server (126-136) answers Auth-Status OK for every login, so only the backend reached through stream 9993 can refuse; the action logs in with a wrong password over 127.0.0.1:993 and the effect file must read REFUSED, a real discrimination control of the IMAPS login check",
+  "the-backend-received-the-sessions-from-the-proxy: baseline 67-81 (SMTPS mailhost, smtp_auth login plain, raw_prepend proxy_smtp_auth on), 116-124 (smtp stream to ${mail_backend}:${smtp_port}) and 54-65 (IMAPS mailhost) mean the backend receives both messages, the SMTPS one under the client's SASL login, and itself refuses wrong passwords, all from the node's address via the streams; the read-only effect on the peer counts 2 tokens in the mailbox, one postfix sasl_username=p8testuser line, and at least one postfix SASL failure and one dovecot auth failure with the node as client, which those lines would produce",
+  "purpose gap: Tested (my run ALL_PASS, every negative control failed on the clean node): nginx -t and nginx running, nginx listening on 993/465/25 and streams 9993/9465/9925 with stream access_log off, the three auth servers' answers, the frontend certificate on 465/993 (with a mismatch control), end-to-end delivery on 25, SMTPS login relayed to the backend (proxy_smtp_auth on), IMAPS login and mailbox read at the backend, wrong passwords refused by the backend on both, HTTPS 443 proxied to the backend web interface; the default proxy_ssl_verify off is exercised implicitly by the backend's self-signed snakeoil cert. GAP 1: the smtp_helo outcome at its DEFAULT value is untested and hidden behind the accepted_gap row 'another helo name': baseline line 83 titles the port-25 mailhost $smtp_helo (default $domain, line 17), which renders server_name p8test.example.com in /etc/nginx/conf.mail.d/p8test.example.com.conf (the SMTPS/IMAPS ones get smtps_/imaps_ prefixed names), and nginx greets with it and (xclient off) sends it as EHLO to the backend; I read on the applied node via lab_exec '220 p8test.example.com ESMTP ready' on 127.0.0.1:25, but no check probes the greeting or the backend's view of the HELO (e.g. the Received: from header in /var/mail/p8testuser on the peer), though the lab can exercise both. GAP 2: the outcomes table omits parameter proxy_ssl_verify (line 19, lines 39-43 choosing proxy_ssl_verify on/off in the three streams at 102/112/122): neither an outcome mapped to a check for the off default (only implicit) nor an uncovered/accepted_gap row for the true variant, although .codex_state/diagnosis/fleet_variant_usage.md shows no production statement setting it. Fix: add a check on the port-25 greeting/backend HELO name and an outcome row for proxy_ssl_verify (default checked explicitly in the streams' rendered proxy_ssl_verify off, true variant as accepted_gap)."
+ ],
+ "review_s": 268.9,
+ "check_file_sha256": "673e76ce2a4683971d438e7ffd7d50a02c862e42cb7c5ef0a313bcd294a3e8f7",
+ "content_sha256": "673e76ce2a4683971d438e7ffd7d50a02c862e42cb7c5ef0a313bcd294a3e8f7",
+ "reviewer_result": "20261128T180555Z-reviewer",
+ "author_result": "20261128T073009Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "b16cd6ad-11cf-4b5a-9afb-566578e22c6c",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "b16cd6ad-11cf-4b5a-9afb-566578e22c6c",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "2511301c-f9f1-4dca-94e1-3a55dd54eff9",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "2511301c-f9f1-4dca-94e1-3a55dd54eff9",
+   "fresh": true
+  }
+ }
+}
