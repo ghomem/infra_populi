@@ -1,0 +1,36 @@
+{
+ "class": "nginx_static",
+ "at": "20261128T184855Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "a-directory-is-not-listed: nginx_static.pp:30 defaults allow_directory_listing to false, forwarded at :62; nginx_static_domain.pp:118-120 turns it into autoindex off on static_http_<domain> (:292), so a directory without an index answers 403 with no 'Index of' listing, which the effect expects exactly (\\AHTTP 403\\n\\Z). mutates declares the whole action (the p8test-dir directory and its one file); the action is a test stimulus, and the read-only effect is the HTTP response, not the action's output",
+  "http-serves-www-root-for-the-domain: nginx_static_domain.pp:141-143 (ssl false, the fixture default) sets http_ensure present, so static_http_<domain> (:287-291) serves www_root=/var/www/html for server_name p8test.example.com (fixture domain, no redirect); the probe compares a www_root file byte for byte over HTTP. The mismatch changes only the Host to a name that has no server, so the default server answers 404 and the comparison must fail (it did)",
+  "package-default-site-removed: nginx_static.pp:49 includes nginx_default_removal, whose file resource (nginx_default_removal.pp:3-4) makes /etc/nginx/sites-enabled/default absent; the probe expects exactly no-default-site. why_invariant is plausible: the clean node has no nginx, so it has no default site",
+  "purpose gap: Tested with the fixture (plain HTTP, defaults): nginx -t accepts the config; the domain's Host gets www_root files byte for byte (Host mismatch); any other Host gets 404 from the default server even for an existing file (mismatch on the own Host gives 200); a directory without an index is not listed (403); the package default site is gone. The purpose matches the baseline code. The header's ssl_nginx bundling claim lives only behind manage_ssl, which the TLS row lists. GAP in the changed uncovered row (manifests/nginx_static.pp:15-45, now an accepted_gap): its outcome names 'an IP whitelist' and 'redirects', but accepted_gap lists only ssl, manage_ssl, redirect_to_https, redirect_to_www, allow_directory_listing, additional_ssl_protocols and additional_ssl_ciphers. ip_whitelist (:37 -> nginx_static_domain.pp:101-107, location allow/deny on every server) and redirect_default (:29 -> nginx_static_domain.pp:207-209, the default server returning 301 instead of 404) are neither listed nor named in the evidence, so the validator never checked their production counts. Both can be exercised in the lab from the node itself (e.g. whitelist an address other than 127.0.0.1 and expect 403 on loopback; redirect_default true and expect 301 for another Host). No check tests them. The sibling sets nginx_static_domain.yml and nginx_frontend.yml list ip_whitelist (and nginx_static_domain lists redirect_default) in their accepted_gap. Fix: add ip_whitelist and redirect_default to accepted_gap and the evidence (the fleet usage file has no nginx_static row, so the counts should hold), or test them. Also untested and unlisted: servers_create false, server_default_create false, letsencrypt_certificate, static_sslprefix, adhoc_configs, http_port/https_port, base_ssl_*. The row's 'from' covers them, but its accepted_gap does not. Reviewer run 20261128T184635Z: ALL_PASS, no findings."
+ ],
+ "review_s": 140.2,
+ "check_file_sha256": "537789cb045971d9d2aa51b752da71c2bc60252041aaefda5c181c28b6e0c913",
+ "content_sha256": "537789cb045971d9d2aa51b752da71c2bc60252041aaefda5c181c28b6e0c913",
+ "reviewer_result": "20261128T184635Z-reviewer",
+ "author_result": "20261128T073305Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "b9abda4b-c503-46b0-ac2a-534665fe9152",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "b9abda4b-c503-46b0-ac2a-534665fe9152",
+   "fresh": true
+  }
+ }
+}
