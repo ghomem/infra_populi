@@ -1,0 +1,45 @@
+{
+ "class": "mariadb_server",
+ "at": "20261128T175151Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "server-runs-the-override-options: baseline 49-53 sets ssl-cert/ssl-key/ssl-ca as \"${ssl_dir}/<file>\" with $ssl_dir='/etc/mysql/certificates/' (line 37, trailing slash, hence the expected '//' paths), require_secure_transport ON (=1) and bind-address 0.0.0.0; the probe reads exactly those five server variables and the expectation is what the override options produce",
+  "certificate-subject-from-hiera: baseline 38-40 take organization/cname/email from Hiera db::organization/db::cname/db::email, and template line 4 builds CERT_INFO /C=PT/ST=Lisbon/L=Lisbon/O=<org>/OU=IT/CN=<cname>/emailAddress=<email> used for the server request (line 10); the probe reads server-cert.pem's subject and expects those fixed fields plus the lab Hiera values, confirmed by both phases (fails clean, passes applied)",
+  "certificate-files-owner-and-mode: template lines 20-21 run chown root:root and chmod 644 on <ssl_dir>* after moving ca.pem, server-key.pem, server-cert.pem there (line 19); the probe stats exactly those three files and expects root root 644",
+  "purpose covered: Purpose (MariaDB server, root local only, up to two users for any host with ed25519 and TLS-only login, certificates generated from Hiera subject data) matches header lines 1-12 and the baseline manifest/template. Tested on the applied node: mariadb-server installed and answering as MariaDB; server running with the class's ssl ca/cert/key, require_secure_transport=1 and bind 0.0.0.0; ed25519 plugin ACTIVE (plugin_load_add); TCP+TLS login accepted and plain TCP refused (mismatch flips the first login's transport and fails); only root@localhost and no anonymous user (remove_default_accounts); generated key matches server cert (mismatch against ca.pem fails); subject from Hiera; files root:root 644; /var/log/mysql mysql:adm 0755 (baseline 168-174); both users at % with ed25519 and ssl_type 1 (REQUIRE SSL); logins with their passwords, wrong password ERROR 1045, ro CREATE DATABASE ERROR 1044, rw create+drop succeeds (ALL vs SELECT/SHOW VIEW grants), which also exercises the client-side ed25519 library the class installs via mysql::client; and a real login from the active peer p8lab-ubuntu2 over TLS answering with the node's hostname, the no-TLS login refused. Mutating checks declare their changes (logins, a created/dropped database, answer files, mariadb-client-core on the peer; the login count is stated as six for five logins, an overstatement, nothing undeclared); effects read the server's answers. The accepted_gap row (custom_mysqld/mariadb_configs, generate_certificates=false with extra_files sources, a single user or none) really is those parameters' variants: diagnosis/fleet_variant_usage.md lists no production statement setting any mariadb_server parameter (the class is the 874f854 import, not in the production fleet). Not listed and acceptable: the Ubuntu 18.04 client-package branch and root-plugin note (an OS the lab does not run, means not outcomes) and the debug notify. My reviewer run: CLEAN all 12 negatives failed, APPLIED all 12 passed with both mismatches failing (20261128T174934Z-reviewer)."
+ ],
+ "review_s": 137.3,
+ "check_file_sha256": "07e949f1873b2bab0d5b4b30215a7317fccc40a2234377a7a3a133aeef49b2fb",
+ "content_sha256": "07e949f1873b2bab0d5b4b30215a7317fccc40a2234377a7a3a133aeef49b2fb",
+ "reviewer_result": "20261128T174934Z-reviewer",
+ "author_result": "20261128T063726Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "ba4efd7d-0ea3-4e25-9edc-24e02ee47612",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "ba4efd7d-0ea3-4e25-9edc-24e02ee47612",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "1cbfc3d2-5332-47a8-af73-19437edc64f6",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "1cbfc3d2-5332-47a8-af73-19437edc64f6",
+   "fresh": true
+  }
+ }
+}
