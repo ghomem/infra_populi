@@ -1,0 +1,45 @@
+{
+ "class": "postfix_smtp_base",
+ "at": "20261128T201808Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "fail",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "client-access-map-allows-the-listed-ip: manifests/postfix_smtp_base.pp:131 declares /etc/postfix/client_access through postfix_smtp_base_config_file, whose exec runs /usr/sbin/postmap on it (config_file.pp:26), and client_access.erb:2-3 writes '<ip> OK' per allowed_client_ips; with the fixture's 127.0.0.1, postmap -q 127.0.0.1 hash:... must print OK. The mismatch queries 127.0.0.2, which is not in the list, so only the looked-up key changes and OK cannot come back",
+  "tls-and-own-users-only: files/postfix_smtp_base/10-auth.conf:122 leaves '#!include auth-system.conf.ext' commented and :125 includes only auth-passwdfile.conf.ext, so dovecot's passdb holds no OS accounts. An OS account that PAM accepts (pamtester rc=0) must get 'passdb: auth failed' and SMTP 535. main.cf.erb:30 smtpd_tls_security_level = encrypt means no AUTH before STARTTLS, with 530 'Must issue a STARTTLS command first' for MAIL and AUTH. The mutation (pamtester, a p8testsys account, two sessions) is fully declared, and the effect is the recorded replies, not the action's own output",
+  "starttls-presents-the-sslprefix-bundle: manifests/postfix_smtp_base.pp:58 sets certificate_filename to /etc/ssl/certs/${smtp_sslprefix}.postfix.bundle.crt when letsencrypt_certificate is false (as in the fixture), and main.cf.erb:23 sets smtpd_tls_cert_file to it; with sslprefix p8test, the leaf served on STARTTLS at port 587 must match the first certificate of /etc/ssl/certs/p8test.postfix.bundle.crt. The mismatch changes only the file compared (ca-certificates.crt), so the fingerprints must differ",
+  "purpose gap: Tested on the applied node (my run 20261128T201351Z-reviewer is ALL_PASS: every negative control failed clean, every check passed after apply, and every mismatch failed). The tests cover: smtpd on postfix_port with the smtp_hostname banner; the sslprefix certificate served over STARTTLS; dovecot passwd-file users authenticating, and an OS account refused (535); TLS mandatory (530 before STARTTLS); the client_access, sender_access and login-map restrictions, exercised over seven sessions with the expected 250/554/553/535 replies; a local submission queued and delivered to /var/mail/root; relay to a non-local host delivered to a sink on the peer; and the smtp_header_checks WARN in both directions. The extra_sec/dh_params_bits/letsencrypt_certificate accepted-gap row is that parameter variant: fleet_variant_usage.md has no postfix_smtp_base row. The MX row is honestly uncovered: the recipient is an address literal and NAT DNS serves no fixture zone. GAP: three outcomes that the manifest, its files and templates declare and that the lab can exercise have neither a row in outcomes: nor a check. (1) The mailutils package, manifests/postfix_smtp_base.pp:77-78 '# To provide mail' / 'mailutils' (current :80), installed for testing: nothing checks that the mail command exists or sends through this postfix. (2) The LOGIN SASL mechanism: the header comment at manifests/postfix_smtp_base.pp:98 says 'It sets PLAIN and LOGIN as authentication mechanisms', and files/postfix_smtp_base/10-auth.conf:100 has 'auth_mechanisms = plain login'. Every login in the set goes through smtplib, which picks PLAIN, so AUTH LOGIN is never tried. (3) Opportunistic TLS on outgoing delivery: main.cf.erb:33-34 says '# and for client side non-authenticated delivery let us allow opportunistic TLS' and sets 'smtp_tls_security_level = may'. The peer sink does not offer STARTTLS (it answers 502), so the relayed mail is never seen using TLS when the receiving host offers it. A sink that advertises STARTTLS would show that"
+ ],
+ "review_s": 257.3,
+ "check_file_sha256": "bb4b89980dd3ac2ddf45c1392b108a562d5d1d360e691be45a87efbb3e8f4831",
+ "content_sha256": "bb4b89980dd3ac2ddf45c1392b108a562d5d1d360e691be45a87efbb3e8f4831",
+ "reviewer_result": "20261128T201351Z-reviewer",
+ "author_result": "20261128T084320Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "b8811664-56f2-4876-be69-54f9dbf89db1",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "b8811664-56f2-4876-be69-54f9dbf89db1",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "b10d22f0-a35d-46da-bead-d4a4b0cb6969",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "b10d22f0-a35d-46da-bead-d4a4b0cb6969",
+   "fresh": true
+  }
+ }
+}
