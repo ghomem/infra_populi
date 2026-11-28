@@ -1,0 +1,36 @@
+{
+ "class": "node_base_desktop",
+ "at": "20261128T195006Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "the-apt-helpers-are-in-desktop-mode: filesystem_apt.pp:72-81 declares the apt-update-surface-desktop.sh link to apt-update-surface.sh only when server_mode is false, which node_base_desktop.pp:65-68 passes; with apt_surface_list [] (default) the template's SURFACE= is the builtin desktop list (firefox listed, nginx-core and postfix only in the server list), and apt-update-relevant.sh is declared root 0755: probe and expect match",
+  "gnome-lock-policy-served: node_base_desktop.pp:96-101 (fixture manage_gnome_screenlock true, defaults 5 min / 0 s from line 29-30) declares gnome_lock_screen, whose baseline writes idle-delay=uint32 300, lock-enabled=true, lock-delay=uint32 0 into system-db local behind profile user and runs dconf update; reading through DCONF_PROFILE=user tests exactly that; the mismatch swaps the profile for one without system-db:local, a change that must lose the policy values, and it failed after apply as required",
+  "the-ipv4-firewall-is-firewall-secure: node_base_desktop.pp:54-57 declares firewall_secure with strict_purge true and no ignore patterns, so the baseline's firewallchain INPUT/FORWARD IPv4 policy drop, one '100 SSH whitelist <ip>' rule per firewall::whitelist entry (one in the lab Hiera) and, strict false, '116 SSH LIMIT_OVERALL' in LIMIT_OVERALL; the probe counts exactly those",
+  "purpose gap: Tested (my run 20261128T194506Z-reviewer: 11 negatives failed clean, all pass applied, mismatch failed as required): sshd -T refuses passwords and root, unattended-upgrades absent, IPv4 firewall_secure policies/whitelist/limit chain, IPv6 INPUT/FORWARD drop with lo accept, the local dirs, the desktop-mode apt helpers, the 02:00 root cron, the rsyslog forward line to the log target:6514, the GNOME dconf policy, and the real agent daemon making a clean catalog run (mutating check: declares the restart and catalog run, effect reads the journal, not the action's output). Gaps: (1) the purpose names 'the common packages' and the header comment (node_base_desktop.pp:36-38) says packages_base is there to provide iptables-persistent/netfilter-persistent so the firewall survives reboot, yet the outcomes table has no row for packages_base's package set (iptables-persistent, monitoring-plugins-standard, ecryptfs-utils, vim, wget, aptitude, acl present; supervisor and cloud-init absent) and no check probes it, though the lab can (dpkg-query); (2) the only accepted-gap row lists screenlock_users, while every other parameter variant the fixture leaves at its default has no row (customize_syslog_mode/syslog_mode, apt_surface_list, firewall_strict_purge/firewall_ignore_patterns, password_authentication, ssh_allow_root_login, ssh_port, log_port, log_check_names, non-default screenlock timing, and manage_gnome_screenlock false, the class default, since the fixture sets true) - under HQ 2026-11-23 ruling 1c each needs a check or an accepted-gap row (no fleet row for node_base_desktop and no class declares it, so accepted gaps are available). Minor: the 'customize_syslog_mode false' half of the local-directories outcome is not probed by its mapped check; the 'agent daemon running on its interval' outcome is tested only by the start-up run, not the interval; the screenlock_users row's evidence uses '{SITE:fleet-usage}' with single braces, which does not render as the placeholder."
+ ],
+ "review_s": 300.9,
+ "check_file_sha256": "1e224a213b30dd006163e941e42b901b9aec705a63c9c15d06449daf2de60ac1",
+ "content_sha256": "1e224a213b30dd006163e941e42b901b9aec705a63c9c15d06449daf2de60ac1",
+ "reviewer_result": "20261128T194506Z-reviewer",
+ "author_result": "20261128T075417Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "gnome",
+   "dest": "p8lab-gnome",
+   "boot_id": "bbea052f-207d-4d30-bd93-5fd5d752483b",
+   "snapshot": "P8LAB_GNOME_BASELINE_v1",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "bbea052f-207d-4d30-bd93-5fd5d752483b",
+   "fresh": true
+  }
+ }
+}
