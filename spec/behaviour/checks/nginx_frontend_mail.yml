@@ -16,8 +16,8 @@ outcomes:
   - mail-ports-listen
   - auth-servers-point-each-protocol-at-its-stream
   - streams-listen-and-stream-access-log-off
-- outcome: SMTPS and IMAPS present the frontend's certificate
-  from: manifests/nginx_frontend_mail.pp:18, 31-43, 54-82
+- outcome: HTTPS, SMTPS and IMAPS present the frontend's certificate
+  from: manifests/nginx_frontend_mail.pp:18, 31-52, 54-82
   checks:
   - smtps-and-imaps-serve-the-frontend-certificate
 - outcome: SMTP on 25 delivers through the proxy to the backend, SMTPS relays the client's login to the backend, and IMAPS
@@ -178,7 +178,8 @@ checks:
     stdout: '\Aimap_auth_stream\.conf: proxy_ssl_verify off;\nsmtp_auth_stream\.conf: proxy_ssl_verify off;\nsmtps_auth_stream\.conf:
       proxy_ssl_verify off;\n\Z'
 - id: smtps-and-imaps-serve-the-frontend-certificate
-  what: 465 and 993 complete a TLS handshake with the frontend certificate the class names (letsencrypt bundle path)
+  what: 443 (the HTTPS web interface, nginx_frontend_domain with the frontend's sslprefix), 465 and 993 complete a TLS handshake
+    with the frontend certificate the class names (letsencrypt bundle path)
   control: negative
   derived_from:
   - path: manifests/nginx_frontend_mail.pp
@@ -187,23 +188,26 @@ checks:
   - path: manifests/nginx_frontend_mail.pp
     lines: 61-64
     text: ssl_cert                 => $ssl_cert_path,
+  - path: manifests/nginx_frontend_mail.pp
+    lines: 45-52
+    text: frontend_sslprefix      => $frontend_sslprefix,
   probe: |
     want=$(openssl x509 -in /etc/ssl/certs/p8test.nginx.bundle.pem -noout -fingerprint -sha256)
-    for p in 465 993; do
-      got=$(openssl s_client -connect 127.0.0.1:$p </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256)
+    for p in 443 465 993; do
+      got=$(openssl s_client -connect 127.0.0.1:$p -servername p8test.example.com </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256)
       [ -n "$want" ] && [ "$got" = "$want" ] && echo "$p same" || echo "$p differs"
     done
   mismatch:
     varies: the expected certificate (the first CA of the system bundle instead of the class's), so no port may match
     probe: |
       want=$(openssl x509 -in /etc/ssl/certs/ca-certificates.crt -noout -fingerprint -sha256)
-      for p in 465 993; do
-        got=$(openssl s_client -connect 127.0.0.1:$p </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256)
+      for p in 443 465 993; do
+        got=$(openssl s_client -connect 127.0.0.1:$p -servername p8test.example.com </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256)
         [ -n "$want" ] && [ "$got" = "$want" ] && echo "$p same" || echo "$p differs"
       done
   expect:
     rc: 0
-    stdout: \A465 same\n993 same\n\Z
+    stdout: \A443 same\n465 same\n993 same\n\Z
 - id: the-peer-serves-the-mail-backend
   what: the peer runs the mail backend (setup for the end-to-end checks)
   control: negative

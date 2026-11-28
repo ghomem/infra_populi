@@ -31,3 +31,6 @@ greeting and the mailhost's server_name carry smtp_helo, by default the domain; 
 `220 p8test.example.com ESMTP ready`) and streams-leave-the-backend-certificate-unverified (proxy_ssl_verify off in the
 three streams, the default); proxy_ssl_verify joins the accepted-gap row for its true variant (no production statement
 sets it). The helo name's other values stay in that row.
+2026-11-28, correction round 2 (review 20261128T182731Z, purpose gap): the HTTPS interface's certificate was not checked
+(the 443 check uses curl -k). The certificate check now covers 443 with SNI (nginx_frontend_domain gets the frontend's
+sslprefix, lines 45-52), with 465 and 993 as before; its mismatch control likewise.
