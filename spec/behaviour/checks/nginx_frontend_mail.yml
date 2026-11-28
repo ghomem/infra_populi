@@ -38,8 +38,16 @@ outcomes:
   from: manifests/nginx_frontend_mail.pp:45-52
   checks:
   - https-443-proxies-to-the-backend-web-interface
-- outcome: other ports, a non-letsencrypt certificate, or another helo name
-  from: manifests/nginx_frontend_mail.pp:13-30
+- outcome: SMTP on 25 greets with the helo name, the domain by default (smtp_helo)
+  from: manifests/nginx_frontend_mail.pp:17, 83-94
+  checks:
+  - smtp-25-greets-with-the-helo-name
+- outcome: the streams do not verify the backend's certificate (proxy_ssl_verify false, the default)
+  from: manifests/nginx_frontend_mail.pp:19, 39-43, 96-124
+  checks:
+  - streams-leave-the-backend-certificate-unverified
+- outcome: other ports, a non-letsencrypt certificate, another helo name, or a verified backend certificate
+  from: manifests/nginx_frontend_mail.pp:13-30, 39-43
   uncovered:
     why: 'parameter variants no production node uses (the fixture: the default ports, a letsencrypt-style bundle)'
     accepted_gap:
@@ -49,8 +57,9 @@ outcomes:
     - smtp_port
     - letsencrypt_certificate
     - smtp_helo
+    - proxy_ssl_verify
     evidence: '{SITE:fleet-usage} (2026-11-23): no production node statement sets https_port, imaps_port, smtps_port, smtp_port,
-      letsencrypt_certificate, smtp_helo, and no class of the repository sets them on nginx_frontend_mail'
+      letsencrypt_certificate, smtp_helo, proxy_ssl_verify, and no class of the repository sets them on nginx_frontend_mail'
 checks:
 - id: nginx-config-valid-and-running
   what: the configuration the class produces passes `nginx -t` and nginx runs
@@ -131,6 +140,43 @@ checks:
   expect:
     rc: 0
     stdout: \A1\n1\n1\naccess_log off;\n\Z
+- id: smtp-25-greets-with-the-helo-name
+  what: the SMTP proxy on 25 greets with the helo name, smtp_helo, by default the domain (the mailhost on 25 is titled with
+    it, so it is the server_name nginx greets and sends on as its EHLO)
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend_mail.pp
+    lines: '17'
+    text: $smtp_helo = $domain,
+  - path: manifests/nginx_frontend_mail.pp
+    lines: '83'
+    text: 'nginx::resource::mailhost { $smtp_helo:'
+  probe: |
+    printf 'QUIT\r\n' | timeout 5 nc -q 2 127.0.0.1 25 | head -1 | tr -d '\r'
+    grep -h 'server_name' /etc/nginx/conf.mail.d/p8test.example.com.conf | sed -E 's/^\s*//; s/\s+/ /'
+  expect:
+    rc: 0
+    stdout: \A220 p8test\.example\.com ESMTP ready\nserver_name p8test\.example\.com;\n\Z
+- id: streams-leave-the-backend-certificate-unverified
+  what: with proxy_ssl_verify false (the default) each of the three streams carries proxy_ssl_verify off, so the backend's
+    certificate is not verified (the backend here serves a self-signed one)
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend_mail.pp
+    lines: '19'
+    text: Boolean $proxy_ssl_verify = false,
+  - path: manifests/nginx_frontend_mail.pp
+    lines: '42'
+    text: $ssl_verify = 'off'
+  - path: manifests/nginx_frontend_mail.pp
+    lines: '102'
+    text: '"proxy_ssl_verify ${ssl_verify};",'
+  probe: |
+    nginx -T 2>/dev/null | awk '/^# configuration file /{f=$4} /^[[:space:]]*proxy_ssl_verify/{sub(/^[[:space:]]+/,""); n=split(f,a,"/"); print a[n], $0}'
+  expect:
+    rc: 0
+    stdout: '\Aimap_auth_stream\.conf: proxy_ssl_verify off;\nsmtp_auth_stream\.conf: proxy_ssl_verify off;\nsmtps_auth_stream\.conf:
+      proxy_ssl_verify off;\n\Z'
 - id: smtps-and-imaps-serve-the-frontend-certificate
   what: 465 and 993 complete a TLS handshake with the frontend certificate the class names (letsencrypt bundle path)
   control: negative

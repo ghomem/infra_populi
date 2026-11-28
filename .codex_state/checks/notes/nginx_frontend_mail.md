@@ -25,3 +25,9 @@
   # client= line with the SASL user appears only for a queued message; the evidence now reads both tokens in the
   # mailbox, the queued SMTPS message's SASL user, and the backend's own refusals of the wrong passwords.
 ```
+
+2026-11-28, correction round 1 (review 20261128T181023Z, purpose gaps): smtp-25-greets-with-the-helo-name (the port-25
+greeting and the mailhost's server_name carry smtp_helo, by default the domain; read on an applied node first:
+`220 p8test.example.com ESMTP ready`) and streams-leave-the-backend-certificate-unverified (proxy_ssl_verify off in the
+three streams, the default); proxy_ssl_verify joins the accepted-gap row for its true variant (no production statement
+sets it). The helo name's other values stay in that row.
