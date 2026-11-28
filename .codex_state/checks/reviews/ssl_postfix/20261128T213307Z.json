@@ -1,0 +1,36 @@
+{
+ "class": "ssl_postfix",
+ "at": "20261128T213307Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-agent-run-restores-the-key-and-restarts-postfix: ssl_base.pp:10 ('service is restarted if the certificate changes') with 84-91 (key file notify => Service[$myservicename], source puppet:///extra_files/ssl/<prefix>.key) supports the effect: after the agent run the key digest equals the one noted before the hand change (file restored from source) and the postfix master PID differs and is alive (restart via notify); the action is a no-op, the effect is read-only evidence",
+  "on-redhat-the-key-is-in-pki-tls-private-and-matches-the-bundle: ssl_base.pp:57-62 sets ssl_private_dir /etc/pki/tls/private and ssl_certs_dir /etc/ssl/certs for os.family RedHat; with params letsencrypt_certificate false (lines 77-79) the key is /etc/pki/tls/private/p8test.key and the bundle /etc/ssl/certs/p8test.postfix.bundle.crt; root:root 600/644 follow from lines 47-50, 88, 103; key/cert pubkey match follows from lines 80 and 91 sourcing the same prefix; run on the rhel9 node (variant rhel), passed",
+  "postfix-bundle-cert-then-intermediate: ssl_base.pp:100-107 declares concat $bundle_file mode 0644 owner root (default $owner) with fragments order 01 first cert, 02 intermediate (109-119); the probe expects root 644, two certificates, and the first certificate's subject the leaf CN=p8test.invalid, which is what concat with those fragments under the p8test fixture produces",
+  "purpose covered: Purpose (key root-only, bundle cert then intermediate as postfix reads it, postfix restarted when either changes) matches the class (ssl_base wrapper with myservice/myservicename postfix) and ssl_base's header lines 5-10. Checks test: key path/owner/mode, bundle mode/order/leaf-first, key-cert pair with a mismatch against the agent's own key, hand-changed bundle and key each restored by an agent run with the postfix master PID changing (real restart), the RedHat private dir on rhel9, and the letsencrypt file names (-key.pem, .bundle.pem) with key match. Not tested and not part of this class: postfix actually serving STARTTLS with these files is configured by postfix_smtp_base (smtpd cert/key filenames), not ssl_postfix; the unknown-service warning notify (ssl_base 95-97) cannot fire for myservice postfix. Every outcome row maps to checks that passed in my run (base, rhel and letsencrypt variants all ALL_PASS)."
+ ],
+ "review_s": 606.0,
+ "check_file_sha256": "cb011986451f887c1f6d430ae8bbf6b44d497f4d7ecf2530be16825b5feef469",
+ "content_sha256": "cb011986451f887c1f6d430ae8bbf6b44d497f4d7ecf2530be16825b5feef469",
+ "reviewer_result": "20261128T212302Z-reviewer",
+ "author_result": "20261128T100630Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "1db997aa-ea51-4ad8-9a52-7d720359723d",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "1db997aa-ea51-4ad8-9a52-7d720359723d",
+   "fresh": true
+  }
+ }
+}
