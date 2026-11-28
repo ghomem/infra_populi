@@ -1,0 +1,36 @@
+{
+ "class": "nginx_static_domain",
+ "at": "20261128T194201Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "https-serves-www-root: baseline 298-303 declares static_https_${domain} with www_root => $www_root, made present by ssl true (136-140); the fixture sets ssl true and www_root /var/www/html, so fetching the first file of /var/www/html over HTTPS for p8test.example.com and comparing its sha256 with the local file tests exactly that server serving www_root; the mismatch compares with /etc/hostname, which must differ (failed as required)",
+  "prod-serves-the-letsencrypt-shaped-files: baseline 87-88 set ssl_cert_path ${ssl_certs_dir}/${static_sslprefix}.nginx.bundle.pem and ssl_key_path ${ssl_private_dir}/${static_sslprefix}-key.pem when letsencrypt_certificate is true; the prod params (letsencrypt_certificate true, static_sslprefix p8test, Debian dirs 69-70) give /etc/ssl/certs/p8test.nginx.bundle.pem and /etc/ssl/private/p8test-key.pem, which the probe expects as the only ssl_certificate/ssl_certificate_key lines of nginx -T (the https and default servers share them, sort -u) plus the served certificate's fingerprint equal to the .pem bundle's; the mismatch compares with the Puppet CA certificate, which must not match",
+  "ecdh-curve-prime256v1: baseline 49 defaults base_ssl_ecdh_curve to prime256v1 (fixture leaves it), passed as ssl_ecdh_curve via server_cfg_ssl_append (314-316); a TLS 1.2 ECDHE-only handshake must then report 'Server Temp Key: ECDH, prime256v1, 256 bits', as expected; the mismatch offers only secp384r1, which a prime256v1-only server cannot use, so no such line may appear (failed as required)",
+  "purpose covered: Purpose (header 1-15: nginx servers for a domain serving static content with the redirect/TLS options) matches the baseline code. Base run (ssl, manage_ssl, redirect_to_https) tests the define doing its job: nginx -t; HTTP 301 to https://<domain> keeping path and query (168-177, 252-261); HTTPS serves www_root byte for byte without listing (298-303, 118-122); the served certificate is the ssl_nginx_domain bundle and verifies for the domain (74-92, 308-309); TLS 1.2 only, server cipher order with the 2048-bit DH group, prime256v1 (44-49, 94-99, 310-316). The prod variant (letsencrypt_certificate, server_default_create, as production sets them) tests the default server's 404 over HTTP and HTTPS (148-150, 210-212, 236-248), the .pem/-key.pem paths actually served (86-88), and the domain still redirecting. Correction round 1 fixed both items of review 20261128T190827Z: the accepted-gap row now lists all 14 parameters production does not set (redirect_to_www, redirect_default, allow_directory_listing, ip_whitelist, additional_ssl_protocols, additional_ssl_ciphers, servers_create, adhoc_configs, http_port, https_port, base_ssl_protocols_prefix, base_ssl_ciphers_prefix, base_ssl_ciphers_suffix, base_ssl_ecdh_curve); with the 8 that fleet_variant_usage.md shows production setting (domain, letsencrypt_certificate, manage_ssl, redirect_to_https, server_default_create, ssl, static_sslprefix, www_root) that is all 22 parameters (17-54), so nothing else hides behind the row. The Let's Encrypt row now says honestly that the prod variant serves Let's Encrypt-shaped stand-in files and that only a really issued certificate stays uncovered (needs an ACME endpoint: capability lift). Plain HTTP (ssl false, 141-143, 287-295) is tested by nginx_static's set on the same define, and the included nginx_default_removal by its own and nginx_static's sets. Left out: only the fail() argument guards (75-76, 110-116), which are compile-time validation rather than a served outcome."
+ ],
+ "review_s": 225.4,
+ "check_file_sha256": "93f9ab2a6aade56e25bd248b65e64b0b7f19c19b49593c4fe8f83260ad89bac6",
+ "content_sha256": "93f9ab2a6aade56e25bd248b65e64b0b7f19c19b49593c4fe8f83260ad89bac6",
+ "reviewer_result": "20261128T193816Z-reviewer",
+ "author_result": "20261128T193141Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "ffef3778-89c4-4adb-a31f-5957ea977e95",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "ffef3778-89c4-4adb-a31f-5957ea977e95",
+   "fresh": true
+  }
+ }
+}
