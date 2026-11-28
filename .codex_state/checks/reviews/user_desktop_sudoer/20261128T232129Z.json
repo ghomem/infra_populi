@@ -1,0 +1,36 @@
+{
+ "class": "user_desktop_sudoer",
+ "at": "20261128T232129Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "sudofirst-the-own-group-stays-primary: user_desktop_sudoer.pp:9 prepends mygrouplist; with the variant fixture mygrouplist [sudo] the list starts with sudo, so user_base.pp:25-26 sets myprimary = title and gid => myprimary (line 66); id -gn = p8testuser and one sudo membership is what that code produces",
+  "user-with-own-primary-group: line 9 builds [users, p8testuser, cdrom, ..., sudo] from the params fixture (mygrouplist [users], myname 'P8 Test User'); user_base.pp:30 takes users as primary, home /home/<title> (line 10, myhome unset) and shell /bin/bash (user_shell default) are what lines 63-70 declare; the expected passwd line and primary group users match",
+  "the-given-password-logs-in: line 10 passes myhash to user_base (password => myhash, line 71); su as nobody in a pty succeeding with the test password and failing with a wrong one tests that the hash is set; the mutates field declares the two su attempts and the result file, and on the clean node the effect alone fails as a negative must",
+  "purpose covered: Purpose (desktop user who is also in adm and sudo and can become root with the password) matches the baseline header and code. The checks test: the account and its primary group for both branches (users first; sudo first in variant sudofirst), the exact group set including adm and sudo, the sudo right (with a nobody mismatch that fails as required), becoming root with sudo and the password (wrong password and non-member refused), password login, the pushed key, the lock-screen script, and the lock settings written in a live Plasma session. Gaps are listed honestly: the live qdbus reload is user_kde_lock_screen's outcome and is tested in that set; ignorekey, the ecryptfs values, non-default lock values, myhomemode and user_shell are accepted_gap rows for parameter variants the fleet usage evidence says no production node sets. My reviewer run 20261128T231417Z: ALL_PASS, base and variant sudofirst"
+ ],
+ "review_s": 432.5,
+ "check_file_sha256": "2e7bfa7c100c86f3cc7d0fecf207e272d8e3e5b3bcf9be83971fb21c178de186",
+ "content_sha256": "2e7bfa7c100c86f3cc7d0fecf207e272d8e3e5b3bcf9be83971fb21c178de186",
+ "reviewer_result": "20261128T231417Z-reviewer",
+ "author_result": "20261128T225350Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "fbb066c0-a6ce-4ff5-bcf2-91f5aa2700b8",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "fbb066c0-a6ce-4ff5-bcf2-91f5aa2700b8",
+   "fresh": true
+  }
+ }
+}
