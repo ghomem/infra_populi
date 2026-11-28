@@ -1,0 +1,45 @@
+{
+ "class": "mount_shares_desktop",
+ "at": "20261128T175716Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-unmount-script-unmounts-it: unmount-shares.sh.erb:5-12 renders '$SUDO umount $MDIR/<share_name>' with SUDO=sudo and MDIR=/tmp/$USER/mnt-manual; the action runs the rendered script as p8testuser after the mount check, and the read-only effect checks the mount point still exists but is no longer mounted (findmnt), the umount's result, not the script's own output",
+  "the-mount-script-mounts-the-share: shares.sh.erb:125 runs '$SUDO /sbin/mount.cifs //$SERVER/$SHARE $TDIR' (SUDO=sudo because mountshare is called with VERIFYSUDO=true, line 157), TDIR=$MDIR/$SHARE, MDIR chmod 700 (lines 88-93), password from $PASSWORD (get_password, lines 39-44); the effect checks rc 0, fstype cifs at /tmp/p8testuser/mnt-manual/p8share, MDIR owned by p8testuser 0700, the peer's file readable by the user and denied to nobody, all of which those lines produce with the fixture's share (192.168.56.24 p8share vers 3.0); the wrong-password check runs first and plays the mismatch role (same script, only the password changed, must fail with 'Problem mounting' and rc 1)",
+  "scripts-on-the-desktop-root-owned-executable: mount_shares_desktop.pp:7-12 declares ${desktop_dir}/shares${suffix}-mount.sh with desktop_dir /home/${myusername}/Desktop, mode 0755, root:root (and lines 16-19 the unmount script alike); with username=p8testuser and suffix '' the probe's stat expecting 'root root 755' for both paths is exactly that",
+  "purpose covered: Purpose (desktop scripts that mount/unmount the user's CIFS shares under /tmp with the user's own credentials) matches the header comment and the baseline define and templates. The checks test the job end to end: the two scripts rendered root:root 0755 in ~/Desktop (a real GNOME first login creates ~/Desktop, test-asset fixture p8test_desktop_login, which only declares p8testuser, the login script and its exec, ordered before the define), run as the user against a real Samba share on the ubuntu2 peer the mount script mounts it (cifs, MDIR 0700, readable by the user, denied to nobody), a wrong password mounts nothing and exits 1, and the unmount script unmounts it. Left out honestly: the kdialog password prompt and the dolphin explorer (default explorer True) need typed input or a KDE session in the run; the plan node is GNOME (no kdialog/dolphin) and the runner gives a Plasma session only in a set's base run, so a kubuntu variant cannot host it; symlinks/cache/delay are accepted_gap variants (fleet_variant_usage.md has no mount_shares_desktop row: no production statement sets them). cifs-utils and the sudoers drop-in are stand-ins declared in the wrong-password check's mutates."
+ ],
+ "review_s": 144.7,
+ "check_file_sha256": "3336b61a1c2caf6118967cf13410703325776415d8be1f2e067095652a08c84f",
+ "content_sha256": "3336b61a1c2caf6118967cf13410703325776415d8be1f2e067095652a08c84f",
+ "reviewer_result": "20261128T175452Z-reviewer",
+ "author_result": "20261128T063930Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "gnome",
+   "dest": "p8lab-gnome",
+   "boot_id": "333e072c-66ae-4198-994b-7f5d131692bd",
+   "snapshot": "P8LAB_GNOME_BASELINE_v1",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "333e072c-66ae-4198-994b-7f5d131692bd",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "138c9e45-b8b6-4273-8b1d-1e3293744151",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "138c9e45-b8b6-4273-8b1d-1e3293744151",
+   "fresh": true
+  }
+ }
+}
