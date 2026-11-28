@@ -1,0 +1,36 @@
+{
+ "class": "user_base",
+ "at": "20261128T223034Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "with-ignorekey-no-key-is-pushed: baseline 93-94 declares ssh_authorized_key only when ignorekey == false and 63-73 sets purge_ssh_keys => true on the user; under the ignorekey fixture (ignorekey true, base otherwise) no key resource exists and purge leaves none, so 'p8testuser' plus 0 authorized keys is exactly what the code produces",
+  "ecryptfs-the-wrapped-passphrase-is-damaged-out-of-band: baseline 129 is the exec writing wrapped-passphrase from the .b64 file; the action overwrites only that decoded file (as mutates declares) and the read-only effect compares base64 -d of the .b64 with it on disk ('differs'), i.e. the action's result; it is the setup for the repair check, whose re-run of the exec relies on the HQ-ruled guard (local manifest line 132 unless cmp), which the outcome row names",
+  "ecryptfs-the-pushed-passphrase-opens-the-home: baseline 17 (ecryptdir), 108 (branch when myppsigs and myppwrapped are set, both in the ecryptfs fixture) and 129 (decode to wrapped-passphrase); unwrapping the pushed file with the login password and mounting .Private with the Private.sig signatures tests that the pushed value is the one that opens the home; the mount is transient by design, so the effect reads the observation recorded during the action (.profile readable) plus /proc/mounts showing it unmounted (0), which matches what mutates declares",
+  "purpose covered: Purpose matches the baseline define's header and code (user wrapper: own primary group, comment, home, shell, hash with empty-hash refusal, single pushed key with purge, userlocked/emptykey dummy keys, ignorekey, optional home mode, ecryptfs wrapped passphrase). Every branch the lab can exercise is tested and passed in my run (base + 5 variants, ALL_PASS 20261128T222342Z-reviewer): account, own group and no other groups, home ownership, hash set and su login with right/wrong password, the pushed key as the only key with StrictModes perms, SSH login with it and refusal of another key, purge of an out-of-band key by the agent run; locked variant (group list primary=users, other home owned p8testuser:users mode 700, /bin/sh, locked, userlocked key); emptykey; ignorekey; the previously missing sudo/wheel branch now covered by variant sudogroup ([sudo, users] keeps primary p8testuser, members sudo and users; 'wheel' is the same condition and has no group on Ubuntu); ecryptfs on kubuntu (pushed .b64 0600 owned by the user, decoded beside it, login password unwraps the mount passphrase with a wrong-password mismatch failing, the home mounts readable, out-of-band damage repaired by the agent run). The one uncovered row (empty hash fail() at compile time) is honest: the evidence shows the compile-only refusal and that a red apply yields no checks; lifted by capability. notice() messages are log output, not outcomes."
+ ],
+ "review_s": 412.1,
+ "check_file_sha256": "3e856558df30f7fb1d123504d7aae1fdb463cfeae43b5cc6e7115e9829cf4678",
+ "content_sha256": "3e856558df30f7fb1d123504d7aae1fdb463cfeae43b5cc6e7115e9829cf4678",
+ "reviewer_result": "20261128T222342Z-reviewer",
+ "author_result": "20261128T221410Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "6be93f98-f646-46b0-99a9-2697bfbf67f0",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "6be93f98-f646-46b0-99a9-2697bfbf67f0",
+   "fresh": true
+  }
+ }
+}
