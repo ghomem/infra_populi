@@ -1,0 +1,36 @@
+{
+ "class": "hello_world_flask",
+ "at": "20261128T170935Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "service-running-and-enabled: manifests/hello_world_flask.pp:76-79 declares service hello-world-flask-${title} with ensure $service_ensure and enable $service_enable, which lines 29-30 set to running/true when uninstall is false (fixture leaves it false); with title hello_world_flask the probe's systemctl is-active/is-enabled expecting active+enabled tests exactly that",
+  "the-agent-run-restores-and-restarts: manifests/hello_world_flask.pp:85-89 is the refreshonly exec '/usr/bin/systemctl restart hello-world-flask-${title}', notified by the app file through $files_notify (lines 27, 51); after the setup check changed the message to 'p8test drifted' and restarted, the node agent run must restore the file and restart gunicorn for the effect (curl on 127.0.0.1:8080, the fixture's address/port) to show the fixture's 'P8 test flask hello' heading again; the action is only a sleep, the agent run itself is the declared node_agent step, and the effect is a read of the page, not the action's output",
+  "app-serves-the-welcome-message: templates/hello_world_flask/hello_world_flask.py.erb:10-15 renders welcome_msg into <h1 style='color:blue'>%s</h1>; the fixture sets welcome_msg 'P8 test flask hello', ip 127.0.0.1, port 8080, so the curl of http://127.0.0.1:8080/ grepped for that h1 expecting exactly the fixture message is what the template produces",
+  "purpose covered: Purpose (Flask welcome page under localdir run by gunicorn as a systemd service on the configured address/port, restarted when files or unit change) matches the baseline define and its include of hello_world_flask_common (python3-gunicorn/python3-flask packages, parent dir), whose effect the answering service proves. My reviewer run 20261128T165754Z: ALL_PASS, base node (8 clean-phase controls ok, all 8 applied checks pass) and variant rhel on rhel9 (2 controls ok, 2 pass). Tested: service active+enabled; the unit's ExecStart/WorkingDirectory (Debian python3 -m gunicorn, RedHat gunicorn directly, template lines 7-10); the page answering with the configured heading; not listening on the node's other address (bind 127.0.0.1); a hand change to the app undone by an agent run that also restarts gunicorn (proved by the served heading, since gunicorn keeps loaded code); a hand change to the unit (8081, proved serving) undone with the service back on 8080 and 8081 refused. Left out: the uninstall branch and other ip/port/message values, listed under uncovered with accepted_gap (fleet_variant_usage.md has no hello_world_flask row, no production statement sets them), which is that parameter variant set; the page's timestamp line and the wsgi.py file are not probed separately (wsgi.py is exercised by gunicorn loading wsgi:app; its restore uses the same $files_notify path the app-file check proves), file modes/owners are not purpose."
+ ],
+ "review_s": 701.9,
+ "check_file_sha256": "517acb5442364279e7ba11b9df0e350c6cc33d3701341f210865f5b3c9700542",
+ "content_sha256": "517acb5442364279e7ba11b9df0e350c6cc33d3701341f210865f5b3c9700542",
+ "reviewer_result": "20261128T165754Z-reviewer",
+ "author_result": "20261128T124213Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "4958787f-297e-4c62-a9ec-e6623a1992be",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "4958787f-297e-4c62-a9ec-e6623a1992be",
+   "fresh": true
+  }
+ }
+}
