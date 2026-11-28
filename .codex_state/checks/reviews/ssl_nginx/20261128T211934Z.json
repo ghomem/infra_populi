@@ -1,0 +1,36 @@
+{
+ "class": "ssl_nginx",
+ "at": "20261128T211934Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "private-key-installed-root-only (ssl_base.pp:85-91): the file resource sets mode 0600 with owner/group defaulting to root (ssl_base.pp:47,50); key_file is ${ssl_private_dir}/${myprefix}.key with /etc/ssl/private on Debian; stat expecting 'root root 600' on /etc/ssl/private/p8test.key (fixture sslprefix p8test) tests exactly that",
+  "the-agent-run-restores-the-bundle-and-restarts-nginx (ssl_base.pp:100-103): concat of the bundle with notify => Service[nginx]; the effect reads the drift line count (0 after the agent run, the concat restored) and a new nginx MainPID versus the one the setup check noted, i.e. the restart's result, not the action's output (the action is 'true')",
+  "private-key-installed-root-only (ssl_nginx.pp:8-11): ssl_nginx declares ssl_base with myprefix => $sslprefix, myservice/myservicename nginx; with the params fixture sslprefix=p8test the key path probed (/etc/ssl/private/p8test.key) is the one the code produces",
+  "purpose covered: Purpose (TLS key and cert bundle for nginx, restart on change) matches the ssl_nginx header and ssl_base lines 1-10,84-119. Tested: key installed root:root 0600; bundle root 0644 with two certificates, the server cert (CN p8test.invalid) first; bundle cert and key are a pair (mismatch against the agent key fails as required); hand-changed bundle and hand-changed key each restored by the node's agent run with nginx under a new MainPID and active; RedHat variant on rhel9 (active node) shows the key in /etc/pki/tls/private 0600 matching the bundle in /etc/ssl/certs. Not tested and not reachable through this class: the letsencrypt branch (ssl_nginx passes no letsencrypt_certificate) and the unknown-service warning notify (myservice is fixed to nginx); restart on RedHat uses the same notify code as the Debian path tested. Minor: the second certificate is checked by count only, not by its subject as the intermediate. Both my run (20261128T210945Z-reviewer, ALL_PASS incl. variant rhel) and every clean-phase negative control behaved as required."
+ ],
+ "review_s": 589.8,
+ "check_file_sha256": "eb7fb337e7d24f1ef06c8df247bf21742ee9c62f17ee2357bd602c7d9dd4383d",
+ "content_sha256": "eb7fb337e7d24f1ef06c8df247bf21742ee9c62f17ee2357bd602c7d9dd4383d",
+ "reviewer_result": "20261128T210945Z-reviewer",
+ "author_result": "20261128T094853Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "897d19ce-e6d5-4d2b-b542-29e634d9b141",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "897d19ce-e6d5-4d2b-b542-29e634d9b141",
+   "fresh": true
+  }
+ }
+}
