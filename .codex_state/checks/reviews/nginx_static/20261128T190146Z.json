@@ -1,0 +1,36 @@
+{
+ "class": "nginx_static",
+ "at": "20261128T190146Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "nginx-config-valid: nginx_static.pp:51-53 declare nginx_static_domain for the domain, whose nginx::resource::server entries become the nginx config; nginx -t rc 0 'test is successful' tests that the generated configuration is accepted, under the params fixture (domain p8test.example.com, www_root /var/www/html)",
+  "a-directory-is-not-listed: nginx_static.pp:30 defaults allow_directory_listing to false, passed at :62; nginx_static_domain.pp:118-120 maps it to autoindex 'off' on static_http (:292), so a directory without an index answers 403 and never 'Index of'; the mutation (a p8test-dir with one file, no index) is fully declared in mutates and the effect is a separate read-only curl of the result, not the action's output",
+  "http-serves-www-root-for-the-domain: nginx_static_domain.pp:287-291 (with :141-143, ssl false -> http_ensure present) declares the HTTP server for server_name the domain, www_root, port 80; the probe fetches a www_root file with Host p8test.example.com and compares sha256 with the file on disk; the mismatch changes only the Host to an unserved name, which the default server (:236-245, return 404) answers, so the comparison must fail (it did)",
+  "purpose covered: Purpose (serve a domain's static content with the class defaults) matches the baseline code: nginx_static.pp passes its params to nginx_static_domain, which under the defaults creates only static_default (default_server, return 404) and static_http (www_root, autoindex off), and nginx_default_removal removes sites-enabled/default. The checks test the service doing its job: nginx -t, byte-identical serving of a www_root file for the domain over HTTP (with a Host mismatch), 404 for any other Host (mismatch: the domain's own Host gets 200), 403 instead of a listing for an index-less directory, and the package default site gone. The header's claim that the class bundles certificates via ssl_nginx holds in code only through manage_ssl (default false, ssl_nginx_domain at nginx_static_domain.pp:79), and is in the accepted-gap row. That row now lists every parameter the fixture does not vary (ssl, manage_ssl, static_sslprefix, letsencrypt_certificate, redirects to https/www/default, allow_directory_listing true, servers_create, server_default_create, ip_whitelist, adhoc_configs, ports, the ssl protocol/cipher/curve settings); diagnosis/fleet_variant_usage.md has no nginx_static row at all (production sets none) and git grep finds no repository class declaring nginx_static, so each row really is an unused variant; the HTTPS and redirect behaviour of the same define is exercised by nginx_static_domain's set. Nothing the lab can test under the class defaults is left out. Reviewer run 20261128T185951Z: clean phase valid (4 negatives failed, invariant passed), applied phase ALL_PASS, both mismatches failed as required."
+ ],
+ "review_s": 115.5,
+ "check_file_sha256": "b28ff3a7ad2bba76d8ee3bc8d45c95d032fd42c73b619e81a675684e7ac5dad7",
+ "content_sha256": "b28ff3a7ad2bba76d8ee3bc8d45c95d032fd42c73b619e81a675684e7ac5dad7",
+ "reviewer_result": "20261128T185951Z-reviewer",
+ "author_result": "20261128T185448Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "b047710b-6d7a-476b-80d8-e84e9b347a58",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "b047710b-6d7a-476b-80d8-e84e9b347a58",
+   "fresh": true
+  }
+ }
+}
