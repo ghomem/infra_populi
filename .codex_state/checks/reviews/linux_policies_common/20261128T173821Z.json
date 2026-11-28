@@ -1,0 +1,36 @@
+{
+ "class": "linux_policies_common",
+ "at": "20261128T173821Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "runner-executes-the-users-policy @ manifests/linux_policies_common.pp:33-37: the baseline declares COMMON/execute_linux_policies_user.sh root-owned 0755 from the runner template; the effect's stat expects 'root 755' and the action executes that deployed runner, so the probe tests exactly the declared file",
+  "policies-tree-deployed @ manifests/linux_policies_common.pp:13-14: $linux_policies_dir = \"${localdir}/linux-policies\" with localdir from lookup('filesystem::localdir'); the probe reads {{LOCALDIR}}/linux-policies (rendered /opt/puppet-infrastructure/linux-policies), and the expected sha256 96142acf... equals the baseline files/linux-policies/COMMON/common (I hashed it at cf477c6), TMP/.placeholder and USER/.placeholder are the baseline tree's other files",
+  "runner-executes-the-users-policy @ templates/linux-policies/execute_linux_policies_user.sh.erb:8-14: the script resolves USER/$(whoami).sh, tests -x, logs 'Executing <script>' under linuxint-policies-<CALLER> and runs it; the action installs USER/root.sh 0755 and runs the runner as root with caller p8test, the effect reads the policy's own output file and counts exactly one 'Executing .../USER/root.sh' line under tag linuxint-policies-p8test: the action's result, not its output; mutates declares the added script, the /var/tmp file and the syslog line",
+  "purpose covered: Purpose matches the baseline header (common files/dirs under the local directory + an autostart entry to run policies at user login) and the code (tree file resource, autostart desktop file, runner template). Checks test: tree deployed byte for byte; autostart entry root 0644 with Exec=<runner> autostart; the runner actually executing a user's executable USER/<user>.sh and logging it (mutating exercise as root); the else branch logging 'not found' run as nobody. Left out: the autostart entry firing at a real desktop log-in; the uncovered row is honest: the class's plan node is ubuntu (capabilities [server], nodes.yml), the runner starts a Plasma session only in a base run on a kde node with a p8test user the applied class creates (phase3.py session_problems, runner.py base-run-only), and this class creates none, so a desktop session in a variant run is a genuinely missing capability; the login side is exercised by linux_policies_user's autostart-runs-the-policies-at-login on kubuntu, which composes this class (that set is currently stale after a check-file change, its own review's matter). Minor: the second outcome's 'from' cites the runner template lines 1-17 while the baseline file has 16 lines; harmless."
+ ],
+ "review_s": 69.9,
+ "check_file_sha256": "bd2f4929578a9715e951111b8180809cdd3d47e112cc7b355b74e196d7e5cce6",
+ "content_sha256": "bd2f4929578a9715e951111b8180809cdd3d47e112cc7b355b74e196d7e5cce6",
+ "reviewer_result": "20261128T173712Z-reviewer",
+ "author_result": "20261128T062819Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "1fee9ead-ed3b-48fa-afb5-2ebe4e30093f",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "1fee9ead-ed3b-48fa-afb5-2ebe4e30093f",
+   "fresh": true
+  }
+ }
+}
