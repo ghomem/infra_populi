@@ -1,0 +1,36 @@
+{
+ "class": "user_kde_lock_screen",
+ "at": "20261128T234053Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-idle-session-locks-after-the-timeout: manifests/user_kde_lock_screen.pp:4-7 declares screenlock_timeout_minutes (default 5); the params fixture sets 2, so the idle session must lock no sooner than 120 s after the login; the 290 s upper bound allows for the logged-in agent run and stays below KDE's own 5-minute default (the node has no /etc/xdg/kscreenlockerrc), so the check tells the class's timeout apart from the default. My run: 'locked yes / locked 120-290 s after the login'",
+  "timing-the-settings-reach-the-users-kscreenlockerrc (configure_lock_screen.sh:66-95): the script writes kscreenlockerrc [Daemon] Timeout ${LOCK_TIMEOUT} and LockGrace ${LOCK_GRACE} when they differ; the timing fixture (5, 30) must give Timeout=5 and LockGrace=30, which is exactly what is expected. The effect is read after the node agent run that follows the login, the only time the script writes (lines 16-21 skip while logged out)",
+  "timing-the-settings-reach-the-users-kscreenlockerrc (manifests/user_kde_lock_screen.pp:14-18): the exec runs the script as the titled user with $1=timeout and $2=grace, so HOME=/home/p8testuser and the fixture's values land in that user's kscreenlockerrc; the probe reads that file",
+  "purpose covered: The purpose (from the header and baseline code: per-user KDE screen lock, Autolock and LockOnResume on, timeout and grace, reloaded live on agent runs while logged in, restored if the user turns it off) is tested end to end on the kubuntu node. Checks: the script is root 0755; a logged-out run skips and logs a note; a logged-in run writes the four keys to the user's own file (owner p8testuser) and reloads over D-Bus with no fallback note; the idle session really locks after the class's 2-minute timeout; a user who turns Autolock off and reloads stays unlocked past the timeout, then the node agent run puts Autolock back (1 corrective exec event) and the session locks; the timing variant (5 min default, grace 30, the values production sets) reaches the file. Idempotency with the session up is held by the runner (two session agent runs: 1 change then 0). Uncovered, honestly: the grace taking effect needs input injection (I confirmed no xdotool/ydotool/xte/evemu-event/wtype/dotool on p8lab-kubuntu), and lock on resume needs a suspend/resume of the VM inside a run, which the runner does not provide; LockOnResume=true itself is checked in the file. Not listed: the script's Ubuntu 16.04 branch (kwriteconfig/DISPLAY=:0), which is mechanism for a release that is not the target, with the same outcomes; not a gap. My reviewer run 20261128T232445Z: base and timing variant ALL_PASS, every negative control failed on the clean node."
+ ],
+ "review_s": 968.6,
+ "check_file_sha256": "1bcb13a8f11894b2875f7985d17d23463ebd97f7be7dfe4dd07f87a796546785",
+ "content_sha256": "1bcb13a8f11894b2875f7985d17d23463ebd97f7be7dfe4dd07f87a796546785",
+ "reviewer_result": "20261128T232445Z-reviewer",
+ "author_result": "20261128T110401Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "92f13204-1bca-41c4-a847-656eef9c117a",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "92f13204-1bca-41c4-a847-656eef9c117a",
+   "fresh": true
+  }
+ }
+}
