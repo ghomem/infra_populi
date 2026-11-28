@@ -43,3 +43,9 @@ administrator's step now writes the client's per-node data (data/nodes/p8test-ha
 server's hiera.yaml already has) with filesystem::bindir, and the peer setup creates the bin directory a desktop's base
 provides. The mail check's expected list gains `Hashman creation SUCCESS for p8testuser` (the new useradd; setecryptfs
 sends no mail). Every other result of that run matched the previous runs.
+
+2026-11-28, correction round 2 (review 20261128T155423Z, purpose gap): the support-team check read only the mails'
+subjects, though its outcome says they go from the Hiera sender to the support team. It now also compares, for every
+queued mail, the From and To headers and the envelope sender and recipients with MAIL_FROM and SUPPORT_TEAM read from
+the rendered config.py (config.py.erb:6-7; hashman_utils.py:37-38, 45 set them from those values), so the set names no
+address; every count must be 0.
