@@ -56,6 +56,20 @@ outcomes:
   from: manifests/postfix_smtp_base.pp:109-114; files/postfix_smtp_base/10-auth.conf:122-125
   checks:
   - tls-and-own-users-only
+- outcome: PLAIN and LOGIN are the SASL mechanisms, and a user authenticates through LOGIN
+  from: manifests/postfix_smtp_base.pp:98; files/postfix_smtp_base/10-auth.conf:100
+  checks:
+  - the-login-mechanism-authenticates
+- outcome: the mail command (mailutils) sends through this postfix
+  from: manifests/postfix_smtp_base.pp:77-78
+  checks:
+  - the-mail-command-sends-through-postfix
+- outcome: outgoing delivery uses TLS when the receiving host offers it (opportunistic TLS)
+  from: templates/postfix_smtp_base/main.cf.erb:33-34
+  checks:
+  - a-mail-sink-on-the-peer
+  - relayed-to-another-domain
+  - the-sink-received-the-relayed-mail
 - outcome: on outgoing delivery, a From header that matches none of do_not_warn_from_addresses_regexes is logged as a warning
     (and still delivered); one that matches is not
   from: manifests/postfix_smtp_base.pp:166-176; templates/postfix_smtp_base/smtp_header_checks.regexp.erb:2-4; templates/postfix_smtp_base/main.cf.erb:121
@@ -137,6 +151,47 @@ checks:
   expect:
     rc: 0
     stdout: '\Apassdb: p8testuser auth succeeded\n\Z'
+- id: the-login-mechanism-authenticates
+  what: after STARTTLS the server offers PLAIN and LOGIN, and p8testuser authenticates through the LOGIN mechanism
+  control: negative
+  derived_from:
+  - path: manifests/postfix_smtp_base.pp
+    lines: '98'
+    text: '# It sets PLAIN and LOGIN as authentication mechanisms (as we''re using SSL/TLS)'
+  - path: files/postfix_smtp_base/10-auth.conf
+    lines: '100'
+    text: auth_mechanisms = plain login
+  probe: |
+    python3 - <<'PY'
+    import smtplib, ssl
+    s = smtplib.SMTP('127.0.0.1', 587, timeout=30); s.ehlo('p8test.invalid')
+    s.starttls(context=ssl._create_unverified_context()); s.ehlo('p8test.invalid')
+    print('offered:', s.esmtp_features.get('auth', '').strip())
+    s.user, s.password = 'p8testuser', 'p8test-not-a-secret'
+    try:
+        code, _ = s.auth('LOGIN', s.auth_login, initial_response_ok=False); print('login mechanism:', code)
+    except smtplib.SMTPAuthenticationError as e:
+        print('login mechanism:', e.smtp_code)
+    s.quit()
+    PY
+  mismatch:
+    varies: 'only the password (p8test-wrong-password): the LOGIN mechanism must refuse it, so 235 cannot come back'
+    probe: |
+      python3 - <<'PY'
+      import smtplib, ssl
+      s = smtplib.SMTP('127.0.0.1', 587, timeout=30); s.ehlo('p8test.invalid')
+      s.starttls(context=ssl._create_unverified_context()); s.ehlo('p8test.invalid')
+      print('offered:', s.esmtp_features.get('auth', '').strip())
+      s.user, s.password = 'p8testuser', 'p8test-wrong-password'
+      try:
+          code, _ = s.auth('LOGIN', s.auth_login, initial_response_ok=False); print('login mechanism:', code)
+      except smtplib.SMTPAuthenticationError as e:
+          print('login mechanism:', e.smtp_code)
+      s.quit()
+      PY
+  expect:
+    rc: 0
+    stdout: '\Aoffered: PLAIN LOGIN\nlogin mechanism: 235\n\Z'
 - id: client-access-map-allows-the-listed-ip
   what: the hashed client_access map (postmap) answers OK for each allowed_client_ips entry
   control: negative
@@ -309,6 +364,23 @@ checks:
   expect:
     rc: 0
     stdout: '\Adata 250 2\.0\.0 Ok: queued as [0-9A-F]+\n1\nMail queue is empty\n\Z'
+- id: the-mail-command-sends-through-postfix
+  what: the mail command (mailutils, which the class installs to provide it) sends a message that this postfix delivers to
+    root's mailbox
+  control: negative
+  derived_from:
+  - path: manifests/postfix_smtp_base.pp
+    lines: 77-78
+    text: '''mailutils'','
+  mutates: sends one message to root with the mail command (subject p8test-mailutils-check); waits for its delivery to /var/mail/root
+  probe: |
+    echo 'p8test body' | mail -s p8test-mailutils-check root
+    for i in $(seq 1 60); do grep -q '^Subject: p8test-mailutils-check$' /var/mail/root 2>/dev/null && break; sleep 1; done
+  effect: |
+    p8_count '^Subject: p8test-mailutils-check$' /var/mail/root
+  expect:
+    rc: 0
+    stdout: \A1\n\Z
 - id: a-mail-sink-on-the-peer
   what: setup for the relay, an SMTP sink on the peer's port 25 that records every command and message it receives
   control: negative
@@ -317,13 +389,17 @@ checks:
   - path: templates/postfix_smtp_base/main.cf.erb
     lines: '80'
     text: 'relayhost = '
-  mutates: writes /run/p8test-sink/sink.py (a Python asyncio SMTP sink answering 250 to every command) and starts it detached
-    on 0.0.0.0:25; it appends what it receives to /run/p8test-sink/received.txt
+  mutates: writes a throwaway self-signed certificate and /run/p8test-sink/sink.py (a Python asyncio SMTP sink answering 250
+    to every command and offering STARTTLS) and starts it detached on 0.0.0.0:25; it appends what it receives, and the TLS
+    version of each STARTTLS session, to /run/p8test-sink/received.txt
   probe: |
     install -d -m 0700 /run/p8test-sink
+    openssl req -x509 -newkey rsa:2048 -nodes -keyout /run/p8test-sink/key.pem -out /run/p8test-sink/cert.pem -days 2 -subj /CN=p8test-sink >/dev/null 2>&1
     cat > /run/p8test-sink/sink.py <<'PY'
-    import asyncio
+    import asyncio, ssl
     OUT = '/run/p8test-sink/received.txt'
+    CTX = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    CTX.load_cert_chain('/run/p8test-sink/cert.pem', '/run/p8test-sink/key.pem')
     def log(text):
         with open(OUT, 'a') as f:
             f.write(text + '\n')
@@ -348,7 +424,11 @@ checks:
                 log('C: ' + t)
                 u = t.upper()
                 if u.startswith(('EHLO', 'HELO')):
-                    send('250 p8test-sink')
+                    send('250-p8test-sink'); send('250 STARTTLS')
+                elif u == 'STARTTLS':
+                    send('220 2.0.0 ready'); await w.drain()
+                    await w.start_tls(CTX)
+                    log('TLS: ' + w.get_extra_info('ssl_object').version())
                 elif u.startswith(('MAIL', 'RCPT', 'RSET', 'NOOP')):
                     send('250 2.1.0 ok')
                 elif u == 'DATA':
@@ -419,22 +499,28 @@ checks:
     stdout: '\Ap8test-relay-1 rcpt 250 data 250 2\.0\.0 Ok: queued\np8test-relay-2 rcpt 250 data 250 2\.0\.0 Ok: queued\n2\n1
       header From: p8test-other@p8test\.example\.com\n\Z'
 - id: the-sink-received-the-relayed-mail
-  what: the peer's sink received both messages from the node, each with its envelope sender and subject
+  what: the peer's sink received both messages from the node, each with its envelope sender and subject; postfix delivered
+    over STARTTLS, which the sink offers (opportunistic TLS on outgoing delivery)
   control: negative
   host: peer
   derived_from:
   - path: templates/postfix_smtp_base/main.cf.erb
     lines: '80'
     text: 'relayhost = '
+  - path: templates/postfix_smtp_base/main.cf.erb
+    lines: 33-34
+    text: smtp_tls_security_level = may
   mutates: none beyond reading the sink's record (declared mutating so it runs after the relay)
   probe: |
     true
   effect: |
     grep -oE '^C: MAIL FROM:<[[:alnum:]@.-]+' /run/p8test-sink/received.txt | sed 's/^C: MAIL FROM:<//' | sort
     grep -E '^Subject: p8test-relay-[12]$' /run/p8test-sink/received.txt | sort
+    n=$(grep -c '^TLS: TLSv1\.[23]$' /run/p8test-sink/received.txt); [ "$n" -ge 1 ] && echo 'tls sessions: at least 1'
   expect:
     rc: 0
-    stdout: '\Ap8test-other@p8test\.example\.com\np8test@p8test\.example\.com\nSubject: p8test-relay-1\nSubject: p8test-relay-2\n\Z'
+    stdout: '\Ap8test-other@p8test\.example\.com\np8test@p8test\.example\.com\nSubject: p8test-relay-1\nSubject: p8test-relay-2\ntls
+      sessions: at least 1\n\Z'
 apply:
   resource_type: class
   node: ubuntu

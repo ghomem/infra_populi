@@ -25,3 +25,9 @@
   # "header From: <value>: ..." and the pattern kept the trailing colon; it now stops at the colon. The behaviour (both
   # relayed and delivered, the warning once, for the second message) was as expected.
 ```
+
+2026-11-28, correction round 1 (review 20261128T201808Z): the set had changed after the author's run (the placeholder
+braces), so the runs did not compare; and three purpose gaps. the-login-mechanism-authenticates (PLAIN and LOGIN
+offered after STARTTLS, a login through LOGIN, with a wrong-password mismatch); the-mail-command-sends-through-postfix
+(mailutils' mail delivers to root); the peer's sink now offers STARTTLS with a throwaway self-signed certificate and
+records each session's TLS version, so the relay shows opportunistic TLS on outgoing delivery. Each has its outcome row.
