@@ -1,0 +1,36 @@
+{
+ "class": "docker_container",
+ "at": "20261128T144657Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "fail",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "without-host-port-the-app-port-is-published-on-loopback (variant appport) -> manifests/docker_container.pp:52-54: with the appport fixture (app_port '80', no host_port) lines 20-24 set myhost_port = app_port, so line 54 gives ports ['127.0.0.1:80:80']; the probe expects docker port 80/tcp to list exactly 127.0.0.1:80 and nginx to answer on 127.0.0.1:80, which is what these lines produce; the mismatch changes only the address asked (the node's enp0s8 host-only address), where a loopback-only publish must not answer, and it failed after apply in run 20261128T142700Z-reviewer",
+  "the-service-starts-it-again -> manifests/docker_container.pp:82-93: the docker::run block passes no systemd_restart, so puppetlabs-docker 10.4.1 (read on the lab master, run.pp:227) uses its default 'on-failure' for unit docker-docker_container; the effect waits for the container to be Running with a StartedAt different from the one the previous check noted and for nginx to answer on 127.0.0.1:18080, which is the result of the kill and the unit's restart, not the action's output (the action is 'true'; mutates declares only waiting and reading)",
+  "the-container-is-killed -> manifests/docker_container.pp:82-93: a setup step on the container that block declares; mutates declares both things the action does (noting StartedAt in /run/p8test-docker/before, docker kill). The effect only shows the note file exists, not the kill itself; the kill's result is shown by the next check (a new StartedAt), so as a setup step it is acceptable. On the clean node the effect fails as a negative control should",
+  "purpose covered: Reviewer run 20261128T142700Z: ALL_PASS in the base run and the appport, runopts, nonet and registry variants; every negative control failed on the clean node and both mismatches failed after apply. What is tested: the image pulled at the tag; the container running it as unit docker-docker_container; port 18080 published on 127.0.0.1 only with nginx answering; a killed container started again by its unit; the image tag removed, then the node's agent run (rc 2, 11 changed) pulls it again and recreates the container (new ID) with nginx answering (subscribe, line 92); stopping the service keeps the container, exited (line 89); app_port without host_port published on 127.0.0.1:80 (lines 20-24, 52-54); env, the named volume (created by the mkvol exec), a bind mount with no docker volume created for it, and the command (lines 59-80, 82-93); network none with no published port; and, new in this set, the registry login (new variant against a private registry on the ubuntu2 peer): root's Docker config holds an auth for exactly the registry split from the image (line 17, lines 26-31), the private image is pulled and served on 127.0.0.1:18081, and the same pull without the login is refused, which shows the login is what makes the pull work. Left out, with honest reasons: ensure other than present (1 production statement; module image.pp: latest makes a notify and a pull exec on every run, absent removes an image the running container uses, so the gate's run 2 can never be event-free; lifted by a gate capability); digest (accepted gap, verified: digest is absent from diagnosis/fleet_variant_usage.md, so 0 production statements, and the row covers only lines 35-40, digest's own branch). restart_service_on_docker_refresh (line 90) needs no row: puppetlabs-docker 10.4.1 run.pp:698-710 on the lab master acts on it only when docker_service is set, and docker_service defaults to false (run.pp:222), which the class does not change. myorigin is never read. Minor: the 'no app_port means no published port' branch (lines 55-56) is seen only together with network none in the nonet variant. Nothing the lab can exercise is left untested."
+ ],
+ "review_s": 1197.4,
+ "check_file_sha256": "c8a9a2d638cfba2f4153999d1fe9765374eed434a2bc53e861a5e1a559e45555",
+ "content_sha256": "c8a9a2d638cfba2f4153999d1fe9765374eed434a2bc53e861a5e1a559e45555",
+ "reviewer_result": "20261128T142700Z-reviewer",
+ "author_result": "20261128T032118Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "5943552c-b549-4194-a34b-a91a30d83aa5",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "5943552c-b549-4194-a34b-a91a30d83aa5",
+   "fresh": true
+  }
+ }
+}
