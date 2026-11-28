@@ -1,0 +1,36 @@
+{
+ "class": "user_desktop",
+ "at": "20261128T223955Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "the-given-password-logs-in: user_desktop.pp:10 passes myhash unchanged to user_base (password => $myhash); the fixture hash equals openssl passwd -6 -salt p8testsalt of the probe's test password, so su as nobody must succeed with it and fail with the wrong one; the action is a login, and the effect records which identity the shell su started reported",
+  "lock-screen-script-installed: user_desktop.pp:11 declares user_kde_lock_screen, which includes user_kde_lock_screen_common; that class's file {bindir}/configure_lock_screen.sh has owner root, mode 0755 (common.pp:8-12), which is what stat '%U %a' expects (root 755) under filesystem::bindir",
+  "user-with-own-primary-group: user_base.pp:25-31 takes mygrouplist[0] as primary unless it is sudo/wheel or the list is empty; user_desktop.pp:9 prepends the fixture's mygrouplist ['users'], so gid = users; comment/home/shell match the fixture myname, the /home/<title> default and the user_shell default /bin/bash",
+  "purpose gap: Tested (reviewer run ALL_PASS on kubuntu, all 6 negatives failed clean): account with primary group users, exact group set users+own+cdrom/dip/plugdev/lp, password login (wrong one refused), key pushed as <title>@puppet, script installed root 0755, kscreenlockerrc [Daemon] Autolock/LockOnResume true, Timeout 5, LockGrace 0 owned by the user after agent runs in a live Plasma session. Gap: user_desktop.pp:7 and :10 also forward myhomemode (non-empty makes user_base manage /home/<user> with owner, primary group and mode, user_base.pp:81-91) and user_shell (non-default shell); neither appears in any check nor in the accepted_gap row, whose list names only ignorekey, myppsigs, myppwrapped and the two lock-screen values, although the lab can exercise both as a variant. The table's first outcome also says the first given group becomes primary, which baseline user_base.pp:25-26 contradicts for a first group of sudo or wheel (primary = own group); that mygrouplist branch, listed as uncovered in the previous version, is now neither checked nor listed. Not observed either: the qdbus org.kde.screensaver configure live reload (configure_lock_screen.sh:102-105), best-effort in the baseline; the checks show the settings file only."
+ ],
+ "review_s": 359.4,
+ "check_file_sha256": "4152ba3357e8b471d7e3bb0f36eb85192218d48868e550ba6925e47cf2a4bf25",
+ "content_sha256": "4152ba3357e8b471d7e3bb0f36eb85192218d48868e550ba6925e47cf2a4bf25",
+ "reviewer_result": "20261128T223356Z-reviewer",
+ "author_result": "20261128T203800Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "d780b09f-05e2-4ade-a6d7-203091c0a663",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "d780b09f-05e2-4ade-a6d7-203091c0a663",
+   "fresh": true
+  }
+ }
+}
