@@ -1,0 +1,36 @@
+{
+ "class": "user_sudoer",
+ "at": "20261128T235148Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "sudo-grants-all: user_sudoer.pp:10-11 puts the user in sudo on Debian and line 2 says it is a sudoer; sudo -l -U p8testuser listing '(ALL : ALL) ALL' is sudo's own verdict that the node's %sudo rule now covers the user; the mismatch varies only the user (nobody, in no admin group), which must change the verdict, and it failed after apply as required",
+  "the-given-key-is-pushed: user_sudoer.pp:6 defaults ignorekey to false and forwards it with mykey to user_base, whose lines 94-100 then declare ssh_authorized_key '<title>@puppet' of type ssh-rsa; one ssh-rsa line with comment p8testuser@puppet in authorized_keys is what the params fixture (myname, myhash, mykey only) produces",
+  "the-user-becomes-root-with-sudo: user_sudoer.pp:10-11 (sudo group) plus the fixture's hash; the action runs sudo -S -k id -u as p8testuser with the test password, a wrong password, and as nobody; mutates declares the sudo attempts, their log lines, Ubuntu's .sudo_as_admin_successful marker and the /run result file; the effect reads the recorded answers (0 / refused / refused), which is the outcome of sudo granting root, not a log of the command line; expect matches what the code yields",
+  "purpose gap: Tested: the account with name/comment/home/shell and its own primary group on the default list ['sudo'] (user_base.pp:25-26 sudo-first branch), membership exactly own group + sudo, sudo's ALL grant with a mismatch control, becoming root with the password (wrong password and non-member refused), the pushed key, and the RedHat wheel branch on rhel9 (variant rhel: wheel membership and the %wheel (ALL) ALL grant). Reviewer run 20261128T234404Z: all pass, base and variant. GAP: user_sudoer.pp:9/11 prepend the caller's mygrouplist before the admin group, so a non-empty mygrouplist (e.g. ['users']) makes its first group the primary group (user_base.pp:28-31) and adds it as a membership. That is this class's own interface and composition, the lab can exercise it with a params variant (as user_desktop_sudoer's set now does with its sudofirst variant), and the outcomes table neither probes it nor lists it as uncovered. The params fixture sets only myname, myhash and mykey. Also missing from the table altogether: the forwarded parameters ignorekey, myhome, myhomemode, user_shell, myppsigs and myppwrapped (user_sudoer.pp:6, 14). They appear in no row, with no checks and no uncovered reason. They cannot be accepted gaps: diagnosis/fleet_variant_usage.md line 7 puts user_sudoer in the passwd/ layer, so production use is undeterminable. They need either variant checks or an uncovered row that cites user_base's set, which tests them (its variants locked, emptykey, ignorekey, ecryptfs)."
+ ],
+ "review_s": 464.2,
+ "check_file_sha256": "63d12062f457517f24d7162bea1d5397440ddb5d852807f310f9060a1ca0b720",
+ "content_sha256": "63d12062f457517f24d7162bea1d5397440ddb5d852807f310f9060a1ca0b720",
+ "reviewer_result": "20261128T234404Z-reviewer",
+ "author_result": "20261128T112409Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "d3e719cd-e9d7-4bd6-bf20-4348a68f5823",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "d3e719cd-e9d7-4bd6-bf20-4348a68f5823",
+   "fresh": true
+  }
+ }
+}
