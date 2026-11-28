@@ -1,0 +1,45 @@
+{
+ "class": "hashman_base",
+ "at": "20261128T164440Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "a-client-gets-the-encrypted-home-data (manifests/user_base.pp:119): user_base declares ${ecryptdir}/wrapped-passphrase.b64 with content $ppwrapped, ecryptdir = /home/.ecryptfs/<user>/.ecryptfs (user_base.pp:17), and line 129's exec decodes it beside it; printinfo's user_desktop form (interface.py.erb:363-372) passes ignorekey true and the stored ppwrapped; the effect compares the b64 file with the value given to setecryptfs, the decoded file with it, and finds no authorized_keys - exactly what the lines declare",
+  "config-rendered-from-hiera (templates/hashman/libhashman/config.py.erb:109-113): MINPASSWORDLEN = <%= @minpasswordlen %> and RELAXPASSWORD = <%= @relaxpassword %>; hashman_base.pp:26-37 default them to '6' and true -> 'True', and the lab master's data/common.yaml (read by lab_exec) sets neither key, so 6 / True are what the template renders; the other expected lines match the same Hiera (company 'My Company', mailfrom 'Hashman My Company <hashman@mycompany.com>', team \"[ 'name01@mycompany.com' , 'name01@mycompany.com' ]\", address puppet.example.com, testenv 'False', dbdir manifdir/01_hashman/) and debug_mode default false",
+  "the-stored-passphrase-opens-the-client-home (manifests/user_base.pp:119): the file the line declares (and its decoded copy from line 129) is the wrapped mount passphrase; the action unwraps it with the user's throwaway login passphrase, adds it to a throwaway session keyring and mounts the encrypted home read-only on /run/p8test-ecr, then unmounts; mutates declares the keyring and mount; the effect reads the recorded result and that nothing stays mounted, not the action's own exit - it tests that the pushed data is usable, which is what the line delivers",
+  "purpose covered: Purpose matches the header (manifests/hashman_base.pp:1-6: pp_auth.py CLI, empty usable user database after first run) and the code: config rendered from Hiera (now compared with the lab master's Hiera values, including mailfrom and team), Python packages, wrapper starting the CLI, the seven empty 0644 database files, the server's next agent run keeping them (replace no), the administrator's useradd/unlock/setpw/auth/setpubkey/lock/expire/userdel/setecryptfs/printinfo producing database lines, a second machine applying the user through the master's catalog (name, PAM password, key), locked/expired users refused with the placeholder key, deleted user absent, the encrypted-home data arriving and opening the home, every NOTIFCMDS command run without hashman_web (incl. unexpire and extauth) mailing the support team from the Hiera sender with header and envelope checked, and the hashman_web-only commands refused. Uncovered rows are honest: user mails need hashman_web's EMAIL_TEMPLATE (miscutils.py.erb:151-158, config.py.erb:66; the refusal is shown by a check); debug_mode is an accepted fleet gap; minpasswordlen/relaxpassword are Hiera lookups (hashman_base.pp:26-27) a params variant cannot vary. Left out without a row: secondary attribute commands (setemail/setcompany/setcname, unset*, import/export, listusers, self-test) and the empty plugin directories, which no baseline class populates - edits of the same database mechanism the tested commands already exercise, not separate outcomes of the class"
+ ],
+ "review_s": 313.7,
+ "check_file_sha256": "9c6fa660b385c1af80eb5598571dda5545f7ce29c1eaaea25987df451254e9cb",
+ "content_sha256": "9c6fa660b385c1af80eb5598571dda5545f7ce29c1eaaea25987df451254e9cb",
+ "reviewer_result": "20261128T163927Z-reviewer",
+ "author_result": "20261128T163147Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver",
+   "dest": "p8lab-puppetserver",
+   "boot_id": "c1f5b865-1091-4260-863c-8f6de3fa7284",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "c1f5b865-1091-4260-863c-8f6de3fa7284",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "47bc8952-627b-4032-a532-7b6a7330b405",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "47bc8952-627b-4032-a532-7b6a7330b405",
+   "fresh": true
+  }
+ }
+}
