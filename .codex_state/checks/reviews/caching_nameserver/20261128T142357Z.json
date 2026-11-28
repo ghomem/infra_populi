@@ -1,0 +1,45 @@
+{
+ "class": "caching_nameserver",
+ "at": "20261128T142357Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "an-allowed-client-is-answered-and-an-outside-one-refused: templates/bind/named.conf.options.erb:9-10 render allow-query and allow-query-cache as { localhost; 192.168.56.0/25; } under the params fixture; from the peer (192.168.56.24) the +100 source .124 lies inside the /25 and must get NOERROR, the +150 source .174 lies outside and must get REFUSED, exactly what the lines declare (the outside address is the deliberately wrong value that flips the verdict)",
+  "named-runs-with-a-valid-configuration: manifests/caching_nameserver.pp:33-39 declare the options file from the class template notifying the service (with 23-31 package bind9 and service named running on Debian); the probe checks bind9 installed, named active, named-checkconf accepting the configuration and the template's allow-query-cache line present in /etc/bind/named.conf.options: supported",
+  "named-runs-ipv4-only-without-global-ipv6: manifests/caching_nameserver.pp:28-31 (service named running) and the purpose comment support named running as the caching resolver; the -4 option itself is local change #9 (file_line OPTIONS=\"-u bind -4\" in /etc/default/named when no 2000::/3 address), which the check names; the probe tests exactly that row's after-state (0 global addresses, -4 in named's cmdline, the OPTIONS line): consistent with the current code",
+  "purpose covered: Purpose (caching bind resolver for the node and the allowed networks, refusing others, restarting on a config change) matches the header comment and baseline manifest/template. Base run on ubuntu tests: install + valid config; recursive answer on 127.0.0.1 and a cache hit (lower TTL); from a real peer an allowed source answered and an outside source REFUSED; a drifted options file restored by the next agent run with exactly one named restart (agent events: only File[/etc/bind/named.conf.options] and Service[named] refresh); local change #9 (IPv4-only, cold resolution of www.debian.org/www.kernel.org). The rhel9 variant tests the RedHat branch (package bind, /etc/named.conf from the template with directory /var/named, named-checkconf, OPTIONS=\"-4\" in /etc/sysconfig/named, recursive answer on 127.0.0.1); allow/refuse on RedHat is the same template lines already tested on ubuntu. Uncovered: only the global-IPv6 branch (named left as is); its evidence (only a ULA fd17:: and link-local addresses on the lab NAT; my run's probe also counted 0 addresses in 2000::/3) backs the reason and it is lifted by a capability the lab lacks. The lab-NAT IPv6 route removal is a declared environment fixture, not a class outcome. Reviewer run 20261128T141107Z: valid, ALL_PASS in base and variant, no findings."
+ ],
+ "review_s": 770.5,
+ "check_file_sha256": "f4eeb331629ff047ef44d3f1562f3b91ad232883e296543e5cef53030ae06d58",
+ "content_sha256": "f4eeb331629ff047ef44d3f1562f3b91ad232883e296543e5cef53030ae06d58",
+ "reviewer_result": "20261128T141107Z-reviewer",
+ "author_result": "20261128T030922Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "24ca029e-6ab6-45c7-a352-5205ae35936f",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "24ca029e-6ab6-45c7-a352-5205ae35936f",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "d1e28c47-acbf-4d4a-a0b2-9a03e85473b7",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "d1e28c47-acbf-4d4a-a0b2-9a03e85473b7",
+   "fresh": true
+  }
+ }
+}
