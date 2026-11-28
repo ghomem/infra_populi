@@ -1,0 +1,36 @@
+{
+ "class": "linux_policies_user",
+ "at": "20261128T174639Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "policies-run-on-an-agent-run-while-logged-in @ manifests/linux_policies_user.pp:71-74: the exec runs ${policies_script_exec} puppet-agent as $username; the runner template sets SYSLOG_TAG linuxint-policies-${CALLER} and logs 'Executing <dir>/USER/<user>.sh', so the probe's tag linuxint-policies-puppet-agent and that exact line, plus the fixture policy 'p8test policy 1 as $(id -un)' logged as p8testuser, test exactly this exec run as the user",
+  "autostart-runs-the-policies-at-login @ manifests/linux_policies_common.pp:27-31: declares /etc/xdg/autostart/linux-policies-user.desktop from autostart.desktop.erb, whose Exec= is the runner with caller 'autostart'; the probe looks for tag linuxint-policies-autostart executing USER/p8testuser.sh and the fixture policy between the logind session start and the first agent-run execution, i.e. the login-time run the lines declare",
+  "policies-run-on-an-agent-run-while-logged-in @ templates/linux-policies/puppet_header.sh.erb:9-10: who|grep for the user, then logger -t linuxint-policies 'User <user> loged in, executing policies'; the probe expects that exact line after the first agent-run execution, which the runner produces by logging p8testuser in to Plasma before two further agent runs",
+  "purpose covered: Purpose (compose USER/<user>.sh from header + policy lines, owned by the user 0700, run it as the user on agent runs while logged in and at desktop login via the common autostart entry, skip when not logged in) matches the baseline header and code. Checks test the composed file (owner/mode, shebang, COMMON/common sourcing, policy lines), the policies actually executing as p8testuser on an agent run with the session up and at Plasma login, and that the agent runs before the session (apply phase, user not logged in) ran no policy. The parameter variants (other users/lists) are an accepted_gap with fleet-usage evidence. Not separately listed: the tidy of TMP/<user>.sh.tmp (housekeeping, not purpose; also the cause of the declared run-2 events) and the runner's 'not found' branch, unreachable while this define composes the script. All checks passed in my run on kubuntu (clean: 4 negatives failed; applied: 4 pass)."
+ ],
+ "review_s": 325.8,
+ "check_file_sha256": "f75cc9e156d747071b3ca2038fffe51394203898045f0ff1c58d90c191ceeda3",
+ "content_sha256": "f75cc9e156d747071b3ca2038fffe51394203898045f0ff1c58d90c191ceeda3",
+ "reviewer_result": "20261128T174114Z-reviewer",
+ "author_result": "20261128T063205Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "1b6db2c4-7f2e-48aa-9553-34e3a75b92ac",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "1b6db2c4-7f2e-48aa-9553-34e3a75b92ac",
+   "fresh": true
+  }
+ }
+}
