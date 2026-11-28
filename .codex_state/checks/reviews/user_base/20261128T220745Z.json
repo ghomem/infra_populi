@@ -1,0 +1,36 @@
+{
+ "class": "user_base",
+ "at": "20261128T220745Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "a-locked-hash-with-other-home-shell-and-groups @ user_base.pp:81-91: with myhomemode '0700' and myhome /srv/p8testhome the file resource sets the home's mode, so stat %a = 700 on /srv/p8testhome is what those lines produce (the check does not probe that resource's owner/group = user/users, a minor omission)",
+  "ecryptfs-the-login-password-unwraps-the-mount-passphrase @ user_base.pp:129: the exec decodes wrapped-passphrase.b64 into wrapped-passphrase; unwrapping that file with the login password yields the fixture's mount passphrase and Private.sig matches, which shows the decoded file is the usable one; the mismatch changes only the password and must fail (it did)",
+  "the-password-logs-in-and-a-wrong-one-is-refused @ user_base.pp:63-72: password => $myhash sets the fixture's SHA-512 hash, so su with the matching test password logs in and a wrong one gets Authentication failure; the action is the su attempts and the effect reads their recorded outcomes, declared in mutates",
+  "purpose gap: Covered and passing in my run (base + locked, emptykey, ignorekey, ecryptfs on kubuntu; ALL_PASS, both phases): account with its own primary group, comment, home, shell and no extra group for an empty list; the hash set and proven by su (right password works, wrong one refused); exactly one pushed key, login with it works and another key is refused; an out-of-band key purged by the next agent run; locked hash -> userlocked key, empty key -> emptykey key; group list [users] -> primary users; another home, mode 0700 and /bin/sh; ignorekey -> no key; the ecryptfs wrapped passphrase pushed, unwrapped by the login password, opening the encrypted home and repaired by the next agent run after damage. The empty-hash fail() is listed honestly as uncovered (compile refusal, capability). GAP: the sudo/wheel branch of user_base.pp:24-26 is missing ('if the group list is empty or contains only sudo the default applies': a group list starting with sudo or wheel keeps the user's own primary group instead of taking mygrouplist[0]). The lab can exercise it, but the outcomes table neither maps it to a check nor lists it as uncovered, and the purpose misses the condition. The suite runs this branch only through user_sudoer's set (user-with-own-primary-group, derived from user_base.pp:25-26); a variant here with mygrouplist ['sudo', ...] (primary = own group, member of sudo) would close it. Minor: the probes do not check the owner/group of the myhomemode file resource or the group of wrapped-passphrase.b64."
+ ],
+ "review_s": 449.7,
+ "check_file_sha256": "9ac1d38a20b9aace87e862a74b4178f45b83a0abd9288d7e57044902b1387672",
+ "content_sha256": "9ac1d38a20b9aace87e862a74b4178f45b83a0abd9288d7e57044902b1387672",
+ "reviewer_result": "20261128T220016Z-reviewer",
+ "author_result": "20261128T104451Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "a9cd8e75-d914-40f8-822d-591e8dc3aec1",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "a9cd8e75-d914-40f8-822d-591e8dc3aec1",
+   "fresh": true
+  }
+ }
+}
