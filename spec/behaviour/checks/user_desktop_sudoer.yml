@@ -9,11 +9,12 @@ purpose: 'Defines a desktop sudoer user: a desktop user (own group, desktop grou
   is also in the admin groups adm and sudo, so the user can become root with the password.'
 outcomes:
 - outcome: the given groups (mygrouplist) are prepended to the user's own group, the desktop groups and the admin groups,
-    and the first given group becomes the primary group
+    and the first given group becomes the primary group, unless it is sudo or wheel (then the user's own group stays primary)
   from: manifests/user_desktop_sudoer.pp:7-9; manifests/user_base.pp:25-31, 63-66
   checks:
   - user-with-own-primary-group
   - desktop-and-admin-groups
+  - sudofirst-the-own-group-stays-primary
 - outcome: the user can become root with sudo and the password (a wrong password and a non-member are refused)
   from: manifests/user_desktop_sudoer.pp:9
   checks:
@@ -29,8 +30,8 @@ outcomes:
   checks:
   - lock-screen-script-installed
   - kde-lock-settings-applied-in-the-session
-- outcome: the other parameters (ignorekey, the ecryptfs values, non-default lock-screen values) as they reach user_base and
-    user_kde_lock_screen
+- outcome: the other parameters (ignorekey, the ecryptfs values, non-default lock-screen values, a managed home mode, another
+    shell) as they reach user_base and user_kde_lock_screen
   from: manifests/user_desktop_sudoer.pp:7, 10-12
   uncovered:
     why: parameter variants no production node uses on user_desktop_sudoer; their effects are user_base's and user_kde_lock_screen's
@@ -41,8 +42,10 @@ outcomes:
     - myppwrapped
     - screenlock_timeout_minutes
     - screenlock_grace_seconds
+    - myhomemode
+    - user_shell
     evidence: '{{SITE:fleet-usage}} (2026-11-23): no production node statement sets ignorekey, myppsigs, myppwrapped, screenlock_timeout_minutes,
-      screenlock_grace_seconds, and no class of the repository sets them on user_desktop_sudoer'
+      screenlock_grace_seconds, myhomemode, user_shell, and no class of the repository sets them on user_desktop_sudoer'
 checks:
 - id: user-with-own-primary-group
   what: the user exists, and its primary group is the first given group (mygrouplist ['users'] is prepended to the built list,
@@ -190,6 +193,28 @@ checks:
   expect:
     rc: 0
     stdout: '\Auser, test password: 0\nuser, wrong password: refused\nnobody, test password: refused\n\Z'
+- id: sudofirst-the-own-group-stays-primary
+  what: with mygrouplist [sudo] the user's own group stays primary (user_base keeps it when the first group is sudo or wheel),
+    and the user is a member of sudo
+  control: negative
+  derived_from:
+  - path: manifests/user_desktop_sudoer.pp
+    lines: '9'
+    text: $grouplist = flatten(
+  - path: manifests/user_base.pp
+    lines: 24-27
+    text: if ( $mygrouplist == [] or $mygrouplist[0] == 'sudo' or $mygrouplist[0] == 'wheel' ){
+  probe: |
+    id -gn p8testuser
+    id -Gn p8testuser | tr ' ' '\n' | grep -cx sudo
+  expect:
+    rc: 0
+    stdout: \Ap8testuser\n1\n\Z
+  variant: sudofirst
+variants:
+- name: sudofirst
+  params: sudofirst
+  why: 'a group list beginning with sudo: the user keeps its own primary group (user_base''s branch, through this define)'
 apply:
   resource_type: define
   node: kubuntu

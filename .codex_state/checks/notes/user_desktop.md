@@ -13,3 +13,8 @@
 # Correction round 1, 2026-11-21 (review 20261121T135622Z, purpose): the params fixture now gives mygrouplist ['users']
 # (an existing Ubuntu group), so the wrapper's prepending and user_base's primary-group rule are exercised.
 ```
+
+2026-11-28, correction round 1 (review of user_desktop 20261128T223955Z, the same gaps in this set): myhomemode and
+user_shell join the accepted-gap row (no production statement sets them); the groups row says the first given group
+becomes primary unless it is sudo or wheel, and variant sudofirst (mygrouplist [sudo]) checks that branch through this
+define: the user's own group stays primary, the user is a member of sudo.

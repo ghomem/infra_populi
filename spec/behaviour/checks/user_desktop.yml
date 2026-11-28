@@ -9,13 +9,14 @@ purpose: 'Defines a desktop user: an account with its own group and the desktop 
   and SSH key (through user_base), and the KDE screen-lock settings applied in the user''s session (through user_kde_lock_screen).'
 outcomes:
 - outcome: the given groups (mygrouplist) are prepended to the user's own group and the desktop groups, and the first given
-    group becomes the primary group
+    group becomes the primary group, unless it is sudo or wheel (then the user's own group stays primary)
   from: manifests/user_desktop.pp:7-9; manifests/user_base.pp:25-31, 63-66
   checks:
   - user-with-own-primary-group
   - desktop-groups
-- outcome: the other parameters (ignorekey, the ecryptfs values, non-default lock-screen values) as they reach user_base and
-    user_kde_lock_screen
+  - sudofirst-the-own-group-stays-primary
+- outcome: the other parameters (ignorekey, the ecryptfs values, non-default lock-screen values, a managed home mode, another
+    shell) as they reach user_base and user_kde_lock_screen
   from: manifests/user_desktop.pp:7, 10-11
   uncovered:
     why: parameter variants no production node uses on user_desktop; their effects are user_base's and user_kde_lock_screen's
@@ -26,8 +27,10 @@ outcomes:
     - myppwrapped
     - screenlock_timeout_minutes
     - screenlock_grace_seconds
+    - myhomemode
+    - user_shell
     evidence: '{{SITE:fleet-usage}} (2026-11-23): no production node statement sets ignorekey, myppsigs, myppwrapped, screenlock_timeout_minutes,
-      screenlock_grace_seconds, and no class of the repository sets them on user_desktop'
+      screenlock_grace_seconds, myhomemode, user_shell, and no class of the repository sets them on user_desktop'
 - outcome: the given password logs the user in (a wrong one is refused), and the given key is pushed
   from: manifests/user_desktop.pp:10
   checks:
@@ -141,6 +144,28 @@ checks:
   expect:
     rc: 0
     stdout: \Alogged-in-as-p8testuser\nAuthentication failure\n\Z
+- id: sudofirst-the-own-group-stays-primary
+  what: with mygrouplist [sudo] the user's own group stays primary (user_base keeps it when the first group is sudo or wheel),
+    and the user is a member of sudo
+  control: negative
+  derived_from:
+  - path: manifests/user_desktop.pp
+    lines: 8-10
+    text: $grouplist = flatten(
+  - path: manifests/user_base.pp
+    lines: 24-27
+    text: if ( $mygrouplist == [] or $mygrouplist[0] == 'sudo' or $mygrouplist[0] == 'wheel' ){
+  probe: |
+    id -gn p8testuser
+    id -Gn p8testuser | tr ' ' '\n' | grep -cx sudo
+  expect:
+    rc: 0
+    stdout: \Ap8testuser\n1\n\Z
+  variant: sudofirst
+variants:
+- name: sudofirst
+  params: sudofirst
+  why: 'a group list beginning with sudo: the user keeps its own primary group (user_base''s branch, through this define)'
 apply:
   resource_type: define
   node: kubuntu
