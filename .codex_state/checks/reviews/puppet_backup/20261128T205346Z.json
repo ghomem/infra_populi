@@ -1,0 +1,36 @@
+{
+ "class": "puppet_backup",
+ "at": "20261128T205346Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "script-carries-the-puppet-hiera-values: templates/backup/backup.sh.erb:4-7 render @basedir, @prefix, @backdir, @ndays into FILETARGETDIRS/FILEPREFIX/BACKDIR/NC (with :15 COMPRESSION), and puppet_backup.pp:6-13 feeds them from the puppet::* Hiera keys and filesystem::bindir; the grep of those assignments (FILETARGETDIRS quoted per local change #26) plus root root 755 (backup.pp file resource) tests exactly what those lines declare under the lab Hiera",
+  "a-run-writes-a-restorable-gzip-tar: backup.sh.erb:14-20 set COMPRESSION_FLAG=z unless compression is false (lab value true), and :31 tars FILETARGETDIRS into BACKDIR/FILEPREFIX-`date +%Y-%b-%d-%Hh%Mm`.tar.gz; the effect normalises that exact date format, gzip -t's the archive and cmp's a restored etc/puppetlabs/puppet/puppet.conf against the live file, read from files the action wrote, not the action's stdout",
+  "a-run-deletes-only-its-own-old-archives: backup.sh.erb:22-23 give DAYS=1*NC-1=9 with NC=10, and :35-37 rm files matching find -maxdepth 1 -mtime +9 -name 'puppet.example.com*'; the planted 12-day file of the prefix must go, the 5-day one and the 30-day other-prefix file must stay, plus the new dated archive: the expected listing is what the code produces",
+  "purpose covered: Purpose (nightly gzip tar of /etc/puppetlabs into the puppet backup dir, keeping NC days) matches the header comment and puppet_backup.pp/backup.pp/backup.sh.erb. The checks exercise the job itself: the rendered Hiera values, root's 23:00 cron entry, the backup dir (local change #14), a real run producing a gzip archive that restores puppet.conf byte for byte, retention deleting only the prefix's archives older than 9 days, and a failed run (4 KiB tmpfs) exiting non-zero with the ERROR line on stderr and in the journal and keeping old archives (local change #15). Uncovered honestly: cron actually firing at 23:00 (runner cannot advance/wait for the node clock; the entry and a hand run as root cover the rest). The compression=false branch is a Hiera value (lab default true) whose define behaviour is exercised by the backup set's plain variant; EXCLUDEDIRS/TARGETUSER are empty constants in the template, nothing to test."
+ ],
+ "review_s": 100.0,
+ "check_file_sha256": "ea4d6c5e2f76d2c955b7d82d428d6ac0c6ca937545fc07a2ff0b1cb1da16b3ef",
+ "content_sha256": "ea4d6c5e2f76d2c955b7d82d428d6ac0c6ca937545fc07a2ff0b1cb1da16b3ef",
+ "reviewer_result": "20261128T205206Z-reviewer",
+ "author_result": "20261128T115920Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "e5535ae0-54b3-4941-b740-ef9898158ffc",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "e5535ae0-54b3-4941-b740-ef9898158ffc",
+   "fresh": true
+  }
+ }
+}
