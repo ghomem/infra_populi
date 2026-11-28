@@ -32,11 +32,13 @@ outcomes:
   - prod-an-unknown-host-gets-404-from-the-default-server
   - prod-serves-the-letsencrypt-shaped-files
   - prod-the-domain-still-redirects-to-https
-- outcome: the other combinations (redirect to www, a redirecting default server, directory listing, an IP whitelist, extra
-    protocols or ciphers); plain HTTP of the same define is nginx_static's set
+- outcome: 'the other parameter values: redirect to www, a redirecting default server, directory listing, an IP whitelist,
+    extra or other base TLS protocols, ciphers and curve, no servers, ad hoc configuration, other ports (plain HTTP of the
+    same define is nginx_static''s set)'
   from: manifests/nginx_static_domain.pp:34-50
   uncovered:
-    why: 'parameter variants no production node uses (the fixture: no www, no listing, no whitelist, the base TLS settings)'
+    why: 'parameter variants no production node uses (the fixture: no www, no listing, no whitelist, the base TLS settings,
+      the default ports)'
     accepted_gap:
     - redirect_to_www
     - redirect_default
@@ -44,15 +46,24 @@ outcomes:
     - ip_whitelist
     - additional_ssl_protocols
     - additional_ssl_ciphers
+    - servers_create
+    - adhoc_configs
+    - http_port
+    - https_port
+    - base_ssl_protocols_prefix
+    - base_ssl_ciphers_prefix
+    - base_ssl_ciphers_suffix
+    - base_ssl_ecdh_curve
     evidence: '{{SITE:fleet-usage}} (2026-11-23): production sets domain, letsencrypt_certificate, manage_ssl, redirect_to_https,
       server_default_create, ssl, static_sslprefix and www_root on nginx_static_domain, none of these'
-- outcome: serving with a Let's Encrypt certificate (letsencrypt_certificate true)
+- outcome: a certificate Let's Encrypt actually issued (the prod variant serves the Let's Encrypt-shaped files of a stand-in
+    certificate)
   from: manifests/nginx_static_domain.pp:23-24, 86-92
   uncovered:
     why: a Let's Encrypt certificate needs an ACME endpoint the lab can reach and that can validate the domain
     lifted_by: 'capability: an ACME test endpoint in the lab (as for letsencrypt_certificate''s stand-in)'
-    evidence: 'the fixture''s letsencrypt_certificate is false; the lab has no ACME endpoint ({{SITE:status-tool}} --standins:
-      letsencrypt_certificate)'
+    evidence: 'the prod variant sets letsencrypt_certificate true and its checks pass on the .pem/-key.pem paths; issuing
+      a real certificate needs an ACME endpoint the lab lacks ({{SITE:status-tool}} --standins: letsencrypt_certificate)'
 checks:
 - id: nginx-config-valid
   what: the nginx configuration the define produces passes `nginx -t`

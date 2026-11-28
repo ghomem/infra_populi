@@ -16,3 +16,8 @@ prints `ssl_certificate           /etc/ssl/certs/p8test.nginx.bundle.pem;` (colu
 spacing while the expectation has one space. The behaviour matched the baseline (the bundle and key are the
 Let's Encrypt-shaped ones, and the served certificate is the bundle's). The probe now collapses the spacing
 (`sed -E 's/^\s*//; s/\s+/ /'`); the expectation is unchanged.
+
+2026-11-28, correction round 1 (review 20261128T190827Z, purpose gap): the accepted-gap row now lists every parameter the
+fixtures do not vary (servers_create, adhoc_configs, the ports and the base TLS settings were missing; the fleet usage
+shows production sets only the eight the fixtures use). The Let's Encrypt row's evidence was stale: the prod variant
+serves the Let's Encrypt-shaped files; what stays uncovered is a certificate actually issued.
