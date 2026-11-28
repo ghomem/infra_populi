@@ -27,3 +27,7 @@
 # (user_base.pp:93-102, for encrypted homes) was in no row. The purpose names it, and the variant run `ignorekey` (the
 # base fixture with ignorekey true) checks that no key is then written.
 ```
+
+2026-11-28, correction round 1 (review 20261128T220745Z, purpose gap): variant sudogroup (mygrouplist [sudo, users]): the
+primary group stays the user's own (user_base.pp:24-27) and the user is a member of both; its outcome row. The locked
+variant's check also reads the home's owner and group (the myhomemode file resource: user and primary group).

@@ -23,6 +23,11 @@ outcomes:
   checks:
   - password-hash-set
   - the-password-logs-in-and-a-wrong-one-is-refused
+- outcome: a group list beginning with sudo (or wheel) keeps the user's own group as the primary one, with the listed groups
+    as memberships
+  from: manifests/user_base.pp:24-27
+  checks:
+  - sudogroup-a-list-beginning-with-sudo-keeps-the-own-group
 - outcome: an empty password hash is refused, so no account is created without one
   from: manifests/user_base.pp:19-22
   uncovered:
@@ -80,6 +85,9 @@ variants:
   node_fixture: p8test_ecryptfs_home
   why: 'company laptops use encrypted homes (HQ 2026-11-27 item 4): the user''s ecryptfs private directory, made by the node
     fixture as ecryptfs-setup-private makes it, gets the given wrapped passphrase'
+- name: sudogroup
+  params: sudogroup
+  why: 'the branch for a group list beginning with sudo or wheel: the user keeps its own primary group'
 checks:
 - id: user-and-own-primary-group
   what: the user exists with its own same-named primary group, the comment, /home/<title> and /bin/bash
@@ -239,12 +247,12 @@ checks:
   probe: |
     getent passwd p8testuser | cut -d: -f6,7
     id -gn p8testuser
-    stat -c '%a' /srv/p8testhome
+    stat -c '%U %G %a' /srv/p8testhome
     passwd -S p8testuser | awk '{print $2}'
     awk '!/^(#|$)/ {print substr($2, 1, 10)}' /srv/p8testhome/.ssh/authorized_keys
   expect:
     rc: 0
-    stdout: \A/srv/p8testhome:/bin/sh\nusers\n700\nL\nuserlocked\n\Z
+    stdout: \A/srv/p8testhome:/bin/sh\nusers\np8testuser users 700\nL\nuserlocked\n\Z
 - id: an-empty-key-pushes-an-unusable-key
   variant: emptykey
   what: with an empty key (and an unlocked hash) the pushed key is the unusable emptykey one
@@ -426,6 +434,24 @@ checks:
     rc: 0
     stdout: \Asame\np8test-mount-not-a-secret\n\Z
   variant: ecryptfs
+- id: sudogroup-a-list-beginning-with-sudo-keeps-the-own-group
+  what: with mygrouplist [sudo, users] the primary group stays the user's own (a list beginning with sudo or wheel does not
+    move it), and the user is a member of sudo and users
+  control: negative
+  derived_from:
+  - path: manifests/user_base.pp
+    lines: 24-27
+    text: if ( $mygrouplist == [] or $mygrouplist[0] == 'sudo' or $mygrouplist[0] == 'wheel' ){
+  - path: manifests/user_base.pp
+    lines: 63-72
+    text: groups         => $mygrouplist ,
+  probe: |
+    id -gn p8testuser
+    id -Gn p8testuser | tr ' ' '\n' | sort
+  expect:
+    rc: 0
+    stdout: \Ap8testuser\np8testuser\nsudo\nusers\n\Z
+  variant: sudogroup
 apply:
   resource_type: define
   node: ubuntu
