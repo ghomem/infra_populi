@@ -53,3 +53,10 @@ Round 2, authoring fix within it (results/hashman_base/20261128T160127Z-author: 
 the envelope carries addresses only (MAIL_FROM is `Name <address>`; smtplib sends the address) and Postfix delivers to a
 recipient once (the lab's SUPPORT_TEAM lists one address twice), so the envelope is compared with the parsed addresses,
 as sets.
+
+2026-11-28, correction round 3 (review 20261128T162440Z, purpose gap), the last for this class: the rendered-config check
+now carries MAIL_FROM and SUPPORT_TEAM with the lab Hiera's values (hashman::mailfrom, hashman::team, hashman_base.pp:21-22),
+which ties the mail check's comparison to Hiera; the mail check's action runs the two notifying commands the
+administrator's step did not, unexpire (p8hashexpired) and extauth (p8hashuser), after the client's agent run, and expects
+their subjects; the outcome names every notifying command that runs without hashman_web and leaves reset and inform to
+the hashman_web row.
