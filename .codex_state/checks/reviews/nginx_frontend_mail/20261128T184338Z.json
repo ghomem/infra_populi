@@ -1,0 +1,45 @@
+{
+ "class": "nginx_frontend_mail",
+ "at": "20261128T184338Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "mail-ports-listen: baseline line 57 'listen_port => $imaps_port' (default 993, line 21; with 70/87 for smtps 465 and smtp 25, the fixture sets no port) declares nginx listening on 993/465/25; the probe counts an nginx listener on each of those ports, expect 1/1/1 - matches",
+  "smtps-and-imaps-serve-the-frontend-certificate: baseline 45-52 declares nginx_frontend_domain with frontend_sslprefix and letsencrypt_certificate => true, which (nginx_frontend_domain.pp 338-339, 500-505) serves 443 with /etc/ssl/certs/${frontend_sslprefix}.nginx.bundle.pem; with 31-32/61-64/76 the 993 and 465 mailhosts use the same path. Probe compares the sha256 fingerprint served on 443/465/993 with /etc/ssl/certs/p8test.nginx.bundle.pem (fixture sslprefix p8test, letsencrypt true) - matches; the mismatch swaps only the expected certificate for the system bundle's first CA, which must change the verdict, and failed as required",
+  "smtps-465-relays-the-client-login-to-the-backend: baseline 106-114 declares the smtps stream 9465 to ${mail_backend}:${smtps_port} with proxy_ssl on, and with 67-81 (smtp_auth login plain, proxy_smtp_auth on, auth server 4243 -> 9465) the login is passed to the backend; the action logs in over 465 and sends to a backend that accepts RCPT on 465 only from SASL-authenticated senders, the read-only effect is the saved SMTP replies (AUTH 235 / RCPT 250 / queued) and the peer-side check confirms sasl_username=p8testuser from the node's address - tests what the lines declare",
+  "purpose covered: Purpose (header lines 1-11 and the code) is right: a mail reverse proxy for IMAPS 993, SMTPS 465, SMTP 25 via auth_http servers 4242-4244 and backend streams 9993/9465/9925, plus the backend web interface on HTTPS through nginx_frontend_domain. The checks test it end to end against a real backend on the peer: valid running config, listeners, each auth server's Auth-Server/Auth-Port, stream listeners and access_log off, the frontend certificate on 443/465/993 (the gap of the previous review is closed), the port-25 greeting with smtp_helo, proxy_ssl_verify off on each stream, delivery through 25, SMTPS login relayed and queued, IMAPS login seeing the port-25 mail, wrong passwords refused by the backend itself (auth_http accepts all), HTTPS 443 proxied to the backend page, and the backend log showing the sessions from the node. Uncovered: only parameter variants (ports, non-letsencrypt cert, other helo, verified backend cert) as accepted gaps; fleet_variant_usage.md has no nginx_frontend_mail row at all, so no production statement sets them, and each row is that parameter's variant with nothing else the lab could test hidden behind it. Both runs ALL_PASS, every negative control failed on the clean node."
+ ],
+ "review_s": 221.0,
+ "check_file_sha256": "68c1b71ee438312efcc3ca87038fb7ec86387784443794cc359086c762a4e363",
+ "content_sha256": "68c1b71ee438312efcc3ca87038fb7ec86387784443794cc359086c762a4e363",
+ "reviewer_result": "20261128T183958Z-reviewer",
+ "author_result": "20261128T183323Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "167a4412-fc16-4a01-9d94-309e7544ab5d",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "167a4412-fc16-4a01-9d94-309e7544ab5d",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "5056752f-372d-405b-8223-e9dc255a44ec",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "5056752f-372d-405b-8223-e9dc255a44ec",
+   "fresh": true
+  }
+ }
+}
