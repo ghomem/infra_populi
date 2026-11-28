@@ -1355,3 +1355,21 @@ def test_a_row_naming_a_capability_the_runner_has_is_refused(lifted, has):
         assert problems and "the runner has" in problems[0] and has in problems[0], problems
     else:
         assert not any("the runner has" in p for p in problems), problems
+
+
+def test_freshness_follows_the_runs_the_peer_serves():
+    # docker_container (2026-11-28): the peer serves only the registry variant, so the base run has no peer
+    import sys
+    sys.path.insert(0, str(TOOLS))
+    import phase3  # noqa: PLC0415
+    fresh = {"fresh": True}
+    data = {"peer": {"kind": "ubuntu2", "runs": ["registry"]}}
+    record = {"nodes": {"node": fresh}, "variants": {"registry": {"nodes": {"node": fresh, "peer": fresh}},
+                                                       "plain": {"nodes": {"node": fresh}}}}
+    assert phase3.runs_fresh(data, record)
+    record["variants"]["registry"]["nodes"]["peer"] = {"fresh": False}
+    assert not phase3.runs_fresh(data, record)
+    assert not phase3.runs_fresh(data, {"nodes": {"node": fresh, "peer": fresh}, "variants": {}})  # a peer it should not have
+    assert phase3.runs_fresh({"peer": {"kind": "ubuntu2"}}, {"nodes": {"node": fresh, "peer": fresh}})  # base by default
+    assert not phase3.runs_fresh({"peer": {"kind": "ubuntu2"}}, {"nodes": {"node": fresh}})
+    assert phase3.runs_fresh({}, {"nodes": {"node": fresh}}) and not phase3.runs_fresh({}, None)

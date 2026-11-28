@@ -1154,8 +1154,7 @@ def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", 
     checks["derived_from"] = derived
     # HQ 2026-11-17 batch-8 ruling 3: the reviewer's run had every node fresh (with a peer: both), recorded below.
     ran = (mine or {}).get("nodes") or {}
-    want = {"node", "peer"} if "peer" in data else {"node"}
-    checks["nodes_fresh"] = "ok" if set(ran) == want and all(e.get("fresh") for e in ran.values()) else "fail"
+    checks["nodes_fresh"] = "ok" if runs_fresh(data, mine) else "fail"
     checks["purpose"] = "ok" if purpose == "covered" else "fail"
     verdict = "PASS" if all(v == "ok" for v in checks.values()) else "FAIL"
     started = dt.datetime.strptime(mine["at"], "%Y%m%dT%H%M%SZ").replace(tzinfo=dt.timezone.utc) if mine else None
@@ -1182,6 +1181,22 @@ def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", 
 
 
 # ------------------------------------------------------------------ behaviour state (derived)
+
+def runs_fresh(data: dict, record: dict | None) -> bool:
+    """Every run of the reviewer's record, the base and each variant, had its nodes fresh: the node, and the peer for the
+    runs the set's peer serves (HQ 2026-11-27 item 2: `peer.runs`, the base run by default)."""
+    if not record:
+        return False
+    sys.path.insert(0, str(REPO / "spec" / "behaviour" / "lib"))
+    from behaviour import setfile  # noqa: PLC0415
+    with_peer = setfile.peer_runs(data)
+    for name, run in [("base", record)] + list((record.get("variants") or {}).items()):
+        nodes = run.get("nodes") or {}
+        want = {"node", "peer"} if name in with_peer else {"node"}
+        if set(nodes) != want or not all(e.get("fresh") for e in nodes.values()):
+            return False
+    return True
+
 
 def latest_review(cls: str) -> dict | None:
     files = sorted((phase3_dir() / "reviews" / cls).glob("*.json"))
