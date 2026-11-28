@@ -1,0 +1,45 @@
+{
+ "class": "sysmon_base",
+ "at": "20261128T215652Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "on-redhat-the-checks-are-installed: files/sysmon/check_package_count.sh (whole file, sha256 a2a5bd075742) is installed by baseline manifests/sysmon_base.pp:67-74 (root:root 0755, source puppet:///.../sysmon/check_package_count.sh); the probe hashes the installed file on rhel9 and expects exactly that baseline sha256 and root:root 755 (local files/sysmon/check_package_count.sh hashes the same)",
+  "the-file-handle-check-reports-the-kernel-counts: baseline check_file_handles.sh (sha256 7e4e37bfea81) prints 'OK - <file-nr fields> | f_handle_used=<field1>;;;;<field3 of /proc/sys/fs/file-nr>' and exits 0; the probe matches 'OK - N N N | f_handle_used=N;;;;$max' with max read from /proc/sys/fs/file-nr, rc 0 \u2014 exactly what the script prints",
+  "the-checks-are-installed: files/sysmon/check_netstat_conns.sh (whole file, sha256 7857765d96f2) is installed by sysmon_base.pp:49-56 root:root 0755 into ${localdir}/bin; the probe expects that sha256 among the byte-for-byte hashes and root:root 755 for all check_*.sh; nagios-puppet.sh checked by owner/mode only because local change #4 rightly alters it, and check_cpu.py's shebang #!{{LOCALDIR}}/bin/mypython follows the template's #!<%=@bindir%>/mypython",
+  "purpose covered: Purpose (node-side Nagios checks with status lines and exit codes) matches the baseline manifest, which installs exactly the 13 files the outcomes table lists (the header's 'zimbra' has no code; the computed $packagename is unused, noted in the table). Every check script is exercised for its real job on the applied node: puppet check OK / UNKNOWN under the run lock / CRITICAL when disabled / CRITICAL on a failed resource (exit 4/6); reboot OK and WARNING; file handles against the kernel; netstat counts non-zero (local change #3 net-tools); package count OK/WARNING and the 26 h stale alarm, and on rhel9 the dnf/yum updateinfo branch with pkg_count equal to dnf's list; bandwidth OK, WARNING and CRITICAL with peer traffic; dd latency OK/CRITICAL and temp cleanup; CPU OK and CRITICAL under load; memory OK/CRITICAL; OS release on Ubuntu (lsb_release) and RHEL (os-release); TLS expiry short words OK/WARNING against a local s_server; Elasticsearch Unknown/OK/Critical and the request path+query via a localhost:9200 stand-in. Mutating checks declare their changes and are judged on read-only effects. Not tested, but not claimed as outcomes: WARNING bands of latency/CPU/memory and the cert CRITICAL band (same code paths as tested thresholds); connection checks on rhel9 (scripts OS-independent, net-tools applied by the green rhel apply). No uncovered rows; reviewer run ALL_PASS on base and rhel variant (results/sysmon_base/20261128T214141Z-reviewer.json)."
+ ],
+ "review_s": 911.7,
+ "check_file_sha256": "42fc1dd470ca14017d3f06fdc3248d81e95bc9f58b1f9b5b97e7192bce442eec",
+ "content_sha256": "42fc1dd470ca14017d3f06fdc3248d81e95bc9f58b1f9b5b97e7192bce442eec",
+ "reviewer_result": "20261128T214141Z-reviewer",
+ "author_result": "20261128T120114Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "aa62a5e0-5b8b-4431-b2cf-b64b61299217",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "aa62a5e0-5b8b-4431-b2cf-b64b61299217",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "dede2523-8df7-4c1f-b648-53c1b0adbb07",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "dede2523-8df7-4c1f-b648-53c1b0adbb07",
+   "fresh": true
+  }
+ }
+}
