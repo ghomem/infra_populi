@@ -1,0 +1,36 @@
+{
+ "class": "docker_container",
+ "at": "20261128T152611Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "registry-the-login-is-stored: baseline line 17 $registry_url = split($image, '/')[0] with the registry variant's image 192.168.56.24:5000/p8test/hello gives 192.168.56.24:5000, and lines 26-31 log in to that registry with username/token; docker::registry stores the auth keyed by it in /root/.docker/config.json, which the probe reads and expects to hold exactly that key (my run: clean failed, applied passed)",
+  "without-host-port-the-app-port-is-published-on-loopback: lines 20-24 set $myhost_port = $app_port when host_port is '' (appport fixture: app_port 80, no host_port), and line 53 publishes 127.0.0.1:80:80; the probe expects docker port 127.0.0.1:80 and nginx answering on 127.0.0.1:80; the mismatch asks the host-only address, which the loopback-only binding must refuse, and failed after apply as required",
+  "environment-volume-and-command-reach-the-container: lines 59-79 create a docker volume only for entries whose part before ':' does not start with / or . (runopts fixture: p8test-vol named, /srv/p8test-bind host path), and lines 82-93 pass env, volumes and command to docker::run; the probe checks P8TEST_ENV=on, p8test-vol at /p8test-data, the bind mount of /srv/p8test-bind, no other docker volume (the filter excluded the host path) and the command in Config.Cmd and PID 1's cmdline",
+  "purpose covered: Purpose (one container from an image pulled at a tag, optionally from a registry with credentials, run under systemd with its app port on 127.0.0.1 only, refreshed on image change) matches the baseline define. My run (20261128T150600Z-reviewer, ALL_PASS, base + appport/runopts/nonet/registry variants, every negative control failing clean) tests: image pulled and container running as docker-docker_container; port on 127.0.0.1 only with nginx answering (mismatch on the host-only address); host_port defaulting to app_port; a killed container restarted by its unit; stop leaving the container exited (remove_container_on_stop false, against the module's default true); image tag removed then the agent run re-pulls it and recreates the container (subscribe); env, named and bind volumes, command; network none; registry login stored, private image pulled and served, pull without login refused. Uncovered rows are honest: digest is an accepted_gap with no production statement setting it (fleet_variant_usage has no docker_container digest row); ensure other than present cannot pass the event-free gate (latest re-runs the pull each run, absent removes the image in use) and is lifted by a gate capability. restart_service_on_docker_refresh => true is not tabled, but it equals puppetlabs-docker run.pp's default (line 220), so the class adds no behaviour there; the myorigin parameter is unused in the baseline."
+ ],
+ "review_s": 1211.3,
+ "check_file_sha256": "c8a9a2d638cfba2f4153999d1fe9765374eed434a2bc53e861a5e1a559e45555",
+ "content_sha256": "c8a9a2d638cfba2f4153999d1fe9765374eed434a2bc53e861a5e1a559e45555",
+ "reviewer_result": "20261128T150600Z-reviewer",
+ "author_result": "20261128T032118Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "6321a50c-df52-46d0-85ba-07ebcf3ad27c",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "6321a50c-df52-46d0-85ba-07ebcf3ad27c",
+   "fresh": true
+  }
+ }
+}
