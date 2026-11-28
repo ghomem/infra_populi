@@ -10,12 +10,15 @@ outcomes:
   checks:
   - ssh-hardened-without-password-or-root-login
   - unattended-upgrades-removed
+- outcome: the common packages are present, iptables-persistent among them, and supervisor and cloud-init absent (packages_base)
+  from: manifests/node_base_desktop.pp:39-43
+  checks:
+  - the-common-packages
 - outcome: the IPv4 firewall is firewall_secure's (INPUT and FORWARD dropped by default, the SSH whitelist and limit)
   from: manifests/node_base_desktop.pp:54-57
   checks:
   - the-ipv4-firewall-is-firewall-secure
-- outcome: the local directories are in place (filesystem_base_desktop), and syslog's file is left to rsyslog (customize_syslog_mode
-    false)
+- outcome: the local directories are in place (filesystem_base_desktop)
   from: manifests/node_base_desktop.pp:49-52
   checks:
   - the-local-directories-are-in-place
@@ -44,15 +47,32 @@ outcomes:
   from: manifests/node_base_desktop.pp:104-108
   checks:
   - puppet-service-enabled-and-running
-- outcome: the per-user KDE screen lock (screenlock_users)
-  from: manifests/node_base_desktop.pp:87-93
+- outcome: 'the other parameter values: the per-user KDE screen lock and other lock timings, no GNOME lock policy (manage_gnome_screenlock
+    false, the default; the fixture turns it on), a customized syslog mode, a custom surface list, other firewall purge settings,
+    password or root SSH login, another SSH or log port, log name checks'
+  from: manifests/node_base_desktop.pp:9-33, 87-102
   uncovered:
-    why: a parameter variant no production node uses (user_kde_lock_screen's own set exercises the lock on kubuntu)
+    why: 'parameter variants no production node uses (the fixture: the log target, and the GNOME lock policy on)'
     accepted_gap:
     - screenlock_users
-    evidence: '{SITE:fleet-usage} (2026-11-23): no production node statement sets screenlock_users, and no class of the repository
-      sets it on node_base_desktop'
-- outcome: the puppet agent daemon running on its interval
+    - screenlock_timeout_minutes
+    - screenlock_grace_seconds
+    - manage_gnome_screenlock
+    - customize_syslog_mode
+    - syslog_mode
+    - apt_surface_list
+    - firewall_strict_purge
+    - firewall_ignore_patterns
+    - password_authentication
+    - ssh_allow_root_login
+    - ssh_port
+    - log_port
+    - log_check_names
+    evidence: '{{SITE:fleet-usage}} (2026-11-23): no production node statement sets screenlock_users, screenlock_timeout_minutes,
+      screenlock_grace_seconds, manage_gnome_screenlock, customize_syslog_mode, syslog_mode, apt_surface_list, firewall_strict_purge,
+      firewall_ignore_patterns, password_authentication, ssh_allow_root_login, ssh_port, log_port, log_check_names on node_base_desktop,
+      and no class of the repository declares it'
+- outcome: the puppet agent daemon makes a clean catalog run once it is started
   from: manifests/node_base_desktop.pp:104-108
   checks:
   - the-agent-daemon-runs-the-catalog
@@ -84,6 +104,29 @@ checks:
   expect:
     rc: 0
     stdout: \A0\n\Z
+- id: the-common-packages
+  what: packages_base's Debian set is installed (iptables-persistent, so the firewall survives a reboot, the monitoring plugins,
+    ecryptfs-utils, vim, wget, aptitude, acl), and supervisor and cloud-init are not
+  control: negative
+  derived_from:
+  - path: manifests/node_base_desktop.pp
+    lines: '39'
+    text: 'class { ''puppet_infrastructure::packages_base'':'
+  - path: manifests/packages_base.pp
+    lines: '27'
+    text: $package_list = ['iptables-persistent', $nagios_package_name, 'ecryptfs-utils', 'vim', 'wget', 'aptitude', 'acl']
+  - path: manifests/packages_base.pp
+    lines: '51'
+    text: 'package { [ ''supervisor'' , ''cloud-init'' ]: ensure => absent, }'
+  probe: |
+    for p in iptables-persistent monitoring-plugins-standard ecryptfs-utils vim wget aptitude acl supervisor cloud-init; do
+      s=$(dpkg-query -W -f='${db:Status-Abbrev}' "$p" 2>/dev/null | tr -d ' ')
+      case "$s" in ii) echo "$p installed" ;; *) echo "$p not installed" ;; esac
+    done
+  expect:
+    rc: 0
+    stdout: \Aiptables-persistent installed\nmonitoring-plugins-standard installed\necryptfs-utils installed\nvim installed\nwget
+      installed\naptitude installed\nacl installed\nsupervisor not installed\ncloud-init not installed\n\Z
 - id: ipv6-input-and-forward-dropped
   what: the desktop IPv6 policy drops INPUT and FORWARD by default and accepts loopback
   control: negative

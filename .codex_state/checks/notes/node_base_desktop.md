@@ -16,3 +16,9 @@
 # agent daemon (6e007df), so the agent-daemon outcome is now tested: the real daemon, restarted, makes a catalog run
 # of its own that changes nothing but Exec[apt_update].
 ```
+
+2026-11-28, correction round 1 (review 20261128T195006Z, purpose gaps): the-common-packages (packages_base's Debian set
+present, iptables-persistent among them for the firewall's persistence, supervisor and cloud-init absent) with its own
+outcome row; the accepted-gap row now lists every parameter the fixture does not vary; the local-directories and
+agent-daemon rows say only what their checks show (the syslog mode and the run interval are in the gap row or not
+claimed); the fleet-usage placeholder has its double braces.
