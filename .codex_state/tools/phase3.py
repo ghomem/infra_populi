@@ -365,11 +365,18 @@ def composite_sets(cls: str, param: str) -> list[str]:
     them. A composite that forwards its own parameter (`param => $own`) with the same default as `cls` is not counted:
     fleet_variant_usage.md already follows that forwarding, and its default is no variant (2026-11-23)."""
     import fleet_variants  # noqa: PLC0415
+    sys.path.insert(0, str(TOOLS.parent))
+    import gen_migration_order  # noqa: PLC0415
+    machines = gen_migration_order.read_prod_nodes()  # production machines per class (fleet_class_usage.md)
     own_file = REPO / "manifests" / f"{cls}.pp"
     own_default = param_default(fleet_variants.strip_comments(own_file.read_text()), param) if own_file.is_file() else None
     found = []
     for path in sorted((REPO / "manifests").glob("*.pp")):
         if path.stem == cls:
+            continue
+        # a composite no production node declares sets nothing in production (2026-11-28: nginx_static, 0 machines,
+        # forwards ports and TLS settings to nginx_static_domain)
+        if machines and machines.get(path.stem, 0) == 0:
             continue
         text = fleet_variants.strip_comments(path.read_text(errors="replace"))
         for m in fleet_variants.DECL.finditer(text):

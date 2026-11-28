@@ -1373,3 +1373,16 @@ def test_freshness_follows_the_runs_the_peer_serves():
     assert phase3.runs_fresh({"peer": {"kind": "ubuntu2"}}, {"nodes": {"node": fresh, "peer": fresh}})  # base by default
     assert not phase3.runs_fresh({"peer": {"kind": "ubuntu2"}}, {"nodes": {"node": fresh}})
     assert phase3.runs_fresh({}, {"nodes": {"node": fresh}}) and not phase3.runs_fresh({}, None)
+
+
+def test_a_composite_no_production_node_declares_sets_nothing_in_production(monkeypatch):
+    # nginx_static (0 machines in fleet_class_usage.md) forwards https_port to nginx_static_domain (2026-11-28)
+    import sys
+    sys.path.insert(0, str(TOOLS))
+    sys.path.insert(0, str(TOOLS.parent))
+    import gen_migration_order  # noqa: PLC0415
+    import phase3  # noqa: PLC0415
+    monkeypatch.setattr(gen_migration_order, "read_prod_nodes", lambda path=None: {"nginx_static": 1})
+    assert "nginx_static" in phase3.composite_sets("nginx_static_domain", "https_port")
+    monkeypatch.setattr(gen_migration_order, "read_prod_nodes", lambda path=None: {"nginx_static": 0, "x": 3})
+    assert "nginx_static" not in phase3.composite_sets("nginx_static_domain", "https_port")
