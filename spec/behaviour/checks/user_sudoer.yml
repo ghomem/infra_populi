@@ -22,6 +22,19 @@ outcomes:
   from: manifests/user_sudoer.pp:8-9
   checks:
   - on-redhat-member-of-wheel-and-sudo-grants-all
+- outcome: 'a given group list comes before sudo: its first group becomes the primary group and its groups memberships, with
+    sudo'
+  from: manifests/user_sudoer.pp:8-14
+  checks:
+  - forwarded-the-group-list-home-and-shell
+- outcome: the forwarded home, home mode, shell and ignorekey reach user_base
+  from: manifests/user_sudoer.pp:6, 14
+  checks:
+  - forwarded-the-group-list-home-and-shell
+- outcome: the forwarded ecryptfs values (myppsigs, myppwrapped) reach user_base
+  from: manifests/user_sudoer.pp:6, 14
+  checks:
+  - ecryptfs-the-forwarded-passphrase-is-pushed
 checks:
 - id: user-with-own-primary-group
   what: the user exists with its own same-named primary group (sudo first in the list keeps the default primary)
@@ -132,10 +145,62 @@ checks:
     rc: 0
     stdout: \Ap8testuser wheel \n\s+\(ALL\) ALL\n\Z
   variant: rhel
+- id: forwarded-the-group-list-home-and-shell
+  what: 'with mygrouplist [users], myhome /srv/p8testhome, myhomemode 0700, user_shell /bin/sh and ignorekey true: the given
+    list comes before sudo, so users is the primary group and users and sudo the memberships; the home, its mode (owned by
+    the user and its primary group) and the shell are the given ones, and no key is pushed'
+  control: negative
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: '11'
+    text: $grouplist = flatten( [ $mygrouplist, [ 'sudo' ] ] )
+  - path: manifests/user_sudoer.pp
+    lines: '14'
+    text: mygrouplist => $grouplist, ignorekey => $ignorekey
+  - path: manifests/user_base.pp
+    lines: 81-91
+    text: mode    => $myhomemode,
+  probe: |
+    getent passwd p8testuser | cut -d: -f6,7
+    id -gn p8testuser
+    id -Gn p8testuser | tr ' ' '\n' | sort
+    stat -c '%U %G %a' /srv/p8testhome
+    if test -e /srv/p8testhome/.ssh/authorized_keys; then grep -cvE '^(#|$)' /srv/p8testhome/.ssh/authorized_keys; else echo 'no authorized key'; fi
+  expect:
+    rc: 0
+    stdout: \A/srv/p8testhome:/bin/sh\nusers\nsudo\nusers\np8testuser users 700\nno authorized key\n\Z
+  variant: forwarded
+- id: ecryptfs-the-forwarded-passphrase-is-pushed
+  what: 'the forwarded ecryptfs values reach user_base: the given wrapped passphrase is written, base64 as given, to the user''s
+    encrypted home''s ecryptfs directory and decoded beside it'
+  control: negative
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: '14'
+    text: mygrouplist => $grouplist, ignorekey => $ignorekey
+  - path: manifests/user_base.pp
+    lines: '119'
+    text: 'file { "${ecryptdir}/wrapped-passphrase.b64":'
+  probe: |
+    stat -c '%U %a' /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase.b64
+    printf '%s' '{{FIXTURE_B64:p8test-throwaway-wrapped-passphrase}}' | cmp -s - /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase.b64 && echo b64-is-the-given-value
+    base64 -d < /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase.b64 | cmp -s - /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase && echo decoded-beside-it
+  expect:
+    rc: 0
+    stdout: \Ap8testuser 600\nb64-is-the-given-value\ndecoded-beside-it\n\Z
+  variant: ecryptfs
 variants:
 - name: rhel
   node: rhel9
   why: the RedHat branch (the admin group wheel instead of sudo) on the rhel9 node, with the set's own params fixture
+- name: forwarded
+  params: forwarded
+  why: the class's own group-list composition and the parameters it forwards to user_base (their production use is in the
+    passwd layer, which is not read)
+- name: ecryptfs
+  params: ecryptfs
+  node_fixture: p8test_ecryptfs_home
+  why: the forwarded ecryptfs values on an encrypted home (node fixture p8test_ecryptfs_home, as user_base's ecryptfs variant)
 apply:
   resource_type: define
   node: ubuntu
