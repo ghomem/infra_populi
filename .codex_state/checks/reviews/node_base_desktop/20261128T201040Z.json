@@ -1,0 +1,36 @@
+{
+ "class": "node_base_desktop",
+ "at": "20261128T201040Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-agent-daemon-runs-the-catalog: node_base_desktop.pp:104-108 declares service puppet running, enabled, provider systemd; the action (systemctl restart puppet, plus the timestamp file) is exactly what mutates declares, and the effect reads the main PID's cmdline and the unit's journal since the restart (the daemon's own run), not the action's output; the one tolerated event Exec[apt_update] comes from packages_base's baseline class { 'apt': update => { frequency => 'always' } }, upstream's design, not the migration",
+  "gnome-lock-policy-served: node_base_desktop.pp:96-101 declares gnome_lock_screen when manage_gnome_screenlock (fixture true) with the defaults 5 min / 0 s (lines 29-30); the baseline gnome_lock_screen writes idle-delay=uint32 300, lock-enabled=true, lock-delay=uint32 0 into /etc/dconf/db/local.d behind profile user (user-db:user, system-db:local) and runs dconf update, so dconf read through DCONF_PROFILE=user yields exactly the expected three values; the mismatch only changes the profile to one without system-db:local, a change that must lose the values, and it failed after apply as required",
+  "logs-forwarded-to-the-log-target: node_base_desktop.pp:21-24 make log_target required and log_port default 6514; lines 80-86 pass them to rsyslog_client, whose baseline renders forward_simple.conf.epp into /etc/rsyslog.d/40-forward.conf with the rule '*.*  @@<target>:<port>'; with the fixture target puppet8master.example.com the probe's whitespace-normalised '*.* @@puppet8master.example.com:6514' is what the code produces",
+  "purpose covered: My run 20261128T200459Z-reviewer: ALL_PASS, all 12 negatives failed on the clean gnome node and passed after apply, the dconf mismatch failed as required. The purpose matches the baseline header (lines 1-7) and code (39-108). Both gaps of review 20261128T195006Z are closed: the-common-packages now probes packages_base's Debian set (iptables-persistent, monitoring-plugins-standard, ecryptfs-utils, vim, wget, aptitude, acl present; supervisor and cloud-init absent, packages_base.pp:27, 51), and the accepted-gap row now lists all 14 parameters the fixture leaves at their defaults (only log_target, log_target_ip and manage_gnome_screenlock are set; the row covers manage_gnome_screenlock's false default), with node_base_desktop absent from diagnosis/fleet_variant_usage.md. The minor points are fixed as well: the local-directories outcome no longer claims the customize_syslog_mode half, the agent outcome claims only the start-up run its check shows, and the placeholder reads {{SITE:fleet-usage}}. The checks test the composite doing its job: sshd -T refuses passwords and root, IPv4 firewall_secure policies, whitelist and limit chain, IPv6 drop with lo accepted, the local dirs at root 755 (0644 plus the directory search bit), desktop-mode apt helpers, the 02:00 root cron, the forward rule, the served GNOME policy, and the real agent daemon's clean catalog run. Observation, not a gap under the composite-set convention earlier reviews of this set applied: delivery of a log line to a live TLS server, the /etc/hosts pin from the fixture's log_target_ip and the dconf key locks are tested by the component sets (rsyslog_client.yml, gnome_lock_screen.yml), not here."
+ ],
+ "review_s": 341.4,
+ "check_file_sha256": "6becc2cf3b3a3900f8d7f66c5cff07026667256c98c28189950369cc6b6114fb",
+ "content_sha256": "6becc2cf3b3a3900f8d7f66c5cff07026667256c98c28189950369cc6b6114fb",
+ "reviewer_result": "20261128T200459Z-reviewer",
+ "author_result": "20261128T195703Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "gnome",
+   "dest": "p8lab-gnome",
+   "boot_id": "c022befc-e62b-4bc8-a7ec-6fc4828ce876",
+   "snapshot": "P8LAB_GNOME_BASELINE_v1",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "c022befc-e62b-4bc8-a7ec-6fc4828ce876",
+   "fresh": true
+  }
+ }
+}
