@@ -1,0 +1,36 @@
+{
+ "class": "filesystem_apt",
+ "at": "20261128T154620Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-wrapper-upgrades-an-installed-package-with-an-update @ manifests/filesystem_apt.pp:24-30: the baseline installs apt-update-pkg.sh root 0755 from files/apt/apt-update-pkg.sh (sha cited), which checks the package is installed (dpkg -s), has an update (aptitude ~U), runs apt-get install and prints 'package <p> updated to version <v>'; the action downgrades an installed package to an older archive version and runs the wrapper, and the effect reads the installed version against the candidate and the wrapper's report, exactly what that script does",
+  "the-high-job-leaves-medium-updates-out @ manifests/filesystem_apt.pp:131-137: the baseline installs get-relevant-updates-list, which keeps only definitions whose advisory severity >= the threshold (file lines 150-152) and lists the installed packages of their true criteria; with the cron's default threshold High (pp:163) and wget/libexpat1 at their release versions, the effect expects rc 0, a written list without either package while both are behind their candidates; paired with the Medium run listing both, this shows the threshold filter of the tool the lines install",
+  "method-0-installs-no-relevant-updates-script @ manifests/filesystem_apt.pp:113-116: with relevant_updates_method 0 (params variant method0, verified) the branch does nothing, so neither get-relevant-updates-list nor apt-check-updates.sh (declared only in the ==2 branch, pp:131-155) is installed, while apt-update-surface.sh (pp:64-70, unconditional) is; the probe expects exactly that",
+  "purpose covered: Purpose (apt update helper scripts for Ubuntu 24.04 servers) matches the baseline header (pp:1-2) and code. My run (20261128T152919Z-reviewer) passed every check in the base run and the four variants, every negative control failed on the clean node. The checks exercise each script end to end: the wrapper refuses a missing package (cowsay) and upgrades a downgraded one; the surface script upgrades a downgraded surface package; the daily job (cron 0 0 * * * High) downloads Canonical's OVAL data and evaluates it with openscap; a High run leaves the Medium-rated wget/libexpat1 out and a Medium run lists them (the threshold works both ways); apt-update-relevant.sh installs the job's list and a hand-written list; the kernel script leaves the metapackage at its candidate; the full dist-upgrade leaves nothing to upgrade. Variants (params fixtures read: server_mode false; method 0; no_kernel true + [vim, less]; no_kernel true) cover the desktop list and compatibility link, method 0, the custom list as local change #24 renders it ('vim less'), and --no-kernel from the installed job to the tool's kernel/microcode filter. The uncovered row (the Hiera keys prio_threshold/checkhour/checkmin) is honest: a variant varies only node and params, and the lab Hiera is shared. Left out without a row: the job script's TERMOUTPUT print-to-terminal mode and its lock-file refusal, operator conveniences beside the purpose; method 0 still installing apt-update-relevant.sh and the cron is not probed in that variant"
+ ],
+ "review_s": 1021.7,
+ "check_file_sha256": "8c0b890e5f602286bedcd4f3b8e82242310dd10f5e745e0f1d34465c766355da",
+ "content_sha256": "8c0b890e5f602286bedcd4f3b8e82242310dd10f5e745e0f1d34465c766355da",
+ "reviewer_result": "20261128T152919Z-reviewer",
+ "author_result": "20261128T134727Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "4605cb77-fc5f-4433-af5d-2ab8d2ba92f1",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "4605cb77-fc5f-4433-af5d-2ab8d2ba92f1",
+   "fresh": true
+  }
+ }
+}
