@@ -48,3 +48,15 @@ next baseline Salatiel takes for other reasons.
 Option C now: the check is recorded as environment-limited on this uplink, with its 2026-11-23 passes (four author and
 reviewer runs, nothing left to upgrade) as the evidence that apt-update-dist.sh works. Option A, a fresh node baseline,
 is taken just before the rename's full re-verification, so that pass runs on an up-to-date machine.
+
+## 2026-11-28: the re-verification after the rename; one observation for the documentation list (needs HQ)
+- **Dist-upgrade timeout: lifted by option A.** On P8NODE_BASELINE_GREEN_v6 the-full-update-script-leaves-nothing-to-upgrade
+  passed (results/filesystem_apt/20261128T035659Z-author).
+- **The relevant-updates checks (authoring, two rounds):** v6 has no pending High update, so the set now makes wget and
+  libexpat1 pending (release versions; Canonical rates their fixes Medium): a High run leaves them out, a Medium run
+  lists them (notes/filesystem_apt.md).
+- **Observation, for the documentation list if HQ agrees:** on a machine without Ubuntu Pro the job also lists packages
+  whose fix ships only through ESM (Canonical's USN OVAL file carries those fixes): measured on a fresh v6 node at Medium,
+  liburiparser1 listed at Installed = Candidate = 0.9.7+dfsg-2build1, `pro status`: not attached, esm-apps and esm-infra
+  available. apt-update-relevant.sh cannot install such an entry, so it stays on the list. Baseline behaviour on every
+  release; production's threshold is High, where no such entry appeared in these runs.

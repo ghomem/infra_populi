@@ -222,9 +222,9 @@ checks:
     stdout: \Arc=0\nlist-written\n0\n2\n\Z
 - id: the-daily-job-lists-relevant-updates
   what: 'run with a threshold below their fixes'' rating, the job fetches Canonical''s OVAL data for the release, evaluates
-    it with openscap and lists the pending updates of priority >= Medium: one package per line, each installed below its candidate,
-    wget and libexpat1 among them (the node baseline is up to date, so the check makes those two pending; the High run above
-    left them out)'
+    it with openscap and lists the pending updates of priority >= Medium: one package per line, wget and libexpat1 among them,
+    both installed below their candidates (the node baseline is up to date, so the check makes those two pending; the High
+    run above left them out)'
   control: negative
   timeout: 600
   derived_from: *id001
@@ -239,7 +239,7 @@ checks:
     test -f "$l" && echo list-written
     awk 'NF != 1' "$l" | wc -l
     grep -cxE 'wget|libexpat1' "$l"
-    for p in $(cat "$l"); do apt-cache policy "$p" | awk '/Installed:/ {i=$2} /Candidate:/ {c=$2} END {if (i == c || i == "(none)") print "not behind"}'; done | p8_count 'not behind'
+    for p in wget libexpat1; do apt-cache policy "$p" | awk '/Installed:/ {i=$2} /Candidate:/ {c=$2} END {if (i == c || i == "(none)") print "not behind"}'; done | p8_count 'not behind'
   expect:
     rc: 0
     stdout: \Arc=0\nlist-written\n0\n2\n0\n\Z

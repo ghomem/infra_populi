@@ -42,3 +42,10 @@ libssh-4, libsqlite3-0; libgs10 would not downgrade) gave no High entry either. 
 pending itself: the-high-job-leaves-medium-updates-out (a run at High, the cron's default, lists neither although both
 are behind) and the-daily-job-lists-relevant-updates at Medium (both listed, each behind its candidate); the script that
 installs the job's list follows unchanged. The dist-upgrade check passed on v6 (option A lifted that item).
+
+2026-11-28, correction round 2 (results/filesystem_apt/20261128T121604Z-author): the High check passed and the Medium
+run listed wget and libexpat1, but the check also required every listed package to be behind its candidate, and
+liburiparser1 was listed at its candidate (0.9.7+dfsg-2build1): its fix ships only through Ubuntu Pro (esm-apps), the
+node is not attached to Pro, and the job evaluates Canonical's USN OVAL file, which carries the Pro fixes too. That is
+the job's behaviour at the baseline on any release, not this check's subject; the check now judges the two packages it
+made pending. The observation went to escalations/filesystem_apt.behaviour.md for HQ (documentation list).
