@@ -1,0 +1,45 @@
+{
+ "class": "postfix_smtp_base",
+ "at": "20261128T203450Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "starttls-presents-the-sslprefix-bundle: manifests/postfix_smtp_base.pp:58 sets certificate_filename to /etc/ssl/certs/<smtp_sslprefix>.postfix.bundle.crt (letsencrypt_certificate false in the params fixture) and main.cf.erb:23 makes it smtpd_tls_cert_file; the probe compares the SHA-256 fingerprint of the cert served after STARTTLS on 587 (postfix_port) with /etc/ssl/certs/p8test.postfix.bundle.crt (smtp_sslprefix p8test); the mismatch changes only the compared certificate (system CA bundle), which must break equality",
+  "client-access-map-allows-the-listed-ip: postfix_smtp_base_config_file.pp:26 runs /usr/sbin/postmap on the file that client_access.erb:2-3 renders as '<ip> OK' per allowed_client_ips; with the fixture's 127.0.0.1, postmap -q 127.0.0.1 hash:/etc/postfix/client_access must answer OK; the mismatch varies only the queried address (127.0.0.2, not listed), which must return no entry",
+  "relayed-to-another-domain: main.cf.erb:121 sets smtp_header_checks to the regexp file whose smtp_header_checks.regexp.erb:3 WARNs on a From header not matching do_not_warn_from_addresses_regexes (fixture: p8test@p8test\\.example\\.com); smtp_header_checks applies on outgoing SMTP delivery, so relaying one message From the matching address and one From p8test-other@ must log the warning exactly once, for the second; relay acceptance follows main.cf.erb:73 permit_sasl_authenticated with relayhost empty (direct delivery to the address-literal peer), and status=sent for both is what the code produces",
+  "purpose covered: Read the whole baseline manifest (header Purpose/Warnings), main.cf.erb, master.cf.erb, the four map templates, 10-auth.conf and the config_file define. The checks exercise the class doing its job end to end: smtpd on postfix_port greets with smtp_hostname and serves the sslprefix certificate over STARTTLS; TLS is mandatory (no AUTH before STARTTLS, 530 on MAIL and AUTH); dovecot passwd-file users authenticate via PLAIN and LOGIN while an OS account the OS accepts gets 535 (auth-system include commented out); the restriction chain is exercised session by session (owners accepted from their own addresses; unlisted address 554 from smtpd_sender_restrictions, another user's address 553 not owned, unauthenticated 553, wrong password 535, unlisted client ::1 554 Client host rejected); a submission is queued and locally delivered to /var/mail/root; the mail command (mailutils) sends through postfix; relayed mail is delivered direct (relayhost empty) to a peer sink over opportunistic STARTTLS, and the From-header WARN is logged only for the non-matching address. The header's 'general list prevails' warning (an owned address that is not in the general list) is not run with its own fixture entry, but the not-in-general-list attempt shows the rejection comes from smtpd_sender_restrictions (check_sender_access then unconditional reject), which takes no input from the login maps, so ownership cannot override it. Uncovered rows are honest: the MX lookup (relay tested with an address-literal; the NAT DNS serves no fixture zone, lifted by a capability) and extra_sec/dh_params_bits/letsencrypt_certificate as accepted_gap parameter variants (fixture sets them false; the row is exactly those parameters' variant code, manifests 54-69 and main.cf.erb 37-68). My reviewer run: CLEAN all 12 negatives failed, APPLIED ALL_PASS with every mismatch failing as required."
+ ],
+ "review_s": 227.8,
+ "check_file_sha256": "2e81b9dfd304c06be39052fc03602f572a3c5b9e047fb47b787b535eb786a3e6",
+ "content_sha256": "2e81b9dfd304c06be39052fc03602f572a3c5b9e047fb47b787b535eb786a3e6",
+ "reviewer_result": "20261128T203103Z-reviewer",
+ "author_result": "20261128T202518Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "4135bfca-9266-46e5-85f0-b78cb850e4af",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "4135bfca-9266-46e5-85f0-b78cb850e4af",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "42568866-e099-46f0-a872-c006c811867e",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "42568866-e099-46f0-a872-c006c811867e",
+   "fresh": true
+  }
+ }
+}
