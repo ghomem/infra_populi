@@ -18,22 +18,37 @@ outcomes:
   from: manifests/nginx_static.pp:30, 62
   checks:
   - a-directory-is-not-listed
-- outcome: TLS, redirects, directory listing on, an IP whitelist or extra TLS settings
+- outcome: 'the other parameter values: TLS and its certificates and settings, redirects (to HTTPS, to www, from the default
+    server), directory listing on, an IP whitelist, no servers or no default server, ad hoc configuration, other ports'
   from: manifests/nginx_static.pp:15-45
   uncovered:
-    why: parameter variants no production node uses on nginx_static (nginx_static_domain's set exercises HTTPS of the same
-      define)
+    why: 'parameter variants no production node uses on nginx_static (the fixture: plain HTTP with the defaults; nginx_static_domain''s
+      set exercises HTTPS and the redirects of the same define)'
     accepted_gap:
     - ssl
     - manage_ssl
+    - static_sslprefix
+    - letsencrypt_certificate
     - redirect_to_https
     - redirect_to_www
+    - redirect_default
     - allow_directory_listing
+    - servers_create
+    - server_default_create
+    - ip_whitelist
+    - adhoc_configs
+    - http_port
+    - https_port
     - additional_ssl_protocols
     - additional_ssl_ciphers
-    evidence: '{SITE:fleet-usage} (2026-11-23): no production node statement sets ssl, manage_ssl, redirect_to_https, redirect_to_www,
-      allow_directory_listing, additional_ssl_protocols, additional_ssl_ciphers, and no class of the repository sets them
-      on nginx_static'
+    - base_ssl_protocols_prefix
+    - base_ssl_ciphers_prefix
+    - base_ssl_ciphers_suffix
+    - base_ssl_ecdh_curve
+    evidence: '{SITE:fleet-usage} (2026-11-23): no production node statement sets ssl, manage_ssl, static_sslprefix, letsencrypt_certificate,
+      redirect_to_https, redirect_to_www, redirect_default, allow_directory_listing, servers_create, server_default_create,
+      ip_whitelist, adhoc_configs, http_port, https_port, additional_ssl_protocols, additional_ssl_ciphers, base_ssl_protocols_prefix,
+      base_ssl_ciphers_prefix, base_ssl_ciphers_suffix, base_ssl_ecdh_curve, and no class of the repository sets them on nginx_static'
 checks:
 - id: nginx-config-valid
   what: the nginx configuration the wrapper produces passes `nginx -t`

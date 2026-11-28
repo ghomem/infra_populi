@@ -15,3 +15,8 @@
   # server; its mismatch varied the Host AND the path, and claimed `/` serves content (it is 403: no index.html,
   # autoindex off). Now both probes request the same EXISTING www_root file and only the Host varies.
 ```
+
+2026-11-28, correction round 1 (review 20261128T184855Z, purpose gap): the accepted-gap row written for HQ 2026-11-27
+item 1 named an IP whitelist and redirects in its text but listed only seven parameters, so the validator never checked
+the others' production use. It now lists every parameter whose variant the fixture does not exercise (twenty; the
+fixture is plain HTTP with the defaults), and the validator checked each against the fleet usage and the composites.
