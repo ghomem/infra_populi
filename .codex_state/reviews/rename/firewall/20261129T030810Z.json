@@ -1,0 +1,26 @@
+{
+ "class": "firewall",
+ "rename_commit": "a2c25eecc80d088bd2f61423aa02c4ccad131b5e",
+ "checks": {
+  "rename_only": "ok",
+  "reverified": "ok",
+  "rerun": "ok"
+ },
+ "notes": [
+  "3 files, each its old content renamed",
+  "after the rename: 20261128T045330Z-author ALL_PASS, apply green",
+  "identical to 20261121T145306Z-reviewer check for check",
+  "re-run 20261129T030542Z-reviewer: agrees with the author's run"
+ ],
+ "set_sha256": "8e50153fb2d38ddc8ac89c299a3343623dcdaff4ce4294a37d653b5c1d653955",
+ "selected": "node-visible",
+ "node_visible": [
+  "manifests/firewall.pp reads the local directory, which the rename moves"
+ ],
+ "at": "20261129T030810Z",
+ "verdict": "PASS",
+ "evidence": [
+  "git diff pre-rename a2c25eec: manifests/firewall.pp changes exactly 2 lines, 'class puppet_infrastructure::firewall' -> 'class infra_populi::firewall' (line 12) and the flush script source 'puppet:///modules/puppet_infrastructure/iptables/...' -> 'puppet:///modules/infra_populi/iptables/...' (line 24); files/iptables/iptables-flush.sh and spec/behaviour/checks/firewall.yml unchanged (the set's line 97 is a derived_from quotation of the baseline and keeps the old name, as required); no residual old-name form in the manifest or script; $localdir stays lookup('filesystem::localdir'), only its rendered value moves",
+  "re-verification 20261128T045330Z-author ALL_PASS, apply green, identical check for check to 20261121T145306Z-reviewer; selected (node-visible names change), my run 20261129T030542Z-reviewer ALL_PASS: 11 negative controls failed on the clean node, all 11 checks passed after apply (incl. mutating purge, flush and rebuild), and rerun agrees with the re-verification"
+ ]
+}
