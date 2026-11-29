@@ -60,3 +60,13 @@ is taken just before the rename's full re-verification, so that pass runs on an 
   liburiparser1 listed at Installed = Candidate = 0.9.7+dfsg-2build1, `pro status`: not attached, esm-apps and esm-infra
   available. apt-update-relevant.sh cannot install such an entry, so it stays on the list. Baseline behaviour on every
   release; production's threshold is High, where no such entry appeared in these runs.
+
+## 2026-11-29: the rename review fails on an improvement (for HQ; ruling 9 asks for identical runs)
+Rename review 20261129T015835Z: rename_only ok, the reviewer's re-run agrees with the author's (rerun ok), reverified
+fail. The only differences from the last run reviewed before the rename (20261126, P8NODE_BASELINE_GREEN_v5) are
+the-full-update-script-leaves-nothing-to-upgrade: action rc 124 -> 0, passed False -> True, outcome FINDINGS ->
+ALL_PASS. That is the environment item ruled 2026-11-26 (option A, a fresh node baseline before this re-verification):
+on P8NODE_BASELINE_GREEN_v6 the full update finishes. Every check both runs hold otherwise keeps its verdict, and the
+set as it stands passed its phase 3 review (20261128T154620Z). Options: A. accept the difference as the ruled
+environment item's lifting (the class's PASS for the rename); B. treat it as ruling 9 states it (a FAIL that stays
+for the report). Recommendation: A.
