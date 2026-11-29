@@ -52,3 +52,12 @@ module invokes certbot) needs a ruling, and the cutover list should note that A 
 
 Status of the set: the `hetzner` variant stays as written (its checks state the purpose); the class's behaviour state
 is a finding until a ruling.
+
+## 2026-11-29: the rename review fails on this finding (for HQ; ruling 9)
+Rename review 20261129T064557Z: rename_only ok (3 manifest lines, the module name only), reverified fail, rerun fail.
+The reviewer's run 20261129T064234Z-reviewer agrees with the author's (20261128T062531Z-author): the base run on
+puppet8node passes (7 negative controls fail clean, 7 checks pass applied), and the `hetzner` variant
+(p8lab-puppetserver) is APPLY_FAILED as above (agent run 1 exit 6, letsencrypt configuration and renewal skipped
+because of failed dependencies), so the set's outcome is APPLY_FAILED where it was ALL_PASS before the variant existed.
+The variant was added after the rename (HQ 2026-11-27 item 1), and its phase 3 review waits for the ruling on options
+A-D. The class stays FAIL in the rename review until then.

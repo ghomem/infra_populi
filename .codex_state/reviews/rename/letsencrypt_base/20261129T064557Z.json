@@ -1,0 +1,27 @@
+{
+ "class": "letsencrypt_base",
+ "rename_commit": "a2c25eecc80d088bd2f61423aa02c4ccad131b5e",
+ "checks": {
+  "rename_only": "ok",
+  "reverified": "fail",
+  "rerun": "fail"
+ },
+ "notes": [
+  "4 files, each its old content renamed",
+  "after the rename: 20261128T062531Z-author APPLY_FAILED, apply NOT green",
+  "base outcome : before 'ALL_PASS', after 'APPLY_FAILED'",
+  "the set changed after the rename (HQ 2026-11-27 items 1-8): its new checks need a phase 3 review PASS of the set as it stands (reviewer `<class> --phase3`)",
+  "re-run 20261129T064234Z-reviewer: agrees with the author's run"
+ ],
+ "set_sha256": "e850ee786655432e1ad2fd92f84c60af29399ec77a9130e75866e7fa700879a7",
+ "selected": "node-visible",
+ "node_visible": [
+  "manifests/letsencrypt_base.pp reads the local directory, which the rename moves"
+ ],
+ "at": "20261129T064557Z",
+ "verdict": "FAIL",
+ "evidence": [
+  "git diff pre-rename a2c25eec -- manifests/letsencrypt_base.pp templates/letsencrypt/dns-creds.ini.erb templates/letsencrypt/deploy_maintained_certificates.sh.erb spec/behaviour/checks/letsencrypt_base.yml: 3 lines changed, all in the manifest: the class name puppet_infrastructure::letsencrypt_base -> infra_populi::letsencrypt_base and the two template() paths puppet_infrastructure/letsencrypt/... -> infra_populi/letsencrypt/...; the templates and the check set are unchanged by the rename commit; nothing beyond the module name",
+  "re-verification 20261128T062531Z-author: APPLY_FAILED (base ALL_PASS before the rename); the set changed after the rename in aaf752d9 (HQ 2026-11-27 items 1-8, adds the hetzner variant on node puppetserver). My run 20261129T064234Z-reviewer (selected: node-visible): set valid, base phase on puppet8node all 7 negatives failed clean and all 7 checks passed applied, but variant hetzner (p8lab-puppetserver, params hetzner) APPLY_FAILED: agent run 1 exit 6, letsencrypt::config/renew resources skipped because of failed dependencies; rerun agrees with the author's run, so the after-rename run is not green"
+ ]
+}
