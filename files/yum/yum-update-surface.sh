@@ -10,8 +10,9 @@ if [ -z "$SURFACE" ]; then
 fi
 
 # with filtered output
+# local change #27: dnf (RHEL 8 and later) prints "Upgrading" where yum 3 printed "Updating"
 for p in $SURFACE; do
-  $UPDATE_CMD $p |grep "Updating" |grep "/" | tr -s ' ' |cut -d ' ' -f 2-4
+  $UPDATE_CMD $p |grep -E "Updating|Upgrading" |grep "/" | tr -s ' ' |cut -d ' ' -f 2-4
   # get return code from yum, not grep
   RC=${PIPESTATUS[0]}
   if [ $RC -ne 0 ]; then
