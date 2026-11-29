@@ -1,0 +1,36 @@
+{
+ "class": "puppet_boot_run",
+ "at": "20261129T072646Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-unit-skips-while-another-run-is-active <- files/etc/puppet_boot_run.sh:10-17: the baseline exits 0 after logging 'Skipping boot run.' when the configprint agent_catalog_run_lockfile exists; the action creates that file (root's default path, dead pid) and starts the unit, the effect reads start rc=0, Result success, one skip line and no 'Running puppet agent at' line, exactly what those lines produce",
+  "the-unit-makes-an-agent-run <- templates/etc/puppet_boot_run.service.erb:6-7: Type=oneshot with ExecStart=the script means systemctl start blocks until the script ends and the unit's Result is success on exit 0; the probe starts the unit synchronously and expects start rc=0 and success, which the template declares",
+  "the-unit-makes-an-agent-run <- files/etc/puppet_boot_run.sh:33-42: the script logs 'Running puppet agent at' and runs puppet agent -t with its output appended to the log, then exits 0; the effect expects one such line, one 'Notice: Applied catalog in' from the appended agent output, and a last_run_summary newer than the action's start; the wait-for-release part relies on local change #13 (lsof -t, row 13, file sha 99b6e01a... matches files/etc/puppet_boot_run.sh as checked in script-and-unit-installed)",
+  "purpose covered: Purpose matches the baseline header (a oneshot service for a puppet run in the boot sequence) and the script. Checks test: files and unit content/modes, enabled and wanted by multi-user.target, the skip path with the agent lockfile, the lock wait ending on release and its 120 s bound, a real agent run that applied the catalog, and, new here, after a real reboot (node back in 26.4 s in my run) that the unit ran during the boot, succeeded, its /tmp log is this boot's with one agent run that applied its catalog, and the agent's last run is from this boot. The new check fails on the clean node and passed after the reboot in my run (ALL_PASS, 20261129T072201Z-reviewer). 'Not kept running' in outcome 1 is not probed by an is-active check; it follows from the Type=oneshot the first check reads (no RemainAfterExit) and the harness's clean second run. The only uncovered row (the 900 s agent-run cut-off) is honest: setfile.py:203 limits a mutating check's timeout to 1-600 s, below PUPPET_TIMEOUT=900 (puppet_boot_run.sh:6), and it names a capability as lifted_by."
+ ],
+ "review_s": 285.6,
+ "check_file_sha256": "2ad9fe0e209d7c51977b2e1921934be67c0693e830c655b99fd9bd9c6d5f8941",
+ "content_sha256": "2ad9fe0e209d7c51977b2e1921934be67c0693e830c655b99fd9bd9c6d5f8941",
+ "reviewer_result": "20261129T072201Z-reviewer",
+ "author_result": "20261129T071439Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "cb0bdb0a-c4cf-4eaa-8e13-bf5428d9324a",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "80bdbeb3-70c9-429c-abfc-b29e982f5620",
+   "fresh": true
+  }
+ }
+}
