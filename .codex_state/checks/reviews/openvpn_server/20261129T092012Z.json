@@ -1,0 +1,48 @@
+{
+ "class": "openvpn_server",
+ "at": "20261129T092012Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "server-listens-on-the-bound-address (manifests/openvpn_server.pp:184): baseline passes local => $local to openvpn::server; the params fixture sets local 203.0.113.50 (the node fixture's DHCP address for the stand-in p8test0), so ss showing exactly 203.0.113.50:1194 tests that the server binds to the class's local address",
+  "client-isolation-on-the-bridge (manifests/openvpn_server.pp:45): $proxy_arp = Numeric(!$client_isolation) with client_isolation defaulting to true (:25) gives 0, which :211 writes to net.ipv4.conf.br0.proxy_arp_pvlan; sysctl -n expecting 0 tests exactly that (the other variant, client_isolation false, expects 1)",
+  "server-listens-on-the-bound-address (manifests/openvpn_server.pp:165): proto => 'udp' makes the server listen on UDP; ss -ulnH on the module's default port 1194 (no port passed by the class) tests that the listener is UDP",
+  "finding the-data-channel-is-compressed-both-ways: with comp-lzo the server receives compressed packets (140 bytes per packet) but sends the 1228-byte pings uncompressed (1140 bytes per packet); expected both directions under 600 bytes. Same as the known, accepted compression finding (OpenVPN 2.6 server compresses only one way); the nocomp variant ALL_PASS",
+  "purpose covered: The purpose (bridged OpenVPN server, PAM-authenticated clients get a pool address and pushed routes/DNS, reach the LAN side, are isolated from each other, the class's cipher and LZO compression, back after boot) matches the baseline manifest and its header. The checks exercise it end to end from the peer: UDP listener at local, rendered config (tap0, server-bridge pool, PAM plugin, verify-client-cert none, reneg-sec), unit enabled, br0 with 192.0.2.1 and tap0 as port, ifupdown + networking enabled with the br0 stanza, a PAM client connecting with the pushed redirect-gateway and DNS 8.8.8.8 and pinging 192.0.2.1, a wrong password refused (AUTH_FAILED), a second client reaching the server side but not the first (isolation), a CBC-only client negotiating AES-256-CBC, compression measured on the wire in both directions, and after a real reboot br0, the listener, tap0 and a new client connecting again; variant other covers push_dns_server/cipher/isolation off, variant nocomp the compression none path including an uncompressed data channel. The reboot setup unit only re-creates the node fixture's stand-in primary interface (same command as p8test_dhcp_primary.pp). Left out: force_ifupdown true (accepted_gap: no production node sets it, the row is that parameter's variant), behaviour over a real uplink NIC (the node fixture's stated limit), and the br0 stanza's dns-nameservers option is not probed (host resolver detail, not part of the client-facing purpose)."
+ ],
+ "review_s": 1009.1,
+ "check_file_sha256": "e334e0885fd222a9622f548aa3f89bf186c27bef9d16d3fcf689b830b4a27759",
+ "content_sha256": "e334e0885fd222a9622f548aa3f89bf186c27bef9d16d3fcf689b830b4a27759",
+ "reviewer_result": "20261129T090323Z-reviewer",
+ "author_result": "20261129T083226Z-author",
+ "findings": [
+  "the-data-channel-is-compressed-both-ways"
+ ],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "a4c9f218-c255-4b53-8840-eddec12ea120",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "6f16fd1f-72fe-402e-b73c-e7b9c3a4995f",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "2bbcdf84-8c3f-463b-b029-1e6b7fd0b228",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "2bbcdf84-8c3f-463b-b029-1e6b7fd0b228",
+   "fresh": true
+  }
+ }
+}
