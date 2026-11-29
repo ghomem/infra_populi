@@ -1,0 +1,36 @@
+{
+ "class": "network_static",
+ "at": "20261129T234822Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-interface-stanza-says-static-at-boot: baseline :11 declares package ifupdown-extra ensure installed; the probe's dpkg-query expects 'ifupdown-extra install ok installed', exactly that line (the same check's stanza and routes lines follow :12 and :13 with local change #12's interface => $iface; the node's /etc/network/interfaces, read by hand after the run, holds auto/iface inet static/address only, no allow-hotplug, matching hotplug => 'false')",
+  "after-a-reboot-the-interface-is-up-with-its-address-and-route: baseline :12 declares network_config $iface onboot true, method static, ipaddress; with the params fixture (p8test0, 192.0.2.10, gateway 192.0.2.1) a real reboot must leave networking.service active with 192.0.2.10 on p8test0, and the default route via 192.0.2.1 on p8test0 (route per :13 as changed by local change #12); the test-LAN unit only re-creates the veth/namespace a real NIC would supply, it sets no address or route",
+  "a-restart-of-networking-keeps-the-address: baseline :12 (onboot true, static) means the ifupdown networking service brings the address up whenever it (re)starts; mutates declares the restart and the 20 s wait, the action is the service restart, and the read-only effect (is-active + the address on p8test0) shows the result, not the action's output",
+  "purpose covered: Purpose matches the baseline header (configure an interface with static parameters) and code (:11-13: ifupdown-extra, a static onboot inet stanza, a default route through the gateway). The checks test it working, not only files: the stanza and routes file content, ifupdown + networking enabled (local change #11), the boot step bringing p8test0 up with 192.0.2.10 and the gateway answering, the address kept through a networking restart, the default route via the gateway on p8test0 (local change #12), the NAT and host-only management routes staying (the header's 'has to manage all interfaces' concern), and a real reboot re-establishing address, route and gateway reachability. My run 20261129T234616Z: CLEAN all negatives failed, APPLIED and REBOOTED all pass, no findings. No uncovered rows; nothing the lab can exercise is left out (hotplug => false checked by hand: no allow-hotplug line in the stanza; not probed by a check, but its observable effect, the interface up at boot via auto, is)."
+ ],
+ "review_s": 126.3,
+ "check_file_sha256": "b8fb03655ce5c084431223d98fe14feb39d7c9fae9bcce65ec08a869b50d3cdc",
+ "content_sha256": "b8fb03655ce5c084431223d98fe14feb39d7c9fae9bcce65ec08a869b50d3cdc",
+ "reviewer_result": "20261129T234616Z-reviewer",
+ "author_result": "20261129T211937Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "9a34964d-a14d-49bf-a5dc-d322fb53ad2f",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "66db4d85-f203-4420-baec-0ebad768b55d",
+   "fresh": true
+  }
+ }
+}
