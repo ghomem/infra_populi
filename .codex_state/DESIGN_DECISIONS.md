@@ -2979,3 +2979,35 @@ Then item 9, the re-verification, as ruled. After it:
   directly (this run only, the detector says DIRECT) when a refresh through the cache fails, before the fallback
   mirror; REVERT_METRICS apt_proxy records it (tests). The bursts' cause is not established.
 - **filesystem_apt's option A** (a fresh node baseline before the re-verification, ruled 2026-11-26) is v6.
+
+## 2026-11-29 — Re-verification after the rename complete (HQ review of the behaviour suite, rulings 9-10; HQ 2026-11-27 item 9)
+- **Author runs** (public runner, every set, 2026-11-28): 76 ALL_PASS, 6 FINDINGS, 5 APPLY_FAILED, 2 skipped (an author
+  run after the rename already existed), 1 deferred. Follow-ups, each re-run: four RHEL variants (extra_packages_el,
+  hello_world_flask, node_base, packages_base) failed when subscription-manager, the guard of extra_packages_el's
+  codeready-builder exec, exceeded Puppet's 300 s exec timeout (the same command measured 7.6-8.1 s afterwards; the
+  re-runs passed; cause not established); four authoring corrections (puppet_backup and sysmon_backup expect the
+  quoted FILETARGETDIRS line of local change #26; sysmon_base's bandwidth line is `in 1 sec` or `in 2 sec` by the
+  whole-second clock; filesystem_apt's update-list checks assumed pending updates v6 no longer has, so a mutating
+  action now creates one). Still not passing: firewall_secure_extra (the finding accepted as known), filesystem_yum and
+  letsencrypt_base (escalated).
+- **Phase 3 reviews of the sets changed by items 1-8:** 29 of 30 PASS, the last after its correction rounds
+  (hashman_base 3; nginx_frontend_mail 2; nginx_static, nginx_static_domain, node_base_desktop, postfix_smtp_base,
+  user_base, user_desktop, user_desktop_sudoer, user_sudoer 1 each). letsencrypt_base's waits for the ruling on its
+  finding.
+- **Rename reviews, all 90 classes** (reviews/rename/): 87 PASS, 3 FAIL. Re-run by the reviewer: 34, the 24 classes
+  whose node-visible names changed plus 10 drawn at random (15%); 56 judged on the diff and the author's run. The three
+  FAILs, each escalated per class (ruling 10): filesystem_apt (the only difference is the ruled dist-upgrade item now
+  passing on v6; recommendation: accept it), filesystem_yum (the full-update check still times out at 600 s on the rhel9
+  baseline; recommendation: C now, then a fresh rhel9 baseline), letsencrypt_base (base run passes; the hetzner variant
+  added by item 1 cannot install its plugin under PEP 668; options A-D, recommendation B).
+- **Tool changes the re-verification needed (each with tests):** the phase 3 verdict judges node freshness per run
+  (base and each variant), the peer only in the runs it serves (901d37b7, after docker_container's review failed with
+  every run fresh); a composite no production node declares does not make a parameter production-used (d95d08c0,
+  nginx_static_domain's review was INVALID on it); rename_review re-verifies a set changed after the rename on the
+  checks both runs hold and its new checks by a phase 3 review PASS of the set as it stands (1ba7e21f).
+- **Mistakes, so they are not repeated:** (1) twelve rename reviewers started in parallel; the lab lock refused eleven,
+  and their 22 refused records (ENVIRONMENT_FAILED) were removed one by one: reviewers that run on the lab go one at a
+  time, and the next starts only once no phase 3 run holds the lab. (2) A puppet_backup reviewer started while a run held
+  the lab (stopped). (3) A commit and a run chained after a validation that came back INVALID (nginx_static_domain): the
+  run must wait on a VALID validation. (4) A set edited after its author run went to review; a changed set needs a
+  new author run first. (5) An estimated time range written into filesystem_yum's escalation, removed (ruling 3).
