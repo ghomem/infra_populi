@@ -1,0 +1,31 @@
+{
+ "class": "filesystem_apt",
+ "rename_commit": "a2c25eecc80d088bd2f61423aa02c4ccad131b5e",
+ "checks": {
+  "rename_only": "ok",
+  "reverified": "ok",
+  "rerun": "ok"
+ },
+ "notes": [
+  "9 files, each its old content renamed",
+  "after the rename: 20261128T134727Z-author ALL_PASS, apply green",
+  "the set changed after the rename: its checks held before keep their verdicts; the set as it stands passed phase 3 review 20261128T154620Z",
+  "base the-full-update-script-leaves-nothing-to-upgrade: failed before the rename for a recorded environment reason (HQ review of design note F, ruling 9 (2026-11-26): option C, environment-limited; option A, a fresh node baseline, before the rename's re-verification; escalations/filesystem_apt.behaviour.md) and passes after: not a rename difference (HQ 2026-11-29 ruling 1)",
+  "identical to 20261126T005400Z-reviewer check for check (the checks both hold), but for the environment-lifted checks above",
+  "re-run 20261129T232526Z-reviewer: agrees with the author's run"
+ ],
+ "set_sha256": "cfe96353366501ac44a5af90ab71a3af1b7e1904a06a65a1862a16f2600e62a4",
+ "selected": "node-visible",
+ "node_visible": [
+  "manifests/filesystem_apt.pp reads the local directory, which the rename moves"
+ ],
+ "environment_lifted": [
+  "base the-full-update-script-leaves-nothing-to-upgrade: failed before the rename for a recorded environment reason (HQ review of design note F, ruling 9 (2026-11-26): option C, environment-limited; option A, a fresh node baseline, before the rename's re-verification; escalations/filesystem_apt.behaviour.md) and passes after: not a rename difference (HQ 2026-11-29 ruling 1)"
+ ],
+ "at": "20261129T234315Z",
+ "verdict": "PASS",
+ "evidence": [
+  "git diff pre-rename a2c25eec -- manifests/filesystem_apt.pp: 7 hunks, every one only puppet_infrastructure -> infra_populi (class name line 6; puppet:///modules/... sources for apt-update-pkg.sh, apt-update-kernel.sh, apt-update-dist.sh, get-relevant-updates-list; template() paths for apt-update-surface.sh.erb, apt-check-updates-v2.sh.erb, apt-update-relevant.sh.erb); templates/apt and files/apt show no diff across the rename; the check set's later changes (9138a61d, f61aae8c: the High/Medium relevant-updates checks with wget/libexpat1 made pending) are not in the rename commit, keep the baseline derived_from quotations under the old name, and the set as it stands has phase 3 review PASS 20261128T154620Z",
+  "re-verification 20261128T134727Z-author ALL_PASS, apply green, identical check for check to 20261126T005400Z-reviewer except the-full-update-script-leaves-nothing-to-upgrade, environment-lifted: I read the line, rules/environment_rulings.yml and escalations/filesystem_apt.behaviour.md (ruling 9 of 2026-11-26, option C then option A, a fresh node baseline P8NODE_BASELINE_GREEN_v6, on which the dist-upgrade finishes within 600 s; HQ 2026-11-29 ruling 1); selected for re-run (node-visible), my run 20261129T232526Z-reviewer PHASE3 ALL_PASS base and variants desktop, method0, custom, nokernel (incl. the full-update check passing), agrees with the author's run"
+ ]
+}
