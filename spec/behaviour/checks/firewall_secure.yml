@@ -63,10 +63,11 @@ outcomes:
   - flush-script-installed
   - the-flush-script-clears-every-rule
   - the-next-agent-run-rebuilds-the-firewall
-- outcome: the running rules are saved for the next boot
+- outcome: the running rules are saved for the next boot, and after a reboot they are back
   from: manifests/firewall_secure.pp:55 (the rules), with the firewall module's base class (plan required_external firewall)
   checks:
   - the-running-rules-are-saved-for-the-next-boot
+  - after-a-reboot-the-rules-are-back
 - outcome: strict mode (only listed hosts reach SSH), and strict_purge false with ignore_patterns (unmanaged rules matching
     a pattern kept)
   from: manifests/firewall_secure.pp:10-12, 39-46, 86-90
@@ -83,6 +84,9 @@ variants:
   why: strict_purge false with ignore_patterns, which production sets (12 node statements, directly and through node_base's
     firewall_strict_purge and firewall_ignore_patterns)
   params: keep
+reboot:
+  why: the rules are saved for the next boot; only a real boot shows the saved set is loaded again (HQ 2026-11-27 item 9, rules
+    back after boot)
 checks:
 - id: default-policies-drop-input-and-forward
   what: INPUT and FORWARD drop by default, OUTPUT accepts
@@ -422,6 +426,31 @@ checks:
   expect:
     rc: 0
     stdout: \A-P INPUT DROP\n-P FORWARD DROP\n3\n1\n\Z
+- id: after-a-reboot-the-rules-are-back
+  what: after a reboot (the last agent run rebuilt the firewall after the flush), the boot loaded the saved rules again, INPUT
+    and FORWARD drop and OUTPUT accepts, the three whitelist rules and the eight SSH limit rules are in place, and the running
+    set equals the saved one
+  control: negative
+  after_reboot: true
+  derived_from:
+  - path: manifests/firewall_secure.pp
+    lines: 49-50
+    text: 'firewallchain { ''INPUT:filter:IPv4'':   ensure => present, purge => true, policy => drop }'
+  - path: manifests/firewall_secure.pp
+    lines: 82-83
+    text: 'firewall { "100 SSH whitelist ${ip}":  chain => ''INPUT'', proto  => ''tcp'', dport  => $ssh_port, source => $ip,'
+  - path: manifests/firewall_secure.pp
+    lines: '100'
+    text: 'firewall { ''116 SSH LIMIT_OVERALL'':'
+  probe: |
+    iptables -S | grep -E '^-P (INPUT|FORWARD|OUTPUT) '
+    iptables -S INPUT | p8_count '--comment "100 SSH whitelist '
+    iptables-save -t filter | p8_count '--comment "11[0-7] SSH'
+    norm() { grep -v -E '^(#|:)' | sed -E 's/ \[[0-9]+:[0-9]+\]//'; }
+    diff <(iptables-save -t filter | norm) <(norm < /etc/iptables/rules.v4) >/dev/null && echo saved-equals-running
+  expect:
+    rc: 0
+    stdout: \A-P INPUT DROP\n-P FORWARD DROP\n-P OUTPUT ACCEPT\n3\n8\nsaved-equals-running\n\Z
 - id: strict-mode-has-no-rate-limit-only-the-whitelist
   variant: strict
   what: in strict mode INPUT drops by policy, accepts SSH only from the whitelisted sources, and has no rate-limit rules (no
