@@ -1,0 +1,36 @@
+{
+ "class": "filesystem_yum",
+ "at": "20261129T222909Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "the-surface-script-brings-the-exposed-packages-up-to-date: files/yum/yum-update-surface.sh (whole file, sha bd37299a) runs '/usr/bin/yum update -y' for each of openssh-server openssh nginx openssl ca-certificates httpd, prints 'error updating package $p' when yum fails, exits 0; the action runs that script as installed (after a declared dnf downgrade of ca-certificates so it has something to update), and the effect reads dnf's own state: ca-certificates pending before (rc=100), no installed surface package pending after (rc=0), no error line for an installed package, script rc=0. The downgrade inside the action makes the check fail if the script updates nothing (clean phase: surface packages already current, pending rc=0), so it discriminates independently of check order",
+  "update-scripts-installed: manifests/filesystem_yum.pp:18-24 (and 9-15) declare both files mode 0755, owner root, sourced from yum/yum-update-*.sh; the probe stats owner+mode and compares sha256 with the baseline files' digests (bd37299a, 70fdcab7). Supported (group root not probed, a minor omission)",
+  "the-full-update-script-leaves-nothing-to-update: files/yum/yum-update-dist.sh (whole file, sha 70fdcab7) is '/usr/bin/yum update -y'; the action runs the installed script, the effect is dnf check-update over all packages (rc=0 = nothing pending) plus the script rc. On the clean node dnf reports pending rc=100 for non-surface packages (the clean surface effect showed the surface packages current), so the surface script cannot satisfy it and the check discriminates",
+  "purpose gap: Tested: both scripts installed root 0755 byte-identical; the surface script really updates an installed surface package (ca-certificates downgraded first, pending before, none after) and reports no error for installed packages; the full script leaves dnf with nothing to update. Reviewer run 20261129T222525Z ALL_PASS on rhel9 (P8LAB_RHEL9_BASELINE_v4). Missing: files/yum/yum-update-surface.sh's other observable outcome, its '# with filtered output' report, is neither in the outcomes table nor listed uncovered: for each package the script prints the 'Updating ... /' lines (cut to name/version fields) so the operator sees what was updated. The lab can exercise it (the check already captures the script's output in /run/p8test-yum/surface.txt after updating ca-certificates), yet no expectation asserts that surface.txt names ca-certificates. On RHEL 9, yum is dnf 4, whose transaction lines read 'Upgrading', not 'Updating', so the report is probably empty there: the untested part hides a likely finding. Add an outcome for the report (e.g. surface.txt holds a line naming ca-certificates), or an honest uncovered row with evidence"
+ ],
+ "review_s": 224.1,
+ "check_file_sha256": "d845b65356f757facf9ef5861ee6856458220296f05699923286fbdfe45ca307",
+ "content_sha256": "d845b65356f757facf9ef5861ee6856458220296f05699923286fbdfe45ca307",
+ "reviewer_result": "20261129T222525Z-reviewer",
+ "author_result": "20261129T222011Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "rhel9",
+   "dest": "p8lab-rhel9",
+   "boot_id": "3fb0dec6-f7e3-4abc-b60b-08c602f1b383",
+   "snapshot": "P8LAB_RHEL9_BASELINE_v4",
+   "apt_mirror": null,
+   "boot_id_at_end": "3fb0dec6-f7e3-4abc-b60b-08c602f1b383",
+   "fresh": true
+  }
+ }
+}
