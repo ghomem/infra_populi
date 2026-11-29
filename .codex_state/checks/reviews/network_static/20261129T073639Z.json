@@ -1,0 +1,36 @@
+{
+ "class": "network_static",
+ "at": "20261129T073639Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "after-a-reboot-the-interface-is-up-with-its-address-and-route: baseline :12 network_config onboot true, method static, ipaddress (fixture p8test0, 192.0.2.10) and :13 network_route default via $gateway (on $iface per local change #12); after a real reboot the probe expects networking active, 192.0.2.10/24 on p8test0 and one default route via 192.0.2.1 dev p8test0, exactly what those lines configure; the /24 is ifupdown's default for an address with no netmask, observed in both runs",
+  "the-interface-stanza-says-static-at-boot: baseline :11-13 (ifupdown-extra installed; network_config onboot true -> 'auto p8test0', family inet + method static -> 'iface p8test0 inet static', ipaddress -> 'address 192.0.2.10', hotplug false -> no allow-hotplug line, which the anchored regex would reject; network_route default/0.0.0.0/gateway/interface -> ifupdown-extra routes line 'default 0.0.0.0 192.0.2.1 p8test0'); probe greps exactly those files and dpkg status",
+  "the-primary-interface-keeps-working: baseline :4-7 is the header's warning that once puppet manages one interface it has to manage all of them; the check tests the consequence on this node, that the netplan-managed NAT default route (enp0s3, metric 100) and the host-only connected route (enp0s8) survive beside the class's interface and route; a read-only effect behind a no-op action (mutates declares nothing beyond reading), ordered after the restart; the reference supports it as the class's interplay with the other interfaces, not a value the lines set",
+  "purpose covered: Purpose (static address on an interface, up at boot, default route through the gateway) matches the header comment and baseline :9-13. The checks test the stanza and routes file content, ifupdown installed and networking enabled (local change #11), the interface coming up with its address via the networking service on a namespace LAN where the gateway answers by ping, the address kept through a restart, the default route via the gateway on p8test0 (local change #12), the other routes and management path kept, and, newly, the same after a real reboot (my run: node back after 18.4s, both after_reboot checks pass, all 10 negatives failed clean, ALL_PASS). Mutating checks declare their changes (namespace/veth, networking start/restart, the p8test-lan boot unit + daemon-reload) and are judged on read-only effects. No uncovered rows; nothing the lab can exercise is left untested. Cosmetic only: two outcome texts end in an unclosed '(local change' (the reference number lost), which does not change the mapping"
+ ],
+ "review_s": 131.4,
+ "check_file_sha256": "eecc2ac90c2a8439e08c1254b9457d8ca3500628fd9432612a51931bcb4d7352",
+ "content_sha256": "eecc2ac90c2a8439e08c1254b9457d8ca3500628fd9432612a51931bcb4d7352",
+ "reviewer_result": "20261129T073428Z-reviewer",
+ "author_result": "20261129T072954Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "a3dda490-78b0-4cdd-a19a-0a738a4fcd81",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "c4987591-ccaf-43c5-b67d-4499755757c8",
+   "fresh": true
+  }
+ }
+}
