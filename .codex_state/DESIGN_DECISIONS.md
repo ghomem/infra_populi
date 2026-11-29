@@ -3011,3 +3011,32 @@ Then item 9, the re-verification, as ruled. After it:
   the lab (stopped). (3) A commit and a run chained after a validation that came back INVALID (nginx_static_domain): the
   run must wait on a VALID validation. (4) A set edited after its author run went to review; a changed set needs a
   new author run first. (5) An estimated time range written into filesystem_yum's escalation, removed (ruling 3).
+
+## 2026-11-29 — HQ 2026-11-27 items 9-10: the reboot step, the six classes rebooted; the staging test prepared
+- **Item 9, the runner's reboot step (4a0886fd):** a set with `reboot: {why}` reboots its node after the applied phase
+  (`systemctl reboot`, detached; the runner closes its shared ssh connection to the node), waits for a new boot id and a
+  finished boot (`systemctl is-system-running --wait`, 600 s in all), then runs the checks marked `after_reboot: true`,
+  read-only first, then mutating. On the clean node those checks run like any other (controls). The record's `reboot`
+  holds both boot ids and the seconds; the run's own reboot keeps the node fresh (its end boot id must be the one the
+  reboot produced); a node that does not come back is the environment's failure. The rule that the block and the marks
+  need each other has one source (setfile.reboot_problems), called by the engine's validator too. The capability list
+  names the reboot step (4eda435a), so an uncovered row lifted by it is refused.
+- **The six classes, each ALL_PASS or its known finding, each reviewer-PASS with its own reboot** (node back after 18-30 s):
+  puppet_boot_run (the unit ran during the boot, its agent run applied the catalog), network_static and network_dhcp
+  (p8test0 up with its address, the route and the primary interface after boot), firewall_secure (the saved rules are
+  loaded at boot, running equals saved; the agent service is disabled on the node, so the boot restored them),
+  openvpn_server (bridge and server back, a new client connects; the compression finding unchanged, accepted as known),
+  network_vpn (server, bridge, nameserver, forwarding and NAT back; a new client resolves and reaches the WAN masqueraded).
+  The three uncovered rows that named the missing reboot are checks now.
+- **Fixture rule for state a boot must find:** a test LAN or stand-in interface made for the running boot (a namespace and
+  veth pair, a DHCP server) does not survive a reboot; a mutating setup check before the reboot writes a boot-time unit
+  (DefaultDependencies=no, Before= and WantedBy=networking.service) that re-creates it, as a real interface is there at
+  boot. It stands in only for the hardware; what the class configures is never re-created by it.
+- **Item 10, letsencrypt_certificate's staging test, the class side (4f72bbde):** the lab Hiera sets
+  `letsencrypt::config: {server: <Let's Encrypt's staging directory>}`, so every lab run that declares the letsencrypt
+  class asks the staging CA, never production (verified by a lookup on the master); the token comes from a params
+  fixture in the operator's directory at the `for/letsencrypt_certificate/` level (never committed); the request to
+  Salatiel and the draft checks are in escalations/letsencrypt_certificate.staging.md (DigitalOcean recommended while
+  the Hetzner plugin waits for letsencrypt_base's ruling). The set stays deferred until the material exists. Waiting.
+- **Noted for the wording pass:** network_static's outcomes table has two texts ending in an unclosed "(local change"
+  (the reviewer's cosmetic note, 20261129T073639Z); the mapping is right.

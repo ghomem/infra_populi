@@ -2,7 +2,10 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-153 entries; 6 marked superseded (in whole or part); newest first.
+154 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-11-29 — HQ 2026-11-27 items 9-10: the reboot step, the six classes rebooted; the staging test prepared
+- (no numbered/Rule/Decision lines; read the entry)
 
 ## 2026-11-29 — Re-verification after the rename complete (HQ review of the behaviour suite, rulings 9-10; HQ 2026-11-27 item 9)
 - (no numbered/Rule/Decision lines; read the entry)
