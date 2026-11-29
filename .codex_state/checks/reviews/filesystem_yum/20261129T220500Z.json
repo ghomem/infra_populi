@@ -1,0 +1,36 @@
+{
+ "class": "filesystem_yum",
+ "at": "20261129T220500Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "update-scripts-installed: manifests/filesystem_yum.pp:18-24 (and 9-15) declare both scripts mode 0755, owner root, sourced from files/yum/*.sh; the probe stats owner+mode and compares sha256 against the two baseline files' sha256 (bd37299a..., 70fdcab7...), which is exactly those declarations (group root is declared but not probed; minor, not a mis-derivation)",
+  "the-surface-script-brings-the-exposed-packages-up-to-date: files/yum/yum-update-surface.sh runs '/usr/bin/yum update -y $p' per SURFACE package, prints 'error updating package $p' on a non-zero yum rc and always exits 0; the action runs that script unchanged (mutates declares it and the /run/p8test-yum output), and the expected rc=0, no error line for an installed package and dnf check-update rc 0 on the installed surface packages are what the script would produce; line 8 '# security surface updates' names the purpose",
+  "the-full-update-script-leaves-nothing-to-update: files/yum/yum-update-dist.sh is '/usr/bin/yum update -y'; the action runs it unchanged and the read-only effect 'dnf -q check-update' rc 0 is the result of a full update; my clean phase shows pending rc=100 before and the applied phase rc=0 after (run 20261129T220141Z-reviewer on P8LAB_RHEL9_BASELINE_v4), so the check discriminates",
+  "purpose gap: Purpose (helper scripts for yum updates: a surface script for the exposed packages and a full update script) matches the baseline header '# This class provides helper scripts for yum based system updates' and lines 8/17. Tested: both scripts installed 0755 root as the module's files; the full update script takes the node from pending (clean: dnf check-update rc 100) to nothing pending (applied: rc 0). NOT tested in substance: the surface outcome 'the surface script brings the exposed packages up to date'. On P8LAB_RHEL9_BASELINE_v4 (every package already upgraded) my CLEAN phase already shows the effect's 'errors for installed packages: 0' and 'pending rc=0' for the installed surface packages before any script exists (it failed only because /run/p8test-yum/surface.txt was missing), so a script that updated nothing, or never called yum, would pass the same way. The lab can exercise this part: put an installed surface package (e.g. ca-certificates or openssl) behind its repo version before the action (dnf downgrade in the check's action, declared in mutates) and require it pending before and not pending after; otherwise list it honestly under uncovered. As it stands the set claims the outcome covered without testing it."
+ ],
+ "review_s": 199.1,
+ "check_file_sha256": "fec02451eea70c093eccb36c2481a5a459b5b33b5a7c0a5597a7096dbe3c825a",
+ "content_sha256": "fec02451eea70c093eccb36c2481a5a459b5b33b5a7c0a5597a7096dbe3c825a",
+ "reviewer_result": "20261129T220141Z-reviewer",
+ "author_result": "20261129T211719Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "rhel9",
+   "dest": "p8lab-rhel9",
+   "boot_id": "ff41f4f9-3e08-4d6e-9b8c-26aff7621b03",
+   "snapshot": "P8LAB_RHEL9_BASELINE_v4",
+   "apt_mirror": null,
+   "boot_id_at_end": "ff41f4f9-3e08-4d6e-9b8c-26aff7621b03",
+   "fresh": true
+  }
+ }
+}
