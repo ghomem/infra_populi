@@ -1,0 +1,36 @@
+{
+ "class": "network_dhcp",
+ "at": "20261129T235352Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "ifupdown-and-the-networking-service: baseline :12 (onboot => 'true', method => 'dhcp') declares a stanza to be brought up at boot; on Ubuntu 24.04 only ifupdown's networking service reads it, so probing ifupdown installed + networking enabled tests the boot path local change #10 (the current manifest's ensure_packages(['ifupdown'])) adds; the :4-7 comment (managing one interface means managing all, the OpenVPN server's ifupdown context) is a weak secondary lead, :12 carries the derivation",
+  "the-test-lan-comes-back-at-boot: :1-2 (configures an interface with DHCP) presupposes a LAN with a DHCP server present at boot; the action is test-LAN setup, not class behaviour, and mutates declares exactly what it writes (two units wanted by and ordered before networking.service, daemon-reload, enable); the effect reads systemd state (is-enabled, Before=) rather than the action's own output, and the after-reboot checks then judge the class",
+  "the-primary-interface-keeps-working: :4-7 warns that once puppet manages one interface it affects all of them; with p8test0 up through ifupdown beside netplan, the probe checks that the route to 1.1.1.1 still goes out through enp0s3 and the internet answers, which is the risk the comment names; the external ping is opted in through mutates (action is 'true', the effect is read-only), and the expect 'dev enp0s3' matches the node's primary NIC",
+  "purpose covered: Purpose (baseline :1-2, :11-12, and the header comments): configure one interface for DHCP at boot (auto + inet dhcp, hotplug false) with ifupdown-extra, so the interface gets its address from the LAN's DHCP server. The checks test the stanza text (auto/iface inet dhcp) and ifupdown-extra installed; the ifupdown/networking boot path (local change #10); a real DHCP lease from a namespace dnsmasq after the networking service runs, kept through a networking restart; that the primary interface (enp0s3) still routes and answers; and, after an actual reboot with the test LAN re-created before networking.service, p8test0 holding a 10.251.0.100-150 lease with the server answering through it and the primary interface still working. My run 20261129T235118Z-reviewer: every negative failed on the clean node, every check passed after apply and after the reboot. Left out: hotplug => 'false' is checked only indirectly (the stanza grep expects only the auto and iface lines). That attribute is not part of the DHCP-at-boot purpose. The set has no uncovered rows and needs none: all of the purpose runs on this lab node."
+ ],
+ "review_s": 154.1,
+ "check_file_sha256": "c2ac66864336084e21f1cf48a67bbaa45255837232a4e73eec4d405338af5500",
+ "content_sha256": "c2ac66864336084e21f1cf48a67bbaa45255837232a4e73eec4d405338af5500",
+ "reviewer_result": "20261129T235118Z-reviewer",
+ "author_result": "20261129T212106Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "0a63dbcb-984a-4307-b4bd-2379ef1d3685",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "26975634-8a5c-45eb-9bd2-9f11d0e726ab",
+   "fresh": true
+  }
+ }
+}
