@@ -46,6 +46,14 @@ outcomes:
       checks)'
     evidence: '{{SITE:engine-runner}} runs the checks of one set per run; the composed classes'' sets each pass their own
       reviews ({{SITE:engine-runner}} state, 2026-11-23)'
+- outcome: after a reboot the gateway is back (the server, the bridge, the nameserver on it, forwarding and NAT), and a client
+    connects again, resolves through the VPN's nameserver and reaches the WAN masqueraded
+  from: manifests/network_vpn.pp:29-60
+  checks:
+  - the-stand-in-primary-interface-comes-back-at-boot
+  - after-a-reboot-the-gateway-is-back
+  - after-a-reboot-the-wan-host-is-there-again
+  - after-a-reboot-a-client-connects-resolves-and-reaches-the-wan
 - outcome: another client DNS server pushed to VPN clients (openvpn_client_dns)
   from: manifests/network_vpn.pp:26, 56
   checks:
@@ -65,6 +73,9 @@ variants:
 - name: clientdns
   why: another client DNS server, which a production node sets ({{SITE:fleet-usage}}, 1 node statement)
   params: clientdns
+reboot:
+  why: 'the gateway''s parts come back at boot (HQ 2026-11-27 item 9): only a real boot shows the server, the bridge, the
+    nameserver, forwarding and NAT are back and serve a client'
 checks:
 - id: nameserver-serves-the-vpn-network
   what: bind listens on the VPN bridge address and allows queries from the VPN network
@@ -303,6 +314,129 @@ checks:
   expect:
     rc: 0
     stdout: '\A1\nData Channel: cipher ''AES-256-CBC''\n\Z'
+- id: the-stand-in-primary-interface-comes-back-at-boot
+  what: setup for the checks after the reboot, a boot-time unit that re-creates what the node fixture made for this boot (the
+    stand-in primary interface p8test0 and the DHCP server in namespace p8testdhcp that gives it 203.0.113.50) before the
+    networking service runs, as a real WAN interface is there at boot
+  control: negative
+  derived_from:
+  - path: manifests/network_vpn.pp
+    lines: 41-44
+    text: wan_iface        => $wan_iface,
+  mutates: writes and enables /etc/systemd/system/p8test-primary.service, a oneshot wanted by and ordered before
+    networking.service that runs the node fixture p8test_dhcp_primary's command at boot (namespace p8testdhcp, veth pair
+    p8test0 / p8test0p, 203.0.113.1/24 and dnsmasq serving 203.0.113.50 in the namespace); runs daemon-reload
+  probe: |
+    cat > /etc/systemd/system/p8test-primary.service <<'UNIT'
+    [Unit]
+    Description=p8test: the behaviour suite's stand-in primary interface p8test0 and its DHCP server
+    DefaultDependencies=no
+    After=local-fs.target systemd-modules-load.service
+    Before=networking.service
+    [Service]
+    Type=oneshot
+    RemainAfterExit=yes
+    ExecStart=/bin/sh -c 'ip netns add p8testdhcp && ip link add p8test0 type veth peer name p8test0p && ip link set p8test0p netns p8testdhcp && ip netns exec p8testdhcp ip link set lo up && ip netns exec p8testdhcp ip addr add 203.0.113.1/24 dev p8test0p && ip netns exec p8testdhcp ip link set p8test0p up && ip netns exec p8testdhcp dnsmasq --interface=p8test0p --bind-interfaces --port=0 --dhcp-range=203.0.113.50,203.0.113.50,12h --dhcp-option=3 --dhcp-option=6 --pid-file=/run/p8testdhcp.pid --dhcp-leasefile=/run/p8testdhcp.leases'
+    [Install]
+    WantedBy=networking.service
+    UNIT
+    systemctl daemon-reload
+    systemctl enable p8test-primary.service
+  effect: |
+    systemctl is-enabled p8test-primary.service
+    systemctl show -p Before --value p8test-primary.service | tr ' ' '\n' | grep -x networking.service
+  expect:
+    rc: 0
+    stdout: \Aenabled\nnetworking\.service\n\Z
+- id: after-a-reboot-the-gateway-is-back
+  what: after a reboot, the composed server's unit started at boot and listens on UDP 1194 at the WAN address, the bridge
+    carries the VPN address, the nameserver listens on it, the forwarding and NAT rules are loaded again and IP forwarding
+    is on
+  control: negative
+  after_reboot: true
+  derived_from:
+  - path: manifests/network_vpn.pp
+    lines: 31-32
+    text: allowed_networks => ["${openvpn_network}/24"]
+  - path: manifests/network_vpn.pp
+    lines: 41-44
+    text: lan_bridge_iface => $openvpn_bridge_iface,
+  - path: manifests/network_vpn.pp
+    lines: '47'
+    text: 'class { ''puppet_infrastructure::openvpn_server'':'
+  - path: manifests/firewall_addon_openvpn_server.pp
+    lines: '25'
+    text: 'sysctl   { ''net.ipv4.ip_forward'': value => ''1''  }'
+  probe: |
+    p8_service openvpn-server@infra_populi
+    ss -ulnH 'sport = :1194' | awk '{print $4}'
+    ip -4 -br addr show br0 2>/dev/null | awk '{print $3}'
+    ss -ulnH 'sport = :53' | awk '{print $4}' | grep -c -x '198\.51\.100\.1:53'
+    iptables -S FORWARD | p8_count '--comment "20[234] '
+    iptables -t nat -S POSTROUTING | p8_count '--comment "205 performing nat"'
+    sysctl -n net.ipv4.ip_forward
+  expect:
+    rc: 0
+    stdout: \Aactive enabled\n203\.0\.113\.50:1194\n198\.51\.100\.1/24\n[1-9]\n3\n1\n1\n\Z
+- id: after-a-reboot-the-wan-host-is-there-again
+  what: 'setup for the client check after the reboot: the TCP server on the WAN side (namespace p8testdhcp, 203.0.113.1:8090),
+    as before the reboot'
+  control: negative
+  after_reboot: true
+  derived_from:
+  - path: manifests/network_vpn.pp
+    lines: 39-44
+    text: 'class { ''puppet_infrastructure::firewall_addon_openvpn_server'':'
+  mutates: starts transient unit p8test-wansrv again (python TCP server in namespace p8testdhcp on 203.0.113.1:8090, answering
+    with the client address it sees)
+  probe: |
+    systemd-run --unit p8test-wansrv -q ip netns exec p8testdhcp python3 -c "import socket; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(('203.0.113.1', 8090)); s.listen(5)
+    while True:
+        c, a = s.accept(); c.sendall((a[0] + chr(10)).encode()); c.close()"
+    sleep 1
+  effect: |
+    p8_service p8test-wansrv | cut -d' ' -f1
+  expect:
+    rc: 0
+    stdout: \Aactive\n\Z
+- id: after-a-reboot-a-client-connects-resolves-and-reaches-the-wan
+  what: after the gateway's reboot, a new client on the peer connects, gets a pool address and the VPN nameserver as DNS, the
+    nameserver answers it through the tunnel, and the WAN-side server sees the gateway's WAN address (masqueraded)
+  control: negative
+  host: peer
+  after_reboot: true
+  timeout: 120
+  derived_from:
+  - path: manifests/network_vpn.pp
+    lines: 55-56
+    text: push_dns_server  => $openvpn_client_dns,
+  - path: manifests/network_vpn.pp
+    lines: 41-44
+    text: wan_iface        => $wan_iface,
+  mutates: 'on the peer: stops the clients started before the reboot (their pids in /run/p8vpn and /run/p8vpncbc), starts a
+    new client with the first client''s config and credentials (log in /run/p8vpn-boot), and routes 203.0.113.1/32 via
+    198.51.100.1 on its tap interface'
+  probe: |
+    for f in /run/p8vpn/pid /run/p8vpncbc/pid; do [ -f "$f" ] && kill "$(cat "$f")" 2>/dev/null; done
+    sleep 2
+    mkdir -p /run/p8vpn-boot
+    openvpn --config /run/p8vpn/client.conf --daemon --log /run/p8vpn-boot/client.log --writepid /run/p8vpn-boot/pid
+    for i in $(seq 60); do grep -q -e 'Initialization Sequence Completed' -e 'AUTH_FAILED' /run/p8vpn-boot/client.log && break; sleep 1; done
+    tap=$(ip -br link | awk '$1 ~ /^tap/ {print $1; exit}')
+    [ -n "$tap" ] && ip route replace 203.0.113.1/32 via 198.51.100.1 dev "$tap"
+  effect: |
+    p8_count 'Initialization Sequence Completed' /run/p8vpn-boot/client.log
+    ip -4 -br addr show "$(ip -br link | awk '$1 ~ /^tap/ {print $1; exit}')" | awk '{print $3}'
+    grep -o 'PUSH_REPLY,[^]]*' /run/p8vpn-boot/client.log | head -1 | grep -o 'dhcp-option DNS [0-9.]*'
+    dig +short +time=3 +tries=2 @198.51.100.1 localhost A
+    python3 -c "import socket
+    try:
+        s = socket.create_connection(('203.0.113.1', 8090), 5); print('WAN server saw ' + s.recv(64).decode().strip())
+    except OSError:
+        print('no connection')"
+  expect:
+    rc: 0
+    stdout: \A1\n198\.51\.100\.(1\d\d|200)/24\ndhcp-option DNS 198\.51\.100\.1\n127\.0\.0\.1\nWAN server saw 203\.0\.113\.50\n\Z
 - id: another-client-dns-is-pushed
   variant: clientdns
   what: with openvpn_client_dns 9.9.9.9 the composed OpenVPN server pushes DNS 9.9.9.9 to its clients
