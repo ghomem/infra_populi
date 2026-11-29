@@ -154,3 +154,54 @@ def test_a_changed_set_still_keeps_the_verdicts_of_the_checks_it_held(repo):
                                                          "check_file_sha256": hashlib.sha256(p.read_bytes()).hexdigest()}))
     out = review(repo, "check", "a").stdout
     assert "reverified: fail" in out and "applied x: before True, after False" in out, out
+
+
+def environment_ruled(r, check="x"):
+    (r / ".codex_state" / "rules" / "environment_rulings.yml").write_text(
+        f"- class: a\n  check: {check}\n  reason: the uplink\n  ruling: HQ p8test ruling\n  escalation: escalations/a.md\n")
+
+
+def test_a_ruled_environment_failure_that_passes_after_the_rename_is_no_difference(repo):
+    # HQ 2026-11-29 rulings on the rename re-verification, ruling 1
+    renamed(repo)
+    before = result("20000101T000000Z", "reviewer", passed=False)
+    before["applied"][0]["action"] = {"rc": 124}
+    after = result("29990101T000000Z", "author")
+    after["applied"][0]["action"] = {"rc": 0}
+    write(repo, before)
+    write(repo, after)
+    assert "reverified: fail" in review(repo, "check", "a").stdout  # no ruling recorded: a difference
+    environment_ruled(repo)
+    p = review(repo, "verdict", "a", "--evidence", "diff renamed only; the ruled check passes now")
+    assert p.returncode == 0 and "VERDICT PASS (1 environment-lifted check(s), HQ 2026-11-29 ruling 1)" in p.stdout, p.stdout
+    rec = json.loads(next((repo / ".codex_state" / "reviews" / "rename" / "a").glob("*.json")).read_text())
+    assert rec["checks"]["reverified"] == "ok"
+    assert len(rec["environment_lifted"]) == 1 and "base x: failed before the rename for a recorded environment " \
+        "reason (HQ p8test ruling; escalations/a.md) and passes after" in rec["environment_lifted"][0]
+
+
+@pytest.mark.parametrize("ruled, before, after", [
+    ("x", True, False),   # the other direction: a ruled check that now fails is a difference like any other
+    ("other", False, True),  # a ruling for another check lifts nothing
+])
+def test_only_the_ruled_check_failing_before_and_passing_after_is_lifted(repo, ruled, before, after):
+    renamed(repo)
+    write(repo, result("20000101T000000Z", "reviewer", passed=before))
+    write(repo, result("29990101T000000Z", "author", passed=after))
+    environment_ruled(repo, ruled)
+    out = review(repo, "check", "a").stdout
+    assert "reverified: fail" in out and "environment reason" not in out, out
+
+
+def test_a_lifted_check_leaves_any_other_difference_standing(repo):
+    renamed(repo)
+    before = result("20000101T000000Z", "reviewer", passed=False)
+    after = result("29990101T000000Z", "author")
+    before["applied"].append({"id": "y", "passed": True})
+    after["applied"].append({"id": "y", "passed": False})
+    after["outcome"] = "FINDINGS"
+    write(repo, before)
+    write(repo, after)
+    environment_ruled(repo)
+    out = review(repo, "check", "a").stdout
+    assert "reverified: fail" in out and "applied y: before True, after False" in out and "base x: failed before" in out

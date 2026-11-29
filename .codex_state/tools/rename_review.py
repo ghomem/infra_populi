@@ -12,6 +12,11 @@ its run must agree with the re-verification.
   rename_review.py verdict <class> --evidence TEXT [--evidence ...]
                                          persists .codex_state/reviews/rename/<class>/<UTC>.json; PASS = every check ok
 
+A check that failed before the rename only for a recorded environment reason (rules/environment_rulings.yml) and passes
+after it is not a rename difference (HQ 2026-11-29 rulings on the rename re-verification, ruling 1): the comparison
+leaves it out, and the evidence and the verdict say so (`environment_lifted`). Only that direction: a ruled check that
+passed before and fails after is a difference like any other.
+
 The rename is the commit after the `pre-rename` tag whose subject starts `P2: rename module`. A class's node-visible
 names change when its manifest names the module outside a class or define reference (a file path, a unit or instance
 name, a resource title), when a template or file it renders names it outside a `scope[...]` lookup (the rendered text
@@ -28,6 +33,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import yaml
+
 TOOLS = Path(__file__).resolve().parent
 REPO = TOOLS.parents[1]
 sys.path.insert(0, str(TOOLS))
@@ -38,6 +45,7 @@ TAG = "pre-rename"
 OLD_FORMS = rename_check.OLD_FORMS
 RESULTS = REPO / ".codex_state" / "checks" / "results"
 OUT = REPO / ".codex_state" / "reviews" / "rename"
+ENVIRONMENT = REPO / ".codex_state" / "rules" / "environment_rulings.yml"
 REF = re.compile(r"""(?:template|epp|file)\(\s*['"](?:puppet_infrastructure|infra_populi)/([^'"]+)['"]"""
                  r"""|puppet:///modules/(?:puppet_infrastructure|infra_populi)/([^'"\s,)\]]+)""")
 
@@ -129,9 +137,10 @@ def green(r: dict) -> bool:
     return all((x.get("apply") or {}).get("green") for x in runs) and r.get("valid")
 
 
-def differences(a: dict, b: dict, common_only: bool = False) -> list[str]:
-    """Verdict differences, check for check. common_only: the checks both runs hold (a set changed after the rename keeps
-    its old checks' verdicts; its new checks are judged by the set's own phase 3 review)."""
+def diff_rows(a: dict, b: dict, common_only: bool = False) -> list[tuple]:
+    """Verdict differences, check for check, as (run, key, before, after). common_only: the checks both runs hold (a set
+    changed after the rename keeps its old checks' verdicts; its new checks are judged by the set's own phase 3
+    review)."""
     out = []
     pairs = [("base", a, b)] + [(f"variant {n}", v, (b.get("variants") or {}).get(n) or {})
                                 for n, v in (a.get("variants") or {}).items()
@@ -139,9 +148,40 @@ def differences(a: dict, b: dict, common_only: bool = False) -> list[str]:
     for run, x, y in pairs:
         vx, vy = behaviour_sample.verdicts(x), behaviour_sample.verdicts(y)
         keys = set(vx) & set(vy) if common_only else set(vx) | set(vy)
-        out += [f"{run} {k[0]} {k[1]}: before {vx.get(k)!r}, after {vy.get(k)!r}"
-                for k in sorted(keys, key=str) if vx.get(k) != vy.get(k)]
+        out += [(run, k, vx.get(k), vy.get(k)) for k in sorted(keys, key=str) if vx.get(k) != vy.get(k)]
     return out
+
+
+def render(rows: list[tuple]) -> list[str]:
+    return [f"{run} {k[0]} {k[1]}: before {x!r}, after {y!r}" for run, k, x, y in rows]
+
+
+def differences(a: dict, b: dict, common_only: bool = False) -> list[str]:
+    return render(diff_rows(a, b, common_only))
+
+
+def environment_rulings(cls: str) -> dict[str, dict]:
+    """The class's checks HQ ruled environment-limited: check id -> its entry in rules/environment_rulings.yml."""
+    rows = yaml.safe_load(ENVIRONMENT.read_text()) if ENVIRONMENT.is_file() else None
+    return {r["check"]: r for r in rows or [] if isinstance(r, dict) and r.get("class") == cls}
+
+
+def environment_lifted(cls: str, rows: list[tuple]) -> tuple[list[tuple], list[str]]:
+    """HQ 2026-11-29 ruling 1: a check that failed before only for a recorded environment reason and passes after is
+    not a rename difference. Leaves out its rows (its verdict, action rc and mismatch) and the run's outcome when that
+    moved from FINDINGS to ALL_PASS by those checks alone; returns the rows left and one note per lifted check."""
+    ruled = environment_rulings(cls)
+    lifted = {(run, k[1]) for run, k, x, y in rows if k[0] == "applied" and k[1] in ruled and x is False and y is True}
+    left = [r for r in rows if (r[0], r[1][1]) not in lifted or r[1][0] not in ("applied", "action rc", "mismatch")]
+    for run in {run for run, _ in lifted}:
+        outcome = [r for r in left if r[0] == run and r[1] == ("outcome", "")]
+        others = [r for r in left if r[0] == run and r[1] != ("outcome", "")]
+        if outcome and not others and outcome[0][2:] == ("FINDINGS", "ALL_PASS"):
+            left.remove(outcome[0])
+    notes = [f"{run} {cid}: failed before the rename for a recorded environment reason ({ruled[cid]['ruling']}; "
+             f"{ruled[cid]['escalation']}) and passes after: not a rename difference (HQ 2026-11-29 ruling 1)"
+             for run, cid in sorted(lifted)]
+    return left, notes
 
 
 def reviewed_as_it_stands(cls: str, raw: bytes) -> dict | None:
@@ -157,7 +197,7 @@ def evidence(cls: str) -> dict:
     if rc is None:
         raise SystemExit("no `P2: rename module` commit after the pre-rename tag")
     sha, when = rc
-    checks, notes = {}, []
+    checks, notes, env_notes = {}, [], []
     # 1. the class's own files and its check set: the rename only
     sc = rename_check.read_scope(git("show", f"{TAG}:.codex_state/rules/rename_scope.txt"))
     news = rename_check.new_forms(json.loads(git("show", f"{sha}:metadata.json"))["name"])
@@ -175,7 +215,7 @@ def evidence(cls: str) -> dict:
     checks["rename_only"] = "fail" if problems else "ok"
     notes += problems or [f"{len(class_files(cls)) + 1} files, each its old content renamed"]
     # 2. the re-verification after the rename: green, the same verdicts as the run the last review judged before it
-    data = __import__("yaml").safe_load((REPO / "spec" / "behaviour" / "checks" / f"{cls}.yml").read_text())
+    data = yaml.safe_load((REPO / "spec" / "behaviour" / "checks" / f"{cls}.yml").read_text())
     after = [r for r in results(cls, "author") if r["_at"] > when]
     before = [r for r in results(cls, "reviewer") if r["_at"] < when]
     if "deferred" in data:
@@ -190,7 +230,11 @@ def evidence(cls: str) -> dict:
         raw = (REPO / "spec" / "behaviour" / "checks" / f"{cls}.yml").read_bytes()
         at_rename = show(sha, f"spec/behaviour/checks/{cls}.yml")
         changed = (at_rename.encode() if isinstance(at_rename, str) else at_rename) != raw
-        diff = differences(before[-1], a, common_only=changed) if before else ["no reviewed run before the rename"]
+        if before:
+            rows, env_notes = environment_lifted(cls, diff_rows(before[-1], a, common_only=changed))
+            diff = render(rows)
+        else:
+            diff = ["no reviewed run before the rename"]
         review = reviewed_as_it_stands(cls, raw) if changed else None
         if changed and not review:
             diff.append("the set changed after the rename (HQ 2026-11-27 items 1-8): its new checks need a phase 3 review "
@@ -200,8 +244,10 @@ def evidence(cls: str) -> dict:
         if changed and review:
             notes.append(f"the set changed after the rename: its checks held before keep their verdicts; the set as it "
                          f"stands passed phase 3 review {review['at']}")
+        notes += env_notes
         notes += diff or [f"identical to {before[-1]['at']}-reviewer check for check"
-                          + (" (the checks both hold)" if changed else "")]
+                          + (" (the checks both hold)" if changed else "")
+                          + (", but for the environment-lifted checks above" if env_notes else "")]
     # 3. the selected classes: the reviewer's own run after the rename agrees with the author's
     visible, sample = selection()
     if cls in visible or cls in sample:
@@ -222,7 +268,7 @@ def evidence(cls: str) -> dict:
             "set_sha256": __import__("hashlib").sha256(set_now.encode() if isinstance(set_now, str)
                                                        else set_now or b"").hexdigest(),
             "selected": "node-visible" if cls in visible else "random" if cls in sample else None,
-            "node_visible": node_visible(cls)}
+            "node_visible": node_visible(cls), "environment_lifted": env_notes}
 
 
 def main(argv: list[str]) -> int:
@@ -248,7 +294,9 @@ def main(argv: list[str]) -> int:
         (OUT / argv[1]).mkdir(parents=True, exist_ok=True)
         path = OUT / argv[1] / f"{at}.json"
         path.write_text(json.dumps({**e, "at": at, "verdict": verdict, "evidence": given}, indent=1) + "\n")
-        print(f"VERDICT {verdict}\npersisted {path.relative_to(REPO)}")
+        lifted = f" ({len(e['environment_lifted'])} environment-lifted check(s), HQ 2026-11-29 ruling 1)" \
+            if e["environment_lifted"] else ""
+        print(f"VERDICT {verdict}{lifted}\npersisted {path.relative_to(REPO)}")
         return 0 if verdict == "PASS" else 1
     print(__doc__)
     return 2

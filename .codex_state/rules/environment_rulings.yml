@@ -1,0 +1,18 @@
+# Checks HQ ruled environment-limited: the check failed because of the lab (its uplink, a node baseline behind the
+# archive), not the class. Single source: rename_review.py reads it (HQ 2026-11-29 rulings on the rename
+# re-verification, ruling 1: a check that failed before only for a recorded environment reason and passes after is not
+# a rename difference), and approval_report.py lists it. Advisor-maintained, append-only; a later ruling is a new entry.
+- class: filesystem_apt
+  check: the-full-update-script-leaves-nothing-to-upgrade
+  reason: the full dist-upgrade cannot finish within a mutating check's 600 s on P8NODE_BASELINE_GREEN_v5 over this
+    uplink (250 upgraded and 27 newly installed pending, 986 MB); it passed on 2026-11-23 and on P8NODE_BASELINE_GREEN_v6
+  ruling: 'HQ review of design note F, ruling 9 (2026-11-26): option C, environment-limited; option A, a fresh node
+    baseline, before the rename''s re-verification'
+  escalation: escalations/filesystem_apt.behaviour.md
+- class: filesystem_yum
+  check: the-full-update-script-leaves-nothing-to-update
+  reason: the full yum update cannot finish within a mutating check's 600 s on P8LAB_RHEL9_BASELINE_v3 over this uplink
+    (rc 124, then dnf check-update rc 100); it passed on 2026-11-19
+  ruling: 'HQ 2026-11-29 rulings on the rename re-verification, ruling 2: environment-limited, then a refreshed rhel9
+    baseline with its updates applied and a re-run'
+  escalation: escalations/filesystem_yum.behaviour.md
