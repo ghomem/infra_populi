@@ -93,6 +93,7 @@ RUNNER_CAPABILITIES = (
     ("a second machine (peer) with files handed over from the node", r"\ba second machine\b|\ba peer node\b"),
     ("mutating checks (an action, judged on its effect)", r"\ba mutating (check|probe)\b"),
     ("an agent run on the node or the peer after a mutating check", r"\ban agent run (on|of) the (node|peer)\b"),
+    ("a reboot of the class's node, with checks after it (reboot:, after_reboot)", r"\breboot of the (class'?s )?node\b|\ba reboot step\b"),
 )
 
 

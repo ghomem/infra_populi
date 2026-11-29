@@ -1356,6 +1356,7 @@ def test_a_composite_forwarding_its_own_parameter_with_the_same_default_is_no_va
     ("capability: a second node kind for the RedHat branch", "another node kind"),
     ("capability: more than one params fixture per set", "params fixture"),
     ("capability: a peer node that mounts the share", "second machine"),
+    ("capability: a reboot of the class's node inside a phase3 run", "a reboot of the class's node"),
     ("capability: an ecryptfs fixture user with a mounted private directory", None),
 ])
 def test_a_row_naming_a_capability_the_runner_has_is_refused(lifted, has):

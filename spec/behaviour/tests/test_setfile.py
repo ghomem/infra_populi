@@ -123,6 +123,7 @@ def test_a_peer_may_serve_a_variant_and_be_prepared_before_the_clean_phase(tmp_p
 @pytest.mark.parametrize("lifted, refused", [
     ("capability: a second node kind for the RedHat branch", True),
     ("capability: an agent run on the peer after the change", True),
+    ("capability: a reboot of the class's node inside a phase3 run", True),  # HQ 2026-11-27 item 9
     ("capability: an ecryptfs fixture user with a mounted private directory", False),
 ])
 def test_a_row_naming_a_capability_the_runner_has_is_refused(lifted, refused):
