@@ -8,7 +8,9 @@ A run (README.md, "Running a set"):
   4. APPLIED phase: read-only checks first, with their mismatch controls; then the mutating checks in file order, each
      action followed by its read-only effect (and, where the set says so, a re-apply on the node or an agent run on
      the peer); a failed check is a FINDING;
-  5. each variant: the same on a fresh node of its kind with its own params fixture and its own checks.
+  5. REBOOTED phase (a set with `reboot:`): the node reboots, the runner waits until it is up and its boot has finished,
+     then runs the checks marked `after_reboot: true` the same way (read-only first, then mutating);
+  6. each variant: the same on a fresh node of its kind with its own params fixture and its own checks.
 The record is JSON plus JUnit. Exit 0 all pass, 1 findings, 2 invalid set, 3 apply or environment failure, 4 skipped.
 """
 
@@ -37,6 +39,11 @@ HELPERS = (SUITE / "probe_helpers.sh").read_text(encoding="utf-8") if (SUITE / "
 PROBE_TIMEOUT = 120
 PEER_SETUP_TIMEOUT = 1200
 AGENT_TIMEOUT = 960
+REBOOT_TIMEOUT = 600  # from the reboot command to a finished boot (systemctl is-system-running --wait)
+REBOOT_POLL = 5
+# Detached, so the command returns before the node goes down; the runner then closes its ssh connection to the node.
+REBOOT = "nohup sh -c 'sleep 2; systemctl reboot' >/dev/null 2>&1 &\necho REBOOTING\n"
+BOOT_ID = "cat /proc/sys/kernel/random/boot_id"
 MARKER = "/var/lib/behaviour-suite/used"
 EXECUTED = setfile.EXECUTED
 SESSION_LOGIN = """set -e
@@ -102,6 +109,14 @@ class Shell:
         except subprocess.TimeoutExpired:
             return 124, "", f"probe timed out after {timeout}s"
 
+    def close(self, m: Machine) -> None:
+        """Ends a shared (ControlMaster) connection to the machine, if the ssh command keeps one: after a reboot it
+        would be dead. Harmless when there is none."""
+        try:
+            subprocess.run([*self.ssh, "-O", "exit", m.dest], capture_output=True, text=True, timeout=15, env=self.env)
+        except (subprocess.TimeoutExpired, OSError):
+            pass
+
 
 class Provider:
     """Fresh machines. With a provider command: `<cmd> fresh <kind>` prints {"dest", "addr"[, "boot"]} as JSON,
@@ -139,6 +154,32 @@ class Provider:
             return p.stdout.strip() or None if p.returncode == 0 else None
         rc, out, _ = self.shell.run(m, "cat /proc/sys/kernel/random/boot_id")
         return out.strip() if rc == 0 else None
+
+    def reboot(self, m: Machine, timeout: int | None = None, poll: int | None = None) -> dict:
+        """Reboots the machine and waits until it answers with a new boot id and its boot has finished."""
+        timeout, poll = timeout or REBOOT_TIMEOUT, REBOOT_POLL if poll is None else poll
+        t0 = time.monotonic()
+        before = self.boot(m)
+        rc, out, err = self.shell.run(m, REBOOT, timeout=30)
+        rec = {"boot_id_before": before, "boot_id_after": None, "seconds": None, "system": None}
+        if rc != 0 or "REBOOTING" not in out:
+            return {**rec, "ok": False, "reason": f"the reboot command failed (rc {rc}): {(out + err).strip()[-300:]}"}
+        self.shell.close(m)
+        while time.monotonic() - t0 < timeout:
+            time.sleep(poll)
+            rc, out, _ = self.shell.run(m, BOOT_ID, timeout=15)
+            if rc == 0 and out.strip() and out.strip() != before:
+                break
+        else:
+            return {**rec, "ok": False, "reason": f"the node did not come back with a new boot id within {timeout}s"}
+        left = max(int(timeout - (time.monotonic() - t0)), 15)
+        rc, out, _ = self.shell.run(m, "systemctl is-system-running --wait", timeout=left)
+        rec.update(system=out.strip() or None, boot_id_after=self.boot(m), seconds=round(time.monotonic() - t0, 1))
+        if rc == 124:
+            return {**rec, "ok": False, "reason": f"the node's boot did not finish within {timeout}s"}
+        return {**rec, "ok": bool(rec["boot_id_after"]) and rec["boot_id_after"] != before,
+                **({} if rec["boot_id_after"] and rec["boot_id_after"] != before else
+                   {"reason": "the boot id after the reboot is unknown or unchanged"})}
 
     def release(self, m: Machine) -> None:
         if self.command:
@@ -356,7 +397,10 @@ class Run:
                 if m is not None:
                     entry = record["nodes"][role]
                     entry["boot_id_at_end"] = self.provider.boot(m)
-                    entry["fresh"] = bool(entry["boot_id"]) and entry["boot_id_at_end"] == entry["boot_id"] and \
+                    rb = record.get("reboot") if role == "node" else None  # the run's own reboot: the boot it made
+                    expect = rb["boot_id_after"] if rb and rb.get("boot_id_before") == entry["boot_id"] else \
+                        None if rb else entry["boot_id"]
+                    entry["fresh"] = bool(entry["boot_id"]) and bool(expect) and entry["boot_id_at_end"] == expect and \
                         (role != "node" or bool((record.get("apply") or {}).get("node_fresh", True)))
             for m in (peer, node):  # a run keeps only the machines it uses
                 if m is not None:
@@ -383,19 +427,47 @@ class Run:
 
     def applied(self, checks, node, peer, values, record, say) -> None:
         say("==> APPLIED phase: every check must pass (read-only first; mutating only if all of those pass)")
+        after = [c for c in checks if c.get("after_reboot")]
+        weak = self.phase([c for c in checks if not c.get("after_reboot")], node, peer, values, record, say)
+        if after and not weak:
+            say("==> Rebooting the node (reboot:), then the REBOOTED phase: the checks marked after_reboot")
+            record["reboot"] = self.provider.reboot(node)
+            if not record["reboot"]["ok"]:
+                record["problems"].append(f"reboot: {record['reboot']['reason']}")
+                record["outcome"] = "ENVIRONMENT_FAILED"
+                return
+            say(f"  up again after {record['reboot']['seconds']}s (system: {record['reboot']['system']})")
+            if peer:
+                self.fetch_files(node)
+            weak = self.phase(after, node, peer, values, record, say, rebooted=True)
+        if weak:
+            record["valid"] = False
+            record["problems"].append(f"mismatch controls passed (checks do not discriminate): {', '.join(weak)}")
+            record["outcome"] = "INVALID_SET"
+            return
+        record["not_run"] = [r["id"] for r in record["applied"] if r.get("not_run")]
+        record["findings"] = [r["id"] for r in record["applied"] if not r["passed"] and not r.get("not_run")]
+        record["outcome"] = "FINDINGS" if record["findings"] or record["not_run"] else "ALL_PASS"
+
+    def phase(self, checks, node, peer, values, record, say, rebooted: bool = False) -> list[str]:
+        """One pass over checks (read-only first, then mutating); returns the checks whose mismatch control passed."""
+        start = len(record["applied"])
         readonly = [c for c in checks if "mutates" not in c]
         mutating = [c for c in checks if "mutates" in c]
         for c in readonly:
             r = self.probe(c, node, peer, values)
             self.mismatch(c, r, node, peer, values)
+            if rebooted:
+                r["after_reboot"] = True
             record["applied"].append(r)
             mm = r.get("mismatch") or {}
             note = "" if not mm else "; mismatch " + ("not run" if mm.get("not_run") else
                                                       "PASSED: does not discriminate" if mm["passed"] else
                                                       "failed as required")
             say(f"  {'pass' if r['passed'] else 'FAIL'} {c['id']}{note}")
-        weak = [r["id"] for r in record["applied"] if (r.get("mismatch") or {}).get("passed")]
-        gate_ids = [r["id"] for r in record["applied"] if not r["passed"]]
+        weak = [r["id"] for r in record["applied"][start:] if (r.get("mismatch") or {}).get("passed")]
+        # a read-only check that failed, in this phase or before the reboot, holds the mutating ones
+        gate_ids = [r["id"] for r in record["applied"] if not r["passed"] and not r.get("mutating")]
         na = (self.data.get("node_agent") or {}).get("after")
         anchors = na if isinstance(na, list) else [na]
         pa = self.data.get("peer_agent") or {}
@@ -403,12 +475,15 @@ class Run:
             if weak or gate_ids:
                 reason = "not run: the set is invalid" if weak else f"not run: read-only checks failed ({', '.join(gate_ids)})"
                 record["applied"].append({"id": c["id"], "control": c["control"], "mutating": True, "passed": False,
-                                          "not_run": reason, "rc": None, "stdout": "", "stderr": ""})
+                                          "not_run": reason, "rc": None, "stdout": "", "stderr": "",
+                                          **({"after_reboot": True} if rebooted else {})})
                 say(f"  SKIP {c['id']} (mutating; {reason})")
                 continue
             if c.get("host") == "peer" and peer:
                 self.fetch_files(node)
             r = self.probe(c, node, peer, values, act=True)
+            if rebooted:
+                r["after_reboot"] = True
             record["applied"].append(r)
             say(f"  {'pass' if r['passed'] else 'FAIL'} {c['id']} (mutating; action rc {r['action']['rc']}, judged on "
                 "the effect)")
@@ -427,14 +502,7 @@ class Run:
                 record["peer_agent"] = run
                 say(f"  peer agent run as {pa['certname']} against {node.name}: rc {run['rc']}, "
                     f"{len(run['events'])} changed")
-        if weak:
-            record["valid"] = False
-            record["problems"].append(f"mismatch controls passed (checks do not discriminate): {', '.join(weak)}")
-            record["outcome"] = "INVALID_SET"
-            return
-        record["not_run"] = [r["id"] for r in record["applied"] if r.get("not_run")]
-        record["findings"] = [r["id"] for r in record["applied"] if not r["passed"] and not r.get("not_run")]
-        record["outcome"] = "FINDINGS" if record["findings"] or record["not_run"] else "ALL_PASS"
+        return weak
 
     # the whole set ---------------------------------------------------
     def run(self, label: str, variants: list[str] | None, say=print) -> dict:

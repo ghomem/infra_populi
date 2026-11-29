@@ -63,6 +63,7 @@ Other parts of a set, all optional:
 | `peer_agent:` | `{after: <check id>, certname: p8test-...}`: after that check, the peer runs a Puppet agent against the node under test (for classes that make a Puppet server). |
 | `node_agent:` | `{after: <check id or ids>}`: one more Puppet run on the node after that check. |
 | `session:` | `{user: p8testuser, desktop: plasma, why:}`: a desktop login before the applied phase, with two Puppet runs while it is up. |
+| `reboot:` + `after_reboot: true` on checks | `{why:}`: after the applied phase the node reboots, and the marked checks run on it (state that must come back at boot: interfaces, firewall rules, services, a run at boot). On the clean node they run like any other check. |
 | `variants:` | `[{name, why, node?, params?}]`: more runs on fresh nodes, with another node kind or another params fixture. Checks with `variant: <name>` run only there. |
 | `deferred:` | `{needs: second-node\|browser\|rhel\|desktop, why}`: the set cannot run yet. |
 | `derived_from:` | Provenance: the lines of the class a check was written from. The validator ignores it. |
@@ -131,7 +132,8 @@ A run does the following:
      and is skipped in this mode.
    - `--apply command --apply-command <cmd>`: your own command, called as `<cmd> <class> <dest> <kind> <manifest>`.
 4. **APPLIED phase**: every check must now pass. Read-only checks and their mismatch controls run first, then mutating checks in file order. A failed check is a **finding**: the class does not do what the set says.
-5. Runs each **variant** the same way, on another fresh node.
+5. **REBOOTED phase**, for a set with `reboot:`: the node reboots (`systemctl reboot`), the runner waits for a new boot id and a finished boot (`systemctl is-system-running --wait`, at most 600 s in all), then runs the checks marked `after_reboot: true` the same way. The record's `reboot` holds both boot ids and the time it took. A node that does not come back is an environment failure.
+6. Runs each **variant** the same way, on another fresh node.
 
 Records go to `behaviour-results/<class>/<UTC>.json`, with a JUnit `.xml` beside it.
 

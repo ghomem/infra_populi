@@ -247,8 +247,25 @@ def check_problems(c, i: int, data: dict) -> list[str]:
     return out
 
 
-def block_problems(data: dict, known: dict) -> list[str]:
+def reboot_problems(data: dict) -> list[str]:
+    """`reboot: {why}` and the checks marked `after_reboot: true`: each needs the other (one rule for the suite's
+    validator and the engine's)."""
     out = []
+    marked = [c for c in data.get("checks") or [] if isinstance(c, dict) and "after_reboot" in c]
+    rb = data.get("reboot")
+    if rb is not None and (not isinstance(rb, dict) or set(rb) != {"why"} or len(str(rb.get("why", ""))) < 20):
+        out.append("reboot takes why (>= 20 characters): what the checks after the reboot show")
+    if any(c["after_reboot"] is not True for c in marked):
+        out.append("after_reboot is `true` on a check that runs after the reboot (leave it out otherwise)")
+    if rb is not None and not marked:
+        out.append("reboot: no check is marked after_reboot: true")
+    if marked and rb is None:
+        out.append("after_reboot needs the set's `reboot:` block")
+    return out
+
+
+def block_problems(data: dict, known: dict) -> list[str]:
+    out = reboot_problems(data)
     mutating = [c.get("id") for c in data.get("checks") or [] if isinstance(c, dict) and "mutates" in c]
     peer = data.get("peer")
     if peer is not None:

@@ -242,3 +242,109 @@ def test_a_variant_node_fixture_follows_the_sets_own(tmp_path):
     assert text.index("# the set's") < text.index("# the variant's") < text.index("include")
     with pytest.raises(FileNotFoundError, match="p8none"):
         mf.build(data, "ubuntu", setfile.kinds(), [tmp_path], tmp_path, variant_fixture="p8none")
+
+
+def reboot_set(tmp_path, **extra):
+    # HQ 2026-11-27 item 9: a check that only a boot can make pass (the class's state comes back after a reboot)
+    data = {"class": "x", "fixture": "defaults", "purpose": "p" * 40,
+            "outcomes": [{"outcome": "the thing is back after a boot", "from": "manifests/x.pp:1",
+                          "checks": ["made-now", "back-after-boot"]}],
+            "checks": [{"id": "made-now", "what": "w", "control": "negative", "probe": "check-now",
+                        "expect": {"stdout": "^ok$"}, "derived_from": [{"path": "manifests/x.pp", "lines": "1"}]},
+                       {"id": "back-after-boot", "what": "w", "control": "negative", "probe": "check-boot",
+                        "after_reboot": True, "expect": {"stdout": "^ok$"},
+                        "derived_from": [{"path": "manifests/x.pp", "lines": "1"}]}],
+            "reboot": {"why": "the class's state must come back after the node boots"},
+            "apply": {"resource_type": "class", "node": "ubuntu", "catalog": {"Debian": [{"class": "x"}]}}, **extra}
+    path = tmp_path / "x.yml"
+    path.write_text(__import__("yaml").safe_dump(data))
+    return path
+
+
+class BootingNode:
+    def __init__(self, comes_back=True):
+        self.boots, self.applied, self.comes_back, self.calls, self.closed = 0, False, comes_back, [], 0
+
+    def run(self, m, script, timeout=120, prefix="", root=True):
+        self.calls.append(script)
+        if script == runner.REBOOT:
+            self.boots += 1 if self.comes_back else 0
+            return 0, "REBOOTING\n", ""
+        if "boot_id" in script:
+            return 0, f"boot-{self.boots}\n", ""
+        if "is-system-running" in script:
+            return 0, "running\n", ""
+        if "puppet agent -t" in script:
+            self.applied = True
+            return 0, "AGENT_RC=0\n", ""
+        if script == "check-now":
+            return 0, "ok\n" if self.applied else "no\n", ""
+        if script == "check-boot":  # what the class configures takes effect only at boot
+            return 0, "ok\n" if self.applied and self.boots else "no\n", ""
+        return 0, "", ""  # the fresh mark, host names, values
+
+
+def reboot_run(path, node, monkeypatch):
+    monkeypatch.setattr(runner.time, "sleep", lambda *_: None)
+    monkeypatch.setattr(runner, "REBOOT_TIMEOUT", 1)
+    shell = runner.Shell(["ssh"])
+    shell.run = node.run
+    shell.close = lambda m: setattr(node, "closed", node.closed + 1)
+    provider = runner.Provider(shell, None, {"ubuntu": [runner.Machine("ubuntu", "p8test@node", "203.0.113.20")]})
+    applier = runner.Applier("agent", shell)
+    return runner.Run(path, provider, applier, shell, {"name": "puppet.example.invalid", "addr": "203.0.113.10"},
+                      "/opt/site").run("agent", None, say=lambda *_: None)
+
+
+def test_the_reboot_step_runs_the_after_reboot_checks_on_the_rebooted_node(tmp_path, monkeypatch):
+    assert setfile.validate(reboot_set(tmp_path)) == []
+    node = BootingNode()
+    record = reboot_run(reboot_set(tmp_path), node, monkeypatch)
+    assert record["outcome"] == "ALL_PASS", record["problems"]
+    assert [r["ok"] for r in record["clean"]] == [True, True]  # both fail on the clean node
+    rb = record["reboot"]
+    assert rb["ok"] and (rb["boot_id_before"], rb["boot_id_after"], rb["system"]) == ("boot-0", "boot-1", "running")
+    assert node.closed == 1  # the shared connection to the node is closed once it goes down
+    assert [(r["id"], r.get("after_reboot", False)) for r in record["applied"]] == \
+        [("made-now", False), ("back-after-boot", True)]
+    # the reboot is the run's own: the node stays fresh
+    assert record["nodes"]["node"]["fresh"] is True and record["nodes"]["node"]["boot_id_at_end"] == "boot-1"
+    reboot_at = node.calls.index(runner.REBOOT)
+    assert node.calls.index("check-boot", node.calls.index("check-boot") + 1) > reboot_at > \
+        max(i for i, s in enumerate(node.calls) if s == "check-now")
+
+
+def test_a_node_that_does_not_come_back_is_the_environments_failure(tmp_path, monkeypatch):
+    record = reboot_run(reboot_set(tmp_path), BootingNode(comes_back=False), monkeypatch)
+    assert record["outcome"] == "ENVIRONMENT_FAILED"
+    assert "did not come back with a new boot id" in record["problems"][-1]
+    assert record["nodes"]["node"]["fresh"] is False
+
+
+def test_a_set_without_after_reboot_checks_never_reboots(monkeypatch):
+    node = FakeNode()
+    record = make(node).run("agent", None, say=lambda *_: None)
+    assert "reboot" not in record and record["outcome"] == "ALL_PASS"
+
+
+@pytest.mark.parametrize("change, problem", [
+    ({"reboot": None}, "after_reboot needs the set's `reboot:` block"),
+    ({"reboot": {"why": "short"}}, "reboot takes why"),
+    ({"marked": False}, "reboot: no check is marked after_reboot: true"),
+    ({"marked": "yes"}, "after_reboot is `true`"),
+])
+def test_the_reboot_block_and_the_after_reboot_checks_need_each_other(tmp_path, change, problem):
+    import yaml  # noqa: PLC0415
+    path = reboot_set(tmp_path)
+    data = yaml.safe_load(path.read_text())
+    if "reboot" in change:
+        if change["reboot"] is None:
+            del data["reboot"]
+        else:
+            data["reboot"] = change["reboot"]
+    if change.get("marked") is False:
+        del data["checks"][1]["after_reboot"]
+    elif "marked" in change:
+        data["checks"][1]["after_reboot"] = change["marked"]
+    path.write_text(yaml.safe_dump(data))
+    assert any(problem in p for p in setfile.validate(path)), setfile.validate(path)

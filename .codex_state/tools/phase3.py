@@ -671,6 +671,9 @@ def validate(cls: str) -> tuple[list[str], dict, bytes]:
         problems += peer_agent_problems(cls, data["peer_agent"], data)
     if "node_agent" in data:
         problems += node_agent_problems(data["node_agent"], data)
+    sys.path.insert(0, str(REPO / "spec" / "behaviour" / "lib"))
+    from behaviour import setfile  # noqa: PLC0415  (the reboot step's rule has one source, the suite's)
+    problems += setfile.reboot_problems(data)
     checks = data.get("checks")
     if not isinstance(checks, list) or not checks:
         return problems + ["no checks"], data, raw
@@ -996,8 +999,8 @@ def public_run(cls: str) -> tuple[dict | None, str]:
 
 # The runner's record keys the engine's result takes over as they are (the envelope, the outcomes table and the
 # freshness judgement stay the engine's).
-TAKEN = ("clean", "apply", "applied", "findings", "not_run", "session", "node_agent", "peer_agent", "variants",
-         "manifest_sha256")
+TAKEN = ("clean", "apply", "applied", "findings", "not_run", "session", "node_agent", "peer_agent", "reboot",
+         "variants", "manifest_sha256")
 
 
 def cmd_run(cls: str, role: str) -> int:
