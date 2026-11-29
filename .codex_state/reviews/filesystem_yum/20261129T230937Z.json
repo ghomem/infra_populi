@@ -1,0 +1,100 @@
+{
+ "schema": 1,
+ "class": "filesystem_yum",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-11-29T23:09:37Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "845196830232",
+ "migrate_subject": "P8: migrate infra_populi::filesystem_yum",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit 845196830232; 4 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "3 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/filesystem_yum.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `filesystem_yum Done [from: release-0.9.10; local changes: #27]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims none match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 10 catalog events; COVERAGE infra_populi::filesystem_yum: 2 concrete resources (+0 defined-type instances)"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A manifests/filesystem_yum.pp: only the 2-line migration header is added (states 'release-0.9.10 manifest validated unchanged' plus local change #27, 'Module dependencies: none.'); the manifest body is byte-identical to the baseline, no resource, attribute or comment changed",
+   "DIFF A files/yum/yum-update-surface.sh:15 (baseline :14): grep \"Updating\" -> grep -E \"Updating|Upgrading\", plus one added comment line at :13; this is exactly local change row #27 and nothing more: the yum 3 'Updating' match is kept, the '/' filter, tr/cut formatting, PIPESTATUS return-code handling, UPDATE_CMD and SURFACE list are unchanged; minimal fix for the-surface-script-reports-what-it-updated (dnf prints 'Upgrading : <pkg> 1/2'), which failed in results 20261129T223624Z-author (applied outcome passed=false) and passed in 20261129T225329Z-author (passed=true); records confirms the after-check on current code",
+   "DIFF B (re-migration 84519683): replaces the earlier header line with the #27 header and introduces the script hunk; the earlier migrated content differed from the baseline only in that header, so DIFF A carries the whole claim; comments_preserved ok, no baseline comment removed"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 4,
+  "removed": 1,
+  "non_comment_changes": 2,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: release-0.9.10 manifest validated unchanged, plus a local change to a file it installs (policy B; rules/local_changes.md): #27: files/yum/yum-update-surface.sh reports dnf's \"Upgrading\" lines as well as yum 3's \"Updating\", so its filtered output names what it updated on RHEL 8 and later.",
+  "# Module dependencies: none."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 10,
+  "coverage": [
+   "COVERAGE infra_populi::filesystem_yum: 2 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "rhel9",
+   "snapshot": "P8LAB_RHEL9_BASELINE_v4",
+   "total_s": 44.597,
+   "master_check_s": 0.34,
+   "poweroff_s": 0.828,
+   "restore_s": 0.363,
+   "boot_to_ssh_s": 23.017,
+   "apt_update_s": 19.576,
+   "verify_s": 0.473,
+   "nic1_rx_bytes": 140239,
+   "apt_mirror": null,
+   "apt_proxy": null
+  },
+  "log": ".codex_state/logs/reviews/filesystem_yum.20261129T230803Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": null
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.24.2",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.9"
+ },
+ "node": "rhel9"
+}
