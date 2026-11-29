@@ -1,0 +1,36 @@
+{
+ "class": "sysmon_puppet_cert_status",
+ "at": "20261129T235850Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "script-and-dependency-installed: manifest 12-19 (file root:root 0755 sourced from the module, requiring Package python3-yaml from lines 3-4) supports the probe's owner/mode + digest and the dpkg status; the expected digest 67a4d350... is the sha256 of the current files/sysmon/check_puppet_cert_health.py (local change #19, row 19 in local_changes.md), the derived_from sha256 dcc07a96... is the baseline file's, both verified by hand",
+  "refuses-to-run-unprivileged: check_puppet_cert_health.py 12-21 prints 'please run as root' and exits 1 when euid != 0 (kept verbatim by the local change, current lines 23-25); the probe runs it as nobody and expects exactly that line and rc=1; the mismatch varies only the account (root), which passes the euid test and so must not print that verdict - a real verdict change, not a broken command",
+  "warns-under-30-days: lines 43-45 print 'Warning: Certificate of <name> will expire in <time>' and exit 1 when the earliest expiry is under 30 days (and not under 10); the action adds a 20-day fixture certificate beside the 400-day one, so it is the earliest, and the effect is the run's saved output; the expected '(19|20) days' matches the local change's '%d days' of (expiry - now), and rc=1 is the baseline's exit; the action is the check run as root, as the sudo grant would run it",
+  "purpose covered: Purpose (Nagios check of the CA's signed-certificate expiry, run by naemon through sudo) matches the baseline manifest and script. Tested: the script (module file, root 0755) and python3-yaml installed; the sudoers drop-in with the exact naemon NOPASSWD rule for this script and a valid sudoers policy (the same pattern as sysmon_fs_health's approved set; no naemon account exists on the lab node, it comes from the monitoring server's packages); the refusal to run unprivileged; and on a fixture CA signed directory every Nagios state: OK naming the 400-day certificate (rc 0), Warning under 30 days (rc 1), Critical under 10 days (rc 2), Critical 'has expired' (rc 2), each naming the earliest certificate. Not exercised: the local change's Puppet <= 6 CA path and its 'no signed certificates' branch, which are not part of the upstream purpose; the run is on the agent node with a fixture CA rather than a real master CA, which the runner cannot target. My run 20261129T235645Z-reviewer: CLEAN 8/8 negatives failed as required, APPLIED 8/8 pass, no findings."
+ ],
+ "review_s": 125.0,
+ "check_file_sha256": "dacb52edc4b4636b6c989626c19d75911cd75842e1a6de734b2bd3a01619f3bb",
+ "content_sha256": "dacb52edc4b4636b6c989626c19d75911cd75842e1a6de734b2bd3a01619f3bb",
+ "reviewer_result": "20261129T235645Z-reviewer",
+ "author_result": "20261129T212316Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "b5714791-cbe7-4c5f-97cd-158563bf5133",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "b5714791-cbe7-4c5f-97cd-158563bf5133",
+   "fresh": true
+  }
+ }
+}
