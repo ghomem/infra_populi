@@ -140,3 +140,20 @@ def test_a_variant_names_an_existing_node_fixture(tmp_path):
     assert any("node_fixture 'p8test_no_such_fixture' is not a file" in p for p in problems), problems
     data["variants"][0]["node_fixture"] = "p8test_ecryptfs_home"
     assert not any("node_fixture" in p for p in setfile.variant_problems(data, data["checks"], setfile.kinds(), None))
+
+
+def test_a_comment_after_an_unquoted_value_is_refused(tmp_path):
+    # 2026-11-29: ` #` after an unquoted value starts a YAML comment, so `enabled (local change #11)` was read as
+    # `enabled (local change`; sixteen values in nine sets were cut that way
+    text = yaml.safe_dump(GOOD, sort_keys=False).replace("- outcome: the service answers on its port",
+                                                         "- outcome: the service answers on its port (local change #1)")
+    path = tmp_path / "p8x.yml"
+    path.write_text(text)
+    assert yaml.safe_load(text)["outcomes"][0]["outcome"] == "the service answers on its port (local change"
+    problems = setfile.validate(path)
+    assert len(problems) == 1 and problems[0].startswith("line ") and "starts a comment" in problems[0], problems
+    # quoted, the same text is the value, and a comment on a line of its own or in a probe's block is fine
+    path.write_text(text.replace("- outcome: the service answers on its port (local change #1)",
+                                 "# a comment line\n- outcome: 'the service answers on its port (local change #1)'"))
+    assert setfile.validate(path) == []
+    assert setfile.comment_problems(b"probe: |\n  ls  # a shell comment\n") == []

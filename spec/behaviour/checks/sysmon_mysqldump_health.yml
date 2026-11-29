@@ -31,18 +31,19 @@ outcomes:
 - outcome: 'a dump that would create or use a database that already exists is not restored: the file is validated only (a
     complete mysqldump), the output says the restore test was skipped because the database exists, and the existing database
     keeps every row; an incomplete dump of such a database is reported CRITICAL'
-  from: templates/sysmon/check-mysqldump-health.sh.erb:42-57 (local change
+  from: 'templates/sysmon/check-mysqldump-health.sh.erb:42-57 (local change #20, HQ 2026-11-22 ruling 1)'
   checks:
   - a-live-database-of-the-dump-name-is-left-intact
   - an-incomplete-dump-of-an-existing-database-is-critical
 - outcome: a dump made with --databases (its own CREATE DATABASE and USE lines) whose database is absent gets the full restore
     test and leaves nothing behind
-  from: templates/sysmon/check-mysqldump-health.sh.erb:42-57 (local change
+  from: 'templates/sysmon/check-mysqldump-health.sh.erb:42-57 (local change #20)'
   checks:
   - a-databases-dump-is-restored-and-removed
 - outcome: a database the dump needs that cannot be created (absent at the pre-check, CREATE refused) is reported CRITICAL
     (Create database) with exit 2, and nothing is dropped
-  from: templates/sysmon/check-mysqldump-health.sh.erb:46-48 (baseline); local change
+  from: 'templates/sysmon/check-mysqldump-health.sh.erb:46-48 (baseline); local change #20 (CREATED is empty until the create
+    succeeds)'
   checks:
   - a-failed-create-is-critical-and-drops-nothing
 - outcome: a scratch database that cannot be dropped is reported CRITICAL (Drop database) with exit 2

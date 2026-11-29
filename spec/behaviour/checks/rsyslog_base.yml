@@ -11,7 +11,7 @@ outcomes:
   - rsyslog-and-its-tls-driver-are-installed-and-running
 - outcome: 'with no ssldir_override, the node''s Puppet CA, certificate and key are copied for rsyslog from the agent''s own
     ssldir (an AIO agent''s /etc/puppetlabs/puppet/ssl, local change #23), byte for byte, and form a valid identity'
-  from: manifests/rsyslog_base.pp:32-35 (the undef arm; local change
+  from: 'manifests/rsyslog_base.pp:32-35 (the undef arm; local change #23), 49-71'
   checks:
   - the-tls-files-are-the-nodes-puppet-identity
   - the-catalog-copies-from-the-agents-ssldir
@@ -21,7 +21,7 @@ outcomes:
   checks:
   - the-catalog-copies-from-the-override
 - outcome: on an agent without the aio_agent_version fact (the pre-AIO packages), the copies come from /var/lib/puppet/ssl
-  from: manifests/rsyslog_base.pp:32-35 (the undef arm, as at the baseline; local change
+  from: 'manifests/rsyslog_base.pp:32-35 (the undef arm, as at the baseline; local change #23 keeps it for such agents)'
   uncovered:
     why: every lab agent is an AIO agent, and so is the production agent read on the laptop (puppet-agent 5.5.22); no lab
       node kind runs the pre-AIO packages

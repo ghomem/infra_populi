@@ -674,6 +674,7 @@ def validate(cls: str) -> tuple[list[str], dict, bytes]:
     sys.path.insert(0, str(REPO / "spec" / "behaviour" / "lib"))
     from behaviour import setfile  # noqa: PLC0415  (the reboot step's rule has one source, the suite's)
     problems += setfile.reboot_problems(data)
+    problems += setfile.comment_problems(raw)  # a ` #` after an unquoted value cuts it (one rule, the suite's)
     checks = data.get("checks")
     if not isinstance(checks, list) or not checks:
         return problems + ["no checks"], data, raw

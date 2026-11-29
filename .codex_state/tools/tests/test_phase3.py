@@ -953,6 +953,15 @@ def test_the_reboot_step_is_validated_by_the_suites_rule_and_its_record_kept(p3)
     assert "reboot" in phase3.TAKEN  # the runner's reboot record (both boot ids) reaches the engine's result
 
 
+def test_a_comment_cutting_an_unquoted_value_is_refused_by_the_engine_too(p3):
+    # 2026-11-29: ` #` after an unquoted value starts a YAML comment and cuts the value (setfile.comment_problems)
+    p3.write(check_set(check("conf", "probe-conf")))
+    path = p3.dir / f"{CLS}.yml"
+    path.write_text(path.read_text().replace("what: conf holds\n", "what: conf holds (local change #1)\n", 1))
+    proc = p3.run("validate", CLS)
+    assert proc.returncode == 2 and "starts a comment and cuts the value there" in proc.stderr, proc.stderr
+
+
 def test_only_a_mutating_action_may_take_a_longer_timeout(p3):
     p3.write(check_set(check("conf", "probe-conf"), mutating(timeout=300)))
     assert p3.run("validate", CLS).returncode == 0

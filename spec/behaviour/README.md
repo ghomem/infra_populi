@@ -179,4 +179,6 @@ expects and a test node lacks. A set names it in `apply.node_fixture`.
   `proto` defaults to tcp).
 - Prefer checks that exercise the purpose (a mail is relayed, a login is refused) over checks that only read a file.
   Cover every outcome, or mark it `uncovered` with the reason and what would lift it.
+- Quote a text that contains ` #` (`'... (local change #11)'`): unquoted, YAML reads ` #` and the rest of the line
+  as a comment. Validation refuses an unquoted value followed by ` #`.
 - Run `./run --validate <class>` and `python3 -m pytest spec/behaviour/tests`.

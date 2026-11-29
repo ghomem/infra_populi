@@ -58,6 +58,25 @@ def load(path: Path) -> tuple[dict, bytes]:
     return data, raw
 
 
+def comment_problems(raw: bytes) -> list[str]:
+    """A comment on the line of an unquoted value: YAML reads ` #` and the rest of the line as a comment, so a text such
+    as `enabled (local change #11)` ends at `(local change` (sixteen values in nine sets were cut that way until
+    2026-11-29). Quote such a value, or put the comment on a line of its own."""
+    try:
+        text = raw.decode("utf-8")
+        tokens = list(yaml.scan(text, Loader=yaml.SafeLoader))
+    except (UnicodeDecodeError, yaml.YAMLError):
+        return []  # load() reports it
+    lines, out = text.split("\n"), []
+    for t in tokens:
+        if isinstance(t, yaml.ScalarToken) and t.plain:
+            end = t.end_mark
+            if re.match(r"[ \t]+#", lines[end.line][end.column:]):
+                out.append(f"line {end.line + 1}: the unquoted value ending {t.value[-40:]!r} is followed by ` #`, which "
+                           "starts a comment and cuts the value there: quote the value")
+    return out
+
+
 def placeholder_problems(data: dict) -> list[str]:
     out = []
     for name in sorted(render.needed(data, only=EXECUTED)):
@@ -342,11 +361,11 @@ def validate(path: Path, suite: Path = SUITE, params_found=None) -> list[str]:
     (None: not checked here, the runner checks it)."""
     cls = path.stem
     try:
-        data, _ = load(path)
+        data, raw = load(path)
     except ValueError as err:
         return [str(err)]
     known = kinds(suite)
-    out = []
+    out = comment_problems(raw)
     if data.get("class") != cls:
         out.append(f"class {data.get('class')!r} != the file name {cls!r}")
     if not CLASS.fullmatch(cls):
