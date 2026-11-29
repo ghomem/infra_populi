@@ -19,4 +19,10 @@
   # it is pending (dnf check-update rc 100) before the script; the effect requires that line, then nothing pending
   # after. Tried by hand on a fresh v4 node: pending rc 100 after the downgrade, rc 0 after the script's own
   # `yum update -y ca-certificates`, 19 s. The script and its expectation are otherwise unchanged.
+  # 2026-11-29 purpose correction, round 2 (review 20261129T222909Z, FAIL on purpose): the surface script's filtered
+  # report (files/yum/yum-update-surface.sh:12-14) was in no outcome. New outcome and check
+  # the-surface-script-reports-what-it-updated: ca-certificates one version behind, the script's output must name it
+  # in one filtered update line. Measured by hand on a fresh v4 node: dnf 4 prints `  Upgrading        :
+  # ca-certificates-...  1/2`, and the only `Updating` line is `Updating Subscription Management repositories.`,
+  # which the `/` filter drops, so the report is empty: expected to fail on the baseline script (a finding).
 ```

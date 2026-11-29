@@ -12,6 +12,10 @@ outcomes:
   from: manifests/filesystem_yum.pp:8-15
   checks:
   - the-surface-script-brings-the-exposed-packages-up-to-date
+- outcome: the surface script reports, for each package it updated, the package and its new version (its filtered output)
+  from: files/yum/yum-update-surface.sh:12-14
+  checks:
+  - the-surface-script-reports-what-it-updated
 - outcome: the full update script leaves nothing to update
   from: manifests/filesystem_yum.pp:17-24
   checks:
@@ -68,6 +72,30 @@ checks:
   expect:
     rc: 0
     stdout: '\Aca-certificates before the script: pending rc=100\nrc=0\nerrors for installed packages: 0\npending rc=0\n\Z'
+- id: the-surface-script-reports-what-it-updated
+  what: run as an operator runs it, with ca-certificates one version behind its repository, the surface script's output names
+    ca-certificates in its filtered update lines (the transaction line yum prints for the package, cut to its action, a colon
+    and the package's new name-version)
+  control: negative
+  timeout: 600
+  derived_from:
+  - path: files/yum/yum-update-surface.sh
+    lines: '12'
+    text: '# with filtered output'
+  - path: files/yum/yum-update-surface.sh
+    lines: 13-14
+    text: $UPDATE_CMD $p |grep "Updating" |grep "/" | tr -s ' ' |cut -d ' ' -f 2-4
+  mutates: downgrades ca-certificates to the previous version in BaseOS (dnf downgrade), then runs {{LOCALDIR}}/bin/yum-update-surface.sh
+    on the node (yum update -y of the surface packages); its output goes to /run/p8test-yum/report.txt
+  probe: |
+    install -d -m 0700 /run/p8test-yum
+    dnf -q -y downgrade ca-certificates >/dev/null 2>&1
+    {{LOCALDIR}}/bin/yum-update-surface.sh > /run/p8test-yum/report.txt 2>&1
+  effect: |
+    echo "report lines naming ca-certificates: $(grep -cE '^[A-Z][a-z]+ : ca-certificates-[0-9]' /run/p8test-yum/report.txt)"
+  expect:
+    rc: 0
+    stdout: '\Areport lines naming ca-certificates: 1\n\Z'
 - id: the-full-update-script-leaves-nothing-to-update
   what: run as an operator runs it, yum-update-dist.sh updates every package, after which dnf finds nothing to update
   control: negative
