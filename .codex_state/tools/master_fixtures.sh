@@ -162,6 +162,10 @@ puppet8node::ssh::othergroups: 'p8testgroup'
 # p8lab-node2) serves over plain HTTP on 5000; the daemon accepts it only as an insecure registry. Only
 # docker_container declares the docker class in the lab.
 docker::extra_parameters: ['--insecure-registry=192.168.56.24:5000']
+# letsencrypt_certificate's staging test (HQ 2026-11-27 item 10): the letsencrypt module takes its ACME directory from
+# this hash, so every lab run that declares the letsencrypt class (letsencrypt_base) asks Let's Encrypt's staging CA,
+# never the production one. The environment's own data has no letsencrypt:: key.
+letsencrypt::config: {server: 'https://acme-staging-v02.api.letsencrypt.org/directory'}
 YAML
 )"
 want="${want//__MODULE__/$2}"  # the module's name (automatic parameter lookup keys follow it)
