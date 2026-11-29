@@ -24,6 +24,12 @@ outcomes:
   from: manifests/openvpn_server.pp:117-121
   checks:
   - server-unit-enabled-at-boot
+- outcome: after a reboot the bridge and the server are back, and a client connects again and reaches the server's LAN side
+  from: manifests/openvpn_server.pp:35-41, 100-121, 174
+  checks:
+  - the-stand-in-primary-interface-comes-back-at-boot
+  - after-a-reboot-the-bridge-and-the-server-are-back
+  - after-a-reboot-a-client-connects-again
 - outcome: the data channel is LZO-compressed in both directions (comp-lzo, the default)
   from: manifests/openvpn_server.pp:30, 166
   checks:
@@ -83,6 +89,9 @@ variants:
   params: nocomp
   why: 'compression none, where production is heading (HQ 2026-11-27 item 3): no compression directive, a client without compression
     connects, and the data channel is uncompressed both ways; the peer is the client, as in the base run'
+reboot:
+  why: 'the class sets the bridge and the server up to come back at boot (HQ 2026-11-27 item 9): only a real boot shows the
+    bridge carries its address again, the server listens and a client connects'
 checks:
 - id: server-listens-on-the-bound-address
   what: the OpenVPN server listens on UDP 1194 at the `local` address
@@ -371,6 +380,92 @@ checks:
   expect:
     rc: 0
     stdout: '\A1\nData Channel: cipher ''AES-256-CBC''\n\Z'
+- id: the-stand-in-primary-interface-comes-back-at-boot
+  what: setup for the checks after the reboot, a boot-time unit that re-creates what the node fixture made for this boot (the
+    stand-in primary interface p8test0 and the DHCP server in namespace p8testdhcp that gives it 203.0.113.50) before the
+    networking service runs, as a real primary interface is there at boot
+  control: negative
+  derived_from:
+  - path: manifests/openvpn_server.pp
+    lines: '184'
+    text: local                    => $local,
+  mutates: writes and enables /etc/systemd/system/p8test-primary.service, a oneshot wanted by and ordered before
+    networking.service that runs the node fixture p8test_dhcp_primary's command at boot (namespace p8testdhcp, veth pair
+    p8test0 / p8test0p, 203.0.113.1/24 and dnsmasq serving 203.0.113.50 in the namespace); runs daemon-reload
+  probe: |
+    cat > /etc/systemd/system/p8test-primary.service <<'UNIT'
+    [Unit]
+    Description=p8test: the behaviour suite's stand-in primary interface p8test0 and its DHCP server
+    DefaultDependencies=no
+    After=local-fs.target systemd-modules-load.service
+    Before=networking.service
+    [Service]
+    Type=oneshot
+    RemainAfterExit=yes
+    ExecStart=/bin/sh -c 'ip netns add p8testdhcp && ip link add p8test0 type veth peer name p8test0p && ip link set p8test0p netns p8testdhcp && ip netns exec p8testdhcp ip link set lo up && ip netns exec p8testdhcp ip addr add 203.0.113.1/24 dev p8test0p && ip netns exec p8testdhcp ip link set p8test0p up && ip netns exec p8testdhcp dnsmasq --interface=p8test0p --bind-interfaces --port=0 --dhcp-range=203.0.113.50,203.0.113.50,12h --dhcp-option=3 --dhcp-option=6 --pid-file=/run/p8testdhcp.pid --dhcp-leasefile=/run/p8testdhcp.leases'
+    [Install]
+    WantedBy=networking.service
+    UNIT
+    systemctl daemon-reload
+    systemctl enable p8test-primary.service
+  effect: |
+    systemctl is-enabled p8test-primary.service
+    systemctl show -p Before --value p8test-primary.service | tr ' ' '\n' | grep -x networking.service
+  expect:
+    rc: 0
+    stdout: \Aenabled\nnetworking\.service\n\Z
+- id: after-a-reboot-the-bridge-and-the-server-are-back
+  what: after a reboot, br0 carries lan_static_ip again (the networking service), and the server's unit started at boot,
+    listens on UDP 1194 at the `local` address and has tap0 in the bridge (the up script)
+  control: negative
+  after_reboot: true
+  derived_from:
+  - path: manifests/openvpn_server.pp
+    lines: 100-115
+    text: bridge_ports    => $lan_iface,
+  - path: manifests/openvpn_server.pp
+    lines: '119'
+    text: enable   => 'true',
+  - path: manifests/openvpn_server.pp
+    lines: '174'
+    text: up                       => "/etc/openvpn/openvpn-up.sh ${lan_bridge_iface} ${lan_iface} tap0",
+  probe: |
+    ip -4 -br addr show br0 2>/dev/null | awk '{print $3}'
+    p8_service openvpn-server@infra_populi
+    ss -ulnH 'sport = :1194' | awk '{print $4}'
+    ip -br link show master br0 2>/dev/null | awk '{print $1}' | grep -x tap0
+  expect:
+    rc: 0
+    stdout: \A192\.0\.2\.1/24\nactive enabled\n203\.0\.113\.50:1194\ntap0\n\Z
+- id: after-a-reboot-a-client-connects-again
+  what: after the server's reboot, a new client on the peer authenticates with the PAM account, gets a tap address from the
+    server-bridge pool and reaches lan_static_ip through the tunnel
+  control: negative
+  host: peer
+  after_reboot: true
+  timeout: 120
+  derived_from:
+  - path: manifests/openvpn_server.pp
+    lines: '169'
+    text: pam                      => true,
+  - path: manifests/openvpn_server.pp
+    lines: '173'
+    text: server_bridge            => "${lan_static_ip} ${lan_netmask} ${vpn_pool_start} ${vpn_pool_end}",
+  mutates: 'on the peer: stops the clients started before the reboot (their pids in /run/p8vpn, /run/p8vpn2 and /run/p8vpncbc),
+    then starts a new client with the first client''s config and credentials, logging to /run/p8vpn-boot'
+  probe: |
+    for f in /run/p8vpn/pid /run/p8vpn2/pid /run/p8vpncbc/pid; do [ -f "$f" ] && kill "$(cat "$f")" 2>/dev/null; done
+    sleep 2
+    mkdir -p /run/p8vpn-boot
+    openvpn --config /run/p8vpn/client.conf --daemon --log /run/p8vpn-boot/client.log --writepid /run/p8vpn-boot/pid
+    for i in $(seq 60); do grep -q -e 'Initialization Sequence Completed' -e 'AUTH_FAILED' /run/p8vpn-boot/client.log && break; sleep 1; done
+  effect: |
+    p8_count 'Initialization Sequence Completed' /run/p8vpn-boot/client.log
+    ip -4 -br addr show "$(ip -br link | awk '$1 ~ /^tap/ {print $1; exit}')" | awk '{print $3}'
+    ping -c 2 -W 2 192.0.2.1 >/dev/null && echo reaches-server-side
+  expect:
+    rc: 0
+    stdout: \A1\n192\.0\.2\.(1[0-4][0-9]|150)/24\nreaches-server-side\n\Z
 - id: another-dns-cipher-and-isolation-off
   variant: other
   what: with push_dns_server 9.9.9.9, cipher AES-128-CBC and client_isolation false, the server pushes DNS 9.9.9.9, names
