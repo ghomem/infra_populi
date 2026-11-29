@@ -31,11 +31,10 @@ outcomes:
       (puppet_boot_run.sh:6)'
 - outcome: the unit runs during a real boot, after the network is up enough for the agent to reach the master
   from: templates/etc/puppet_boot_run.service.erb:3, 10-11
-  uncovered:
-    why: a run does not reboot the class's node; the unit is started by hand instead
-    lifted_by: 'capability: a reboot of the class''s node inside a phase3 run'
-    evidence: '{{SITE:engine-runner}} has no reboot step: a run reverts, applies, probes, and at most runs the node''s agent
-      (node_agent)'
+  checks:
+  - the-unit-ran-during-the-boot
+reboot:
+  why: the class's purpose is an agent run during every boot; only a real boot shows the unit runs then and reaches the master
 checks:
 - id: script-and-unit-installed
   what: 'the script is root:root 0750 with the module file''s content (the baseline script with local change #13, sha256 below),
@@ -175,6 +174,36 @@ checks:
   expect:
     rc: 0
     stdout: \A1\nthe agent run started after the 120 s bound, before the lock was released\n\Z
+- id: the-unit-ran-during-the-boot
+  what: 'after a reboot: the unit ran during the boot and succeeded, its log is this boot''s and shows one agent run that
+    reached the master and applied its catalog, and the agent''s last run is from this boot'
+  control: negative
+  after_reboot: true
+  derived_from:
+  - path: templates/etc/puppet_boot_run.service.erb
+    lines: '3'
+    text: After=network.target
+  - path: templates/etc/puppet_boot_run.service.erb
+    lines: 10-11
+    text: WantedBy=multi-user.target
+  - path: files/etc/puppet_boot_run.sh
+    lines: 33-36
+    text: timeout "$PUPPET_TIMEOUT" /opt/puppetlabs/bin/puppet agent -t >> "$LOG" 2>&1
+  probe: |
+    boot=$(date -d "$(uptime -s)" +%s)
+    ran=$(systemctl show -p ExecMainStartTimestampMonotonic --value puppet_boot_run.service 2>/dev/null)
+    [ "${ran:-0}" -gt 0 ] 2>/dev/null && echo "the unit ran during this boot"
+    systemctl show -p Result --value puppet_boot_run.service
+    systemctl show -p ExecMainStatus --value puppet_boot_run.service
+    s=$(sed -n 's/^Puppet boot-run started at: //p' /tmp/puppet_boot_run.log 2>/dev/null)
+    [ -n "$s" ] && [ "$(date -d "$s" +%s)" -ge "$boot" ] && echo "its log is this boot's"
+    p8_count '^Running puppet.agent at' /tmp/puppet_boot_run.log
+    p8_count 'Notice: Applied catalog in ' /tmp/puppet_boot_run.log
+    last=$(sed -n 's/^ *last_run: *//p' /opt/puppetlabs/puppet/public/last_run_summary.yaml)
+    [ "${last:-0}" -ge "$boot" ] && echo "the agent's last run is from this boot"
+  expect:
+    rc: 0
+    stdout: \Athe unit ran during this boot\nsuccess\n0\nits log is this boot's\n1\n1\nthe agent's last run is from this boot\n\Z
 apply:
   resource_type: class
   node: ubuntu
