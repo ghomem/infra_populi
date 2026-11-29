@@ -13,4 +13,10 @@
   # error lines only for packages that are not installed. The behaviour is unchanged (noted in the purpose triage).
   # 2026-11-18 derivation correction (review 20261118T131226Z): the pending-update query ran in the action, so the
   # effect only repeated the action's output; the effect now queries dnf itself.
+  # 2026-11-29 purpose correction (review 20261129T220500Z, FAIL on purpose): on P8LAB_RHEL9_BASELINE_v4 every package
+  # is current, so the surface check's effect held before the script ran and a script that updated nothing would pass.
+  # The action now downgrades ca-certificates (noarch, no dependants; the previous BaseOS build) first and records that
+  # it is pending (dnf check-update rc 100) before the script; the effect requires that line, then nothing pending
+  # after. Tried by hand on a fresh v4 node: pending rc 100 after the downgrade, rc 0 after the script's own
+  # `yum update -y ca-certificates`, 19 s. The script and its expectation are otherwise unchanged.
 ```
