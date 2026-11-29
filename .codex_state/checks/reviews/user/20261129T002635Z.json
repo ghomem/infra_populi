@@ -1,0 +1,36 @@
+{
+ "class": "user",
+ "at": "20261129T002635Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-pushed-key-logs-in: user_base.pp:98 'type => ssh-rsa' (with 94 ignorekey==false, the only guard, which the wrapper cannot set, and 58 $sshkey = $mykey for an unlocked hash and non-empty key) declares the fixture's ssh-rsa key as an authorized key; a login over SSH to the node's own loopback with its private half is what that key permits. I decoded the probe's FIXTURE_B64 private key and ssh-keygen -y gives exactly the params fixture's mykey body (MATCH); another-key-is-refused (rc 255 with a fresh RSA key) shows the login is that key's, not any key",
+  "user-and-own-primary-group: user.pp:8 passes myname/myhome/user_shell to user_base; with the fixture's myname 'P8 Test User', myhome '' (-> /home/${myusername}, user_base.pp:8-10), default /bin/bash and an empty group list (primary = $title, user_base.pp:25-26, gid => $myprimary at 66), getent printing 'p8testuser|P8 Test User|/home/p8testuser|/bin/bash' and primary group p8testuser is what the code produces",
+  "no-ecryptfs-passphrase-files: user.pp:8 never passes myppsigs/myppwrapped, so they keep '' and user_base.pp:108 'if( $ppsigs != '' ) and ( $ppwrapped != '' )' declares neither the wrapped-passphrase.b64 file nor its decoding exec; account-exists plus 0 files under /home/.ecryptfs/p8testuser is the expected result (the account half makes it fail on the clean node)",
+  "purpose covered: Purpose (user.pp header 'a normal user not belonging to any special groups'; line 8 forwards every parameter to user_base except ignorekey/myppsigs/myppwrapped) is stated right. My run ALL_PASS in base and both variants: account, own primary group, comment, home created/owned, shell, no extra groups; the SHA-512 hash plus a real su with the test password and the refusal of a wrong one; the key pushed as the only key in a private user-owned file; now also a real SSH login with the pushed key's private half (verified to match the fixture) and the refusal of another key, which lifts the earlier uncovered key-login row; no ecryptfs files; purge of a planted out-of-band key by an agent run; variants locked (locked hash -> passwd -S L and the userlocked placeholder, [users] as primary group, /srv/p8testhome mode 700 via the myhomemode file resource, /bin/sh) and emptykey (mykey '' -> emptykey placeholder). Uncovered, honestly: only the empty-hash fail() at user_base.pp:19-22, a compile refusal the runner records as APPLY_FAILED, lifted by a named capability; the wrapper's default mykey 'dummykey' takes the same pushed-key branch (56-58) as the tested key. Mutating checks declare their /run writes and login attempts; the ssh probes target only the node's loopback, no other host."
+ ],
+ "review_s": 248.8,
+ "check_file_sha256": "b26de17f24c9a376f8418a9e0af2e6a07f0c5152eff3f61b28f5ef83093534ff",
+ "content_sha256": "b26de17f24c9a376f8418a9e0af2e6a07f0c5152eff3f61b28f5ef83093534ff",
+ "reviewer_result": "20261129T002227Z-reviewer",
+ "author_result": "20261128T104156Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "8f8ef288-2433-47a9-86a9-9cb60bfed165",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "8f8ef288-2433-47a9-86a9-9cb60bfed165",
+   "fresh": true
+  }
+ }
+}
