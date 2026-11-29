@@ -22,7 +22,8 @@ outcomes:
   - the-full-update-script-leaves-nothing-to-update
 checks:
 - id: update-scripts-installed
-  what: both scripts are installed root-owned 0755, byte for byte the module's files
+  what: 'both scripts are installed root-owned 0755, byte for byte the module''s files (the surface script is the baseline
+    script with local change #27, sha256 below)'
   control: negative
   derived_from:
   - path: manifests/filesystem_yum.pp
@@ -41,7 +42,7 @@ checks:
     sha256sum yum-update-surface.sh yum-update-dist.sh | awk '{print $1}'
   expect:
     rc: 0
-    stdout: \Ayum-update-surface\.sh root 755\nyum-update-dist\.sh root 755\nbd37299aae40c6109f00a550093d5149266f1f5a4a3b3186a1f2fad514ea8c77\n70fdcab7adbf19055578358a3b9d1d6b1baf27b7f179eb236175e629d9c60f6e\n\Z
+    stdout: \Ayum-update-surface\.sh root 755\nyum-update-dist\.sh root 755\nd73e36210727022de9cac5dbd9de600c96fdd54d6067983ba98e50dbf17023f3\n70fdcab7adbf19055578358a3b9d1d6b1baf27b7f179eb236175e629d9c60f6e\n\Z
 - id: the-surface-script-brings-the-exposed-packages-up-to-date
   what: 'run as an operator runs it, the surface script updates each installed surface package: ca-certificates, put one version
     behind its repository first, has an update pending before the script and none after it; afterwards no installed surface
