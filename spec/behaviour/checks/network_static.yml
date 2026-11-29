@@ -30,13 +30,16 @@ outcomes:
   from: manifests/network_static.pp:4-7
   checks:
   - the-primary-interface-keeps-working
-- outcome: an actual reboot brings the interface up
-  from: manifests/network_static.pp:12
-  uncovered:
-    why: a run does not reboot the class's node; the boot step (the networking service a boot starts) is run instead
-    lifted_by: 'capability: a reboot of the class''s node inside a phase3 run'
-    evidence: '{{SITE:engine-runner}} has no reboot step: a run reverts, applies, probes, and at most runs the node''s agent
-      (node_agent)'
+- outcome: an actual reboot brings the interface up, with its address and the default route through the gateway, and the node's
+    other routes stay
+  from: manifests/network_static.pp:12-13
+  checks:
+  - the-test-lan-comes-back-at-boot
+  - after-a-reboot-the-interface-is-up-with-its-address-and-route
+  - after-a-reboot-the-gateway-answers-and-the-other-routes-stay
+reboot:
+  why: the class configures the interface to come up at boot; the networking service run by hand stands in for a boot, a real
+    boot shows the interface, its address and the default route come back
 checks:
 - id: the-interface-stanza-says-static-at-boot
   what: /etc/network/interfaces brings p8test0 up at boot with the static address, ifupdown-extra is installed, and /etc/network/routes
@@ -168,6 +171,78 @@ checks:
   expect:
     rc: 0
     stdout: \Ap8test0 up\n1\n1\n\Z
+- id: the-test-lan-comes-back-at-boot
+  what: setup for the checks after the reboot, a boot-time unit that re-creates the test LAN (namespace p8testgw, veth p8test0
+    / p8testgwif, the gateway 192.0.2.1) before the networking service runs, as a real interface is there at boot
+  control: negative
+  derived_from:
+  - path: manifests/network_static.pp
+    lines: 1-2
+    text: '# This class configures a network interface with static parameters.'
+  mutates: writes and enables /etc/systemd/system/p8test-lan.service, a oneshot wanted by and ordered before networking.service
+    that re-creates namespace p8testgw, the veth pair p8test0 / p8testgwif and 192.0.2.1/24 in the namespace at boot; runs
+    daemon-reload (the LAN of the running boot is left as it is)
+  probe: |
+    cat > /etc/systemd/system/p8test-lan.service <<'UNIT'
+    [Unit]
+    Description=p8test: the behaviour suite's test LAN for p8test0
+    DefaultDependencies=no
+    After=local-fs.target systemd-modules-load.service
+    Before=networking.service
+    [Service]
+    Type=oneshot
+    RemainAfterExit=yes
+    ExecStart=/bin/sh -c 'ip netns add p8testgw && ip link add p8test0 type veth peer name p8testgwif && ip link set p8testgwif netns p8testgw && ip netns exec p8testgw ip addr add 192.0.2.1/24 dev p8testgwif && ip netns exec p8testgw ip link set p8testgwif up'
+    [Install]
+    WantedBy=networking.service
+    UNIT
+    systemctl daemon-reload
+    systemctl enable p8test-lan.service
+  effect: |
+    systemctl is-enabled p8test-lan.service
+    systemctl show -p Before --value p8test-lan.service | tr ' ' '\n' | grep -x networking.service
+  expect:
+    rc: 0
+    stdout: \Aenabled\nnetworking\.service\n\Z
+- id: after-a-reboot-the-interface-is-up-with-its-address-and-route
+  what: after a reboot, the networking service brought p8test0 up at boot with 192.0.2.10, and the default route through the
+    gateway 192.0.2.1 is on it (from /etc/network/routes)
+  control: negative
+  after_reboot: true
+  derived_from:
+  - path: manifests/network_static.pp
+    lines: '12'
+    text: onboot    => 'true', method => 'static',   ipaddress => $ipaddress
+  - path: manifests/network_static.pp
+    lines: '13'
+    text: 'network_route  { ''default'':        ensure => ''present'', gateway => $gateway, interface => ''eth0'', netmask
+      => ''0.0.0.0'', network   => ''default'' }'
+  probe: |
+    systemctl is-active networking.service
+    ip -4 -o addr show p8test0 2>/dev/null | awk '{print $4}'
+    ip -4 route show default | p8_count 'via 192\.0\.2\.1 dev p8test0'
+  expect:
+    rc: 0
+    stdout: \Aactive\n192\.0\.2\.10/24\n1\n\Z
+- id: after-a-reboot-the-gateway-answers-and-the-other-routes-stay
+  what: after a reboot, the gateway answers through p8test0, the NAT default route (enp0s3, netplan, metric 100) is still there
+    behind the class's, and the host-only interface keeps its connected route (the management path)
+  control: negative
+  after_reboot: true
+  derived_from:
+  - path: manifests/network_static.pp
+    lines: 4-7
+    text: '# once puppet starts managing one interface it has to manage'
+  - path: manifests/network_static.pp
+    lines: '12'
+    text: method => 'static',   ipaddress => $ipaddress, hotplug => 'false' }
+  probe: |
+    ping -c2 -W2 -q -I p8test0 192.0.2.1 >/dev/null 2>&1 && echo "gateway answers"
+    ip -4 route show default dev enp0s3 | p8_count 'metric 100'
+    ip -4 route show dev enp0s8 | p8_count 'proto kernel scope link'
+  expect:
+    rc: 0
+    stdout: \Agateway answers\n1\n1\n\Z
 apply:
   resource_type: class
   node: ubuntu
