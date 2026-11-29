@@ -1,0 +1,45 @@
+{
+ "class": "network_vpn",
+ "at": "20261129T094552Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "after-a-reboot-the-gateway-is-back: network_vpn.pp:47 declares openvpn_server (service openvpn-server@<module> ensure running, enable true, local => networking ip, which the fixture's stand-in primary p8test0 carries as 203.0.113.50); with the fixture's static_ip 198.51.100.1 on br0, caching_nameserver on it, the four firewall_addon_openvpn_server rules and the ip_forward sysctl, the probe's 'active enabled', 203.0.113.50:1194, 198.51.100.1/24, the 53 listener, 3 FORWARD + 1 NAT rules and ip_forward 1 are exactly what those lines produce, read after a real reboot",
+  "forwarding-and-nat-to-the-wan: firewall_addon_openvpn_server.pp:21 '205 performing nat' table nat, POSTROUTING, outiface wan_iface, proto all, jump MASQUERADE; with wan_iface p8test0 (network_vpn.pp:42 passes it through) the expected '-A POSTROUTING -o p8test0 -j MASQUERADE' is that rule, and the 202/203/204 FORWARD lines and ip_forward 1 match lines 16-18 and 25 of the same file",
+  "after-a-reboot-the-wan-host-is-there-again: network_vpn.pp:39-44 compose firewall_addon_openvpn_server, whose forwarding/NAT the WAN-side server makes observable; it is a declared mutating setup (transient unit p8test-wansrv in the fixture namespace only), its effect reads the unit's state (the action's result, not its output), and it asserts nothing the lines do not say",
+  "purpose covered: The purpose (an OpenVPN gateway whose clients resolve through the VPN's own caching nameserver on the bridge and reach the WAN forwarded and masqueraded) matches the header comment and network_vpn.pp's four composed classes. The checks test it end to end: a real client on the peer authenticates with PAM, gets a pool address and the pushed DNS 198.51.100.1, resolves recursively through the tunnel over stand-in default drops, reaches a WAN-side server that sees 203.0.113.50 (masqueraded), the rule counters show 1301/202/203/205 carried the traffic, the class cipher AES-256-CBC is negotiated, and after a real reboot the server, bridge, nameserver, rules and forwarding return and a new client connects, resolves and reaches the WAN again; the clientdns variant (the parameter production sets) pushes 9.9.9.9. The boot-time p8test-primary unit only re-creates the node fixture's stand-in WAN NIC and DHCP namespace, as a real NIC would exist at boot. Uncovered rows are honest: client isolation, hairpin, compression and the composed classes' own behaviours belong to their own sets (openvpn_server's compression is a known finding); netmask, cipher, reneg_sec and client_isolation variants are accepted gaps no production statement sets. My reviewer run: ALL_PASS in clean, applied and rebooted phases, variant clientdns ALL_PASS."
+ ],
+ "review_s": 405.5,
+ "check_file_sha256": "5e5e6ff3c6ee136e8ee82c5f590e4341c8566d9a8ca9b2c2e18e52d0b5f317d7",
+ "content_sha256": "5e5e6ff3c6ee136e8ee82c5f590e4341c8566d9a8ca9b2c2e18e52d0b5f317d7",
+ "reviewer_result": "20261129T093907Z-reviewer",
+ "author_result": "20261129T092325Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "2decaafb-98ec-4fd5-bcfc-062cfc0fc5ff",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "3652d464-4170-4f2a-85f6-d64502a63a91",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "942dacc3-037c-4673-a6ad-17fd4b5588b4",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "942dacc3-037c-4673-a6ad-17fd4b5588b4",
+   "fresh": true
+  }
+ }
+}
