@@ -1,0 +1,37 @@
+{
+ "class": "network_dhcp",
+ "at": "20261129T074745Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "ifupdown-and-the-networking-service: network_dhcp.pp:12 declares the stanza with onboot => 'true' for $iface (fixture p8test0); on Ubuntu 24.04 something must read /etc/network/interfaces at boot, which is ifupdown and its networking service (local change #10, rules/local_changes.md row 10); the probe checks exactly that package installed and the service enabled, and it fails on the clean node (netplan only)",
+  "the-interface-stanza-says-dhcp-at-boot: pp:11 installs ifupdown-extra and pp:12 network_config p8test0 family inet, onboot true, method dhcp; the expected 'auto p8test0' (onboot) and 'iface p8test0 inet dhcp' (family+method) plus 'ifupdown-extra install ok installed' are what those lines produce; I read the node's /etc/network/interfaces after my run: exactly those two stanza lines and no allow-hotplug line (hotplug => 'false' holds too)",
+  "the-boot-step-gives-the-interface-a-dhcp-address: pp:12 onboot/dhcp means the boot step brings p8test0 up and it leases an address; the action runs that boot step (systemctl start networking, else ifup -a) and the read-only effect reports the recorded step name and the 10.251.0.1xx/24 lease from the namespace's dnsmasq (the action's result, not its output); a node without a boot step records 'none' and fails",
+  "new reboot checks: the-test-lan-comes-back-at-boot declares in mutates the two units it writes/enables (test LAN veth+netns and dnsmasq, ordered before networking.service), which only stand in for the LAN a real host has at boot and do not configure p8test0's address; after-a-reboot-the-interface-has-a-dhcp-address then sees networking active, a fresh DHCP lease on the re-created veth (an address cannot survive the reboot, so ifupdown's stanza leased it at boot) and the server answering; after-a-reboot-the-primary-interface-keeps-working repeats the approved pre-reboot route/ping check (pp:4-7). The 1.1.1.1 pings are read-only ICMP, as in the set's earlier approved check",
+  "purpose covered: Purpose (pp:1-7, 11-12): one interface configured with DHCP and brought up at boot. My reviewer run (20261129T074448Z-reviewer, ALL_PASS, 9 negatives failed clean, all pass applied and after a real reboot, node up after 29.8 s) tests the stanza and ifupdown-extra, the boot-time reader (ifupdown + networking enabled, local change #10), a DHCP lease from a real DHCP server in a namespace through the boot step, the lease kept through a networking restart, the primary interface (enp0s3, netplan) still routing to the internet with p8test0 up (the header's 'has to manage all of them' concern), and now an actual reboot bringing p8test0 up with a DHCP lease while the primary interface keeps working; this lifts the former uncovered reboot row, so the outcomes table has no uncovered rows. hotplug => 'false' is confirmed by the generated file (no allow-hotplug line) though no check asserts its absence; it has no behaviour beyond not adding a hotplug trigger, so nothing of the purpose the lab can exercise is untested."
+ ],
+ "review_s": 177.9,
+ "check_file_sha256": "3613270b9d3e32491807386aebf2af7d293d39537d0fff18fbec5a62d877016b",
+ "content_sha256": "3613270b9d3e32491807386aebf2af7d293d39537d0fff18fbec5a62d877016b",
+ "reviewer_result": "20261129T074448Z-reviewer",
+ "author_result": "20261129T073943Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "c75d5adb-95bb-4c1c-b38c-de029c32e941",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "ea97018e-b094-4613-8634-72331620c050",
+   "fresh": true
+  }
+ }
+}
