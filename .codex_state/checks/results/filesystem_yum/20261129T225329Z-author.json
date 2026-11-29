@@ -1,0 +1,163 @@
+{
+ "class": "filesystem_yum",
+ "role": "author",
+ "at": "20261129T225329Z",
+ "runner": "bb9c8278",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "check_file_sha256": "2e208977aed199a4fb08a10fb4df86ba5cd50651f239525588ae2a52198c5cb1",
+ "content_sha256": "2e208977aed199a4fb08a10fb4df86ba5cd50651f239525588ae2a52198c5cb1",
+ "valid": true,
+ "problems": [],
+ "clean": [
+  {
+   "id": "update-scripts-installed",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 96: cd: /opt/infra-populi/bin: No such file or directory\nstat: cannot statx 'yum-update-surface.sh': No such file or directory\nstat: cannot statx 'yum-update-dist.sh': No such file or directory\nsha256sum: yum-update-surface.sh: No such file or directory\nsha256sum: yum-update-dist.sh: No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "the-surface-script-brings-the-exposed-packages-up-to-date",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "errors for installed packages: 0\npending rc=0\n",
+   "stderr": "cat: /run/p8test-yum/before.txt: No such file or directory\ntail: cannot open '/run/p8test-yum/surface.txt' for reading: No such file or directory\nsed: can't read /run/p8test-yum/surface.txt: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-surface-script-reports-what-it-updated",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "report lines naming ca-certificates: \n",
+   "stderr": "grep: /run/p8test-yum/report.txt: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-full-update-script-leaves-nothing-to-update",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "pending rc=100\n",
+   "stderr": "cat: /run/p8test-yum/dist.txt: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  }
+ ],
+ "apply": {
+  "rc": 0,
+  "green": true,
+  "node_fresh": true,
+  "tail": "83ba98e50dbf17023f3'\u001b[0m\n\u001b[mNotice: /Stage[main]/Infra_populi::Filesystem_yum/File[/opt/infra-populi/bin/yum-update-dist.sh]/ensure: defined content as '{sha256}70fdcab7adbf19055578358a3b9d1d6b1baf27b7f179eb236175e629d9c60f6e'\u001b[0m\n\u001b[0;32mInfo: Creating state file /opt/puppetlabs/puppet/cache/state/state.yaml\u001b[0m\n\u001b[mNotice: Applied catalog in 0.28 seconds\u001b[0m\nRUN1_EVENTS: 10 catalog, 321 pluginsync (rc 2; node NOT reverted first)\n\u001b[0;32mInfo: Refreshing CA certificate\u001b[0m\n\u001b[0;32mInfo: CA certificate is unmodified, using existing CA certificate\u001b[0m\n\u001b[0;32mInfo: Refreshing CRL\u001b[0m\n\u001b[0;32mInfo: CRL is unmodified, using existing CRL\u001b[0m\n\u001b[0;32mInfo: Using environment 'production'\u001b[0m\n\u001b[0;32mInfo: Retrieving pluginfacts\u001b[0m\n\u001b[0;32mInfo: Retrieving plugin\u001b[0m\n\u001b[0;32mInfo: Loading facts\u001b[0m\n\u001b[mNotice: Requesting catalog from puppet8master.example.com:8140 (192.168.56.10)\u001b[0m\n\u001b[mNotice: Catalog compiled by puppet8master\u001b[0m\n\u001b[0;32mInfo: Caching catalog for p8lab-rhel9\u001b[0m\n\u001b[0;32mInfo: Applying configuration version '1795992887'\u001b[0m\n\u001b[mNotice: Applied catalog in 0.19 seconds\u001b[0m\nCOVERAGE infra_populi::filesystem_yum: 2 concrete resources (+0 defined-type instances)\n  File[/opt/infra-populi/bin/yum-update-surface.sh]\n  File[/opt/infra-populi/bin/yum-update-dist.sh]\nGREEN: run 2 exited 0 with no change events (gate v2).\nGREEN_STAMP filesystem_yum 26c488a56ec7\n\nNODE_FRESH: yes (boot 0420b282 of the latest revert, no agent run since)\nGREEN: run 2 exited 0 with no change events (gate v2).\n\n"
+ },
+ "applied": [
+  {
+   "id": "update-scripts-installed",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "yum-update-surface.sh root 755\nyum-update-dist.sh root 755\nd73e36210727022de9cac5dbd9de600c96fdd54d6067983ba98e50dbf17023f3\n70fdcab7adbf19055578358a3b9d1d6b1baf27b7f179eb236175e629d9c60f6e\n",
+   "stderr": ""
+  },
+  {
+   "id": "the-surface-script-brings-the-exposed-packages-up-to-date",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "ca-certificates before the script: pending rc=100\nrc=0\nerrors for installed packages: 0\npending rc=0\n",
+   "stderr": "",
+   "mutating": true,
+   "action": {
+    "mutates": "downgrades ca-certificates to the previous version in BaseOS (dnf downgrade), so the script has an update to make; then runs {{LOCALDIR}}/bin/yum-update-surface.sh on the node (yum update -y of openssh-server, openssh, nginx, openssl, ca-certificates, httpd: installed ones are updated, the others are skipped by yum); the pending state before the script goes to /run/p8test-yum/before.txt, its output to /run/p8test-yum/surface.txt",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "the-surface-script-reports-what-it-updated",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "report lines naming ca-certificates: 1\n",
+   "stderr": "",
+   "mutating": true,
+   "action": {
+    "mutates": "downgrades ca-certificates to the previous version in BaseOS (dnf downgrade), then runs {{LOCALDIR}}/bin/yum-update-surface.sh on the node (yum update -y of the surface packages); its output goes to /run/p8test-yum/report.txt",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "the-full-update-script-leaves-nothing-to-update",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "rc=0\npending rc=0\n",
+   "stderr": "",
+   "mutating": true,
+   "action": {
+    "mutates": "runs {{LOCALDIR}}/bin/yum-update-dist.sh on the node (yum update -y of every package); the result goes to /run/p8test-yum/dist.txt",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  }
+ ],
+ "findings": [],
+ "not_run": [],
+ "outcome": "ALL_PASS",
+ "node": "rhel9",
+ "nodes": {
+  "node": {
+   "kind": "rhel9",
+   "dest": "p8lab-rhel9",
+   "boot_id": "0420b282-0189-4598-a171-988e0f7ba24e",
+   "snapshot": "P8LAB_RHEL9_BASELINE_v4",
+   "apt_mirror": null,
+   "boot_id_at_end": "0420b282-0189-4598-a171-988e0f7ba24e",
+   "fresh": true
+  }
+ },
+ "manifest_sha256": "a9313ccd4386cfc4f6ee0bc96ca5416ec626bf47ea928367920de435a306588c",
+ "outcomes": [
+  {
+   "outcome": "the two update scripts are installed root-owned 0755 as the module's files",
+   "checks": [
+    "update-scripts-installed"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "the surface script brings the exposed packages up to date",
+   "checks": [
+    "the-surface-script-brings-the-exposed-packages-up-to-date"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "the surface script reports, for each package it updated, the package and its new version (its filtered output)",
+   "checks": [
+    "the-surface-script-reports-what-it-updated"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "the full update script leaves nothing to update",
+   "checks": [
+    "the-full-update-script-leaves-nothing-to-update"
+   ],
+   "passed": true
+  }
+ ],
+ "duration_s": 169.4
+}
