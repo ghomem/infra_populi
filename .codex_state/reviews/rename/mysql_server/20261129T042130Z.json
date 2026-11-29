@@ -1,0 +1,26 @@
+{
+ "class": "mysql_server",
+ "rename_commit": "a2c25eecc80d088bd2f61423aa02c4ccad131b5e",
+ "checks": {
+  "rename_only": "ok",
+  "reverified": "ok",
+  "rerun": "ok"
+ },
+ "notes": [
+  "4 files, each its old content renamed",
+  "after the rename: 20261128T064507Z-author ALL_PASS, apply green",
+  "identical to 20261120T121258Z-reviewer check for check",
+  "re-run 20261129T041908Z-reviewer: agrees with the author's run"
+ ],
+ "set_sha256": "02c79933ee7ad79d203c46b0475e75b24c296be5b18edf00b7828eb6f99bfc87",
+ "selected": "node-visible",
+ "node_visible": [
+  "manifests/mysql_server.pp:21 names the module in what reaches the node"
+ ],
+ "at": "20261129T042130Z",
+ "verdict": "PASS",
+ "evidence": [
+  "git diff pre-rename a2c25eec: manifests/mysql_server.pp changes 4 lines, each only the module's name. Lines 7 and 21 change the class name to infra_populi::mysql_server, lines 37 and 119 change the epp paths to infra_populi/mysql/*.epp, and line 21 changes $config_file from zz-puppet-infrastructure.cnf to zz-infra-populi.cnf (the x-y form). That last one is node-visible: a node already running the old name keeps the old file next to the new one, since nothing purges it. templates/mysql/apparmor-local.epp and server.cnf.epp are unchanged. spec/behaviour/checks/mysql_server.yml changes only the probe path to zz-infra-populi.cnf, the same name the manifest now uses. No other hunk.",
+  "Re-verification 20261128T064507Z-author is ALL_PASS with a green apply and matches 20261120T121258Z-reviewer check for check. The class was selected because node-visible names change. My run 20261129T041908Z-reviewer is ALL_PASS: all 7 negatives failed on the clean node, all 7 checks passed after apply, both mismatch controls failed as required, the mutating TLS-client check was judged on its effect, and the rerun check agrees with the author's run."
+ ]
+}
