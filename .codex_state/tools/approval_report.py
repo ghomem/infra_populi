@@ -10,6 +10,7 @@ rules/local_changes.md and the escalations. It is a derived file (P2): regenerat
 """
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -27,6 +28,7 @@ REPO = TOOLS.parents[1]
 OUT = REPO / ".codex_state" / "approval_report.md"
 LOCAL_CHANGES = REPO / ".codex_state" / "rules" / "local_changes.md"
 ESCALATIONS = REPO / ".codex_state" / "escalations"
+RENAME_REVIEWS = REPO / ".codex_state" / "reviews" / "rename"
 # HQ after batch 20, item 6: the stand-ins to lift with small lab additions, and the two that stay and go to Salatiel
 # for explicit acceptance; any other stand-in is in neither list
 LIFT_STANDINS = {
@@ -39,7 +41,8 @@ ACCEPTANCE_STANDINS = {"user_samba", "user_sysmon", "letsencrypt_certificate", "
 # What a real lift would need, said with the acceptance (HQ 2026-11-23 rulings 3 and 4; documentation list rows 8, 9).
 ACCEPTANCE_NOTES = {
     "letsencrypt_certificate": "a real lift needs a sandbox DNS zone and an API token against Let's Encrypt staging "
-                               "(documentation list, cutover row 8)",
+                               "(documentation list, cutover row 8); the class side is prepared, waiting for Salatiel's "
+                               "test zone and token (HQ 2026-11-27 item 10, escalations/letsencrypt_certificate.staging.md)",
     "openvpn_server": "the first VPN gateway is migrated as a recreated test gateway before any live one "
                       "(documentation list, cutover row 9)",
     "network_vpn": "the first VPN gateway is migrated as a recreated test gateway before any live one "
@@ -195,8 +198,42 @@ def collect() -> tuple[list[dict], dict]:
     out = [class_row(c, rows.get(c), tracker.get(c), production(c, prod.get(c, 0)), standins.get(c), changes.get(c, []))
            for c in done]
     meta = {"done": len(done), "verified": len(verified), "owner_validated": sorted(owner_validated),
-            "blocked": sorted(blocked), "retired": sorted(retired)}
+            "blocked": sorted(blocked), "retired": sorted(retired), "rename": rename_lines(rename_reviews(), done)}
     return out, meta
+
+
+def rename_reviews(root: Path | None = None) -> dict[str, dict]:
+    """The latest rename review of each class (HQ review of the behaviour suite, ruling 9; reviews/rename/<class>/)."""
+    out = {}
+    for d in sorted(p for p in (root or RENAME_REVIEWS).glob("*") if p.is_dir()):
+        files = sorted(d.glob("*.json"))
+        if files:
+            out[d.name] = json.loads(files[-1].read_text())
+    return out
+
+
+def rename_lines(reviews: dict[str, dict], done: list[str]) -> tuple[list[str], list[str]]:
+    """The summary line of the re-verification after the rename, and one line per class it did not pass (ruling 10:
+    escalated per class, each in its class's behaviour escalation file)."""
+    if not reviews:
+        return [], []
+    passed = [c for c, r in reviews.items() if r.get("verdict") == "PASS"]
+    rerun = [r.get("selected") for r in reviews.values() if r.get("selected")]
+    summary = (f"- Re-verification after the rename (HQ review of the behaviour suite, ruling 9): {len(reviews)} rename "
+               f"reviews, {len(passed)} PASS, {len(reviews) - len(passed)} FAIL; re-run by the reviewer: {len(rerun)} "
+               f"({rerun.count('node-visible')} whose node-visible names changed, {rerun.count('random')} drawn at random).")
+    missing = sorted(set(done) - set(reviews))
+    if missing:
+        summary += f" Not reviewed: {', '.join(missing)}."
+    fails = []
+    for c, r in sorted(reviews.items()):
+        if r.get("verdict") == "PASS":
+            continue
+        failed = ", ".join(k for k, v in (r.get("checks") or {}).items() if v != "ok") or "no check named"
+        esc = ESCALATIONS / f"{c}.behaviour.md"
+        fails.append(f"- **{c}** — {failed} (reviews/rename/{c}/{r.get('at', '?')}.json; "
+                     + (f"escalations/{esc.name})" if esc.is_file() else "no escalation file)"))
+    return [summary], fails
 
 
 def open_escalations() -> list[str]:
@@ -226,6 +263,7 @@ def render(rows: list[dict], meta: dict) -> str:
          "- Production machines follow the corrected rule (HQ 2026-11-27 item 6): a conditional include counts only "
          "where it is turned on, and a class on one OS family's branch says so.",
          "- Behaviour (Phase 3): " + ", ".join(f"{n} {k}" for k, n in sorted(counts.items())) + ".",
+         *meta.get("rename", ([], []))[0],
          f"- Open rows (outcomes no check probes): {sum(len(r['open']) for r in rows)} in "
          f"{sum(1 for r in rows if r['open'])} classes.",
          f"- Stand-ins: {len(standins)}. Local changes: "
@@ -254,6 +292,8 @@ def render(rows: list[dict], meta: dict) -> str:
           for c, o in gaps] or ["- none"]
     for c, why in sorted(dec["not_accepted"].items()):
         L += [f"- **{c}** — {', '.join(why)}: not accepted — {'; '.join(why.values())}"]
+    if meta.get("rename", ([], []))[1]:
+        L += ["", "### Rename reviews that did not pass (escalated per class, ruling 10)", "", *meta["rename"][1]]
     L += ["", "### Open escalations", ""]
     L += [f"- {e}" for e in open_escalations()] or ["- none"]
     L += ["", "## One row per class", "",

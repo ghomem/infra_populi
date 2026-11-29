@@ -8,20 +8,21 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - Done classes: 90 (90 verified by the Phase 1 reviewer). Owner-validated: postfix_smtp_base_config_file. Retired: nginx_proxy_smtp_auth_ppa. Blocked: none.
 - Verified count: user_lock was shown unverified until 2026-11-27 (89 of 90): a later `P8: migrate` commit (3731d97) changed only the tracker, and the order generator took it as the class's migration while the reviewer, by HQ 2026-11-23 ruling 1, judged the one that changed the class (a795d98, PASS); the generator now applies the same ruling.
 - Production machines follow the corrected rule (HQ 2026-11-27 item 6): a conditional include counts only where it is turned on, and a class on one OS family's branch says so.
-- Behaviour (Phase 3): 1 deferred, 2 finding, 54 pass, 33 stale.
-- Open rows (outcomes no check probes): 72 in 56 classes.
+- Behaviour (Phase 3): 1 deferred, 2 finding, 86 pass, 1 stale.
+- Re-verification after the rename (HQ review of the behaviour suite, ruling 9): 90 rename reviews, 87 PASS, 3 FAIL; re-run by the reviewer: 34 (24 whose node-visible names changed, 10 drawn at random).
+- Open rows (outcomes no check probes): 69 in 54 classes.
 - Stand-ins: 7. Local changes: 26 (in 19 classes).
 
 ## For Salatiel's decision
 
 ### Behaviour findings
 
-- **filesystem_apt** — the-full-update-script-leaves-nothing-to-upgrade (escalations/filesystem_apt.behaviour.md) — *accepted as known (Salatiel, 2026-11-27)*
 - **firewall_secure_extra** — the-rst-limit-dropped-the-third (escalations/firewall_secure_extra.behaviour.md) — *accepted as known (Salatiel, 2026-11-27)*
+- **openvpn_server** — the-data-channel-is-compressed-both-ways (escalations/openvpn_server.behaviour.md) — *accepted as known (Salatiel, 2026-11-27)*
 
 ### Stand-ins
 
-- **letsencrypt_certificate** — fixture `letsencrypt_cert_standin`; lifted by: an ACME test endpoint in the lab, so certbot obtains a real certificate (HQ batch-7 ruling 2). *stays; for Salatiel's explicit acceptance: a real lift needs a sandbox DNS zone and an API token against Let's Encrypt staging (documentation list, cutover row 8) (HQ 2026-11-23)*
+- **letsencrypt_certificate** — fixture `letsencrypt_cert_standin`; lifted by: an ACME test endpoint in the lab, so certbot obtains a real certificate (HQ batch-7 ruling 2). *stays; for Salatiel's explicit acceptance: a real lift needs a sandbox DNS zone and an API token against Let's Encrypt staging (documentation list, cutover row 8); the class side is prepared, waiting for Salatiel's test zone and token (HQ 2026-11-27 item 10, escalations/letsencrypt_certificate.staging.md) (HQ 2026-11-23)*
 - **network_vpn** — fixture `p8test_dhcp_primary`; lifted by: a dedicated real NIC the class may take over as its primary interface (an extra VirtualBox NIC on a gateway node; HQ batch-8 ruling 3). *accepted (Salatiel, 2026-11-27)*
 - **openvpn_domain** — fixture `p8test_domain_dns`; lifted by: a node on a network whose DNS (DHCP) serves the AD domain, as production's. *accepted (Salatiel, 2026-11-27)*
 - **openvpn_nm_connection** — fixture `p8test_vpn_ca`; lifted by: a class or node definition that ships the VPN CA to desktops (none in the code tree). *accepted (Salatiel, 2026-11-27)*
@@ -44,35 +45,42 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - **nginx_base** — log_formats_additional, dh_params_bits: additional log formats and another DH size — parameter variants no production node uses (the fixture keeps the default 2048 bits and the two formats) — *accepted (Salatiel, 2026-11-27)*
 - **nginx_frontend** — servers_create, enable_ssl, manage_ssl, redirects_external_location, additional_ssl_protocols, additional_ssl_ciphers, base_ssl_ciphers_prefix, base_ssl_ciphers_suffix, base_ssl_ecdh_curve, security_headers, redirects_external_prevented, redirects_external_whitelisted, server_default_create, ip_whitelist, use_compact_log_format, resolver: the parameters no production node sets (servers_create, enable_ssl, manage_ssl, redirects_external_location, additional_ssl_protocols, additional_ssl_ciphers, base_ssl_ciphers_prefix, base_ssl_ciphers_suffix, base_ssl_ecdh_curve, security_headers, redirects_external_prevented, redirects_external_whitelisted, server_default_create, ip_whitelist, use_compact_log_format, resolver) — parameter variants no production node uses — *accepted (Salatiel, 2026-11-27)*
 - **nginx_frontend_domain** — servers_create, enable_ssl, additional_ssl_protocols, additional_ssl_ciphers, base_ssl_ciphers_prefix, base_ssl_ciphers_suffix, base_ssl_ecdh_curve, ip_whitelist, proxy_locations_ignore_headers, redirect_http_www_to_https_www_create, server_https_www_create, redirects_external_prevented, redirects_external_location, redirects_external_whitelisted, redirects_external_prevented_adhoc_config, use_compact_log_format, resolver: the parameters no production node sets (servers_create, enable_ssl, additional_ssl_protocols, additional_ssl_ciphers, base_ssl_ciphers_prefix, base_ssl_ciphers_suffix, base_ssl_ecdh_curve, ip_whitelist, proxy_locations_ignore_headers, redirect_http_www_to_https_www_create, server_https_www_create, redirects_external_prevented, redirects_external_location, redirects_external_whitelisted, redirects_external_prevented_adhoc_config, use_compact_log_format, resolver) — parameter variants no production node uses — *accepted (Salatiel, 2026-11-27)*
-- **nginx_frontend_mail** — https_port, imaps_port, smtps_port, smtp_port, letsencrypt_certificate, smtp_helo: other ports, a non-letsencrypt certificate, or another helo name — parameter variants no production node uses (the fixture: the default ports, a letsencrypt-style bundle) — *new since Salatiel's review: for acceptance*
-- **nginx_static** — ssl, manage_ssl, redirect_to_https, redirect_to_www, allow_directory_listing, additional_ssl_protocols, additional_ssl_ciphers: TLS, redirects, directory listing on, an IP whitelist or extra TLS settings — parameter variants no production node uses on nginx_static (nginx_static_domain's set exercises HTTPS of the same define) — *new since Salatiel's review: for acceptance*
-- **nginx_static_domain** — redirect_to_www, redirect_default, allow_directory_listing, ip_whitelist, additional_ssl_protocols, additional_ssl_ciphers: the other combinations (redirect to www, a redirecting default server, directory listing, an IP whitelist, extra protocols or ciphers); plain HTTP of the same define is nginx_static's set — parameter variants no production node uses (the fixture: no www, no listing, no whitelist, the base TLS settings) — *new since Salatiel's review: for acceptance*
+- **nginx_frontend_mail** — https_port, imaps_port, smtps_port, smtp_port, letsencrypt_certificate, smtp_helo, proxy_ssl_verify: other ports, a non-letsencrypt certificate, another helo name, or a verified backend certificate — parameter variants no production node uses (the fixture: the default ports, a letsencrypt-style bundle) — *new since Salatiel's review: for acceptance*
+- **nginx_static** — ssl, manage_ssl, static_sslprefix, letsencrypt_certificate, redirect_to_https, redirect_to_www, redirect_default, allow_directory_listing, servers_create, server_default_create, ip_whitelist, adhoc_configs, http_port, https_port, additional_ssl_protocols, additional_ssl_ciphers, base_ssl_protocols_prefix, base_ssl_ciphers_prefix, base_ssl_ciphers_suffix, base_ssl_ecdh_curve: the other parameter values: TLS and its certificates and settings, redirects (to HTTPS, to www, from the default server), directory listing on, an IP whitelist, no servers or no default server, ad hoc configuration, other ports — parameter variants no production node uses on nginx_static (the fixture: plain HTTP with the defaults; nginx_static_domain's set exercises HTTPS and the redirects of the same define) — *new since Salatiel's review: for acceptance*
+- **nginx_static_domain** — redirect_to_www, redirect_default, allow_directory_listing, ip_whitelist, additional_ssl_protocols, additional_ssl_ciphers, servers_create, adhoc_configs, http_port, https_port, base_ssl_protocols_prefix, base_ssl_ciphers_prefix, base_ssl_ciphers_suffix, base_ssl_ecdh_curve: the other parameter values: redirect to www, a redirecting default server, directory listing, an IP whitelist, extra or other base TLS protocols, ciphers and curve, no servers, ad hoc configuration, other ports (plain HTTP of the same define is nginx_static's set) — parameter variants no production node uses (the fixture: no www, no listing, no whitelist, the base TLS settings, the default ports) — *new since Salatiel's review: for acceptance*
 - **node_base** — anti_ddos, apt_surface_list, bad_mark, ciphers, country_whitelist, customize_syslog_mode, custom_ntp, ddos_limit, ddos_limit_per_time_unit, ddos_limit_time_unit, filesystem_security, firewall_secure_extra, forward_iniface, good_mark, host_keys, internal_forward, internal_forward_list, ip_blacklist, ip_filter, ip_whitelist, kex_algorithm, macs, nameservers, ntp_servers, password_authentication, relevant_updates_method, relevant_updates_no_kernel, server_ppa, service_list, ssh_allow_root_login, ssh_port, syslog_mode: the parameters node_base forwards that no production node sets (custom NTP, nameservers, the extra firewall and its options, SSH options, syslog mode, apt and update options, filesystem security) — parameter variants no production node uses on node_base — *accepted (Salatiel, 2026-11-27)*
-- **node_base_desktop** — screenlock_users: the per-user KDE screen lock (screenlock_users) — a parameter variant no production node uses (user_kde_lock_screen's own set exercises the lock on kubuntu) — *new since Salatiel's review: for acceptance*
+- **node_base_desktop** — screenlock_users, screenlock_timeout_minutes, screenlock_grace_seconds, manage_gnome_screenlock, customize_syslog_mode, syslog_mode, apt_surface_list, firewall_strict_purge, firewall_ignore_patterns, password_authentication, ssh_allow_root_login, ssh_port, log_port, log_check_names: the other parameter values: the per-user KDE screen lock and other lock timings, no GNOME lock policy (manage_gnome_screenlock false, the default; the fixture turns it on), a customized syslog mode, a custom surface list, other firewall purge settings, password or root SSH login, another SSH or log port, log name checks — parameter variants no production node uses (the fixture: the log target, and the GNOME lock policy on) — *new since Salatiel's review: for acceptance*
 - **openvpn_server** — force_ifupdown: force_ifupdown true — a parameter variant no production node uses (the fixture keeps the default, false) — *accepted (Salatiel, 2026-11-27)*
 - **postfix_smtp_base** — extra_sec, dh_params_bits, letsencrypt_certificate: the extra_sec hardening (protocols, ciphers, a generated DH group) and Let's Encrypt-shaped certificates — parameter variants no production node uses (the fixture sets extra_sec and letsencrypt_certificate false) — *new since Salatiel's review: for acceptance*
 - **rsyslog_server** — max_sessions, notify_on_connection_close: another session limit or connection-close notices (max_sessions, notify_on_connection_close) — parameter variants no production node uses (the fixture keeps the defaults) — *new since Salatiel's review: for acceptance*
 - **ssh_secure** — root_login, port, host_keys, kex_algorithm, ciphers, macs: the other parameter variants (root_login true, another port, other host keys, kex algorithms, ciphers or MACs) — parameter variants no production node uses — *accepted (Salatiel, 2026-11-27)*
-- **user_desktop** — ignorekey, myppsigs, myppwrapped, screenlock_timeout_minutes, screenlock_grace_seconds: the other parameters (ignorekey, the ecryptfs values, non-default lock-screen values) as they reach user_base and user_kde_lock_screen — parameter variants no production node uses on user_desktop; their effects are user_base's and user_kde_lock_screen's outcomes, tested in their own sets — *new since Salatiel's review: for acceptance*
-- **user_desktop_sudoer** — ignorekey, myppsigs, myppwrapped, screenlock_timeout_minutes, screenlock_grace_seconds: the other parameters (ignorekey, the ecryptfs values, non-default lock-screen values) as they reach user_base and user_kde_lock_screen — parameter variants no production node uses on user_desktop_sudoer; their effects are user_base's and user_kde_lock_screen's outcomes, tested in their own sets — *new since Salatiel's review: for acceptance*
+- **user_desktop** — ignorekey, myppsigs, myppwrapped, screenlock_timeout_minutes, screenlock_grace_seconds, myhomemode, user_shell: the other parameters (ignorekey, the ecryptfs values, non-default lock-screen values, a managed home mode, another shell) as they reach user_base and user_kde_lock_screen — parameter variants no production node uses on user_desktop; their effects are user_base's and user_kde_lock_screen's outcomes, tested in their own sets — *new since Salatiel's review: for acceptance*
+- **user_desktop_sudoer** — ignorekey, myppsigs, myppwrapped, screenlock_timeout_minutes, screenlock_grace_seconds, myhomemode, user_shell: the other parameters (ignorekey, the ecryptfs values, non-default lock-screen values, a managed home mode, another shell) as they reach user_base and user_kde_lock_screen — parameter variants no production node uses on user_desktop_sudoer; their effects are user_base's and user_kde_lock_screen's outcomes, tested in their own sets — *new since Salatiel's review: for acceptance*
 - **openvpn_server** — compression: not accepted — compression off is tested: production is heading there (HQ item 3)
+
+### Rename reviews that did not pass (escalated per class, ruling 10)
+
+- **filesystem_apt** — reverified (reviews/rename/filesystem_apt/20261129T015835Z.json; escalations/filesystem_apt.behaviour.md)
+- **filesystem_yum** — reverified (reviews/rename/filesystem_yum/20261129T063918Z.json; escalations/filesystem_yum.behaviour.md)
+- **letsencrypt_base** — reverified, rerun (reviews/rename/letsencrypt_base/20261129T064557Z.json; escalations/letsencrypt_base.behaviour.md)
 
 ### Open escalations
 
+- escalations/filesystem_yum.behaviour.md: filesystem_yum — behaviour finding, ENVIRONMENT: the full-update check cannot finish within 600 s on the rhel9 node (OPEN 2026-11-28; more than one reasonable design)
 - escalations/letsencrypt_base.behaviour.md: letsencrypt_base — behaviour finding: the Hetzner DNS plugin cannot be installed on Ubuntu 24.04 (OPEN 2026-11-28; more than one reasonable design)
 
 ## One row per class
 
 | class | prod | node | behaviour | proven | open | stand-in | finding | local changes |
 |---|---:|---|---|---:|---:|---|---|---|
-| backup | 2 | ubuntu | stale | 6 | 1 |  |  | #14, #15, #26 |
+| backup | 2 | ubuntu | pass | 6 | 1 |  |  | #14, #15, #26 |
 | backup_rsnapshot | 2 | ubuntu | pass | 5 | 1 |  |  |  |
 | backup_rsnapshot_pre | 2 | ubuntu | pass | 5 | 0 |  |  |  |
-| caching_nameserver | 3 | ubuntu + ubuntu2 | stale | 6 | 1 |  |  | #9 |
-| dns_client | 58 | ubuntu | stale | 4 | 0 |  |  |  |
-| docker_container | 13 | ubuntu + ubuntu2 | stale | 9 | 2 |  |  |  |
+| caching_nameserver | 3 | ubuntu + ubuntu2 | pass | 6 | 1 |  |  | #9 |
+| dns_client | 58 | ubuntu | pass | 4 | 0 |  |  |  |
+| docker_container | 13 | ubuntu + ubuntu2 | pass | 9 | 2 |  |  |  |
 | extra_packages_el | RedHat-only (the fleet's RHEL servers are not counted by name) | rhel9 | pass | 3 | 1 |  |  |  |
-| filesystem_apt | at most 58 (the non-RedHat branch; the RHEL servers are not subtracted) | ubuntu | finding | 8 | 1 |  | yes | #24 |
+| filesystem_apt | at most 58 (the non-RedHat branch; the RHEL servers are not subtracted) | ubuntu | pass | 8 | 1 |  |  | #24 |
 | filesystem_base | 58 | ubuntu | pass | 6 | 0 |  |  |  |
 | filesystem_base_desktop | 20 | ubuntu | pass | 4 | 0 |  |  |  |
 | filesystem_lib64 | at most 58 (the non-RedHat branch; the RHEL servers are not subtracted) | ubuntu | pass | 2 | 0 |  |  |  |
@@ -90,52 +98,52 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 | firewall_secure | 78 | ubuntu + ubuntu2 | pass | 9 | 1 |  |  |  |
 | firewall_secure_extra | 0 (only where node_base's firewall_secure_extra is turned on; it defaults off and no node statement sets it) | ubuntu + ubuntu2 | finding | 14 | 4 |  | yes | #5 |
 | gnome_lock_screen | 20 | ubuntu | pass | 5 | 0 |  |  |  |
-| hashman_base | 1 | puppetserver + kubuntu | stale | 9 | 3 |  |  |  |
-| hashman_web | 1 | puppetserver + ubuntu2 | stale | 11 | 1 |  |  | #2 |
-| hello_world_flask | 0 | ubuntu | stale | 5 | 1 |  |  | #16 |
-| hello_world_flask_common | 0 | ubuntu | stale | 3 | 0 |  |  |  |
+| hashman_base | 1 | puppetserver + kubuntu | pass | 9 | 3 |  |  |  |
+| hashman_web | 1 | puppetserver + ubuntu2 | pass | 11 | 1 |  |  | #2 |
+| hello_world_flask | 0 | ubuntu | pass | 5 | 1 |  |  | #16 |
+| hello_world_flask_common | 0 | ubuntu | pass | 3 | 0 |  |  |  |
 | letsencrypt_base | 1 | puppetserver | stale | 5 | 3 |  |  |  |
 | letsencrypt_certificate | 0 | ubuntu | deferred | 0 | 0 | yes |  |  |
-| linux_policies_common | 0 | ubuntu | stale | 3 | 1 |  |  |  |
-| linux_policies_user | 0 | kubuntu | stale | 4 | 1 |  |  |  |
-| mariadb_server | 0 | ubuntu + ubuntu2 | stale | 6 | 1 |  |  |  |
-| mount_shares_desktop | 0 | gnome + ubuntu2 | stale | 3 | 2 |  |  |  |
-| mysql_db | 0 | ubuntu + ubuntu2 | stale | 5 | 1 |  |  |  |
-| mysql_server | 1 | ubuntu | stale | 5 | 0 |  |  |  |
-| network_dhcp | 3 | ubuntu | pass | 5 | 1 |  |  | #10 |
-| network_static | 0 | ubuntu | pass | 6 | 1 |  |  | #11, #12 |
-| network_vpn | 3 | ubuntu + ubuntu2 | stale | 5 | 2 | yes |  |  |
-| nginx_base | 33 | ubuntu | stale | 9 | 1 |  |  |  |
+| linux_policies_common | 0 | ubuntu | pass | 3 | 1 |  |  |  |
+| linux_policies_user | 0 | kubuntu | pass | 4 | 1 |  |  |  |
+| mariadb_server | 0 | ubuntu + ubuntu2 | pass | 6 | 1 |  |  |  |
+| mount_shares_desktop | 0 | gnome + ubuntu2 | pass | 3 | 2 |  |  |  |
+| mysql_db | 0 | ubuntu + ubuntu2 | pass | 5 | 1 |  |  |  |
+| mysql_server | 1 | ubuntu | pass | 5 | 0 |  |  |  |
+| network_dhcp | 3 | ubuntu | pass | 6 | 0 |  |  | #10 |
+| network_static | 0 | ubuntu | pass | 7 | 0 |  |  | #11, #12 |
+| network_vpn | 3 | ubuntu + ubuntu2 | pass | 6 | 2 | yes |  |  |
+| nginx_base | 33 | ubuntu | pass | 9 | 1 |  |  |  |
 | nginx_default_removal | 36 | ubuntu | pass | 1 | 0 |  |  |  |
 | nginx_frontend | 24 | ubuntu | pass | 9 | 1 |  |  |  |
 | nginx_frontend_domain | 35 | ubuntu | pass | 7 | 1 |  |  |  |
-| nginx_frontend_mail | 0 | ubuntu + ubuntu2 | stale | 5 | 1 |  |  |  |
-| nginx_static | 0 | ubuntu | stale | 3 | 1 |  |  |  |
-| nginx_static_domain | 1 | ubuntu | stale | 5 | 2 |  |  |  |
+| nginx_frontend_mail | 0 | ubuntu + ubuntu2 | pass | 7 | 1 |  |  |  |
+| nginx_static | 0 | ubuntu | pass | 3 | 1 |  |  |  |
+| nginx_static_domain | 1 | ubuntu | pass | 5 | 2 |  |  |  |
 | node_base | 58 | ubuntu | pass | 11 | 1 |  |  |  |
-| node_base_desktop | 0 | gnome | stale | 10 | 1 |  |  |  |
+| node_base_desktop | 0 | gnome | pass | 11 | 1 |  |  |  |
 | node_base_domain_desktop | 0 | ubuntu | pass | 7 | 0 |  |  |  |
 | openvpn_domain | 0 | ubuntu + dc | pass | 6 | 0 | yes |  | #17 |
 | openvpn_nm_connection | 0 | gnome + ubuntu2 | pass | 4 | 1 | yes |  |  |
-| openvpn_server | 3 | ubuntu + ubuntu2 | stale | 10 | 1 | yes |  | #7, #25 |
+| openvpn_server | 3 | ubuntu + ubuntu2 | finding | 11 | 1 | yes | yes | #7, #25 |
 | openvpn_set_vpn_passwd_file | 0 | kubuntu + ubuntu2 | pass | 5 | 1 |  |  | #21 |
 | packages_base | 78 | ubuntu | pass | 6 | 0 |  |  |  |
-| postfix_smtp_base | 0 | ubuntu + ubuntu2 | stale | 8 | 2 |  |  |  |
+| postfix_smtp_base | 0 | ubuntu + ubuntu2 | pass | 11 | 2 |  |  |  |
 | postfix_smtp_node | 3 | ubuntu + ubuntu2 | pass | 7 | 0 |  |  |  |
 | puppet_backup | 1 | ubuntu | pass | 5 | 1 |  |  |  |
-| puppet_boot_run | at most 2 (only where node_base's run_puppet_on_boot is turned on; it defaults off and 2 node statement(s) set it) | ubuntu | pass | 4 | 2 |  |  | #13 |
+| puppet_boot_run | at most 2 (only where node_base's run_puppet_on_boot is turned on; it defaults off and 2 node statement(s) set it) | ubuntu | pass | 5 | 1 |  |  | #13 |
 | puppet_commush | 2 | ubuntu | pass | 4 | 1 |  |  |  |
 | puppet_reports_cleanup | 1 | ubuntu | pass | 2 | 1 |  |  |  |
 | rsyslog_apparmor_exception | 1 | ubuntu | pass | 3 | 0 |  |  |  |
 | rsyslog_base | 77 | ubuntu | pass | 8 | 1 |  |  | #1, #23 |
 | rsyslog_client | 76 | ubuntu + ubuntu2 | pass | 7 | 1 |  |  | #22 |
-| rsyslog_server | 1 | ubuntu | stale | 6 | 1 |  |  |  |
-| sftp_only | 0 | ubuntu | stale | 4 | 0 |  |  |  |
+| rsyslog_server | 1 | ubuntu | pass | 6 | 1 |  |  |  |
+| sftp_only | 0 | ubuntu | pass | 4 | 0 |  |  |  |
 | ssh_secure | 58 | ubuntu | pass | 9 | 2 |  |  | #8 |
 | ssl_base | 38 | ubuntu | pass | 6 | 1 |  |  |  |
-| ssl_nginx | 0 | ubuntu | stale | 4 | 0 |  |  |  |
+| ssl_nginx | 0 | ubuntu | pass | 4 | 0 |  |  |  |
 | ssl_nginx_domain | 37 | ubuntu | pass | 6 | 0 |  |  |  |
-| ssl_postfix | 0 | ubuntu | stale | 5 | 0 |  |  |  |
+| ssl_postfix | 0 | ubuntu | pass | 5 | 0 |  |  |  |
 | sync | 2 | ubuntu + ubuntu2 | pass | 6 | 1 |  |  |  |
 | sysmon_backup | 1 | ubuntu | pass | 5 | 2 |  |  |  |
 | sysmon_base | 58 | ubuntu + ubuntu2 | pass | 14 | 0 |  |  | #3, #4 |
@@ -144,15 +152,15 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 | sysmon_integrity_node | 0 | ubuntu | pass | 4 | 1 |  |  |  |
 | sysmon_mysqldump_health | 0 | ubuntu | pass | 9 | 0 |  |  | #18, #20 |
 | sysmon_puppet_cert_status | 0 | ubuntu | pass | 3 | 0 |  |  | #19 |
-| user | 2 | ubuntu | stale | 7 | 1 |  |  |  |
-| user_base | 3 | ubuntu | stale | 7 | 1 |  |  |  |
-| user_desktop | 0 | kubuntu | stale | 3 | 1 |  |  |  |
-| user_desktop_sudoer | 0 | kubuntu | stale | 4 | 1 |  |  |  |
-| user_kde_lock_screen | 20 | kubuntu | stale | 6 | 2 |  |  |  |
+| user | 2 | ubuntu | pass | 7 | 1 |  |  |  |
+| user_base | 3 | ubuntu | pass | 8 | 1 |  |  |  |
+| user_desktop | 0 | kubuntu | pass | 3 | 1 |  |  |  |
+| user_desktop_sudoer | 0 | kubuntu | pass | 4 | 1 |  |  |  |
+| user_kde_lock_screen | 20 | kubuntu | pass | 6 | 2 |  |  |  |
 | user_kde_lock_screen_common | 20 | ubuntu | pass | 2 | 1 |  |  |  |
 | user_lock | 0 | puppetserver | pass | 2 | 0 |  |  |  |
 | user_samba | 0 | ubuntu | pass | 1 | 1 | yes |  |  |
-| user_sudoer | 1 | ubuntu | stale | 4 | 0 |  |  |  |
+| user_sudoer | 1 | ubuntu | pass | 7 | 0 |  |  |  |
 | user_sysmon | 0 | ubuntu | pass | 2 | 1 | yes |  |  |
 | users_sudoers | 0 | ubuntu | pass | 3 | 0 |  |  |  |
 
@@ -161,7 +169,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### backup
 
 - **Purpose:** Simple tar-based generic backups: a per-title script, run by cron, that archives the base directories into the backup directory as a dated, gzip-compressed tar (unless compression is off), and deletes that prefix's archives older than the retention period.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 2.
+- **Behaviour:** pass; node ubuntu; production machines: 2.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the per-title script is installed root:root 0755 with the parameters, and the user's crontab runs it at 23:00 every day of the month (`script-installed-with-the-parameters`, `cron-runs-it-at-2300`)
@@ -203,7 +211,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### caching_nameserver
 
 - **Purpose:** A caching nameserver with bind: it resolves names recursively for the node itself and for the allowed networks, answers repeated questions from its cache, and refuses everyone else; a changed configuration restarts it.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu, peer ubuntu2; production machines: 3.
+- **Behaviour:** pass; node ubuntu, peer ubuntu2; production machines: 3.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - bind9 is installed and named runs with a configuration named-checkconf accepts (`named-runs-with-a-valid-configuration`)
@@ -219,7 +227,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### dns_client
 
 - **Purpose:** Points the node's resolver at the given DNS servers, and only those, and keeps it so, so that names resolve through them.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 58.
+- **Behaviour:** pass; node ubuntu; production machines: 58.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the resolver names exactly the given servers, in order (`resolv-conf-names-exactly-the-given-servers`)
@@ -230,7 +238,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### docker_container
 
 - **Purpose:** Runs one container from an image (pulled at a tag or digest, optionally from a registry with credentials) under systemd, with its app port published on 127.0.0.1 only, and refreshes it when its image resource changes.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu, peer ubuntu2; production machines: 13.
+- **Behaviour:** pass; node ubuntu, peer ubuntu2; production machines: 13.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the image is pulled at the given tag (`the-container-runs-the-image-under-systemd`)
@@ -261,20 +269,19 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### filesystem_apt
 
 - **Purpose:** Apt update tooling for Ubuntu 24.04 servers (the target release; the 20.04/22.04 openscap package branch is not in Phase 1): a wrapper that upgrades a package only if it is installed and has an update (never installing anything new), surface, kernel and full update scripts, and a daily job that lists the relevant (High or above) security updates from Canonical's OVAL data with openscap (for monitoring), and a script that installs the updates on that list through the wrapper; each script is run here.
-- **Behaviour:** finding — the-full-update-script-leaves-nothing-to-upgrade; node ubuntu; production machines: at most 58 (the non-RedHat branch; the RHEL servers are not subtracted).
+- **Behaviour:** pass; node ubuntu; production machines: at most 58 (the non-RedHat branch; the RHEL servers are not subtracted).
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the update scripts are installed (wrapper, surface, kernel, full, relevant updates) and openscap is available for the relevant-updates job (`helper-scripts-installed`)
   - the wrapper updates an installed package and never installs a missing one (`the-wrapper-never-installs-a-missing-package`, `the-wrapper-upgrades-an-installed-package-with-an-update`)
   - the surface script updates the server surface list (server_mode true) through the wrapper (`surface-list-and-daily-job`, `the-surface-script-updates-an-outdated-surface-package`)
-  - a daily job lists the relevant (High and above) security updates from Canonical's OVAL data, and the relevant-updates script installs them (`surface-list-and-daily-job`, `the-daily-job-lists-relevant-updates`, `the-job-s-list-is-installed-by-the-relevant-updates-script`, `the-relevant-updates-on-the-list-get-installed`)
+  - a daily job lists the relevant (High and above) security updates from Canonical's OVAL data, and the relevant-updates script installs them (`surface-list-and-daily-job`, `the-high-job-leaves-medium-updates-out`, `the-daily-job-lists-relevant-updates`, `the-job-s-list-is-installed-by-the-relevant-updates-script`, `the-relevant-updates-on-the-list-get-installed`)
   - the kernel script brings the kernel metapackage up to date (`the-kernel-script-brings-the-kernel-metapackage-up-to-date`)
   - the full update script leaves nothing to upgrade (`the-full-update-script-leaves-nothing-to-upgrade`)
   - the desktop variant (server_mode false): the desktop surface list and the compatibility link (`the-desktop-surface-list-and-link`)
   - the parameter variants: relevant_updates_method 0 (no relevant-updates script), relevant_updates_no_kernel true and a custom apt_surface_list (`method-0-installs-no-relevant-updates-script`, `no-kernel-and-a-custom-surface-list`, `the-no-kernel-job-lists-no-kernel-package`)
 - **Open rows:**
   - the Hiera variants prio_threshold, checkhour and checkmin (the daily job's priority and time) — why: the daily job's priority and time come from Hiera keys (per node or global), which a variant run does not vary — lifted by: capability: a Hiera variant per run (phase3.py variants vary the node kind and the class's params fixture)
-- **Finding:** the-full-update-script-leaves-nothing-to-upgrade (escalations/filesystem_apt.behaviour.md)
 - **Local changes:** #24: filesystem_apt.pp, the else branch of the surface-list selection (baseline :60): a custom `apt_surface_list` is joined with spaces (`join($apt_surface_list, " ")`), as the server and desktop lists already are (baseline :54, :56), with a one-line comment;
 
 ### filesystem_base
@@ -454,7 +461,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
   - other hosts are rate-limited against SSH brute force (overall 20 a minute with a burst of 5, 8 held per host, 15 new a minute per host) (`a-burst-of-new-ssh-connections-is-cut-at-the-limit`, `the-ssh-rule-counters-are-recorded`, `held-connections-stop-at-eight`, `only-the-per-host-limit-dropped-the-held-connections`, `new-connections-stop-at-fifteen-a-minute`)
   - rules Puppet does not manage are purged at the next agent run (strict_purge true) (`an-unmanaged-rule-is-added`, `the-next-agent-run-purges-the-unmanaged-rule`)
   - the emergency flush script is installed, clears every rule when run, and the next agent run rebuilds the firewall (`flush-script-installed`, `the-flush-script-clears-every-rule`, `the-next-agent-run-rebuilds-the-firewall`)
-  - the running rules are saved for the next boot (`the-running-rules-are-saved-for-the-next-boot`)
+  - the running rules are saved for the next boot, and after a reboot they are back (`the-running-rules-are-saved-for-the-next-boot`, `after-a-reboot-the-rules-are-back`)
   - strict mode (only listed hosts reach SSH), and strict_purge false with ignore_patterns (unmanaged rules matching a pattern kept) (`strict-mode-has-no-rate-limit-only-the-whitelist`, `strict-mode-admits-a-listed-source-and-drops-an-unlisted-one`, `keep-two-unmanaged-rules-are-planted`, `keep-the-agent-run-keeps-the-matching-rule`)
 - **Open rows:**
   - traffic to 127.0.0.0/8 arriving on another interface is rejected (rule 002) — why: a packet to 127.0.0.0/8 that arrives on a non-loopback interface never reached INPUT on a lab node, so rule 002 has nothing to act on there — lifted by: capability: a node kind whose kernel passes a 127.0.0.0/8 destination from another interface to INPUT
@@ -502,7 +509,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### hashman_base
 
 - **Purpose:** Provides Hashman, a Puppet-based user directory managed from the command line: the pp_auth CLI and its library, configured from Hiera, and a user database kept as Puppet code in the master's manifests, created empty on the first run and never overwritten afterwards, from which the master's catalogs give users and password hashes to other machines.
-- **Behaviour:** stale — the check file changed after its review; node puppetserver, peer kubuntu; production machines: 1.
+- **Behaviour:** pass; node puppetserver, peer kubuntu; production machines: 1.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the CLI, its library configured from Hiera and its Python packages are installed, and the CLI starts (`config-rendered-from-hiera`, `python-dependencies-installed`, `cli-wrapper-starts-the-cli`)
@@ -511,7 +518,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
   - the server's next agent run leaves the database as the administrator left it (replace no) (`the-next-agent-run-keeps-the-database`)
   - another machine gets the user, its name, its password and its SSH key from the database through the master's catalog (`admin-sets-a-key-and-revokes-users`, `a-client-applies-the-user-from-the-database`)
   - a user the administrator locks or expires is refused on the other machine and gets no SSH key there; a deleted user leaves the database (`admin-sets-a-key-and-revokes-users`, `a-client-refuses-the-locked-and-expired-users`)
-  - every notifying CLI command (useradd, unlock, setpw, auth, lock, expire, userdel) mails the support team its result, through the local MTA (`the-support-team-is-notified-of-each-command`)
+  - every notifying CLI command that runs without hashman_web (useradd, unlock, setpw, auth, extauth, lock, expire, unexpire, userdel; NOTIFCMDS) mails the support team its result, from the Hiera sender; reset and inform need hashman_web (the next row) (`the-support-team-is-notified-of-each-command`)
   - without hashman_web, the CLI refuses the commands that mail the user (useradd without SILENT, inform) and changes nothing (`user-mail-commands-need-hashman-web`)
   - encrypted home data (setecryptfs) reaching the other machine (`admin-sets-a-key-and-revokes-users`, `a-client-gets-the-encrypted-home-data`, `the-stored-passphrase-opens-the-client-home`)
 - **Open rows:**
@@ -522,7 +529,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### hashman_web
 
 - **Purpose:** The Hashman web portal on the Puppet master: users log in through nginx over HTTPS and change their own password, which Hashman writes to the user database that the master's catalogs give to every node; its backend listens on the local machine only.
-- **Behaviour:** stale — the check file changed after its review; node puppetserver, peer ubuntu2; production machines: 1.
+- **Behaviour:** pass; node puppetserver, peer ubuntu2; production machines: 1.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the hashman web service runs and its backend listens on the local machine only (`hashman-service-on-8080`, `backend-serves-the-portal`)
@@ -543,7 +550,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### hello_world_flask
 
 - **Purpose:** Deploys a small Flask web application (a welcome page) under the local directory and runs it with gunicorn as a systemd service on the given address and port, restarting it whenever its files or unit change.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 0.
+- **Behaviour:** pass; node ubuntu; production machines: 0.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the service runs gunicorn in the app directory, bound to the configured address and port only (`service-running-and-enabled`, `unit-runs-gunicorn-in-the-app-dir`, `not-served-on-another-address`)
@@ -558,7 +565,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### hello_world_flask_common
 
 - **Purpose:** Provides what every hello_world_flask demo application needs: the Python Flask framework and the gunicorn WSGI server (so an application can be served), and the directory under the local tree the applications live in.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 0.
+- **Behaviour:** pass; node ubuntu; production machines: 0.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the applications' directory exists, root-owned (`the-applications-directory`)
@@ -587,12 +594,12 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - **Behaviour:** deferred — second-node, lifted by ubuntu2; node ubuntu; production machines: 0.
 - **Tracker:** `[from: release-0.9.10]`
 - **Deferred:** needs second-node, lifted by ubuntu2
-- **Stand-in:** `letsencrypt_cert_standin` — lifted by: an ACME test endpoint in the lab, so certbot obtains a real certificate (HQ batch-7 ruling 2). Plan: stays; for Salatiel's explicit acceptance: a real lift needs a sandbox DNS zone and an API token against Let's Encrypt staging (documentation list, cutover row 8) (HQ 2026-11-23)
+- **Stand-in:** `letsencrypt_cert_standin` — lifted by: an ACME test endpoint in the lab, so certbot obtains a real certificate (HQ batch-7 ruling 2). Plan: stays; for Salatiel's explicit acceptance: a real lift needs a sandbox DNS zone and an API token against Let's Encrypt staging (documentation list, cutover row 8); the class side is prepared, waiting for Salatiel's test zone and token (HQ 2026-11-27 item 10, escalations/letsencrypt_certificate.staging.md) (HQ 2026-11-23)
 
 ### linux_policies_common
 
 - **Purpose:** Provides what every desktop user's Linux policies need: the linux-policies tree under the local directory, the runner script that executes a user's composed policy script, and an XDG autostart entry that runs it at each desktop log-in.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 0.
+- **Behaviour:** pass; node ubuntu; production machines: 0.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the module's linux-policies tree is deployed under the local directory (`policies-tree-deployed`)
@@ -604,7 +611,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### linux_policies_user
 
 - **Purpose:** Composes a desktop user's Linux policy script from the given policy lines (under linux-policies/USER/<user>.sh, owned by the user) and runs those policies as the user on every agent run while the user is logged in, and at each desktop log-in through the common autostart entry.
-- **Behaviour:** stale — the check file changed after its review; node kubuntu; production machines: 0.
+- **Behaviour:** pass; node kubuntu; production machines: 0.
 - **Tracker:** `[from: release-0.9.10; upstream defect fixed: policy exec guarded by the script login check]`
 - **Proven:**
   - USER/<user>.sh is composed from the header and the given policies, owned by the user, 0700 (`user-policy-script-composed`)
@@ -617,7 +624,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### mariadb_server
 
 - **Purpose:** Runs a MariaDB server whose root account is local only, with up to two users (read/write and read-only) that log in from any host with ed25519 passwords and only over TLS, using certificates the class generates from Hiera's subject data.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu, peer ubuntu2; production machines: 0.
+- **Behaviour:** pass; node ubuntu, peer ubuntu2; production machines: 0.
 - **Tracker:** `[from: 874f854; upstream defect fixed: certificate generation guarded by its post-condition]`
 - **Proven:**
   - MariaDB runs with the class's TLS files, required secure transport, the ed25519 plugin and a bind on every address (`mariadb-server-installed-and-running`, `server-runs-the-override-options`, `ed25519-plugin-active`, `insecure-transport-refused`)
@@ -632,7 +639,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### mount_shares_desktop
 
 - **Purpose:** Gives a desktop user two scripts on their Desktop that mount and unmount their network (CIFS) shares under /tmp with their own credentials, asking for the password when it is not given, and optionally open them in the file manager or link them.
-- **Behaviour:** stale — the check file changed after its review; node gnome, peer ubuntu2; production machines: 0.
+- **Behaviour:** pass; node gnome, peer ubuntu2; production machines: 0.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the mount and unmount scripts are on the user's Desktop, root-owned and executable, rendered with the shares and options (`scripts-on-the-desktop-root-owned-executable`, `scripts-render-the-share-and-options`)
@@ -645,7 +652,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### mysql_db
 
 - **Purpose:** Creates a MySQL database with a read/write account and, optionally, a read-only one, both reachable from any host but only over TLS, so applications get a database of their own with the privileges they need.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu, peer ubuntu2; production machines: 0.
+- **Behaviour:** pass; node ubuntu, peer ubuntu2; production machines: 0.
 - **Tracker:** `[from: 874f854]`
 - **Proven:**
   - the MySQL server stays the one running beside the database (no MariaDB replaces it) (`mysql-server-survives-the-define`)
@@ -659,7 +666,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### mysql_server
 
 - **Purpose:** Runs an Oracle MySQL server from the Ubuntu packages with the data in a custom directory, accepting only TLS connections with the given certificates, with the given root password and the default accounts removed, AppArmor allowing the custom paths.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 1.
+- **Behaviour:** pass; node ubuntu; production machines: 1.
 - **Tracker:** `[from: 874f854]`
 - **Proven:**
   - MySQL (not MariaDB) 8.0 runs, enabled, from the managed configuration and the custom data directory (`mysql-not-mariadb-installed-and-running`, `server-reports-mysql-from-the-managed-config`, `managed-config-file-rendered`)
@@ -679,8 +686,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
   - at boot the interface gets an address from the LAN's DHCP server (`a-lan-with-a-dhcp-server-on-the-interface`, `the-boot-step-gives-the-interface-a-dhcp-address`)
   - the interface keeps its DHCP address through a restart of the networking service (`a-restart-of-networking-keeps-the-address`)
   - the node's primary interface keeps working (ifupdown beside netplan, HQ batch-15 ruling 5) (`the-primary-interface-keeps-working`)
-- **Open rows:**
-  - an actual reboot brings the interface up — why: a run does not reboot the class's node; the boot step (the networking service a boot starts) is run instead — lifted by: capability: a reboot of the class's node inside a phase3 run
+  - an actual reboot brings the interface up with a DHCP address, and the primary interface keeps working (`the-test-lan-comes-back-at-boot`, `after-a-reboot-the-interface-has-a-dhcp-address`, `after-a-reboot-the-primary-interface-keeps-working`)
 - **Local changes:** #10: `ensure_packages(['ifupdown'], { 'ensure' => 'present' })` before the class's packages (network_dhcp.pp:13-16, with a three-line comment;
 
 ### network_static
@@ -695,20 +701,20 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
   - the interface keeps its address through a restart of the networking service (`a-restart-of-networking-keeps-the-address`)
   - the default route goes through the given gateway on the configured interface once it is up (local change (`the-default-route-goes-through-the-gateway`)
   - the node's other routes and its management path keep working beside the class's default route (the NAT route stays, behind it; the host-only route stays) (`the-primary-interface-keeps-working`)
-- **Open rows:**
-  - an actual reboot brings the interface up — why: a run does not reboot the class's node; the boot step (the networking service a boot starts) is run instead — lifted by: capability: a reboot of the class's node inside a phase3 run
+  - an actual reboot brings the interface up, with its address and the default route through the gateway, and the node's other routes stay (`the-test-lan-comes-back-at-boot`, `after-a-reboot-the-interface-is-up-with-its-address-and-route`, `after-a-reboot-the-gateway-answers-and-the-other-routes-stay`)
 - **Local changes:** #11: `ensure_packages(['ifupdown'], { 'ensure' => 'present' })` before the class's packages (network_static.pp:13-16, with a three-line comment;; #12: `network_route { 'default': ...
 
 ### network_vpn
 
 - **Purpose:** A VPN gateway: an OpenVPN server whose clients resolve names through the VPN's own caching nameserver on the VPN bridge (allowed through the firewall on the bridge), and reach the WAN through the server, forwarded and masqueraded.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu, peer ubuntu2; production machines: 3.
+- **Behaviour:** pass; node ubuntu, peer ubuntu2; production machines: 3.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - a client connects, gets an address on the VPN network and the VPN's nameserver as DNS (`vpn-server-on-the-vpn-network`, `vpn-account-on-the-server`, `client-connects-and-resolves-through-the-vpn-nameserver`)
   - the VPN's nameserver answers VPN clients recursively through the bridge, over a default drop (`nameserver-serves-the-vpn-network`, `firewall-accepts-dns-on-the-bridge`, `the-lab-nat-ipv6-route-is-removed`, `a-wan-host-and-default-drops`, `the-client-resolves-and-reaches-the-wan-through-the-server`, `the-composed-rules-counted-the-flows`)
   - a VPN client reaches the WAN through the server, masqueraded behind the server's WAN address (`forwarding-and-nat-to-the-wan`, `a-wan-host-and-default-drops`, `the-client-resolves-and-reaches-the-wan-through-the-server`, `the-composed-rules-counted-the-flows`)
   - a client that uses the class's cipher (openvpn_cipher AES-256-CBC, the default) connects with it (`a-client-on-the-class-cipher-connects`)
+  - after a reboot the gateway is back (the server, the bridge, the nameserver on it, forwarding and NAT), and a client connects again, resolves through the VPN's nameserver and reaches the WAN masqueraded (`the-stand-in-primary-interface-comes-back-at-boot`, `after-a-reboot-the-gateway-is-back`, `after-a-reboot-the-wan-host-is-there-again`, `after-a-reboot-a-client-connects-resolves-and-reaches-the-wan`)
   - another client DNS server pushed to VPN clients (openvpn_client_dns) (`another-client-dns-is-pushed`)
 - **Open rows:**
   - client isolation, the bridge and the server at boot, the hairpin rule, the data channel's compression, and each composed class's own behaviours — why: these are the composed classes' own behaviours, checked by their own sets under their own fixtures (openvpn_server, firewall_addon_openvpn_server, caching_nameserver, firewall_addon_caching_nameserver; openvpn_server's compression is a finding, escalations/openvpn_server.behaviour.md); this set covers what the composition adds — lifted by: capability: running each composed class's checks inside network_vpn's own run (a set holds its own class's checks)
@@ -718,7 +724,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### nginx_base
 
 - **Purpose:** The common nginx base of every web frontend: nginx installed and running from the distribution's package with a valid configuration (dynamic modules loaded once), auto worker processes, no version in the Server header, the site's two log formats, and a strong Diffie-Hellman group kept private, plus ad-hoc configuration when given.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 33.
+- **Behaviour:** pass; node ubuntu; production machines: 33.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - nginx comes from the distribution's archive (manage_repo false), with no nginx.org repository added (`nginx-comes-from-the-ubuntu-archive`)
@@ -778,33 +784,35 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### nginx_frontend_mail
 
 - **Purpose:** Makes a node the mail frontend of a domain: nginx proxies IMAPS (993), SMTPS (465) and SMTP (25) to the mail backend, each session authorised through a local auth_http server and carried by a local stream to the backend, which itself checks the user's credentials, and proxies the backend's web interface on HTTPS, all behind the frontend's certificate.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu, peer ubuntu2; production machines: 0.
+- **Behaviour:** pass; node ubuntu, peer ubuntu2; production machines: 0.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - nginx runs a valid configuration listening on 993, 465 and 25, with an auth server and a stream per protocol (stream access log off) (`nginx-config-valid-and-running`, `mail-ports-listen`, `auth-servers-point-each-protocol-at-its-stream`, `streams-listen-and-stream-access-log-off`)
-  - SMTPS and IMAPS present the frontend's certificate (`smtps-and-imaps-serve-the-frontend-certificate`)
+  - HTTPS, SMTPS and IMAPS present the frontend's certificate (`smtps-and-imaps-serve-the-frontend-certificate`)
   - SMTP on 25 delivers through the proxy to the backend, SMTPS relays the client's login to the backend, and IMAPS logs in there and sees the mail (`the-peer-serves-the-mail-backend`, `smtp-25-delivers-through-the-proxy`, `smtps-465-relays-the-client-login-to-the-backend`, `imaps-993-logs-in-at-the-backend-and-sees-the-mail`, `the-backend-received-the-sessions-from-the-proxy`)
   - a wrong password on SMTPS or IMAPS is refused by the backend (`smtps-465-wrong-password-is-refused-by-the-backend`, `imaps-993-wrong-password-is-refused-by-the-backend`)
   - HTTPS for the domain proxies to the backend's web interface (`https-443-proxies-to-the-backend-web-interface`)
+  - SMTP on 25 greets with the helo name, the domain by default (smtp_helo) (`smtp-25-greets-with-the-helo-name`)
+  - the streams do not verify the backend's certificate (proxy_ssl_verify false, the default) (`streams-leave-the-backend-certificate-unverified`)
 - **Open rows:**
-  - other ports, a non-letsencrypt certificate, or another helo name — why: parameter variants no production node uses (the fixture: the default ports, a letsencrypt-style bundle) — accepted gap (production does not use https_port, imaps_port, smtps_port, smtp_port, letsencrypt_certificate, smtp_helo)
+  - other ports, a non-letsencrypt certificate, another helo name, or a verified backend certificate — why: parameter variants no production node uses (the fixture: the default ports, a letsencrypt-style bundle) — accepted gap (production does not use https_port, imaps_port, smtps_port, smtp_port, letsencrypt_certificate, smtp_helo, proxy_ssl_verify)
 
 ### nginx_static
 
 - **Purpose:** Serves a domain's static content over nginx with the class's defaults: plain HTTP from the web root, a default server that answers any other host with 404, no directory listing, and the distribution's default site removed.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 0.
+- **Behaviour:** pass; node ubuntu; production machines: 0.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - nginx accepts the configuration and serves the domain's files from the web root over plain HTTP (`nginx-config-valid`, `http-serves-www-root-for-the-domain`)
   - any other host gets 404 from the default server, and the distribution's default site is gone (`other-hosts-get-404`, `package-default-site-removed`)
   - a directory without an index is not listed (`a-directory-is-not-listed`)
 - **Open rows:**
-  - TLS, redirects, directory listing on, an IP whitelist or extra TLS settings — why: parameter variants no production node uses on nginx_static (nginx_static_domain's set exercises HTTPS of the same define) — accepted gap (production does not use ssl, manage_ssl, redirect_to_https, redirect_to_www, allow_directory_listing, additional_ssl_protocols, additional_ssl_ciphers)
+  - the other parameter values: TLS and its certificates and settings, redirects (to HTTPS, to www, from the default server), directory listing on, an IP whitelist, no servers or no default server, ad hoc configuration, other ports — why: parameter variants no production node uses on nginx_static (the fixture: plain HTTP with the defaults; nginx_static_domain's set exercises HTTPS and the redirects of the same define) — accepted gap (production does not use ssl, manage_ssl, static_sslprefix, letsencrypt_certificate, redirect_to_https, redirect_to_www, redirect_default, allow_directory_listing, servers_create, server_default_create, ip_whitelist, adhoc_configs, http_port, https_port, additional_ssl_protocols, additional_ssl_ciphers, base_ssl_protocols_prefix, base_ssl_ciphers_prefix, base_ssl_ciphers_suffix, base_ssl_ecdh_curve)
 
 ### nginx_static_domain
 
 - **Purpose:** Sets up nginx servers (vhosts) that serve a domain's static content from a local directory, with the class's redirect and TLS options, so requests for the domain get that content.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 1.
+- **Behaviour:** pass; node ubuntu; production machines: 1.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - nginx accepts the configuration, and plain HTTP for the domain is redirected to HTTPS keeping the path and query (`nginx-config-valid`, `http-redirects-to-https-same-host`)
@@ -813,8 +821,8 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
   - the TLS policy holds (TLS 1.2 only, the server's cipher order, the 2048-bit DH group, the prime256v1 curve) (`tls12-only`, `server-cipher-order-and-dh-group`, `ecdh-curve-prime256v1`)
   - a default server for other hosts (server_default_create) and Let's Encrypt-shaped certificate files (letsencrypt_certificate), as production sets them (`prod-an-unknown-host-gets-404-from-the-default-server`, `prod-serves-the-letsencrypt-shaped-files`, `prod-the-domain-still-redirects-to-https`)
 - **Open rows:**
-  - the other combinations (redirect to www, a redirecting default server, directory listing, an IP whitelist, extra protocols or ciphers); plain HTTP of the same define is nginx_static's set — why: parameter variants no production node uses (the fixture: no www, no listing, no whitelist, the base TLS settings) — accepted gap (production does not use redirect_to_www, redirect_default, allow_directory_listing, ip_whitelist, additional_ssl_protocols, additional_ssl_ciphers)
-  - serving with a Let's Encrypt certificate (letsencrypt_certificate true) — why: a Let's Encrypt certificate needs an ACME endpoint the lab can reach and that can validate the domain — lifted by: capability: an ACME test endpoint in the lab (as for letsencrypt_certificate's stand-in)
+  - the other parameter values: redirect to www, a redirecting default server, directory listing, an IP whitelist, extra or other base TLS protocols, ciphers and curve, no servers, ad hoc configuration, other ports (plain HTTP of the same define is nginx_static's set) — why: parameter variants no production node uses (the fixture: no www, no listing, no whitelist, the base TLS settings, the default ports) — accepted gap (production does not use redirect_to_www, redirect_default, allow_directory_listing, ip_whitelist, additional_ssl_protocols, additional_ssl_ciphers, servers_create, adhoc_configs, http_port, https_port, base_ssl_protocols_prefix, base_ssl_ciphers_prefix, base_ssl_ciphers_suffix, base_ssl_ecdh_curve)
+  - a certificate Let's Encrypt actually issued (the prod variant serves the Let's Encrypt-shaped files of a stand-in certificate) — why: a Let's Encrypt certificate needs an ACME endpoint the lab can reach and that can validate the domain — lifted by: capability: an ACME test endpoint in the lab (as for letsencrypt_certificate's stand-in)
 
 ### node_base
 
@@ -839,21 +847,22 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### node_base_desktop
 
 - **Purpose:** The base profile of a desktop: the common packages without unattended upgrades, SSH hardened, the firewall with IPv6 input and forwarding dropped, desktop APT helpers with a nightly relevant-updates job, logs shipped to the central log server, the GNOME and per-user KDE screen lock policies, and the Puppet agent running as a daemon.
-- **Behaviour:** stale — the check file changed after its review; node gnome; production machines: 0.
+- **Behaviour:** pass; node gnome; production machines: 0.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - SSH is hardened with no password or root login, and unattended upgrades are removed (`ssh-hardened-without-password-or-root-login`, `unattended-upgrades-removed`)
+  - the common packages are present, iptables-persistent among them, and supervisor and cloud-init absent (packages_base) (`the-common-packages`)
   - the IPv4 firewall is firewall_secure's (INPUT and FORWARD dropped by default, the SSH whitelist and limit) (`the-ipv4-firewall-is-firewall-secure`)
-  - the local directories are in place (filesystem_base_desktop), and syslog's file is left to rsyslog (customize_syslog_mode false) (`the-local-directories-are-in-place`)
+  - the local directories are in place (filesystem_base_desktop) (`the-local-directories-are-in-place`)
   - the APT helpers are in desktop mode (the desktop surface list, the desktop link) and the relevant-updates script exists (`the-apt-helpers-are-in-desktop-mode`)
   - IPv6 input and forwarding are dropped (`ipv6-input-and-forward-dropped`)
   - the relevant updates run nightly at 02:00 from root's crontab (`nightly-relevant-updates-cron`)
   - logs are forwarded to the configured log target and port (`logs-forwarded-to-the-log-target`)
   - the GNOME screen lock policy is served (manage_gnome_screenlock) (`gnome-lock-policy-served`)
   - the puppet service is enabled and running (`puppet-service-enabled-and-running`)
-  - the puppet agent daemon running on its interval (`the-agent-daemon-runs-the-catalog`)
+  - the puppet agent daemon makes a clean catalog run once it is started (`the-agent-daemon-runs-the-catalog`)
 - **Open rows:**
-  - the per-user KDE screen lock (screenlock_users) — why: a parameter variant no production node uses (user_kde_lock_screen's own set exercises the lock on kubuntu) — accepted gap (production does not use screenlock_users)
+  - the other parameter values: the per-user KDE screen lock and other lock timings, no GNOME lock policy (manage_gnome_screenlock false, the default; the fixture turns it on), a customized syslog mode, a custom surface list, other firewall purge settings, password or root SSH login, another SSH or log port, log name checks — why: parameter variants no production node uses (the fixture: the log target, and the GNOME lock policy on) — accepted gap (production does not use screenlock_users, screenlock_timeout_minutes, screenlock_grace_seconds, manage_gnome_screenlock, customize_syslog_mode, syslog_mode, apt_surface_list, firewall_strict_purge, firewall_ignore_patterns, password_authentication, ssh_allow_root_login, ssh_port, log_port, log_check_names)
 
 ### node_base_domain_desktop
 
@@ -901,11 +910,12 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### openvpn_server
 
 - **Purpose:** An OpenVPN server that bridges its clients onto a LAN bridge: clients authenticate with a local account (PAM, no client certificate), get an address from the bridge's pool and the pushed routes and DNS, reach the server's LAN side, cannot reach each other (client isolation), and the bridge and the server are configured to come back at boot. The data channel uses the class's cipher (AES-256-CBC by default) and LZO compression (comp-lzo by default).
-- **Behaviour:** stale — the check file changed after its review; node ubuntu, peer ubuntu2; production machines: 3.
+- **Behaviour:** finding — the-data-channel-is-compressed-both-ways; node ubuntu, peer ubuntu2; production machines: 3.
 - **Tracker:** `[from: release-0.9.10; upstream defect fixed: module owns the unit (duplicate service dropped, notifies retargeted)]`
 - **Proven:**
   - the server listens on UDP 1194 at the bound address with the bridged tap0, the pool, PAM auth and the renegotiation interval (`server-listens-on-the-bound-address`, `server-config-rendered`)
   - the server's unit is enabled, so the VPN server comes back at boot (`server-unit-enabled-at-boot`)
+  - after a reboot the bridge and the server are back, and a client connects again and reaches the server's LAN side (`the-stand-in-primary-interface-comes-back-at-boot`, `after-a-reboot-the-bridge-and-the-server-are-back`, `after-a-reboot-a-client-connects-again`)
   - the data channel is LZO-compressed in both directions (comp-lzo, the default) (`the-data-channel-is-compressed-both-ways`)
   - a client that uses the class's cipher (AES-256-CBC, the default) connects with it (`a-client-on-the-class-cipher-connects`)
   - the bridge carries the LAN address with tap0 as a port, and is set up through ifupdown with the networking service enabled (boot) (`bridge-holds-the-lan-address-and-tap0`, `networking-brings-up-the-bridge-at-boot`)
@@ -917,6 +927,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - **Open rows:**
   - force_ifupdown true — why: a parameter variant no production node uses (the fixture keeps the default, false) — accepted gap (production does not use force_ifupdown)
 - **Stand-in:** `p8test_dhcp_primary` — lifted by: a dedicated real NIC the class may take over as its primary interface (an extra VirtualBox NIC on a gateway node; HQ batch-8 ruling 3). Plan: accepted (Salatiel, 2026-11-27)
+- **Finding:** the-data-channel-is-compressed-both-ways (escalations/openvpn_server.behaviour.md)
 - **Local changes:** #7: `$data_ciphers = join(unique(['AES-256-GCM', 'AES-128-GCM', 'CHACHA20-POLY1305', $cipher]), ':')` (openvpn_server.pp:157-159, with a two-line comment) and `'data-ciphers' => $data_ciphers` added to the server's custom_options (:185;; #25: openvpn_server.pp: `compression => $compression` (baseline :166) gets `'none'` mapped to undef, with a two-line comment;
 
 ### openvpn_set_vpn_passwd_file
@@ -950,7 +961,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### postfix_smtp_base
 
 - **Purpose:** An SMTP submission server with TLS and layered restrictions: only listed client IPs may use it, only its own SASL users (dovecot's passwd-file, not system accounts) may send, only MAIL FROM addresses in a general list are allowed, and each address only for the users configured for it; TLS is mandatory.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu, peer ubuntu2; production machines: 0.
+- **Behaviour:** pass; node ubuntu, peer ubuntu2; production machines: 0.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - smtpd listens on the configured port, greets with the configured host name and presents the site's certificate over STARTTLS (`smtpd-on-the-configured-port-with-the-hostname`, `starttls-presents-the-sslprefix-bundle`)
@@ -960,6 +971,9 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
   - a logged-in user's message to a non-local domain is relayed (accepted at RCPT under smtpd_relay_restrictions) and delivered by postfix's SMTP client straight to the recipient's host (relayhost empty), here an address-literal recipient on the peer, whose sink receives it (`a-mail-sink-on-the-peer`, `relayed-to-another-domain`, `the-sink-received-the-relayed-mail`)
   - TLS is mandatory (no AUTH offered and MAIL FROM and AUTH refused before STARTTLS) (`tls-and-own-users-only`)
   - system accounts cannot authenticate (dovecot's passdb is the passwd-file only; an OS account whose password the OS accepts gets 535) (`tls-and-own-users-only`)
+  - PLAIN and LOGIN are the SASL mechanisms, and a user authenticates through LOGIN (`the-login-mechanism-authenticates`)
+  - the mail command (mailutils) sends through this postfix (`the-mail-command-sends-through-postfix`)
+  - outgoing delivery uses TLS when the receiving host offers it (opportunistic TLS) (`a-mail-sink-on-the-peer`, `relayed-to-another-domain`, `the-sink-received-the-relayed-mail`)
   - on outgoing delivery, a From header that matches none of do_not_warn_from_addresses_regexes is logged as a warning (and still delivered); one that matches is not (`relayed-to-another-domain`, `the-sink-received-the-relayed-mail`)
 - **Open rows:**
   - a recipient domain resolved through its MX (a DNS lookup for the domain's mail exchanger) — why: the relay is exercised with an address-literal recipient, which skips the MX lookup; the lab's DNS serves no MX for a fixture domain — lifted by: capability: a lab DNS zone with an MX record for a fixture domain pointing at a peer
@@ -1003,9 +1017,9 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
   - started while another agent run holds the lockfile, the unit skips without competing and succeeds (`the-unit-skips-while-another-run-is-active`)
   - started as the boot does while dpkg's lock is held, the unit waits for the lock, then makes one agent run and succeeds (`the-unit-makes-an-agent-run`)
   - the lock wait is bounded, so a lock held past 120 s delays the agent run by no more than that (`the-lock-wait-is-bounded`)
+  - the unit runs during a real boot, after the network is up enough for the agent to reach the master (`the-unit-ran-during-the-boot`)
 - **Open rows:**
   - an agent run longer than 900 s is cut off and the boot still finishes (the unit exits 0) — why: the limit is longer than a check's action may run, and the lab's agent runs finish in seconds — lifted by: capability: a check action longer than 900 s, or a held agent run, inside a phase3 run
-  - the unit runs during a real boot, after the network is up enough for the agent to reach the master — why: a run does not reboot the class's node; the unit is started by hand instead — lifted by: capability: a reboot of the class's node inside a phase3 run
 - **Local changes:** #13: files/etc/puppet_boot_run.sh:22 (baseline): `if ! lsof <three lock files> >/dev/null 2>&1;
 
 ### puppet_commush
@@ -1080,7 +1094,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### rsyslog_server
 
 - **Purpose:** Makes a node the central log server: an rsyslog listener that accepts logs only over TLS from clients with a CA-signed certificate and stores them in a per-host tree, rotates those files daily, compresses rotated files after the active period and deletes compressed ones after the retention period.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 1.
+- **Behaviour:** pass; node ubuntu; production machines: 1.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - rsyslogd listens on the port over TLS with the node's own certificate, configured for the per-host tree and the session limit (`listener-config-rendered`, `tls-listener-presents-the-node-certificate`, `self-forward-config-absent`)
@@ -1095,7 +1109,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### sftp_only
 
 - **Purpose:** Restricts a user to SFTP only, jailed in a given directory and only from the given addresses: from a whitelisted address the user gets internal-sftp chrooted to the directory's parent, placed in the directory, files created with the umask, no shell, no forwarding; from any other address the user is denied.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 0.
+- **Behaviour:** pass; node ubuntu; production machines: 0.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - sshd applies the allow block to the user from a whitelisted address and the deny block from any other (`allow-block-from-the-whitelist`, `deny-block-from-other-addresses`)
@@ -1141,7 +1155,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### ssl_nginx
 
 - **Purpose:** Installs a site's TLS key and certificate for nginx: the private key root-only and the certificate bundled with its intermediate in the form nginx reads, and restarts nginx whenever either changes.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 0.
+- **Behaviour:** pass; node ubuntu; production machines: 0.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the private key is installed root-only, and the bundle holds the certificate then the intermediate, the certificate matching the key (`private-key-installed-root-only`, `nginx-bundle-cert-then-intermediate`, `bundle-certificate-matches-the-key`)
@@ -1165,7 +1179,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### ssl_postfix
 
 - **Purpose:** Installs a site's TLS key and certificate for postfix: the private key root-only and the certificate bundled with its intermediate in the form postfix reads, and restarts postfix whenever either changes.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 0.
+- **Behaviour:** pass; node ubuntu; production machines: 0.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the private key is installed root-only, and the bundle holds the certificate then the intermediate, the certificate matching the key (`private-key-installed-root-only`, `postfix-bundle-cert-then-intermediate`, `bundle-certificate-matches-the-key`)
@@ -1293,7 +1307,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### user
 
 - **Purpose:** A normal user, in no special group: user_base's account (own primary group, comment, home, shell) with the given password hash and the given SSH key, always pushed (the wrapper cannot pass ignorekey) and with no ecryptfs.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 2.
+- **Behaviour:** pass; node ubuntu; production machines: 2.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the account exists with its own primary group, comment, home (created, owned) and shell, in no other group (`user-and-own-primary-group`, `no-supplementary-groups`, `home-created-and-owned`)
@@ -1309,11 +1323,12 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### user_base
 
 - **Purpose:** A base wrapper for a system user: the account with its own same-named primary group, comment, home and shell, the given password hash (refusing an empty one), and SSH access through exactly one pushed key (any other authorized key is purged; a locked or keyless user gets an unusable key; with ignorekey, for encrypted homes, no key is pushed), with optional home mode and ecryptfs wrapped passphrase.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 3.
+- **Behaviour:** pass; node ubuntu; production machines: 3.
 - **Tracker:** `[from: release-0.9.10; upstream defect fixed: exec guarded by its post-condition]`
 - **Proven:**
   - the account exists with its own primary group, comment, home (created, owned by the user) and shell, and no other group with an empty list (`user-and-own-primary-group`, `no-supplementary-groups`, `home-created-and-owned`)
   - the given password hash is set, so the password logs in and a wrong one is refused (`password-hash-set`, `the-password-logs-in-and-a-wrong-one-is-refused`)
+  - a group list beginning with sudo (or wheel) keeps the user's own group as the primary one, with the listed groups as memberships (`sudogroup-a-list-beginning-with-sudo-keeps-the-own-group`)
   - the given key is pushed as the user's only authorized key, and a key added out of band is purged by the next agent run (`the-pushed-key-is-the-only-authorized-key`, `an-out-of-band-key-is-planted`, `the-agent-run-purges-the-out-of-band-key`)
   - a login with the pushed key (`the-pushed-key-logs-in`, `another-key-is-refused`)
   - a locked hash or an empty key pushes an unusable key; a group list sets the primary group; another home, home mode or shell (`a-locked-hash-with-other-home-shell-and-groups`, `an-empty-key-pushes-an-unusable-key`)
@@ -1325,32 +1340,32 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### user_desktop
 
 - **Purpose:** Defines a desktop user: an account with its own group and the desktop groups (cdrom, dip, plugdev, lp), its password and SSH key (through user_base), and the KDE screen-lock settings applied in the user's session (through user_kde_lock_screen).
-- **Behaviour:** stale — the check file changed after its review; node kubuntu; production machines: 0.
+- **Behaviour:** pass; node kubuntu; production machines: 0.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
-  - the given groups (mygrouplist) are prepended to the user's own group and the desktop groups, and the first given group becomes the primary group (`user-with-own-primary-group`, `desktop-groups`)
+  - the given groups (mygrouplist) are prepended to the user's own group and the desktop groups, and the first given group becomes the primary group, unless it is sudo or wheel (then the user's own group stays primary) (`user-with-own-primary-group`, `desktop-groups`, `sudofirst-the-own-group-stays-primary`)
   - the given password logs the user in (a wrong one is refused), and the given key is pushed (`the-given-password-logs-in`, `the-given-key-is-pushed`)
   - the KDE screen-lock settings are applied in the user's Plasma session (`lock-screen-script-installed`, `kde-lock-settings-applied-in-the-session`)
 - **Open rows:**
-  - the other parameters (ignorekey, the ecryptfs values, non-default lock-screen values) as they reach user_base and user_kde_lock_screen — why: parameter variants no production node uses on user_desktop; their effects are user_base's and user_kde_lock_screen's outcomes, tested in their own sets — accepted gap (production does not use ignorekey, myppsigs, myppwrapped, screenlock_timeout_minutes, screenlock_grace_seconds)
+  - the other parameters (ignorekey, the ecryptfs values, non-default lock-screen values, a managed home mode, another shell) as they reach user_base and user_kde_lock_screen — why: parameter variants no production node uses on user_desktop; their effects are user_base's and user_kde_lock_screen's outcomes, tested in their own sets — accepted gap (production does not use ignorekey, myppsigs, myppwrapped, screenlock_timeout_minutes, screenlock_grace_seconds, myhomemode, user_shell)
 
 ### user_desktop_sudoer
 
 - **Purpose:** Defines a desktop sudoer user: a desktop user (own group, desktop groups, password, SSH key, KDE screen lock) who is also in the admin groups adm and sudo, so the user can become root with the password.
-- **Behaviour:** stale — the check file changed after its review; node kubuntu; production machines: 0.
+- **Behaviour:** pass; node kubuntu; production machines: 0.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
-  - the given groups (mygrouplist) are prepended to the user's own group, the desktop groups and the admin groups, and the first given group becomes the primary group (`user-with-own-primary-group`, `desktop-and-admin-groups`)
+  - the given groups (mygrouplist) are prepended to the user's own group, the desktop groups and the admin groups, and the first given group becomes the primary group, unless it is sudo or wheel (then the user's own group stays primary) (`user-with-own-primary-group`, `desktop-and-admin-groups`, `sudofirst-the-own-group-stays-primary`)
   - the user can become root with sudo and the password (a wrong password and a non-member are refused) (`the-user-may-run-any-command-with-sudo`, `the-user-becomes-root-with-sudo`)
   - the given password logs the user in (a wrong one is refused), and the given key is pushed (`the-given-password-logs-in`, `the-given-key-is-pushed`)
   - the KDE screen-lock settings are applied in the user's Plasma session (`lock-screen-script-installed`, `kde-lock-settings-applied-in-the-session`)
 - **Open rows:**
-  - the other parameters (ignorekey, the ecryptfs values, non-default lock-screen values) as they reach user_base and user_kde_lock_screen — why: parameter variants no production node uses on user_desktop_sudoer; their effects are user_base's and user_kde_lock_screen's outcomes, tested in their own sets — accepted gap (production does not use ignorekey, myppsigs, myppwrapped, screenlock_timeout_minutes, screenlock_grace_seconds)
+  - the other parameters (ignorekey, the ecryptfs values, non-default lock-screen values, a managed home mode, another shell) as they reach user_base and user_kde_lock_screen — why: parameter variants no production node uses on user_desktop_sudoer; their effects are user_base's and user_kde_lock_screen's outcomes, tested in their own sets — accepted gap (production does not use ignorekey, myppsigs, myppwrapped, screenlock_timeout_minutes, screenlock_grace_seconds, myhomemode, user_shell)
 
 ### user_kde_lock_screen
 
 - **Purpose:** Enforces a desktop user's KDE screen lock: the session locks by itself after the configured idle timeout and on resume, with the configured grace period, applied to the user's own KDE settings and reloaded in the running session on every agent run while the user is logged in, so a user who turns the lock off gets it back.
-- **Behaviour:** stale — the check file changed after its review; node kubuntu; production machines: 20.
+- **Behaviour:** pass; node kubuntu; production machines: 20.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the shared script that applies the settings is installed root-owned and executable (`script-installed-root-executable`)
@@ -1397,13 +1412,16 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### user_sudoer
 
 - **Purpose:** Creates a user account that can administer the machine: the user (through user_base) with its name, password and SSH key, in the OS family's admin group (sudo on Debian, wheel on RedHat), so it can run any command as root with sudo.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 1.
+- **Behaviour:** pass; node ubuntu; production machines: 1.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the account exists with its name, home, shell and own primary group, and its SSH key is pushed (`user-with-own-primary-group`, `the-given-key-is-pushed`)
   - on Debian the user is in sudo (and only its own group besides), and sudo grants it every command (`member-of-sudo`, `sudo-grants-all`)
   - the user becomes root with sudo and its password; a wrong password and an account outside the admin group are refused (`the-user-becomes-root-with-sudo`)
   - on RedHat the admin group is wheel (`on-redhat-member-of-wheel-and-sudo-grants-all`)
+  - a given group list comes before sudo: its first group becomes the primary group and its groups memberships, with sudo (`forwarded-the-group-list-home-and-shell`)
+  - the forwarded home, home mode, shell and ignorekey reach user_base (`forwarded-the-group-list-home-and-shell`)
+  - the forwarded ecryptfs values (myppsigs, myppwrapped) reach user_base (`ecryptfs-the-forwarded-passphrase-is-pushed`)
 
 ### user_sysmon
 

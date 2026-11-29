@@ -108,3 +108,27 @@ def test_accepted_gaps_are_listed_for_salatiels_acceptance(tmp_path, monkeypatch
     assert "### Accepted gaps (parameter variants production does not use)" in text
     assert "- **p8test_klass** — strict_purge: the strict mode refuses unknown rules — one set holds one fixture" in text
     assert "accepted gap (production does not use strict_purge)" in text
+
+
+def test_the_rename_reviews_are_summed_up_and_each_failure_named(tmp_path, monkeypatch):
+    """HQ review of the behaviour suite, rulings 9-10: the report states the re-verification and lists what failed."""
+    import json  # noqa: PLC0415
+    for cls, verdict, selected, at in [("p8a", "PASS", "node-visible", "1"), ("p8b", "PASS", None, "2"),
+                                       ("p8c", "FAIL", "random", "3")]:
+        (tmp_path / "rename" / cls).mkdir(parents=True)
+        (tmp_path / "rename" / cls / f"{at}.json").write_text(json.dumps(
+            {"verdict": verdict, "selected": selected, "at": at,
+             "checks": {"rename_only": "ok", "reverified": "ok" if verdict == "PASS" else "fail", "rerun": "ok"}}))
+    (tmp_path / "esc").mkdir()
+    (tmp_path / "esc" / "p8c.behaviour.md").write_text("# p8c\n")
+    monkeypatch.setattr(approval_report, "ESCALATIONS", tmp_path / "esc")
+    summary, fails = approval_report.rename_lines(approval_report.rename_reviews(tmp_path / "rename"),
+                                                  ["p8a", "p8b", "p8c", "p8d"])
+    assert summary == ["- Re-verification after the rename (HQ review of the behaviour suite, ruling 9): 3 rename reviews, "
+                       "2 PASS, 1 FAIL; re-run by the reviewer: 2 (1 whose node-visible names changed, 1 drawn at "
+                       "random). Not reviewed: p8d."]
+    assert fails == ["- **p8c** — reverified (reviews/rename/p8c/3.json; escalations/p8c.behaviour.md)"]
+    text = approval_report.render([], {"blocked": [], "done": 0, "owner_validated": [], "retired": [], "verified": 0,
+                                       "rename": (summary, fails)})
+    assert summary[0] in text and "### Rename reviews that did not pass (escalated per class, ruling 10)" in text
+    assert approval_report.rename_lines({}, ["p8a"]) == ([], [])
