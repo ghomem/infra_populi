@@ -1,0 +1,28 @@
+{
+ "class": "filesystem_yum",
+ "rename_commit": "a2c25eecc80d088bd2f61423aa02c4ccad131b5e",
+ "checks": {
+  "rename_only": "ok",
+  "reverified": "fail",
+  "rerun": "ok"
+ },
+ "notes": [
+  "4 files, each its old content renamed",
+  "after the rename: 20261128T043502Z-author FINDINGS, apply green",
+  "base action rc the-full-update-script-leaves-nothing-to-update: before 0, after 124",
+  "base applied the-full-update-script-leaves-nothing-to-update: before True, after False",
+  "base outcome : before 'ALL_PASS', after 'FINDINGS'",
+  "re-run 20261129T062150Z-reviewer: agrees with the author's run"
+ ],
+ "set_sha256": "fec02451eea70c093eccb36c2481a5a459b5b33b5a7c0a5597a7096dbe3c825a",
+ "selected": "node-visible",
+ "node_visible": [
+  "manifests/filesystem_yum.pp reads the local directory, which the rename moves"
+ ],
+ "at": "20261129T063918Z",
+ "verdict": "FAIL",
+ "evidence": [
+  "git diff pre-rename a2c25ee -- manifests/filesystem_yum.pp: 3 lines changed, each only puppet_infrastructure -> infra_populi (class name line 6, the two puppet:///modules/<module>/yum/ sources); files/yum/yum-update-surface.sh, files/yum/yum-update-dist.sh and spec/behaviour/checks/filesystem_yum.yml unchanged by the rename commit; nothing beyond the module name",
+  "re-verification 20261128T043502Z-author (rhel9): apply green but FINDINGS, the-full-update-script-leaves-nothing-to-update action rc 124 (probe timed out after 600s), effect: no /run/p8test-yum/dist.txt, dnf check-update pending rc=100; the last reviewed run before the rename had it pass (action rc 0, ALL_PASS). My run 20261129T062150Z-reviewer (selected: node-visible) reproduces it exactly: update-scripts-installed and the surface-script check pass, the full-update action times out at 600s again, rerun agrees with the re-verification. The rename diff itself shows no cause (the script content is byte-identical); the timeout of the full yum update is unexplained here, so the re-verification is not identical to the reviewed run"
+ ]
+}

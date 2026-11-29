@@ -25,3 +25,12 @@ Related, not this class: on 2026-11-28 four RHEL variant runs (extra_packages_el
 packages_base) failed when `subscription-manager repos --list-enabled`, the guard of extra_packages_el's
 codeready-builder exec, exceeded Puppet's exec timeout (300 s), while the same command took 7.6-8.1 s at 11:50 UTC on a
 fresh rhel9 node; the four re-runs passed (extra_packages_el, hello_world_flask, node_base, packages_base: results/<class>/ of 2026-11-28).
+
+## 2026-11-29: the rename review fails on this item (for HQ; ruling 9 asks for identical runs)
+Rename review 20261129T063918Z: rename_only ok, rerun ok (the reviewer's re-run 20261129T062150Z-reviewer agrees with
+the author's run), reverified fail. The only differences from the last run reviewed before the rename
+(20261119T040638Z-reviewer) are the-full-update-script-leaves-nothing-to-update: action rc 0 -> 124, passed True ->
+False, outcome ALL_PASS -> FINDINGS. The reviewer's re-run repeats it: `probe timed out after 600s` (rc 124), then
+`pending rc=100`. Every other check keeps its verdict. This is the environment item above (options A-C, recommendation
+C now and A); the class stays FAIL in the rename review until a ruling. Unlike filesystem_apt (option A lifted it there),
+the rhel9 baseline has not been refreshed.
