@@ -1,0 +1,36 @@
+{
+ "class": "user_sudoer",
+ "at": "20261129T001919Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "forwarded-the-group-list-home-and-shell: user_base.pp:81-91 declare the home directory (owner the user, group $myprimary, mode $myhomemode) when myhomemode is set; with the forwarded fixture (mygrouplist [users], myhome /srv/p8testhome, myhomemode 0700, user_shell /bin/sh, ignorekey true) user_sudoer.pp:11/14 pass [users, sudo] so user_base.pp:25-30 makes users the primary; the probe's 'p8testuser users 700', /srv/p8testhome:/bin/sh, memberships sudo+users and no authorized key are exactly what those lines produce",
+  "sudo-grants-all: user_sudoer.pp:10-11 add sudo to the group list on non-RedHat; Ubuntu's %sudo ALL=(ALL:ALL) ALL makes sudo -l -U list '(ALL : ALL) ALL' for the user; the mismatch varies only the user (nobody, in no admin group), which must change sudo's verdict, and it failed after apply as required",
+  "on-redhat-member-of-wheel-and-sudo-grants-all: user_sudoer.pp:8-9 add wheel on os.family RedHat; on rhel9 the user's groups are its own (default primary, user_base.pp:25-26 since wheel is first) and wheel, and RHEL's %wheel ALL=(ALL) ALL gives '(ALL) ALL' - the expectation is what the code yields; my run on the rhel9 variant failed clean and passed applied",
+  "purpose covered: Purpose (a sudoer account: user_base user with name/password/key in the OS family's admin group, able to run anything as root) matches the header '# This class defines a sudoer user' and the whole baseline define (user_sudoer.pp:6-14). The outcomes table covers every part: account, home, shell and own primary group plus pushed key (default params); sudo-only membership and sudo's own ALL verdict with a mismatch; real privilege use (sudo -S -k id -u = 0 with the password, refused with a wrong one and for nobody), so myhash is exercised; the RedHat wheel branch on the active rhel9 node; the given-group-list composition (first group primary, memberships with sudo) and forwarding of myhome, myhomemode, user_shell and ignorekey in the forwarded variant; myppsigs/myppwrapped forwarding in the ecryptfs variant (the b64 file is only written when both are non-empty, user_base.pp:108-126, and the decoded file beside it), on the p8test_ecryptfs_home test-asset node fixture, which only creates the encrypted home and does not write the passphrase files. My reviewer run: base and all three variants valid and ALL_PASS. Nothing the lab can exercise is left out; the locked-hash/empty-key branches are user_base's own logic, not this define's"
+ ],
+ "review_s": 558.9,
+ "check_file_sha256": "a2f35aa1d3fd00984099f891d94e10421525c4dfd4d550a0091323325b51ef81",
+ "content_sha256": "a2f35aa1d3fd00984099f891d94e10421525c4dfd4d550a0091323325b51ef81",
+ "reviewer_result": "20261129T001001Z-reviewer",
+ "author_result": "20261128T235809Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "39ea316d-a729-4169-807d-e780df265a33",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "39ea316d-a729-4169-807d-e780df265a33",
+   "fresh": true
+  }
+ }
+}
