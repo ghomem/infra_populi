@@ -1,0 +1,36 @@
+{
+ "class": "filesystem_sec",
+ "at": "20261130T210525Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "restricted-commands-belong-to-the-sudo-group (manifests/filesystem_sec.pp:3): line 3 declares restricted_mode default '0750' and restricted_group '' (which falls to sudo on non-RedHat, :7-13); the params fixture gives no mode override beyond 0750 and no group, so the regular-file commands wget/curl/sftp/scp/ssh are expected root:sudo 750, which is what the file resource (:15-19, owner root) produces",
+  "a-custom-group-and-mode-are-applied (manifests/filesystem_sec.pp:3): line 3 declares restricted_group and restricted_mode as parameters passed straight to the file resource (:15-19); the custom variant's params fixture sets restricted_group adm and restricted_mode 0710, so root:adm 710 on wget/curl/ssh is exactly what the code yields",
+  "uninstalled-commands-are-left-alone (manifests/filesystem_sec.pp:15-19): the file resource over restricted_cmds has no ensure, so Puppet manages only metadata of existing paths and creates nothing; the probe checks that the six listed commands absent from the clean node (netstat, lynx, traceroute, make, pip, gcc) stay absent; the invariant passed clean and applied in my run 20261130T205707Z-reviewer",
+  "purpose covered: Purpose (header :1-2 and the define, read whole at cf477c6): restrict listed commands to root plus one group (sudo on Ubuntu, wheel on RedHat, or a given group/mode). The checks test this: ownership and mode of the regular files (sudo, 0750); actual execution as a fixture account outside the group (denied) and one inside the sudo group (runs); the link commands nc/telnet/ftp restricted through the link (local change #6, links => follow); absent commands not created; drift by hand (chmod 0755 wget) corrected by the node's next agent run; the custom group/mode variant (adm, 0710); and the RedHat default wheel on the rhel9 node. My run ALL_PASS in every phase (base, custom, rhel), negatives failed clean and the invariant held. The outcomes table has no uncovered rows and none is needed. Not tested, and not separate parts of the purpose: the link commands on RHEL, and wget/sftp/scp on RHEL (the rhel check takes curl and ssh only). The code path is the same file resource, and the Ubuntu run tests links => follow."
+ ],
+ "review_s": 498.0,
+ "check_file_sha256": "9cfd6e6da399473153d77ec6a9375d1c5361c7db8f1664c8845b37d6f3c04a18",
+ "content_sha256": "9cfd6e6da399473153d77ec6a9375d1c5361c7db8f1664c8845b37d6f3c04a18",
+ "reviewer_result": "20261130T205707Z-reviewer",
+ "author_result": "20261130T124754Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "0c4551a1-968a-49c9-bb1d-e46bfd814c36",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "0c4551a1-968a-49c9-bb1d-e46bfd814c36",
+   "fresh": true
+  }
+ }
+}
