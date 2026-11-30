@@ -5,7 +5,12 @@ purpose: Forwards all of the node's local logs to a remote rsyslog server over T
   and CA, with the target optionally pinned in /etc/hosts.
 peer:
   kind: ubuntu2
-  why: forwarding logs needs a remote log server on another machine that receives them
+  why: forwarding logs needs a remote log server on another machine that receives them; the failover and rhel variant runs
+    forward to it too
+  runs:
+  - base
+  - failover
+  - rhel
 node_agent:
   after: the-forwarding-rule-drifts
   why: the forwarding rule notifies rsyslog, which only the next agent run after a change to it can show
@@ -20,12 +25,16 @@ outcomes:
   from: manifests/rsyslog_client.pp:22-29
   checks:
   - the-target-is-pinned-in-hosts
-- outcome: a line logged on the node reaches the remote TLS log server, under the node's name
+- outcome: a line logged on the node reaches the remote TLS log server, under the node's name, on Ubuntu 24.04 and on RHEL
+    9.9
   from: manifests/rsyslog_client.pp:1
   checks:
   - the-peer-runs-a-tls-log-server
   - a-local-log-line-leaves-over-tls
   - the-server-received-the-line-from-the-node
+  - on-redhat-the-peer-runs-a-tls-log-server
+  - on-redhat-a-local-log-line-leaves-over-tls
+  - on-redhat-the-server-received-the-line-from-the-node
 - outcome: a changed forwarding rule is restored by the next agent run, which restarts rsyslog once
   from: manifests/rsyslog_client.pp:40-55
   checks:
@@ -49,21 +58,23 @@ outcomes:
   checks:
   - options-render-the-forwarding-rules
 - outcome: forwarding switches to the failover target while the first target is suspended
-  from: templates/rsyslog/forward_simple.conf.epp:21-25
-  uncovered:
-    why: 'a switch needs a dead first target and a live failover, the peer: a second fixture with the peer, and a variant
-      run has no peer'
-    lifted_by: 'capability: a peer in a variant run ({{SITE:engine-runner}} variant runs have none)'
-    evidence: '{{SITE:engine-runner}} variant_problems (2026-11-23) refuses `host: peer` in a variant''s check; the base fixture
-      forwards to the live peer only'
+  from: manifests/rsyslog_client.pp:33-38; templates/rsyslog/forward_simple.conf.epp:21-25
+  checks:
+  - failover-the-peer-runs-a-tls-log-server
+  - with-the-first-target-down-lines-go-to-the-failover
+  - the-failover-server-received-the-line-from-the-node
 variants:
 - name: options
   why: 'forward_auth_log (a production node sets it), check_names (node_base_desktop passes it) and a failover target (production
     use undeterminable from node files: no statement sets it, no composite either; tested with the others)'
   params: options
+- name: failover
+  why: 'the failover switch: the first target is a name pinned to a loopback address where nothing listens (so rsyslog suspends
+    that action at once, touching no other host), the failover target is the peer'
+  params: failover
 - name: rhel
-  why: forward_auth_log's configuration on RHEL 9.9 (rsyslog 8.2604.0), on the rhel9 node; no peer in a variant run, so the
-    target is a name that is never reached
+  why: 'RHEL 9.9 with the rsyslog the class installs there (8.2604.0), on the rhel9 node: forward_auth_log''s configuration
+    is accepted, and a logged line reaches the peer''s TLS log server'
   node: rhel9
   params: rhelauth
 checks:
@@ -336,6 +347,165 @@ checks:
   expect:
     rc: 0
     stdout: \A1\n1\nactive\n0\n\Z
+- id: failover-the-peer-runs-a-tls-log-server
+  variant: failover
+  what: setup for the failover variant's forwarding checks, an rsyslog TLS listener on the peer's 6514 with the peer's own
+    Puppet certificate
+  control: negative
+  host: peer
+  derived_from:
+  - path: manifests/rsyslog_client.pp
+    lines: '6'
+    text: Integer           $port             = 6514,
+  mutates: 'on the peer: installs rsyslog-gnutls, copies its own Puppet CA, certificate and key to /etc/rsyslog.d/p8test-tls
+    (syslog-readable), adds /etc/rsyslog.d/10-p8test-server.conf (an imtcp gtls listener on 6514, x509/certvalid, writing
+    what it receives to /var/log/p8test-remote.log) and restarts rsyslog'
+  probe: |
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get -qq -y install rsyslog-gnutls >/dev/null 2>&1
+    s=/etc/puppetlabs/puppet/ssl; c=$(hostname); d=/etc/rsyslog.d/p8test-tls
+    install -d -m 0750 -o root -g syslog $d
+    install -m 0640 -o root -g syslog $s/certs/ca.pem $d/ca.pem
+    install -m 0640 -o root -g syslog $s/certs/$c.pem $d/cert.pem
+    install -m 0640 -o root -g syslog $s/private_keys/$c.pem $d/key.pem
+    cat > /etc/rsyslog.d/10-p8test-server.conf <<'EOF'
+    global(DefaultNetstreamDriver="gtls" DefaultNetstreamDriverCAFile="/etc/rsyslog.d/p8test-tls/ca.pem"
+           DefaultNetstreamDriverCertFile="/etc/rsyslog.d/p8test-tls/cert.pem" DefaultNetstreamDriverKeyFile="/etc/rsyslog.d/p8test-tls/key.pem")
+    module(load="imtcp" StreamDriver.Name="gtls" StreamDriver.Mode="1" StreamDriver.AuthMode="x509/certvalid")
+    template(name="p8testRemote" type="string" string="%HOSTNAME% %syslogtag%%msg%\n")
+    ruleset(name="p8test_remote") { action(type="omfile" file="/var/log/p8test-remote.log" template="p8testRemote") }
+    input(type="imtcp" port="6514" ruleset="p8test_remote")
+    EOF
+    systemctl restart rsyslog
+    sleep 2
+  effect: |
+    ss -ltnH 'sport = :6514' | wc -l
+  expect:
+    rc: 0
+    stdout: \A[1-9]\n\Z
+- id: with-the-first-target-down-lines-go-to-the-failover
+  variant: failover
+  what: 'with the first target down (its name pinned to 127.0.0.2, where nothing listens on 6514), lines logged on the node
+    are forwarded to the failover target: the rule puts the failover action after the first, run only while the first is suspended,
+    and rsyslog''s only established TLS session is to the failover (the peer)'
+  control: negative
+  derived_from:
+  - &id001
+    path: templates/rsyslog/forward_simple.conf.epp
+    lines: 21-25
+    text: $ActionExecOnlyWhenPreviousIsSuspended on
+  - path: manifests/rsyslog_client.pp
+    lines: 33-38
+    text: 'host { $failover:'
+  - &id002
+    path: templates/rsyslog/forward_simple.conf.epp
+    sha256: ef43a4f10d8babd1057b4048d7398b7f81da3ff67733e50e00c78ac99ad25f73
+  mutates: restarts rsyslog on the node, then logs `p8test-failover-token-1..3` with tag p8test-rsyslog-failover through logger,
+    2 s apart, and waits 3 s
+  probe: |
+    systemctl restart rsyslog
+    sleep 2
+    for i in 1 2 3; do logger -t p8test-rsyslog-failover p8test-failover-token-$i; sleep 2; done
+    sleep 3
+  effect: |
+    grep -E '^(\*\.\*|\$ActionExecOnlyWhenPreviousIsSuspended)' /etc/rsyslog.d/40-forward.conf | sed -E 's/ +/ /g'
+    getent hosts p8test-dead.invalid | awk '{print $1}'
+    ss -ltnH 'sport = :6514' | wc -l
+    ss -tnpH state established '( dport = :6514 )' | grep rsyslogd | awk '{print $4}' | sed 's/:6514$//' | sort -u
+  expect:
+    rc: 0
+    stdout: \A\*\.\* @@p8test-dead\.invalid:6514\n\$ActionExecOnlyWhenPreviousIsSuspended on\n\*\.\* @@{{PEER_NAME|re}}:6514\n\$ActionExecOnlyWhenPreviousIsSuspended
+      off\n127\.0\.0\.2\n0\n{{PEER_ADDR|re}}\n\Z
+- id: the-failover-server-received-the-line-from-the-node
+  variant: failover
+  what: the failover target's log server (the peer) wrote a line logged on the node while the first target was down, under
+    the node's host name
+  control: negative
+  host: peer
+  derived_from:
+  - *id001
+  - *id002
+  mutates: none beyond reading the peer's received log (declared mutating so it runs after the node's lines were sent)
+  probe: |
+    true
+  effect: |
+    grep -m1 'p8test-failover-token' /var/log/p8test-remote.log | sed -E 's/-[0-9]$//'
+  expect:
+    rc: 0
+    stdout: '\A{{NODE_NAME}} p8test-rsyslog-failover: ?p8test-failover-token\n\Z'
+- id: on-redhat-the-peer-runs-a-tls-log-server
+  variant: rhel
+  what: setup for the rhel variant's forwarding checks, an rsyslog TLS listener on the peer's 6514 with the peer's own Puppet
+    certificate
+  control: negative
+  host: peer
+  derived_from:
+  - path: manifests/rsyslog_client.pp
+    lines: '6'
+    text: Integer           $port             = 6514,
+  mutates: 'on the peer: installs rsyslog-gnutls, copies its own Puppet CA, certificate and key to /etc/rsyslog.d/p8test-tls
+    (syslog-readable), adds /etc/rsyslog.d/10-p8test-server.conf (an imtcp gtls listener on 6514, x509/certvalid, writing
+    what it receives to /var/log/p8test-remote.log) and restarts rsyslog'
+  probe: |
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get -qq -y install rsyslog-gnutls >/dev/null 2>&1
+    s=/etc/puppetlabs/puppet/ssl; c=$(hostname); d=/etc/rsyslog.d/p8test-tls
+    install -d -m 0750 -o root -g syslog $d
+    install -m 0640 -o root -g syslog $s/certs/ca.pem $d/ca.pem
+    install -m 0640 -o root -g syslog $s/certs/$c.pem $d/cert.pem
+    install -m 0640 -o root -g syslog $s/private_keys/$c.pem $d/key.pem
+    cat > /etc/rsyslog.d/10-p8test-server.conf <<'EOF'
+    global(DefaultNetstreamDriver="gtls" DefaultNetstreamDriverCAFile="/etc/rsyslog.d/p8test-tls/ca.pem"
+           DefaultNetstreamDriverCertFile="/etc/rsyslog.d/p8test-tls/cert.pem" DefaultNetstreamDriverKeyFile="/etc/rsyslog.d/p8test-tls/key.pem")
+    module(load="imtcp" StreamDriver.Name="gtls" StreamDriver.Mode="1" StreamDriver.AuthMode="x509/certvalid")
+    template(name="p8testRemote" type="string" string="%HOSTNAME% %syslogtag%%msg%\n")
+    ruleset(name="p8test_remote") { action(type="omfile" file="/var/log/p8test-remote.log" template="p8testRemote") }
+    input(type="imtcp" port="6514" ruleset="p8test_remote")
+    EOF
+    systemctl restart rsyslog
+    sleep 2
+  effect: |
+    ss -ltnH 'sport = :6514' | wc -l
+  expect:
+    rc: 0
+    stdout: \A[1-9]\n\Z
+- id: on-redhat-a-local-log-line-leaves-over-tls
+  variant: rhel
+  what: 'on RHEL 9.9, a line logged on the node with logger is forwarded: rsyslog''s established TCP session on 6514 is to
+    the target (the peer)'
+  control: negative
+  derived_from:
+  - *id002
+  mutates: restarts rsyslog on the node, logs `p8test-rsyslog-rhel-token` with tag p8test-rsyslog through logger, then waits
+    5 s
+  probe: |
+    systemctl restart rsyslog
+    sleep 2
+    logger -t p8test-rsyslog p8test-rsyslog-rhel-token
+    sleep 5
+  effect: |
+    ss -tnpH state established '( dport = :6514 )' | grep rsyslogd | awk '{print $4}' | sed 's/:6514$//' | sort -u
+  expect:
+    rc: 0
+    stdout: \A{{PEER_ADDR|re}}\n\Z
+- id: on-redhat-the-server-received-the-line-from-the-node
+  variant: rhel
+  what: the peer's log server wrote the RHEL node's line, under the node's host name
+  control: negative
+  host: peer
+  derived_from:
+  - *id002
+  - path: manifests/rsyslog_client.pp
+    lines: 42-55
+    text: 'file { ''/etc/rsyslog.d/40-forward.conf'':'
+  mutates: none beyond reading the peer's received log (declared mutating so it runs after the node's line was sent)
+  probe: |
+    true
+  effect: |
+    grep -m1 'p8test-rsyslog-rhel-token' /var/log/p8test-remote.log
+  expect:
+    rc: 0
+    stdout: '\A{{NODE_NAME}} p8test-rsyslog: ?p8test-rsyslog-rhel-token\n\Z'
 apply:
   resource_type: class
   node: ubuntu

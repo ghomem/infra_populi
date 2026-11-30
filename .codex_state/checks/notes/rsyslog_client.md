@@ -35,4 +35,12 @@
 # 2026-11-30 (HQ 2026-11-30 ruling 3): wording only. The rhel variant, its outcome and its check named RHEL 9.5 (rsyslog
 # 8.2310); the rhel9 baseline is RHEL 9.9 since 2026-11-29, with rsyslog 8.2604.0 (rpm -q rsyslog and dnf repoquery on a
 # fresh rhel9 node, 2026-11-30). No probe or expectation changed.
+# 2026-11-30 authoring correction, round 1 (review 20261130T183916Z FAIL on purpose): the failover outcome was uncovered
+# because "a variant run has no peer", which stopped holding on 2026-11-28 (peer.runs). New variant `failover` (params
+# fixture, never committed: target p8test-dead.invalid pinned to 127.0.0.2, where nothing listens on 6514, so rsyslog
+# suspends that action at once and no other host is touched; failover = the peer's host name and host-only address;
+# no forward_auth_log, check_names false), in peer.runs: the peer runs its TLS server, three logger lines 2 s apart go
+# out, rsyslog's only established 6514 session is to the peer, and the peer wrote a line under the node's name. The rhel
+# variant's why rested on the same premise: rhel is in peer.runs too, the rhelauth fixture's target is now the peer (was
+# p8test-logserver.invalid / 203.0.113.78), and a logged line must reach the peer from RHEL 9.9. Nothing else changed.
 ```
