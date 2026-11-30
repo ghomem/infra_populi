@@ -43,4 +43,8 @@
 # out, rsyslog's only established 6514 session is to the peer, and the peer wrote a line under the node's name. The rhel
 # variant's why rested on the same premise: rhel is in peer.runs too, the rhelauth fixture's target is now the peer (was
 # p8test-logserver.invalid / 203.0.113.78), and a logged line must reach the peer from RHEL 9.9. Nothing else changed.
+  # 2026-11-30 authoring correction (run 20261130T185036Z-author, within round 1): on RHEL 9.9 the peer received the
+  # line as `p8lab-rhel9 p8test-rsyslog[3385]: p8test-rsyslog-rhel-token`: RHEL's logger puts its process id in the tag,
+  # Ubuntu's does not. The expectation now allows an optional `[pid]`; the line arrived under the node's name as
+  # required. Every other check of that run passed (failover and options ALL_PASS; base FINDINGS only through rhel).
 ```
