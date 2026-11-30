@@ -1,0 +1,45 @@
+{
+ "class": "postfix_smtp_node",
+ "at": "20261130T233315Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "effective-relay-config @ manifests/postfix_smtp_node.pp:6-14: the lookups give relayhost/relayport (common Hiera mailserver.mycompany.com, 587), myorigin mycompany.com, mynetworks default 127.0.0.0/8, mydestination default $hostname, message_size_limit default 10240000; puppet8node has no per-node overrides in the lab Hiera fixture (master_fixtures.sh section_hiera sets only its relayuser/relaypass), and main.cf:11-12,34-35,37,44-54 renders them as the expected postconf -h values (myhostname = hostname, mydestination with the template's ', localhost.localdomain, , localhost' suffix, relayhost host:port, ca-certificates.crt from the default branch). Failed clean, passed applied in my run 20261130T232315Z-reviewer.",
+  "on-redhat-the-per-node-values-reach-postfix @ manifests/postfix_smtp_node.pp:10-13: mydestination and message_size_limit are looked up first under ${clientcert}::postfix_smtp_node::*; the lab Hiera sets p8lab-rhel9's to 'p8test-dest.invalid, localhost' and '20480000', so postconf must show 'p8test-dest.invalid, localhost, localhost.localdomain, , localhost' (main.cf:34 appends its suffix) and 20480000, plus mynetworks and the root alias from lines 9 and 14. The expectation is exactly that; failed on the clean rhel9 node, passed after apply in my run.",
+  "another-host-cannot-relay-through-the-node @ templates/postfix_smtp_node/main.cf:35: mynetworks = 127.0.0.0/8 (default) excludes the peer, and line 31 smtpd_relay_restrictions = permit_mynetworks permit_sasl_authenticated defer_unauth_destination makes an unauthenticated foreign-domain RCPT get the temporary 454 'Relay access denied' that defer_unauth_destination produces; inet_interfaces = all (line 39) puts smtpd on the node's host-only address. The probe is a single SMTP session from the peer stopping at RCPT, expecting exactly 454 Relay access denied. Failed clean (no session), passed applied.",
+  "purpose covered: Purpose (sending node mail through the relayhost, authenticated, over TLS; size limit; no open relay) matches the baseline header comment (pp:1-2) and code. Tested end to end with a peer playing the relayhost: a message sent with sendmail on the node leaves the queue with status=sent to mailserver.mycompany.com:587 (name pinned to the peer, other mail destinations fenced), arrives in the peer mailbox 'with ESMTPSA' and logged sasl_username=p8test-relay (auth from the sasl_passwd template plus postmap, TLS from smtp_use_tls); an over-limit message is refused by postfix's sendmail; a relay attempt from outside mynetworks gets 454; service running/enabled, postfix check, effective config, compiled SASL map (mismatch on the lookup key fails as required), root alias rendered and aliases.db compiled. The rhel variant covers the RedHat branch (cyrus-sasl-plain, ca-bundle.crt) and the per-node Hiera overrides (root alias, mynetworks, mydestination, size limit). The libsasl2-modules invariant is honest (passed on the clean node). Not separately probed: the node's own inbound smtpd TLS (snakeoil) lines, which serve no part of the sending purpose; CA verification is not enforced by the template (smtp_tls_enforce_peername = no), so the stand-in's snakeoil certificate is a faithful test. Every outcome row maps to checks that probe it; no uncovered rows. All checks agree clean/applied in my run 20261130T232315Z-reviewer, base and rhel variant ALL_PASS."
+ ],
+ "review_s": 600.4,
+ "check_file_sha256": "f99d12a3ada47521882de2abd8b438c11ee171727ca40129558e136c6d58e94b",
+ "content_sha256": "f99d12a3ada47521882de2abd8b438c11ee171727ca40129558e136c6d58e94b",
+ "reviewer_result": "20261130T232315Z-reviewer",
+ "author_result": "20261130T153126Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "d86200d0-d0a8-427e-87f2-08eedbe32cf9",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "d86200d0-d0a8-427e-87f2-08eedbe32cf9",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "cec8a4a4-f085-486e-ac61-45ff25bf113f",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "cec8a4a4-f085-486e-ac61-45ff25bf113f",
+   "fresh": true
+  }
+ }
+}
