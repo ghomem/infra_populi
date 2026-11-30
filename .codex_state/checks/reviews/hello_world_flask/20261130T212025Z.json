@@ -1,0 +1,36 @@
+{
+ "class": "hello_world_flask",
+ "at": "20261130T212025Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "unit-runs-gunicorn-in-the-app-dir: service.erb:10 is the non-RedHat ExecStart 'python3 -m gunicorn --bind <%= @ip_address %>:<%= @port %> wsgi:app'; with the params fixture (127.0.0.1, 8080) on the Ubuntu node it renders exactly the expected 'ExecStart=python3 -m gunicorn --bind 127.0.0.1:8080 wsgi:app', and line 13 + manifest:34 give WorkingDirectory {{LOCALDIR}}/hello_world_flask/hello_world_flask for title hello_world_flask",
+  "the-agent-run-restores-and-restarts (manifest 27-29): $files_notify = [Exec[hello-world-flask-<title>-restart]] when not uninstalling, so restoring hello_world_flask.py (the template with welcome_msg 'P8 test flask hello') notifies the restart; the effect reads the served <h1> after the agent run, which only shows the configured message again if the restart ran (gunicorn holds the loaded code), the action is a harmless sleep and the declared mutation is accurate",
+  "the-agent-run-restores-and-restarts (manifest 85-89): the refreshonly exec runs '/usr/bin/systemctl restart hello-world-flask-<title>'; the probe tests its effect (the page back to the fixture's message) rather than the exec's own output, as required for a mutating check; my run: pass after the node agent run (rc 2, 5 changed), negative on the clean node",
+  "purpose covered: Purpose (deploy a Flask welcome page under localdir, run it with gunicorn as a systemd service on the given address:port, restart it when its files or unit change) matches the baseline define and its two templates. Tested on Ubuntu: service active+enabled, unit ExecStart/WorkingDirectory, the page serving the fixture message over HTTP, bind limited to 127.0.0.1 (primary address refused), a hand-changed app restored AND restarted by the agent run, a hand-changed unit (8081) restored with daemon-reload+restart so the service is back on 8080 and 8081 refused (local change #16 ordering); RedHat variant on rhel9: gunicorn started directly (service.erb:7-8) and the page served. My reviewer run 20261130T210846Z-reviewer: valid, ALL_PASS base and rhel variant. Uncovered with accepted_gap: uninstall, ip_address, port, welcome_msg variants (fleet usage: none set them) - these are exactly the define's parameter variants, nothing else hides behind them. Minor note: the hand-change restore is exercised on hello_world_flask.py only; wsgi.py (static file, same $files_notify mechanism, manifest 55-63) is not altered by hand, but it shares the identical notify path so the outcome's mechanism is tested. Packages and the parent directory belong to hello_world_flask_common's own set."
+ ],
+ "review_s": 699.0,
+ "check_file_sha256": "517acb5442364279e7ba11b9df0e350c6cc33d3701341f210865f5b3c9700542",
+ "content_sha256": "517acb5442364279e7ba11b9df0e350c6cc33d3701341f210865f5b3c9700542",
+ "reviewer_result": "20261130T210846Z-reviewer",
+ "author_result": "20261130T174149Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "a93aadf8-2d44-4af1-902d-37421c99f08c",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "a93aadf8-2d44-4af1-902d-37421c99f08c",
+   "fresh": true
+  }
+ }
+}
