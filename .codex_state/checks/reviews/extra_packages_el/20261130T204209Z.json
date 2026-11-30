@@ -1,0 +1,36 @@
+{
+ "class": "extra_packages_el",
+ "at": "20261130T204209Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "epel-release-installed: baseline lines 6-10 run 'dnf install -y .../epel-release-latest-${os_major_version}.noarch.rpm' guarded by 'rpm -q epel-release'; the probe reads exactly that package (name + VERSION 9 = the rhel9 node's major version) and that its 'epel' repo is enabled, which is what installing the release rpm produces; failed on the clean node, passed after apply",
+  "an-epel-package-installs-from-epel: lines 6-11 make EPEL available; the action is a plain 'dnf install htop' (an EPEL-only package on RHEL 9) and mutates declares it; the effect is dnf's own installed-package record (repoquery --installed from_repo = epel), not the action's output, so it shows the package really came from the repository the exec added; effect failed on the clean node, passed after apply",
+  "a-codeready-builder-package-installs-from-it: lines 13-19 enable codeready-builder-for-rhel-${os_major_version}-${os_architecture}-rpms via subscription-manager; the action installs ninja-build (a CRB package on RHEL 9) as mutates declares, and the effect reads from_repo = codeready-builder-for-rhel-9-x86_64-rpms, the exact repo id the baseline line renders for major 9 / x86_64; failed clean, passed applied",
+  "purpose covered: The baseline class is two execs: install the EPEL release rpm for the node's major version, then enable CodeReady Builder for major version + architecture (require EPEL first); the purpose (make EPEL and CRB available so packages install from them, base repos untouched) matches the code and its two header comments. The checks test the purpose end to end on the rhel9 node: each repo is installed/enabled with the version- and arch-rendered name (epel-release-installed, codeready-builder-enabled) and a real package installs from each with dnf recording that repo as its origin (the two mutating checks); baseos-appstream-still-enabled is a plausible invariant (the registered baseline enables BaseOS/AppStream, the class only adds). The only part left out is the RHEL 8 rendering of the same lines (manifest lines 3-4 facts), listed uncovered: .codex_state/lab/nodes.yml has rhel9 as the only RHEL kind, no RHEL 8 kind active or planned, so 'capability: a RHEL 8 node kind' is the honest lift. No probe reaches another host; the two node changes are declared in mutates. My run 20261130T203147Z-reviewer: valid, ALL_PASS (clean: 4 negatives failed, invariant passed; applied: 5/5 pass)."
+ ],
+ "review_s": 622.3,
+ "check_file_sha256": "b3c25bef5cb4082df788c4edb7fccce869ba8d486fce76a9b854a86e9b475697",
+ "content_sha256": "b3c25bef5cb4082df788c4edb7fccce869ba8d486fce76a9b854a86e9b475697",
+ "reviewer_result": "20261130T203147Z-reviewer",
+ "author_result": "20261130T165853Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "rhel9",
+   "dest": "p8lab-rhel9",
+   "boot_id": "c523251e-d5b5-4c34-af15-d982dc706b65",
+   "snapshot": "P8LAB_RHEL9_BASELINE_v4",
+   "apt_mirror": null,
+   "boot_id_at_end": "c523251e-d5b5-4c34-af15-d982dc706b65",
+   "fresh": true
+  }
+ }
+}
