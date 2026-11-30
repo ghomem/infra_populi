@@ -1,0 +1,36 @@
+{
+ "class": "ssl_base",
+ "at": "20261130T234852Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "the-bundle-is-the-leaf-then-its-issuer: ssl_base.pp:109-119 (baseline) concatenates first_certificate (order 01, ${myprefix}.crt) then intermediate_certificates (order 02) into the bundle; the probe counts two certificates, reads their CNs in order (leaf p8test.invalid, then the throwaway CA) and verifies cert 1 against cert 2, mode 0644 root:root per lines 100-107 defaults; the mismatch swaps only the trust anchor (system CA bundle), which must turn OK into a verification failure",
+  "the-key-is-private-and-matches-the-certificate: ssl_base.pp:85-92 declares the key file mode 0600, owner/group $owner/$group (default root, params fixture sets none) from ${myprefix}.key, path /etc/ssl/private/p8test.key per lines 65 and 77; the probe checks root:root 600 and that the key's public key equals the bundle's first certificate's; the mismatch compares against the second (issuer) certificate only, which must change the verdict",
+  "the-agent-run-restores-both-and-restarts-the-service-once: ssl_base.pp:100-107 gives the concat bundle notify => Service[$myservicename] (nginx in the fixture) and line 10 states the restart on certificate change; after the declared drift of both files and the node's agent run, the effect reads the files (no drift lines), a new nginx MainPID and exactly one 'Started nginx.service' after the noted cursor, i.e. the result of the run, not the action's output (action is 'true'). My reviewer run 20261130T233715Z-reviewer: valid, ALL_PASS in base and all three variants (letsencrypt, owners, rhel on rhel9), every negative failed clean, every mismatch failed applied",
+  "purpose gap: Purpose matches the header (lines 1-10) and code: key 0600 into the private dir, leaf-then-intermediate bundle 0644, restart on change, LE file names, RedHat private dir, owner/group variants; each is mapped and probed, and the notify-warning row is honestly uncovered (lines 94-97 notify reports an event every run, harness RUN2_FORBIDDEN_RE matches it, plan expected_run2_events for ssl_base is empty). Gap: the purpose says the service restarts when EITHER the key or the certificate changes (two separate notify => Service[$myservicename] at lines 85-92 and 100-107), but the only restart check drifts both files together before one agent run, so it would still pass if either notify were missing; the lab can exercise each alone (node_agent.after accepts a list of mutating checks, runner.py:471), e.g. a key-only drift and a bundle-only drift each followed by an agent run and a restart probe."
+ ],
+ "review_s": 697.4,
+ "check_file_sha256": "317486bc4d43f08fade0e01790112e057c5f12d87b25668d8c6e67862f46ff50",
+ "content_sha256": "317486bc4d43f08fade0e01790112e057c5f12d87b25668d8c6e67862f46ff50",
+ "reviewer_result": "20261130T233715Z-reviewer",
+ "author_result": "20261130T154134Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "730c62d4-3a9c-4199-b108-2d0ef04634dc",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "730c62d4-3a9c-4199-b108-2d0ef04634dc",
+   "fresh": true
+  }
+ }
+}
