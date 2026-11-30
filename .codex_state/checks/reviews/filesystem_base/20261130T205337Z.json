@@ -1,0 +1,36 @@
+{
+ "class": "filesystem_base",
+ "at": "20261130T205337Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-next-agent-run-restores-the-syslog-mode: baseline line 7 defaults syslog_mode to 'u=rw,g=r,o=' (= 0640), and the default branch (lines 42-47) sets owner syslog, group adm; with the params fixture (customize_syslog_mode true) the managed /var/log/syslog must read syslog:adm 640 after the node's agent run that follows the 0644 drift. The effect is a read-only stat, not the action's output, and my run's agent run reported 1 change (the mode restore)",
+  "the-syslog-file-is-left-alone-by-default: lines 56-63 declare the syslog file only inside if ($customize_syslog_mode); the default variant (params customize_syslog_mode false) expects 0 File resources titled /var/log/syslog or /var/log/messages in the node's cached agent catalog (the harness applies with puppet agent -t, so that catalog is the class's), plus the mypython link to show the class was applied. That matches what the code compiles",
+  "mypython-runs-python-3: lines 42-47 (default branch) set mypython_target to /usr/bin/python3 and lines 50-54 declare ${bindir}/mypython as a link to it; the probe reads the link target and runs it, expecting /usr/bin/python3 and Python major version 3, which is what the code produces",
+  "purpose covered: The purpose matches the header comment and the baseline manifest: the class makes the basic filesystem of non-desktop machines. Its outcomes table covers everything the manifest declares. (1) The five basedirs exist, root:root, with mode 0644 shown as 755 because Puppet adds x to directories. (2) /etc/default/locale is the module's file (by sha256), and a shell that sources it like PAM gets en_US.UTF-8 with no locale error. (3) mypython links to and runs python3. (4) With customize_syslog_mode true, /var/log/syslog keeps syslog:adm 0640: it is drifted to 0644 and restored by the next agent run. (5) By default the class manages no syslog file (default variant, the node_base default production uses). (6) The RedHat branch, on the rhel9 variant: /var/log/messages root:root 0640 and mypython. The checks test the class doing its job (a working locale environment, a runnable interpreter, drift corrected), not only that files exist. Nothing is uncovered. The mode on the mypython link has no effect on a symlink, so it is not an outcome. My reviewer run 20261130T204531Z was ALL_PASS: base, default and rhel, with every negative control failing on the clean node."
+ ],
+ "review_s": 487.0,
+ "check_file_sha256": "3b36b673f99a813c5f8ad1e75e5c95ffe67d7905f39a02a74c44cb97d358ee22",
+ "content_sha256": "3b36b673f99a813c5f8ad1e75e5c95ffe67d7905f39a02a74c44cb97d358ee22",
+ "reviewer_result": "20261130T204531Z-reviewer",
+ "author_result": "20261130T123939Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "102ba153-da45-4e0f-be5f-99b063f3c6b3",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "102ba153-da45-4e0f-be5f-99b063f3c6b3",
+   "fresh": true
+  }
+ }
+}
