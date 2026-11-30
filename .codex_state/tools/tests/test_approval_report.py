@@ -132,3 +132,24 @@ def test_the_rename_reviews_are_summed_up_and_each_failure_named(tmp_path, monke
                                        "rename": (summary, fails)})
     assert summary[0] in text and "### Rename reviews that did not pass (escalated per class, ruling 10)" in text
     assert approval_report.rename_lines({}, ["p8a"]) == ([], [])
+
+
+def test_environment_limited_checks_are_listed_and_lifted_passes_named(tmp_path):
+    """HQ 2026-11-29 rulings 1-2: the ruled environment-limited checks are listed from their single source, and the
+    rename summary names the passes that lifted one."""
+    import json  # noqa: PLC0415
+    rulings = tmp_path / "environment_rulings.yml"
+    rulings.write_text("- class: p8a\n  check: p8-check\n  reason: the uplink\n    is slow\n  ruling: HQ p8 ruling\n"
+                       "  escalation: escalations/p8a.behaviour.md\n")
+    lines = approval_report.environment_lines(rulings)
+    assert lines == ["- **p8a** — `p8-check`: the uplink is slow (HQ p8 ruling; escalations/p8a.behaviour.md)"]
+    assert approval_report.environment_lines(tmp_path / "absent.yml") == []
+    (tmp_path / "rename" / "p8a").mkdir(parents=True)
+    (tmp_path / "rename" / "p8a" / "1.json").write_text(json.dumps(
+        {"verdict": "PASS", "selected": None, "at": "1", "environment_lifted": ["base p8-check: ..."]}))
+    summary, fails = approval_report.rename_lines(approval_report.rename_reviews(tmp_path / "rename"), ["p8a"])
+    assert summary[0].endswith("Of the passes, 1 with a check environment-lifted (HQ 2026-11-29 ruling 1): p8a.")
+    text = approval_report.render([], {"blocked": [], "done": 0, "owner_validated": [], "retired": [], "verified": 0,
+                                       "rename": (summary, fails), "environment": lines})
+    assert "### Environment-limited checks (ruled; rules/environment_rulings.yml)\n\n" + lines[0] in text
+    assert approval_report.rows_of(text) == []  # section headings are not class rows

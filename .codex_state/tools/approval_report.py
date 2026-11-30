@@ -29,6 +29,7 @@ OUT = REPO / ".codex_state" / "approval_report.md"
 LOCAL_CHANGES = REPO / ".codex_state" / "rules" / "local_changes.md"
 ESCALATIONS = REPO / ".codex_state" / "escalations"
 RENAME_REVIEWS = REPO / ".codex_state" / "reviews" / "rename"
+ENVIRONMENT = REPO / ".codex_state" / "rules" / "environment_rulings.yml"
 # HQ after batch 20, item 6: the stand-ins to lift with small lab additions, and the two that stay and go to Salatiel
 # for explicit acceptance; any other stand-in is in neither list
 LIFT_STANDINS = {
@@ -198,7 +199,8 @@ def collect() -> tuple[list[dict], dict]:
     out = [class_row(c, rows.get(c), tracker.get(c), production(c, prod.get(c, 0)), standins.get(c), changes.get(c, []))
            for c in done]
     meta = {"done": len(done), "verified": len(verified), "owner_validated": sorted(owner_validated),
-            "blocked": sorted(blocked), "retired": sorted(retired), "rename": rename_lines(rename_reviews(), done)}
+            "blocked": sorted(blocked), "retired": sorted(retired), "rename": rename_lines(rename_reviews(), done),
+            "environment": environment_lines()}
     return out, meta
 
 
@@ -223,6 +225,10 @@ def rename_lines(reviews: dict[str, dict], done: list[str]) -> tuple[list[str], 
                f"reviews, {len(passed)} PASS, {len(reviews) - len(passed)} FAIL; re-run by the reviewer: {len(rerun)} "
                f"({rerun.count('node-visible')} whose node-visible names changed, {rerun.count('random')} drawn at random).")
     missing = sorted(set(done) - set(reviews))
+    lifted = sorted(c for c, r in reviews.items() if r.get("verdict") == "PASS" and r.get("environment_lifted"))
+    if lifted:
+        summary += (f" Of the passes, {len(lifted)} with a check environment-lifted (HQ 2026-11-29 ruling 1): "
+                    f"{', '.join(lifted)}.")
     if missing:
         summary += f" Not reviewed: {', '.join(missing)}."
     fails = []
@@ -234,6 +240,14 @@ def rename_lines(reviews: dict[str, dict], done: list[str]) -> tuple[list[str], 
         fails.append(f"- **{c}** — {failed} (reviews/rename/{c}/{r.get('at', '?')}.json; "
                      + (f"escalations/{esc.name})" if esc.is_file() else "no escalation file)"))
     return [summary], fails
+
+
+def environment_lines(path: Path | None = None) -> list[str]:
+    """One line per check HQ ruled environment-limited (rules/environment_rulings.yml, single source)."""
+    path = path or ENVIRONMENT
+    rows = yaml.safe_load(path.read_text()) if path.is_file() else None
+    return [f"- **{r['class']}** — `{r['check']}`: {one_line(r['reason'])} ({one_line(r['ruling'])}; {r['escalation']})"
+            for r in rows or [] if isinstance(r, dict)]
 
 
 def open_escalations() -> list[str]:
@@ -294,6 +308,8 @@ def render(rows: list[dict], meta: dict) -> str:
         L += [f"- **{c}** — {', '.join(why)}: not accepted — {'; '.join(why.values())}"]
     if meta.get("rename", ([], []))[1]:
         L += ["", "### Rename reviews that did not pass (escalated per class, ruling 10)", "", *meta["rename"][1]]
+    if meta.get("environment"):
+        L += ["", "### Environment-limited checks (ruled; rules/environment_rulings.yml)", "", *meta["environment"]]
     L += ["", "### Open escalations", ""]
     L += [f"- {e}" for e in open_escalations()] or ["- none"]
     L += ["", "## One row per class", "",
@@ -357,7 +373,8 @@ def main(argv: list[str]) -> int:
 def rows_of(text: str) -> list[str]:
     return [line for line in text.splitlines() if line.startswith("### ") and not line.startswith("### Behaviour")
             and not line.startswith("### Stand-ins") and not line.startswith("### Open escalations")
-            and not line.startswith("### Accepted gaps")]
+            and not line.startswith("### Accepted gaps") and not line.startswith("### Rename reviews")
+            and not line.startswith("### Environment-limited")]
 
 
 if __name__ == "__main__":
