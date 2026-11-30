@@ -1,0 +1,46 @@
+{
+ "class": "caching_nameserver",
+ "at": "20261130T001245Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-names-that-failed-resolve-cold: manifests/caching_nameserver.pp:1-2 (baseline: '# This class provides a caching nameserver server using bind') states the class's purpose, a resolving bind; with forwarders empty (template 3-7) named recurses itself, and after rndc flush the probe asks www.debian.org and www.kernel.org once each from 127.0.0.1 and expects NOERROR for both, the purpose under local change #9 (row 9 names these names as the before-SERVFAIL ones); the effect reads the action's result file, not its own output",
+  "named-runs-ipv4-only-without-global-ipv6: manifests/caching_nameserver.pp:28-31 (service ensure running) is the baseline anchor; the probe tests local change #9 as the current manifest implements it (no 2000::/3 address -> file_line OPTIONS=\"-u bind -4\" in /etc/default/named notifying named): counts global IPv6 addresses (0), -4 in the running named's /proc cmdline (1, so the running service carries the option), and the OPTIONS line, which is exactly the Debian value of the local change",
+  "on-redhat-bind-runs-with-the-options-as-named-conf: manifests/caching_nameserver.pp:11 ($conf_file = '/etc/named.conf' on RedHat, with :7/:9/:12 package bind and directory /var/named, template line 2 directory) is tested on the rhel9 variant by rpm -q bind, named active, named-checkconf /etc/named.conf, directory \"/var/named\" and allow-query-cache present in /etc/named.conf (the class's template), plus OPTIONS=\"-4\" in /etc/sysconfig/named, the RedHat value of local change #9; all values are what the code produces with the params fixture allowed_networks [192.168.56.0/25]",
+  "whole set read: no invariants; 7 mutating checks each declare their change (sysctl/route/restart for the lab-NAT fixture, cache flush, peer addresses +100/+150 on ubuntu2 192.168.56.24 -> .124 inside /25 and .174 outside, the options-file drift line with PID/cursor note) and judge on read-only effects; no probe reaches a host other than the node or the declared peer; my reviewer run 20261130T000705Z: every negative control failed clean, every check passed applied, base and rhel variant ALL_PASS, no findings",
+  "purpose covered: Purpose (bind caching resolver for the node and the allowed networks, refusing others, restarted on config change) matches the baseline header comment and manifest/template. Tested: bind9 installed, named active, named-checkconf valid; recursive answer from 127.0.0.1 and a second answer with lower TTL from the cache; from the peer an address inside 192.168.56.0/25 answered on the node address (listen-on + allow-query) and one outside REFUSED; a drifted options file restored by the agent run with exactly one named restart; local change #9 (IPv4-only OPTIONS, cold resolution of the names that SERVFAILed); the RedHat branch on rhel9 (bind, /etc/named.conf, /var/named, sysconfig OPTIONS -4, recursive answer). Uncovered honestly: the branch leaving named unchanged on a host with a global 2000::/3 IPv6 address; evidence shows only a ULA fd17:... and link-local on the lab NAT, lifted_by a capability, not an active node kind. Not separately probed and not purpose-bearing: the file's owner/mode, auth-nxdomain no and the syslog logging stanza (validity of the whole file is checked by named-checkconf). The set's only change since its last review (77502448) is the quoted outcome text restoring '(local change #9)'."
+ ],
+ "review_s": 340.1,
+ "check_file_sha256": "5d516a0d7af4e9ddf7abd84e68a91aeafdb59affedf8d46a304457868ab8dc9a",
+ "content_sha256": "5d516a0d7af4e9ddf7abd84e68a91aeafdb59affedf8d46a304457868ab8dc9a",
+ "reviewer_result": "20261130T000705Z-reviewer",
+ "author_result": "20261129T212620Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "a0528905-59c6-4432-8779-560cc981a428",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "a0528905-59c6-4432-8779-560cc981a428",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "7fbaba9c-86df-4f75-9db9-966fb87ca14a",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "7fbaba9c-86df-4f75-9db9-966fb87ca14a",
+   "fresh": true
+  }
+ }
+}
