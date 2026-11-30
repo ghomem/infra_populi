@@ -179,4 +179,11 @@ Then record `verdict <class> --derived ok|fail --evidence "<reference: why>" --p
 --purpose-evidence "<...>"` (for a deferral: whether the stated purpose is right and the deferral covers all of it). A set's `uncovered` notes are part of
 the file. Judge that each states honestly what the checks do not cover.
 
+Waiting for a long run (HQ 2026-11-30 ruling 4): a command that may outlast one tool call (a phase3 run, a harness
+run, the check tool) runs in the background, and you wait for it with `.codex_state/tools/lab_wait.sh` (every lab run
+holds the lab lock; the helper returns once no live run has held it for 10 s, and waits at most 540 s a call: call it
+again while its last line is `LAB STILL HELD`), or for the background task's own completion notice. Then read the run's output. Never write a
+wait loop by hand, and never poll with `pgrep -f "<pattern>"`: the pattern is in your own shell's command line, so it
+matches itself and the loop never ends (2026-11-29: twelve such loops ran for up to 23 h after their runs had finished).
+
 Lab access (HQ 2026-11-20): read a lab machine by hand only through `.codex_state/tools/lab_exec.sh <host> '<command>'`; it refuses while another run holds the lab lock, and a hook refuses direct ssh to a lab host.

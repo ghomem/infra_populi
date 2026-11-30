@@ -52,6 +52,8 @@ the tracked `.codex_state/rules/CODEX_RUNBOOK.md`.
   per-clone, install with `ln -s ../../.codex_state/tools/pre-commit .git/hooks/pre-commit`). Lab-master
   fixture state: `.codex_state/tools/master_fixtures.sh` (idempotent). Tool tests:
   `pytest .codex_state/tools/tests/` + `shellcheck` on every shell tool.
+  Waiting on a lab run: `.codex_state/tools/lab_wait.sh` (HQ 2026-11-30 ruling 4: it waits on the lab lock's holder,
+  at most 540 s a call), never a `pgrep -f` loop (its pattern matches its own shell).
 
 ## Standing principles
 - P1 — independent verification: the reviewer never sees Codex's transcript; it checks the diff, git,
