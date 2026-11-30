@@ -1,0 +1,37 @@
+{
+ "class": "node_base",
+ "at": "20261130T224728Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-tools-are-restricted-to-the-hiera-group: node_base.pp:131-133 declare filesystem_sec with the Hiera restricted_cmds/group/mode (lines 123-129, Ubuntu key restricted_group_ubuntu); the lab master's common.yaml sets restricted_group_ubuntu 'sudo', restricted_mode '0750' and a cmds list holding /usr/bin/wget, and filesystem_sec.pp sets owner root, so stat root:sudo 750 on wget/curl/ssh is what the code produces; failed on the clean node, passed after apply in my run",
+  "ntp-keeps-the-time: node_base.pp:158-160 include ::ntp on non-RedHat with custom_ntp false (default, params fixture sets only ssh_acl); the lab Hiera ntp::servers is ['pt.pool.ntp.org'], so 'server pt.pool.ntp.org iburst' in the ntp module's managed ntpsec config, ntpsec active and a selected peer test that the class keeps time, not only that a file exists",
+  "prod-the-agent-run-keeps-the-matching-rule: node_base.pp:101 forwards strict_purge => $firewall_strict_purge and ignore_patterns => $firewall_ignore_patterns; the prod fixture sets false and ['p8test-keep']; firewall_secure.pp:40-45 then purges INPUT with ignore '[^\"]*(?i:p8test-keep)[^\"]*', so on the next agent run the p8test-keep-me rule stays and p8test-other is purged (kept 1 / other 0); its action is 'true' with mutates 'none', the read-only effect reads iptables, i.e. the purge's result; the preceding planted check declares exactly the two iptables -A rules it adds",
+  "mismatch of ssh-negotiates-only-the-node-base-algorithms-and-keys: varies only the cipher to aes128-cbc, absent from node_base's $ciphers (line 31), so the server must refuse the cipher and the 'Permission denied (publickey)' line cannot appear; it changes the verdict, not just the command; it failed after apply as required",
+  "purpose covered: Purpose matches the header ('basic desirable properties of a generic Ubuntu node') and the baseline body (lines 52-169). The checks test the class doing its job: SSH negotiated over loopback only with node_base's kex/cipher/MAC, public keys only, and no root login; INPUT drop policy with firewall_secure's whitelist (Hiera 127.0.0.1 + the ACL) and rate-limit chain; the IPv6 INPUT drop; unattended-upgrades absent; the server surface list in apt-update-surface.sh with no desktop link; wget/curl/ssh restricted to sudo 0750; ntpsec synchronising to the Hiera server; DNS and boot run left alone by default (invariants plausible: dns_client declares nothing for []). The rhel variant on the active rhel9 node covers the RedHat branches (firewalld masked/inactive, chronyd, filesystem_yum scripts and no apt scripts); the prod variant covers the production parameters (strict SSH drops the 110 rate-limit rules, the boot-run unit enabled with a root 0750 script, and strict_purge false keeping only the ignore-pattern rule after an agent run). filesystem_base (the local tree) and sysmon_base are covered by sentinels (scripts present in the local bin, nagios lib64 link); their full contents belong to those classes' own sets. The accepted_gap row lists node_base parameters whose non-default variants the fleet-usage record shows no production node sets (production sets only ssh_acl, ssh_strict, firewall_strict_purge, firewall_ignore_patterns and run_puppet_on_boot, all exercised by the base or prod run); the default behaviour of each listed parameter is still tested by the base run, so nothing the lab can test hides behind it. Minor weakness, not a gap: the firewall check's no-side-chain line distinguishes firewall_secure_extra only when that class would create WHITELIST_SIDE_CHAIN; the ACL whitelist count and 116 LIMIT_OVERALL rule still tie it to firewall_secure."
+ ],
+ "review_s": 1135.6,
+ "check_file_sha256": "fce9ba2b5201adf19c5c019065b8ac5218795bd3eb9127fe0cfa2b4ef12accde",
+ "content_sha256": "fce9ba2b5201adf19c5c019065b8ac5218795bd3eb9127fe0cfa2b4ef12accde",
+ "reviewer_result": "20261130T222833Z-reviewer",
+ "author_result": "20261130T143235Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "e1f3bbc7-da73-4b79-b222-e82a9f53ff5c",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "e1f3bbc7-da73-4b79-b222-e82a9f53ff5c",
+   "fresh": true
+  }
+ }
+}
