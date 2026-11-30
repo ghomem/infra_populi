@@ -1121,10 +1121,24 @@ def latest(cls: str, role: str) -> dict | None:
     return json.loads(files[-1].read_text()) if files else None
 
 
-def outcomes(record: dict) -> dict:
-    return {"valid": record["valid"], "clean": {r["id"]: r["passed"] for r in record["clean"]},
-            "applied": {r["id"]: r["passed"] for r in record["applied"]},
-            "mismatch": {r["id"]: r["mismatch"].get("passed") for r in record["applied"] if r.get("mismatch")}}
+def outcomes(record: dict, variants: bool = True) -> dict:
+    """What a run found, check for check, for the reviewer's reproduction: the base run and (2026-11-30) each variant
+    run, which until then went uncompared."""
+    out = {"valid": record.get("valid"), "clean": {r["id"]: r.get("passed") for r in record.get("clean") or []},
+           "applied": {r["id"]: r.get("passed") for r in record.get("applied") or []},
+           "mismatch": {r["id"]: r["mismatch"].get("passed") for r in record.get("applied") or [] if r.get("mismatch")}}
+    if variants:
+        out["variants"] = {n: {**outcomes(v, variants=False), "outcome": v.get("outcome")}
+                           for n, v in (record.get("variants") or {}).items()}
+    return out
+
+
+def all_findings(record: dict) -> list[str]:
+    """A run's findings: its base run's check ids, then each variant's as `<id> (variant <name>)`. A result's top-level
+    `findings` lists the base run only, so a finding in a variant alone left the review's findings empty and the
+    behaviour state `pass` (ssh_secure's rhel variant, 2026-11-30)."""
+    return list(record.get("findings") or []) + [f"{i} (variant {n})" for n, v in (record.get("variants") or {}).items()
+                                                 for i in v.get("findings") or []]
 
 
 def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", purpose_evidence: str = "") -> int:
@@ -1174,7 +1188,7 @@ def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", 
               "review_s": review_s, "check_file_sha256": mine and mine["check_file_sha256"],
               "content_sha256": mine and mine.get("content_sha256"),
               "reviewer_result": mine and f"{mine['at']}-reviewer", "author_result": theirs and f"{theirs['at']}-author",
-              "findings": (mine or {}).get("findings", []), "nodes": ran}
+              "findings": all_findings(mine or {}), "nodes": ran}
     out = phase3_dir() / "reviews" / cls
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{record['at']}.json"
@@ -1252,9 +1266,14 @@ def behaviour_state(cls: str) -> dict:
         return {**row, "state": "review-failed", "detail": failed}
     if "purpose" not in review["checks"]:
         return {**row, "state": "unjudged", "detail": "the review predates the purpose judgement"}
-    if review.get("findings"):
+    findings = list(review.get("findings") or [])
+    judged_run = phase3_dir() / "results" / cls / f"{review.get('reviewer_result')}.json"
+    if review.get("reviewer_result") and judged_run.is_file():
+        # a review recorded before 2026-11-30 holds its base run's findings only: read the variants' from its run
+        findings += [f for f in all_findings(json.loads(judged_run.read_text())) if f not in findings]
+    if findings:
         esc = REPO / ".codex_state" / "escalations" / f"{cls}.behaviour.md"
-        detail = ", ".join(review["findings"]) + ("" if esc.is_file() else " — NO ESCALATION FILE")
+        detail = ", ".join(findings) + ("" if esc.is_file() else " — NO ESCALATION FILE")
         return {**row, "state": "finding", "detail": detail}
     return {**row, "state": "pass"}
 

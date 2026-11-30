@@ -1295,6 +1295,40 @@ def test_a_finding_in_a_variant_run_is_the_result_outcome(p3v):
     assert record["findings"] == [] and record["variants"]["strict"]["outcome"] == "ALL_PASS"
 
 
+def variant_runs(p3v, rhel_for_author, rhel_for_reviewer):
+    p3v.write(variant_set())
+    for role, rhel in (("author", rhel_for_author), ("reviewer", rhel_for_reviewer)):
+        p3v.probe_rule("probe-conf", FAIL, OK)
+        p3v.probe_rule("probe-rhel", FAIL, rhel)
+        p3v.probe_rule("probe-strict", FAIL, OK)
+        p3v.run("run", CLS, *(["--role", "reviewer"] if role == "reviewer" else []), P8_PHASE3_LABVM=str(p3v.labvm))
+
+
+def test_a_finding_in_a_variant_alone_reaches_the_review_and_the_state(p3v):
+    # 2026-11-30: the review copied the base run's findings only, so ssh_secure's rhel-variant finding read as a pass
+    variant_runs(p3v, FAIL, FAIL)
+    proc = p3v.run("verdict", CLS, *COVERED, "--derived", "ok", "--evidence", "conf: lines 5-11 declare the file")
+    assert proc.returncode == 0 and "findings ['conf-rhel (variant on-rhel)']" in proc.stdout, proc.stdout + proc.stderr
+    (path,) = (p3v.dir / "reviews" / CLS).glob("*.json")
+    assert json.loads(path.read_text())["findings"] == ["conf-rhel (variant on-rhel)"]
+    sys.path.insert(0, str(TOOLS))
+    import phase3  # noqa: PLC0415
+    assert phase3.all_findings({"findings": ["a"], "variants": {"v": {"findings": ["b"]}, "w": {"findings": []}}}) \
+        == ["a", "b (variant v)"]
+    # a review persisted before the fix (findings of the base run only) still yields the state from its run
+    record = json.loads(path.read_text())
+    path.write_text(json.dumps({**record, "findings": []}))
+    proc = p3v.run("state", CLS)
+    assert "| finding | conf-rhel (variant on-rhel)" in proc.stdout, proc.stdout + proc.stderr
+
+
+def test_a_variant_the_reviewer_does_not_reproduce_fails_the_reproduction(p3v):
+    variant_runs(p3v, FAIL, OK)
+    p3v.run("verdict", CLS, *COVERED, "--derived", "ok", "--evidence", "conf: lines 5-11 declare the file")
+    (path,) = (p3v.dir / "reviews" / CLS).glob("*.json")
+    assert json.loads(path.read_text())["checks"]["reproduced"] == "fail"
+
+
 # ------------------------------------------------------------------ accepted gaps (HQ 2026-11-23 ruling 1c)
 
 def test_an_accepted_gap_is_only_a_variant_no_production_node_sets(tmp_path, monkeypatch):
