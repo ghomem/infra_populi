@@ -1,0 +1,48 @@
+{
+ "class": "firewall_secure_extra",
+ "at": "20261130T012826Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "a-service-listens: manifests/firewall_secure_extra.pp:18 declares $service_list; the params fixture sets [['8888','tcp']], so the setup's listener on 8888 is the listed service the later checks target; its effect also confirms the side chain's 524 rule (ip_filter true in the fixture) - a setup check, consistent with the line",
+  "plain-strict-ssh-and-the-open-port-from-a-namespace: :306-312 (else of anti_ddos) adds '555 open service ports' accept for each service, and :139-143 in strict mode creates LIMIT_OVERALL with only 117 DROP and no jump to it, so only '100 SSH whitelist' sources reach 22; under the plain fixture (anti_ddos false, strict true, acl incl. 192.0.2.3, service 8888) the expected 'ssh from listed in / ssh from unlisted dropped / service from unlisted in' is exactly what the lines produce",
+  "ddosonly-any-source-is-held-to-the-new-connection-rate: :269-303 (anti_ddos without ip_filter) put 522 NEW limit ${ddos_limit_per_time_unit}/${ddos_limit_time_unit} accept and 523 NEW drop in INPUT; with the ddosonly fixture (2/sec, iptables default burst 5) the bound 5 <= n < 20 and n <= 5 + 2*ceil(t) + 1 is what the limit allows for 20 attempts 0.1 s apart from an unlisted namespace source; it passed in my run",
+  "finding the-rst-limit-dropped-the-third: after 3 RSTs sent together from the whitelisted address (three-connections-are-reset-at-once passed), rule 519 counted 0 and rule 520 counted 0 ('accepted by the limit: 0, dropped beyond it: 0') against the expected 2 and 1: the RSTs never reached 519/520; same as the known finding Salatiel accepted (salatiel_decisions.yml 2026-11-27 findings_accepted_as_known); every other check passed in all three runs (base, ddosonly, plain)",
+  "purpose gap: Tested: default-drop policies, loopback, ICMP echo limit (anti_ddos), the SSH brute-force limits behaviourally (overall 5-burst, 8 held per host, 15 a minute, with counters), invalid/not-SYN and low-MSS drops (counters), whitelist side chain with its connection and rate limits, blacklist on every protocol (local change #5), purge and flush-then-rebuild by agent runs, the ddosonly INPUT limits from an unlisted source, and the plain variant's open port and strict SSH. Rows 002, 518 and geoip are honestly uncovered with measured evidence; the internal_forward row is now a true accepted gap (fleet_variant_usage.md has no internal_forward/internal_forward_list/forward_iniface row; node_base's internal_forward, internal_forward_list, forward_iniface are in salatiel_decisions.yml 2026-11-27 accepted_gaps). Gap 1: manifests/firewall_secure_extra.pp:100-106 ('000 accept all icmp' when anti_ddos is false) has no outcome row and no check, though the plain variant already runs that branch and a ping from its p8fwx namespace would show it. Gap 2: the outcome 'the Hiera whitelist and the acl reach SSH unlimited' (default mode, comment :72 'bypass protections') is mapped only to policies-and-ssh-rules, which counts two '100 SSH whitelist' rules and does not show a listed source getting past the limits that cut an unlisted one; the lab can (e.g. an acl entry for one more peer address, the burst that cuts the primary address)."
+ ],
+ "review_s": 748.0,
+ "check_file_sha256": "154ebdda59d04a1f842cdb2f42c79caefd782ee5cca0bef598311b15126e45b0",
+ "content_sha256": "154ebdda59d04a1f842cdb2f42c79caefd782ee5cca0bef598311b15126e45b0",
+ "reviewer_result": "20261130T011558Z-reviewer",
+ "author_result": "20261130T010107Z-author",
+ "findings": [
+  "the-rst-limit-dropped-the-third"
+ ],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "cedc5322-2587-428f-b6d8-ef8bc28f179e",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "cedc5322-2587-428f-b6d8-ef8bc28f179e",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "0af0dc7a-f534-401b-832e-5adf5c167a83",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "0af0dc7a-f534-401b-832e-5adf5c167a83",
+   "fresh": true
+  }
+ }
+}
