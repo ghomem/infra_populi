@@ -1322,6 +1322,69 @@ def test_a_finding_in_a_variant_alone_reaches_the_review_and_the_state(p3v):
     assert "| finding | conf-rhel (variant on-rhel)" in proc.stdout, proc.stdout + proc.stderr
 
 
+def test_a_failing_run_after_a_passing_review_ends_the_pass(p3v):
+    # HQ 2026-11-30 ruling 1: a re-run on a refreshed baseline that fails a variant's check is not hidden by the review
+    variant_runs(p3v, OK, OK)
+    assert p3v.run("verdict", CLS, *COVERED, "--derived", "ok", "--evidence", "conf: lines 5-11").returncode == 0
+    assert "| pass |" in p3v.run("state", CLS).stdout
+    p3v.probe_rule("probe-conf", FAIL, OK)
+    p3v.probe_rule("probe-rhel", FAIL, FAIL)
+    p3v.probe_rule("probe-strict", FAIL, OK)
+    p3v.run("run", CLS, P8_PHASE3_LABVM=str(p3v.labvm))
+    record, _ = p3v.result()
+    out = p3v.run("state", CLS).stdout
+    assert f"| finding | conf-rhel (variant on-rhel) [{record['at']}-author] — NO ESCALATION FILE |" in out, out
+
+
+def test_failing_checks_names_every_kind_of_failure():
+    sys.path.insert(0, str(TOOLS))
+    import phase3  # noqa: PLC0415
+    record = {"applied": [{"id": "a", "passed": True}, {"id": "b", "passed": False, "not_run": "x"},
+                          {"id": "c", "passed": True, "mismatch": {"passed": True}}],
+              "clean": [{"id": "d", "ok": False}, {"id": "a", "ok": True}],
+              "variants": {"v": {"applied": [{"id": "e", "passed": False}], "clean": [{"id": "f", "ok": False}]}}}
+    assert phase3.failing_checks(record) == ["b", "c (mismatch)", "d (clean)", "e (variant v)", "f (clean, variant v)"]
+    assert phase3.failing_checks({}) == []
+
+
+RECORDS = TOOLS.parents[0] / "checks"
+
+
+def latest_run(cls: str, role: str) -> dict | None:
+    files = sorted((RECORDS / "results" / cls).glob(f"*-{role}.json"))
+    return json.loads(files[-1].read_text()) if files else None
+
+
+def run_failures(record: dict) -> list[str]:
+    """Read independently of phase3.failing_checks: the raw fields a failing check leaves in a recorded run."""
+    out = []
+    for name, run in [("base", record)] + list((record.get("variants") or {}).items()):
+        out += [f"{name}:{r['id']}" for r in run.get("applied") or []
+                if r.get("passed") is not True or (r.get("mismatch") or {}).get("passed") is True]
+        out += [f"{name}:{r['id']} (clean)" for r in run.get("clean") or [] if r.get("ok") is False]
+    return out
+
+
+def test_no_class_reads_pass_while_a_recorded_run_has_a_failing_check(monkeypatch):
+    # HQ 2026-11-30 ruling 1 (standing, over the recorded data): the latest author and reviewer run of every class, the
+    # base run and every variant (and so every node kind), against the behaviour state. Only the classes with a
+    # failing run are judged, so the test stays in the fast subset.
+    monkeypatch.delenv("P8_PHASE3_DIR", raising=False)
+    sys.path.insert(0, str(TOOLS))
+    import phase3  # noqa: PLC0415
+    failing, read = {}, 0
+    for d in sorted((RECORDS / "results").iterdir()):
+        for role in ("author", "reviewer"):
+            record = latest_run(d.name, role)
+            read += bool(record and record.get("applied"))
+            found = run_failures(record or {})
+            if found:
+                failing.setdefault(d.name, []).extend(f"{role} {f}" for f in found)
+    assert read > 100, f"the scan read {read} recorded runs"  # not vacuous: the records are where it looks
+    wrong = {c: f for c, f in failing.items() if phase3.behaviour_state(c)["state"] == "pass"}
+    assert not wrong, f"classes reading pass with a failing check in a recorded run: {wrong}"
+
+
 def test_a_variant_the_reviewer_does_not_reproduce_fails_the_reproduction(p3v):
     variant_runs(p3v, FAIL, OK)
     p3v.run("verdict", CLS, *COVERED, "--derived", "ok", "--evidence", "conf: lines 5-11 declare the file")

@@ -1141,6 +1141,23 @@ def all_findings(record: dict) -> list[str]:
                                                  for i in v.get("findings") or []]
 
 
+def failing_checks(record: dict) -> list[str]:
+    """Every failing check of a run, the base run and each variant (HQ 2026-11-30 ruling 1): an applied check that did
+    not pass (one not run included) as all_findings names it, a mismatch control that passed as `<id> (mismatch...)`,
+    and a clean-phase control that did not hold as `<id> (clean...)`."""
+    out = []
+    for name, run in [("", record)] + list((record.get("variants") or {}).items()):
+        tag = f" (variant {name})" if name else ""
+        for r in run.get("applied") or []:
+            if not r.get("passed"):
+                out.append(f"{r['id']}{tag}")
+            if (r.get("mismatch") or {}).get("passed"):
+                out.append(f"{r['id']} (mismatch{', variant ' + name if name else ''})")
+        out += [f"{r['id']} (clean{', variant ' + name if name else ''})" for r in run.get("clean") or []
+                if r.get("ok") is False]
+    return out
+
+
 def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", purpose_evidence: str = "") -> int:
     if derived not in ("ok", "fail") or not evidence:
         raise SystemExit("ERROR: verdict needs --derived ok|fail and at least one --evidence")
@@ -1271,6 +1288,10 @@ def behaviour_state(cls: str) -> dict:
     if review.get("reviewer_result") and judged_run.is_file():
         # a review recorded before 2026-11-30 holds its base run's findings only: read the variants' from its run
         findings += [f for f in all_findings(json.loads(judged_run.read_text())) if f not in findings]
+    # HQ 2026-11-30 ruling 1: no class reads `pass` while its latest run of either role, on any variant or node kind,
+    # has a failing check, a run recorded after the review included (a re-run on a refreshed baseline)
+    for role, run in (("author", author), ("reviewer", reviewer)):
+        findings += [f"{f} [{run['at']}-{role}]" for f in failing_checks(run or {}) if f not in findings]
     if findings:
         esc = REPO / ".codex_state" / "escalations" / f"{cls}.behaviour.md"
         detail = ", ".join(findings) + ("" if esc.is_file() else " — NO ESCALATION FILE")
