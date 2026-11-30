@@ -1,4 +1,4 @@
-# ssh_secure — behaviour finding: the idle-session timeout no longer acts (2026-11-19)
+# ssh_secure — behaviour findings: the idle-session timeout no longer acts (2026-11-19, CLOSED); RHEL 9.9 enforces the idle disconnect (2026-11-29, OPEN for HQ)
 
 **Status: CLOSED 2026-11-19.** Fixed by local change #8 (ChannelTimeout session:*= and UnusedConnectionTimeout from client_alive_interval on OpenSSH 9.2+): Phase 1 PASS 20261119T170145Z, Phase 3 PASS 20261119T170844Z. RHEL 9: not enforced, approval_conditions.md #3.
 
@@ -43,3 +43,36 @@ Everything else in the set passes:
 - AllowGroups as login behaviour: a key login in ssh_in works, a key login outside the allowed groups is refused;
 - password and root logins refused;
 - host keys and the moduli file.
+
+## 2026-11-29: RHEL 9.9 enforces the idle disconnect (OPEN, for HQ: approval condition 3 and the rhel variant's check)
+Found by the author run after the rhel9 baseline refresh (HQ 2026-11-29 rulings on the rename re-verification, ruling
+2): results/ssh_secure/20261129T213956Z-author.json, FINDINGS on one check only. The rhel variant's
+`on-redhat-an-idle-session-is-not-ended` expects the idle session to stay connected (approval condition 3: "on an older
+sshd (RHEL 9) it is not enforced"). On P8LAB_RHEL9_BASELINE_v4 the session was ended: the probe waited 7 times 5 s, and
+the effect printed `ended`. Every other check, in the base run and both variants, keeps its verdict from
+20261128T092804Z-author.
+
+Cause, measured on a fresh v4 node: RHEL 9.9 ships `openssh-server-9.9p1-17.el9_9` (`sshd -V`: OpenSSH_9.9p1), where
+P8LAB_RHEL9_BASELINE_v3 (RHEL 9.5) had OpenSSH 8.7. The class's local change #8 adds `ChannelTimeout session:*=<n>s`
+and `UnusedConnectionTimeout <n>s` whenever the sshd version is 9.2 or later, so on RHEL 9.9 the fixture's
+client_alive_interval (30 s) now ends an idle session there too, as it does on Ubuntu 24.04. The class did not change;
+the refreshed node now has the newer sshd.
+
+So the class achieves its purpose on RHEL 9.9. The check and the approval condition describe RHEL before the OpenSSH
+rebase. Production's RHEL nodes keep the old behaviour until they run an OpenSSH of 9.2 or later.
+
+Options:
+- **A.** The rhel variant's check becomes the Ubuntu one: an idle session on RHEL 9.9 is ended within the interval
+  window. Approval condition 3 is reworded: "not enforced on an sshd older than 9.2 (RHEL 9 before its OpenSSH 9.9
+  rebase)". The variant's `why` names OpenSSH 9.9p1.
+- **B.** As A, and the set also keeps a check of the old branch on a node with an older sshd. No active node kind has
+  one any more, so it becomes an uncovered row lifted by such a node kind.
+- **C.** Keep the rhel check as it is, and record it as environment-limited until a ruling.
+
+Reproduced by the reviewer (checks/reviews/ssh_secure/20261130T003912Z.json, run 20261130T003253Z-reviewer): the
+same check fails the same way, everything else in the base run and both variants passes. The reviewer could not read
+the node's sshd version and names option B: the older-sshd outcome then has no lab node and belongs under uncovered.
+
+Recommendation: A. The behaviour now matches the purpose, and the class's version branch is the same code that was
+reviewed for Ubuntu. Approval condition 3 is HQ's text, so its wording waits for HQ. The run continues; ssh_secure's
+behaviour state is a finding until then.

@@ -1,0 +1,37 @@
+{
+ "class": "ssh_secure",
+ "at": "20261130T003912Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "moduli-file: files/ssh/moduli whole-file sha256 01f903391abe... at the pin is exactly the digest the probe expects, and manifests/ssh_secure.pp:26-33 declares /etc/ssh/moduli owner root, group root, mode 0644 from that source, which the stat line expects as '644 root root'",
+  "allow-groups: :20-23 is the default (Debian) branch setting admin_group 'sudo'; with :41 (othergroups = the node's Hiera <clientcert>::ssh::othergroups, p8testgroup in the lab Hiera fixture, joined with ' ssh_in') and :79 'AllowGroups => \"${admin_group} naemon ${othergroups}\"' the effective list is sudo naemon p8testgroup ssh_in in that order, which is what the sshd -T probe expects",
+  "an-idle-session-is-ended-after-the-interval: :75-76 set ClientAliveCountMax 0 and ClientAliveInterval from client_alive_interval (30 in the params fixture); with local change #8 (ChannelTimeout session:*=30s, UnusedConnectionTimeout 30s on sshd 9.2+, Ubuntu's 9.6) a 60 s silent session must end near 30 s, which the action measures in a detached unit and the read-only effect judges (29-45 s window) from idle.txt, not from the action's own output",
+  "finding on-redhat-an-idle-session-is-not-ended (variant rhel, node rhel9 on P8LAB_RHEL9_BASELINE_v4, RHEL 9.9): expected 'still-connected' after a 60 s silent session, saw 'ended' (idle.txt appeared after the 7th 5 s wait, about 30-35 s, i.e. at the 30 s interval). The check's premise, an sshd older than 9.2 on RHEL 9 (its what and the Protocol row's evidence say OpenSSH 8.7p1), predates the v4 upgrade 9.5 -> 9.9; the likely cause is a newer openssh on 9.9 taking the class's >= 9.2 branch (local change #8), but I could not read the node's sshd -V: the node was off after the run and the master's fact cache is not readable without sudo. For the advisor to triage",
+  "purpose covered: Purpose (hardened sshd: restricted kex/ciphers/MACs, login rules, idle disconnect) matches the header comment and the baseline manifest plus local change #8. Tested by behaviour, not only by config: negotiation refusals for curve25519, chacha20 and umac with mismatch controls showing the class's own algorithms negotiate; key logins accepted for ssh_in and the Hiera group and refused outside AllowGroups; password and root logins refused (journal ROOT LOGIN REFUSED); idle session ended at the 30 s interval on Ubuntu; moduli content and mode; host key order; remaining hardening options as an invariant; password variant logs in with a password and refuses a wrong one; RedHat branch (service sshd, wheel first) on rhel9. Uncovered rows hold: the accepted_gap row is exactly the unused parameter variants (root_login, port, host_keys, kex, ciphers, macs); Protocol/UsePrivilegeSeparation have no behaviour on OpenSSH >= 7.5. Caveat for the advisor: the 'sshd older than 9.2 (RHEL 9)' outcome and the Protocol row's 'OpenSSH 8.7p1 on RHEL 9' evidence date from RHEL 9.5; my run's finding shows the RHEL 9.9 node now ends idle sessions, so if its sshd is 9.2+ that outcome has no lab node and belongs under uncovered"
+ ],
+ "review_s": 379.1,
+ "check_file_sha256": "13e027d25746bc3f22d52e413f46fe473bd08969c40c4fe84ff30f53e49d5a0c",
+ "content_sha256": "13e027d25746bc3f22d52e413f46fe473bd08969c40c4fe84ff30f53e49d5a0c",
+ "reviewer_result": "20261130T003253Z-reviewer",
+ "author_result": "20261129T213956Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "84b5d8ec-3452-4fa8-8a3f-b9b7aea8e233",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "84b5d8ec-3452-4fa8-8a3f-b9b7aea8e233",
+   "fresh": true
+  }
+ }
+}
