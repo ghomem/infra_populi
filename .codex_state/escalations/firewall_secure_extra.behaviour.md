@@ -78,3 +78,12 @@ PASS after correction 2 of the swept set) counted the RST limit 0 and 0 again: t
 rule 003 before 519/520. HQ batch-11 ruling 2 (no fix) covers it; nothing new to decide. The swept set's two variants
 are now tested as behaviour from a network namespace on the node (plain: strict SSH and the opened port; ddosonly: the
 per-source connection limit and the new-connection rate).
+
+## 2026-11-30: reproduced unchanged after the set's text restoration and two purpose corrections
+The RST-limit finding (rules 519/520 count 0 and 0 after three in-connection RSTs, expected 2 and 1) is reproduced by
+the author (results/firewall_secure_extra/20261130T013531Z-author) and by the reviewer
+(checks/reviews/firewall_secure_extra/20261130T020721Z.json, PASS with this finding), the same as before. Salatiel
+accepted it as known on 2026-11-27 (rules/salatiel_decisions.yml). The set changed around it (HQ 2026-11-29 ruling 5,
+then review rounds 1-2 of 2026-11-30): the internal_forward row is an accepted gap (no production node sets it), and two
+checks were added: the listed variant shows the acl bypassing the SSH limits, and the plain variant shows every ICMP
+packet accepted.

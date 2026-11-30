@@ -1,0 +1,48 @@
+{
+ "class": "firewall_secure_extra",
+ "at": "20261130T020721Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-rst-counters-are-recorded: :187-190 declare 519 (INPUT, tcp, RST RST, limit 2/sec burst 2, accept) and 520 (RST RST drop); the setup records both rules' packet counters, and its expect (two integers) is met only when both rules exist in INPUT - a setup check consistent with the lines",
+  "the-service-is-reached-only-from-the-whitelist: :209-211 mark each ip_whitelist source with good_mark in mangle PREROUTING; with :223 (521 jumps good_mark to WHITELIST_SIDE_CHAIN) and the fixture (ip_whitelist PEER+100, service 8888) only the +100 address reaches 8888 via the side chain's 522 accept, while the primary address carries bad_mark and falls to the INPUT drop policy; SSH from the primary goes through the SSH limits (within burst) so 'ssh from unlisted in' is what the code produces",
+  "policies-and-ssh-rules: :135-137 create one '100 SSH whitelist' accept per entry of unique(flatten([lookup('firewall::whitelist'), acl])); the lab Hiera whitelist plus the fixture's acl (controller address) give 2, :83-84 set INPUT/FORWARD drop, and the non-strict branch adds 116 in LIMIT_OVERALL; the expected policies, count 2 and 116 present follow from the lines",
+  "finding the-rst-limit-dropped-the-third: after three-connections-are-reset-at-once passed (3 RSTs from the whitelisted address), rule 519 counted 0 and rule 520 counted 0 ('accepted by the limit: 0, dropped beyond it: 0') against the expected 2 and 1; the RSTs never reached 519/520 - the same known finding as earlier rounds; every other check passed in the base run and in all three variants (ddosonly, plain, listed ALL_PASS)",
+  "purpose covered: Both gaps of review 20261130T012826Z are closed in commit 51e33a2d: (1) the plain branch's '000 accept all icmp' (:100-105) now has an outcome row and plain-every-icmp-is-accepted, which in my run got 20 of 20 replies to 20 echo requests 0.05 s apart from the p8fwx namespace - only rule 000 can accept them (policy drop, 001 is lo-only, 003 needs ESTABLISHED, 555 is tcp 8888, 100 is tcp 22), and the anti_ddos branch would cap them at 2/s, so it discriminates; (2) the listed variant (acl + 192.0.2.3) shows the comment :72 'bypass protections (default mode)': in my run 20 of 20 simultaneous SSH connects from the acl source got in while 20 from an unlisted source were cut to 5, the overall burst. Tested overall: default-drop policies, loopback, ICMP echo limit, SSH brute-force limits behaviourally (overall burst, 8 held per host, 15 a minute, with counters), whitelist bypass of those limits, invalid/not-SYN and low-MSS drops, the whitelist side chain with its connection and rate limits, the blacklist on every protocol (local change #5), purge and flush-then-rebuild by agent runs, the ddosonly INPUT limits, the plain variant's open port, strict SSH and accept-all ICMP. Left out honestly: rule 002 and rule 518 (measured: packets never reached the rules on the lab kernel, capability-lifted), geoip (no xt_geoip/xtables-addons, no class installs it), internal_forward (accepted_gap: no production node statement sets internal_forward/internal_forward_list/forward_iniface). The RST limit (519/520) is checked and remains a finding, not a coverage gap."
+ ],
+ "review_s": 874.3,
+ "check_file_sha256": "1b2346bc066304d6aef76e4b126a7d760eab573eadd7eafafe60c65af6ff707a",
+ "content_sha256": "1b2346bc066304d6aef76e4b126a7d760eab573eadd7eafafe60c65af6ff707a",
+ "reviewer_result": "20261130T015247Z-reviewer",
+ "author_result": "20261130T013531Z-author",
+ "findings": [
+  "the-rst-limit-dropped-the-third"
+ ],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "cdae2474-48fb-4dfc-be74-098d1493e86b",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "cdae2474-48fb-4dfc-be74-098d1493e86b",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "76d279b6-8c5c-42b4-9ce5-6991b1f558ab",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "76d279b6-8c5c-42b4-9ce5-6991b1f558ab",
+   "fresh": true
+  }
+ }
+}
