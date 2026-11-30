@@ -1,0 +1,45 @@
+{
+ "class": "rsyslog_client",
+ "at": "20261130T193401Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "the-target-is-pinned-in-hosts: manifests/rsyslog_client.pp:24-28 declare host { $target: ip => $target_ip, target => '/etc/hosts' } when target_ip is set; under the params fixture (target p8lab-ubuntu2, target_ip 192.168.56.24) the probe takes the target name from the rendered @@ rule, resolves it with getent and counts its /etc/hosts line, expecting 192.168.56.24 and exactly 1: what the lines declare",
+  "forwarding-rule-sends-everything-over-tls: manifests/rsyslog_client.pp:42-55 render forward_simple.conf.epp into /etc/rsyslog.d/40-forward.conf with port 6514 and check_names false (defaults, not set by the fixture); the template's lines 10, 14, 15 and 20 give exactly $DefaultNetstreamDriver gtls, $ActionSendStreamDriverMode 1, $ActionSendStreamDriverAuthMode x509/certvalid and *.* @@<target>:6514, which the probe extracts in that order (target masked), plus rsyslogd -N1 accepting the whole config",
+  "on-redhat-the-server-received-the-line-from-the-node: the same manifest lines 42-55 render the rule on rhel9 with the rhelauth fixture's target = the peer; the peer's listener template writes '%HOSTNAME% %syslogtag%%msg%', so a logger line from the node arrives as 'p8lab-rhel9 p8test-rsyslog[pid]: token'; the expectation (node name, optional [pid], token) is what forwarding produces, and the probe only reads the peer's received log after the node's line was sent",
+  "purpose gap: Covered, all passing in my run 20261130T192137Z-reviewer (base, options, failover, rhel ALL_PASS): the rendered TLS rule and its x509/certvalid mode; the TLS files byte-identical to the node's Puppet CA/cert/key with a CA mismatch control; the /etc/hosts pin; a logger line reaching the peer's TLS listener under the node's name on Ubuntu 24.04 and RHEL 9.9; the auth.log imfile input forwarding a line written straight to auth.log; rsyslog starting without the config error local change #22 removed (Ubuntu and RHEL); drift of the rule restored by the agent run with exactly one rsyslog restart; the failover action taking over while the first target (127.0.0.2) is down. Left out: the ssldir_override parameter (manifests/rsyslog_client.pp:10, 16-18, passed to rsyslog_base, where it replaces the directory the CA, certificate and key are copied from) has no row in the outcomes table, neither covered nor uncovered, although .codex_state/diagnosis/fleet_variant_usage.md counts 1 production node statement setting it for rsyslog_client (so it is not an accepted_gap candidate). The only run that sets it, variant options, sets it to /etc/puppetlabs/puppet/ssl, the same directory the AIO default (local change #23) already uses, and runs no TLS-material check, so no run shows the override is honoured; the lab can exercise it (an override directory holding the node's identity at another path, compared byte for byte as tls-material-is-the-nodes-puppet-identity does), or the row must say honestly why not. Note, not a gap: check_names is tested only as rendering plus rsyslogd -N1 (no forwarding with x509/name to the peer), acceptable since the fleet file counts no production statement setting it, but the row could say so"
+ ],
+ "review_s": 744.1,
+ "check_file_sha256": "793dadfceb9c2090183a3bf3509e370e5bbf8d91f1818403ad1ee56c70f19c4c",
+ "content_sha256": "793dadfceb9c2090183a3bf3509e370e5bbf8d91f1818403ad1ee56c70f19c4c",
+ "reviewer_result": "20261130T192137Z-reviewer",
+ "author_result": "20261130T190600Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "021ea17b-aed9-42a7-99c4-37f528c0d76b",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "021ea17b-aed9-42a7-99c4-37f528c0d76b",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "e78ce10e-a9fd-4bd7-aab2-3adc8d8f0b58",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "e78ce10e-a9fd-4bd7-aab2-3adc8d8f0b58",
+   "fresh": true
+  }
+ }
+}
