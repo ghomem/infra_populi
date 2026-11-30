@@ -1,0 +1,37 @@
+{
+ "class": "nginx_base",
+ "at": "20261130T215512Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "my-configs-and-ad-hoc-lines-reach-nginx: baseline 91-94 merges my_configs over the defaults into class nginx's parameters, so worker_connections 2048 from the custom fixture must reach nginx.conf; the ad-hoc line is written by lines 112-127 into conf.d/infra_populi.conf (cat shows it, nginx -T shows it again, hence client_max_body_size twice). Note: nginx -T reads the on-disk configuration, not the running one, so the 'running configuration' wording slightly overclaims; the expectation itself is what the code produces",
+  "with-stream-enabled-the-stream-block-logs-nothing: baseline 101-105 splats $configs into class nginx, so my_configs {stream: true} from the stream fixture yields a stream block; access_log off comes from the stream_access_log default of HQ ruling A1 (DESIGN_DECISIONS 2026-11-18), which the outcome row cites; nginx -t and is-active test that the stream module loads once and nginx runs",
+  "dh-group-2048-bits-not-world-readable: baseline 36 defaults dh_params_bits to 2048 and line 142 runs openssl dhparam with it then chmod u=rw,g=r,o= (= 640); the probe reads the mode and the bit size, exactly what the exec produces under the defaults fixture",
+  "whole file read: the only invariant (no-ad-hoc-file-by-default) is plausible (no nginx on the clean node; ad_hoc_configs empty keeps the file absent per 112-114). The mutating checks declare their actions (apt install libnginx-mod-stream + restart; a test server on 127.0.0.1:81 + reload) and judge on read-only effects (module count, include count, nginx -t, is-active; the Server header), not on the action's output; they are scaffolding to make the baseline's include/server_tokens behaviour observable. The Server-header mismatch appends nginx -v's version to the observed header, which the anchored expect must reject; it shows the expect is not vacuous, and failed as required",
+  "purpose covered: Purpose matches the header (base nginx install + common configuration) and the baseline code. My run (20261130T214144Z-reviewer) ALL_PASS on base and the stream, rhel and custom variants, every negative control failing on the clean node. Tested: distribution package with no nginx.org repo (Ubuntu archive, Red Hat vendor), valid configuration with nginx running, modules-enabled included once with a dynamic module loaded, worker_processes auto, server_tokens off both in nginx.conf and in a live Server header, the main and compact log formats, the 2048-bit DH group at mode 640, the ad-hoc file absent by default and present with my_configs/ad-hoc lines reaching nginx, the stream block logging nothing (ruling A1), and the RedHat branch. Left out: log_formats_additional and dh_params_bits variants, an accepted_gap that holds (fleet_variant_usage.md lists only my_configs 7 and ad_hoc_configs 1 for nginx_base; no repository class sets either on nginx_base). Minor unprobed attributes: the ad-hoc file's 0644 root:root and its notify-driven reload (the custom check reads nginx -T, the on-disk config)"
+ ],
+ "review_s": 808.9,
+ "check_file_sha256": "9d8546bf528df561e7353997835e1e172bbc4062fcb9b887e5733173cc0cbe5e",
+ "content_sha256": "9d8546bf528df561e7353997835e1e172bbc4062fcb9b887e5733173cc0cbe5e",
+ "reviewer_result": "20261130T214144Z-reviewer",
+ "author_result": "20261130T134516Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "5920fd10-ab27-4105-829f-9598f06a0d50",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "5920fd10-ab27-4105-829f-9598f06a0d50",
+   "fresh": true
+  }
+ }
+}
