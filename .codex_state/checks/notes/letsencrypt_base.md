@@ -17,4 +17,12 @@
 # write (its /run output, certbot's log and its work directory /var/lib/letsencrypt).
 # Correction round 2, 2026-11-20 (review 20261120T113847Z): also certbot's empty renewal-hooks directories; the list
 # is every path the node changed in that second of the reviewer's run (find -newermt), so nothing else is left out.
+  # 2026-11-30 (HQ 2026-11-29 ruling 3, option B; local change #28): the Hetzner checks follow the virtual environment.
+  # hetzner-plugin-installed-by-pip becomes hetzner-certbot-and-plugin-in-their-environment (python3-venv from apt; the
+  # environment holds exactly the pinned list, certbot 5.10.0 and the plugin at 3.0.0); new
+  # hetzner-renew-cron-runs-the-environments-certbot (the cron runs <localdir>/certbot/bin/certbot, no other certbot on
+  # the PATH or from apt); hetzner-certbot-finds-the-plugin now runs the certbot the cron names. New variant
+  # hetzner-dns (provider hetzner, the plugin at 2.0.0) with the same three checks. A second agent run changing nothing
+  # is the harness gate's, for every variant. Before the change both variants are expected to fail to apply (pip
+  # refuses on Ubuntu 24.04, PEP 668).
 ```
