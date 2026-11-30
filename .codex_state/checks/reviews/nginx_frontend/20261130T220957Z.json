@@ -1,0 +1,36 @@
+{
+ "class": "nginx_frontend",
+ "at": "20261130T220957Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-monitoring-server-answers: nginx_frontend.pp:254-260 declares location /nginx_status with stub_status on the monitoring server, allow 127.0.0.1, deny all; with server_monitoring_create true (params fixture) the host entry (line 265) pins the name to 127.0.0.1, so a curl to that name comes from 127.0.0.1 and must get the stub status page ('Active connections: N'); the 200 text/plain Hello World line follows lines 241-249",
+  "https-proxies-to-the-backend: nginx_frontend_domain.pp:564 sets proxy_value to http://backend_<domain> (no pass suffix, no dynamic DNS in the base fixture), the upstream of 127.0.0.1:8080 (lines 409-412); the probe fetches the backend's page over HTTPS under www and the naked domain (domain_list at 522-523 with decorate_naked false) verified against the bundle's issuer, and a name outside the certificate fails verification and returns nothing",
+  "unknown-names-and-the-naked-domain-redirect-to-www: nginx_frontend_domain.pp:494-519 declares, with decorate_naked true (prod fixture), a separate 443 server for the naked domain returning 301 https://www.<domain>$request_uri; the probe expects exactly that for the naked domain over HTTPS (and over HTTP from 416-417, and for unknown names from nginx_frontend.pp:150-152 with redirect_default true); the mismatch swaps the naked name for www, which the proxied server holds, so the verdict must change (it did fail after apply)",
+  "purpose covered: Purpose matches the header (domain servers via nginx_frontend_domain, certificate via ssl_nginx_domain, default server) plus the monitoring server and Nagios check (lines 208-277). The checks exercise the job end to end: HTTP->HTTPS 301 keeping path, HTTPS proxy to a live backend with a certificate verified per name, TLS 1.3 only by real handshakes, default server 404 over HTTP and HTTPS, monitoring Hello World and stub status from loopback and 403 off loopback, the installed Nagios check OK/WARNING/CRITICAL against the live page; production parameters in the prod variant (rendered directives plus redirect_default/decorate_naked as real redirects), dynamic DNS in dyn (proxied through $proxy_backend), the RedHat key path on rhel9. The uncovered row lists only parameter variants no production node sets (accepted_gap, fleet usage). nginx_default_removal has no row of its own but is exercised implicitly: the default server binding default_server on 80 and answering 404 requires the package default site gone. Reviewer run 20261130T215840Z-reviewer ALL_PASS in base and all three variants, every negative control failed clean, every mismatch failed applied."
+ ],
+ "review_s": 677.1,
+ "check_file_sha256": "b869060715b3a857826bedea63802de91952b8e3232fd5e62b72421ecde82732",
+ "content_sha256": "b869060715b3a857826bedea63802de91952b8e3232fd5e62b72421ecde82732",
+ "reviewer_result": "20261130T215840Z-reviewer",
+ "author_result": "20261130T140212Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "1be0e51c-c3bb-4bd3-9409-8572d081af70",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "1be0e51c-c3bb-4bd3-9409-8572d081af70",
+   "fresh": true
+  }
+ }
+}
