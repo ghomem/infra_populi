@@ -1,0 +1,36 @@
+{
+ "class": "rsyslog_base",
+ "at": "20261130T002219Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "rsyslog-and-its-tls-driver-are-installed-and-running: baseline rsyslog_base.pp:10-12 declares package ['rsyslog','rsyslog-gnutls'] ensure installed; the probe reads both packages' dpkg status and the gtls driver library rsyslog-gnutls ships, plus the service's running/enabled state from :75-80",
+  "on-redhat-a-syslog-account-with-ids-0-exists: baseline :16-28 declares, under os.family RedHat, group syslog gid 0 and user syslog uid 0 (allowdupe); the probe reads getent group/passwd syslog expecting id 0, and the copied files owned 0:0 (owner/group syslog resolve to those ids), on the rhel9 variant",
+  "the-catalog-copies-from-the-override: baseline :49-71 sources the three TLS files from \"${ssldir}/certs/ca.pem\", \"${ssldir}/certs/${certname}.pem\" and \"${ssldir}/private_keys/${certname}.pem\"; with the override variant's ssldir_override /etc/puppetlabs/puppet/./ssl (default arm of :32-35) the probe reads exactly those three source paths from the agent's cached catalog, the text differing from the default so the arm taken is visible, and compares the copies byte for byte",
+  "purpose covered: Purpose (rsyslog + GnuTLS installed and running, the node's Puppet CA/cert/key copied where the syslog user can read them, kept running, restarted on TLS changes) matches the class header and code. Tested: packages, driver and service state; the copies equal the agent's ssldir files byte for byte with syslog ownership and key 0600, and the cert verifies against the copied CA (mismatch: system bundle fails); the catalog's source arm with no override (AIO ssldir, local change #23) and with the override variant; rsyslog drops to syslog and syslog can read the key (mismatch: nobody cannot); a stopped rsyslog (socket too) is started by the next agent run; directory drift and a CA file change are restored and restart rsyslog (new PID; exactly one start after the journal cursor, local change #1); the RedHat syslog account with ids 0, the files there, and rsyslog running as root on rhel9. Left out: the pre-AIO /var/lib/puppet/ssl arm, honestly uncovered: every lab node runs an AIO agent (aio_agent_version 8.24.2 on ubuntu and rhel9), lifted by the capability of a pre-AIO agent. My run 20261130T001542Z-reviewer: base, rhel and override variants ALL_PASS, every negative control failed on the clean node, both mismatches failed after apply, no findings. Actual TLS use by a client/server is in rsyslog_client/rsyslog_server sets."
+ ],
+ "review_s": 398.0,
+ "check_file_sha256": "ff43af04afe7c02ec9c49e8bd6cfb53ef01739eab307a7399636ca22b0c24ec2",
+ "content_sha256": "ff43af04afe7c02ec9c49e8bd6cfb53ef01739eab307a7399636ca22b0c24ec2",
+ "reviewer_result": "20261130T001542Z-reviewer",
+ "author_result": "20261129T213150Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "8e6b589d-912d-4fcf-87ac-2d1d47b261e6",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "8e6b589d-912d-4fcf-87ac-2d1d47b261e6",
+   "fresh": true
+  }
+ }
+}
