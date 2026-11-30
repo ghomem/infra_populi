@@ -1,4 +1,4 @@
-# letsencrypt_base — behaviour finding: the Hetzner DNS plugin cannot be installed on Ubuntu 24.04 (OPEN 2026-11-28; more than one reasonable design)
+# letsencrypt_base — behaviour finding: the Hetzner DNS plugin cannot be installed on Ubuntu 24.04 (RULED 2026-11-29: option B; CLOSED 2026-11-30: local change #28, a pinned virtual environment)
 
 Found by the set's `hetzner` variant (HQ 2026-11-27 item 1: a variant production uses; provider `hetzner-cloud`,
 renew on the 1st and 15th), run twice: `.codex_state/checks/public/harness/letsencrypt_base/20261127T232211Z.json` and
@@ -61,3 +61,19 @@ puppet8node passes (7 negative controls fail clean, 7 checks pass applied), and 
 because of failed dependencies), so the set's outcome is APPLY_FAILED where it was ALL_PASS before the variant existed.
 The variant was added after the rename (HQ 2026-11-27 item 1), and its phase 3 review waits for the ruling on options
 A-D. The class stays FAIL in the rename review until then.
+
+## 2026-11-30: ruled (HQ 2026-11-29 rulings on the rename re-verification, ruling 3, option B) and closed; local change #28
+For the pip providers, certbot and its plugin live in one virtual environment under the local directory
+(<localdir>/certbot), every version pinned (files/letsencrypt/certbot-<provider>-requirements.txt: certbot 5.10.0 with
+certbot-dns-hetzner 3.0.0 for hetzner-cloud, 2.0.0 for hetzner, and their dependencies, 30 and 31 packages, taken from
+a working install on the puppetserver node). The letsencrypt module runs that certbot (manage_install false,
+package_command): certonly, the renew cron and its hooks. The digitalocean path is unchanged. Re-migration e591b95c.
+- Checks on Ubuntu 24.04 (both pip providers; the new variant hetzner-dns covers the plugin at 2.0.0): the environment
+  holds exactly the pinned list; the renew cron runs the environment's certbot and no other certbot exists; that certbot
+  lists dns-hetzner; a second agent run changes nothing (the shared gate).
+- Before 20261130T021338Z-author: both variants APPLY_FAILED. After 20261130T023145Z-author: ALL_PASS.
+- Phase 1 PASS reviews/letsencrypt_base/20261130T025800Z.json (two earlier FAILs on the row's wording only);
+  Phase 3 PASS checks/reviews/letsencrypt_base/20261130T030616Z.json.
+- Measured on the node: certbot-dns-hetzner 2.0.0 loads with certbot 5.10.0 but prints dns-lexicon's deprecation
+  warning (`Base provider interface is migrated to lexicon.interfaces.provider`). The old Hetzner DNS plugin is
+  unmaintained; the cutover list should note it.

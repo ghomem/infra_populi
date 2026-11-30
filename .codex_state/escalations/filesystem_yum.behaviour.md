@@ -1,4 +1,4 @@
-# filesystem_yum — behaviour finding, ENVIRONMENT: the full-update check cannot finish within 600 s on the rhel9 node (OPEN 2026-11-28; more than one reasonable design)
+# filesystem_yum — behaviour finding, ENVIRONMENT: the full-update check cannot finish within 600 s on the rhel9 node (RULED 2026-11-29: environment-limited, then a refreshed rhel9 baseline; CLOSED 2026-11-30: it passes on P8LAB_RHEL9_BASELINE_v4, and the surface script's report is local change #27)
 
 Found by the re-verification after the module rename (HQ review of the behaviour suite, ruling 9):
 `results/filesystem_yum/20261128T043502Z-author.json`, FINDINGS on one check only.
@@ -34,3 +34,17 @@ False, outcome ALL_PASS -> FINDINGS. The reviewer's re-run repeats it: `probe ti
 `pending rc=100`. Every other check keeps its verdict. This is the environment item above (options A-C, recommendation
 C now and A); the class stays FAIL in the rename review until a ruling. Unlike filesystem_apt (option A lifted it there),
 the rhel9 baseline has not been refreshed.
+
+## 2026-11-30: ruled (HQ 2026-11-29 rulings on the rename re-verification, ruling 2) and closed; local change #27
+Recorded as environment-limited (rules/environment_rulings.yml). The rhel9 baseline was refreshed in one sitting on
+mains: P8LAB_RHEL9_BASELINE_v4 (30644be2; 335 packages in 19 min 7 s, RHEL 9.5 -> 9.9, openvox-agent held at 8.24.2).
+On v4 the full update finishes (results/filesystem_yum/20261129T211719Z-author: the run took 139 s).
+The re-run's reviews found two purpose gaps that the refresh exposed, both corrected (notes/filesystem_yum.md):
+- round 1: with every package current, the surface check held without the script doing anything; its action now puts
+  ca-certificates one version behind first;
+- round 2: the surface script's report of what it updated was in no outcome. The new check failed on the baseline
+  script: dnf 4 prints `Upgrading`, the script filtered for yum 3's `Updating`, so the report was empty on RHEL 8 and
+  later. Fixed as local change #27 (re-migration 84519683): before 20261129T223624Z-author (0 report lines), after
+  20261129T225329Z-author (1).
+Phase 1 PASS reviews/filesystem_yum/20261129T230937Z.json; Phase 3 PASS checks/reviews/filesystem_yum/20261129T231554Z.json;
+rename review PASS reviews/rename/filesystem_yum/20261129T232225Z.json.

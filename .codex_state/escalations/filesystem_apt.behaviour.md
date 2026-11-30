@@ -1,4 +1,4 @@
-# filesystem_apt — behaviour findings: a custom apt_surface_list was not joined (CLOSED 2026-11-25: local change #24); the dist-upgrade check cannot finish within 600 s on this uplink (RULED 2026-11-26: option C now, option A before the rename's re-verification)
+# filesystem_apt — behaviour findings: a custom apt_surface_list was not joined (CLOSED 2026-11-25: local change #24); the dist-upgrade check cannot finish within 600 s on this uplink (RULED 2026-11-26: option C now, option A before the rename's re-verification; CLOSED 2026-11-30: the rename review's PASS with the check environment-lifted, HQ 2026-11-29 ruling 1)
 
 Found by the sweep's variant run `custom` (results/filesystem_apt/.json): with apt_surface_list ["vim", "less"] the
 surface script renders `SURFACE="["vim", "less"]"`. At the baseline, manifests/filesystem_apt.pp:59-61 assigns the
@@ -70,3 +70,10 @@ on P8NODE_BASELINE_GREEN_v6 the full update finishes. Every check both runs hold
 set as it stands passed its phase 3 review (20261128T154620Z). Options: A. accept the difference as the ruled
 environment item's lifting (the class's PASS for the rename); B. treat it as ruling 9 states it (a FAIL that stays
 for the report). Recommendation: A.
+
+## 2026-11-30: ruled (HQ 2026-11-29 rulings on the rename re-verification, ruling 1) and closed
+Accepted as PASS. A check that failed only for a recorded environment reason and now passes on the new baseline is not a
+rename difference. The record is rules/environment_rulings.yml, and rename_review.py leaves such a check out of the
+comparison and says so in the verdict (478a5b40). Rename review reviews/rename/filesystem_apt/20261129T234315Z.json:
+PASS with 1 environment-lifted check (the-full-update-script-leaves-nothing-to-upgrade); the reviewer's re-run
+20261129T232526Z agrees with the author's.
