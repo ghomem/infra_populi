@@ -48,4 +48,11 @@
   # reads as operators, so the key is now matched literally (grep -F); and ssh read the rest of the probe's own script
   # from its standard input (the runner feeds scripts to bash -s), so the lines after it never ran; every ssh in the
   # set now runs with -n.
+# 2026-11-30 (HQ 2026-11-30 ruling 2, option A of escalations/ssh_secure.behaviour.md, 2026-11-29 section): the rhel9
+# baseline moved to RHEL 9.9, whose sshd is OpenSSH 9.9p1, so local change #8's idle timeouts apply there too. The rhel
+# variant's `on-redhat-an-idle-session-is-not-ended` became `on-redhat-an-idle-session-is-ended-after-the-interval`, the
+# Ubuntu check's probe and effect (ended within the 29 to 45 s window), and joins the idle outcome, reworded "wherever
+# sshd is 9.2 or later". The older-sshd outcome is an open uncovered row: no lab node has an sshd older than 9.2 (sshd -V
+# on a fresh rhel9 node, 2026-11-29: OpenSSH_9.9p1; every other node kind is Ubuntu 24.04, OpenSSH 9.6p1). The variant's
+# why and the Protocol 2 row's evidence name RHEL 9.9's OpenSSH. Approval condition 3 reworded to match.
 ```

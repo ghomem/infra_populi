@@ -32,4 +32,7 @@
   # `|| true` (here and in the rhel check). In that run rhel9's rsyslog was 8.2604.0-4.el9_9.1, not the baseline's
   # 8.2310.0-4.el9: installing rsyslog-gnutls upgrades rsyslog from the repository (dnf.rpm.log), and 8.2604 accepts
   # deleteStateOnFileMove (rsyslogd -N1 on a one-input file, measured by hand). The Ubuntu base run failed as before.
+# 2026-11-30 (HQ 2026-11-30 ruling 3): wording only. The rhel variant, its outcome and its check named RHEL 9.5 (rsyslog
+# 8.2310); the rhel9 baseline is RHEL 9.9 since 2026-11-29, with rsyslog 8.2604.0 (rpm -q rsyslog and dnf repoquery on a
+# fresh rhel9 node, 2026-11-30). No probe or expectation changed.
 ```

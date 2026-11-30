@@ -30,18 +30,23 @@ outcomes:
   - root-login-off
   - login-test-accounts-and-key
   - password-and-root-logins-are-refused
-- outcome: 'an idle session is ended after client_alive_interval (on OpenSSH 9.2+ by sshd''s own idle timeouts, local change
-    #8)'
+- outcome: 'an idle session is ended after client_alive_interval, by sshd''s own idle timeouts wherever sshd is 9.2 or later:
+    Ubuntu 24.04 and the lab''s RHEL 9.9 (local change #8; HQ 2026-11-30 ruling 2; {{SITE:approval-conditions}})'
   from: manifests/ssh_secure.pp:5, 75-76
   checks:
   - client-alive
   - login-test-accounts-and-key
   - an-idle-session-is-ended-after-the-interval
-- outcome: on an sshd older than 9.2 (RHEL 9) the idle disconnect is not enforced (HQ batch-14 ruling 3; {{SITE:approval-conditions}})
-  from: manifests/ssh_secure.pp:5, 75-76
-  checks:
   - rhel-login-account-and-key
-  - on-redhat-an-idle-session-is-not-ended
+  - on-redhat-an-idle-session-is-ended-after-the-interval
+- outcome: on an sshd older than 9.2 the idle disconnect is not enforced (HQ batch-14 ruling 3, reworded by HQ 2026-11-30
+    ruling 2; {{SITE:approval-conditions}})
+  from: manifests/ssh_secure.pp:5, 75-76
+  uncovered:
+    why: no lab node runs an sshd older than 9.2 since the rhel9 baseline moved to RHEL 9.9, whose OpenSSH is 9.9p1
+    lifted_by: 'capability: a lab node with an sshd older than 9.2'
+    evidence: 'sshd -V on a fresh rhel9 node (RHEL 9.9, 2026-11-29): OpenSSH_9.9p1 (openssh-server-9.9p1-17.el9_9); every
+      other node kind is Ubuntu 24.04 (kinds.yml), whose sshd is OpenSSH 9.6p1 (sshd -V, 2026-11-23 runs)'
 - outcome: the host keys are offered in the given order, and the class's own moduli file is installed (its content and mode)
   from: manifests/ssh_secure.pp:9, 26-33, 58
   checks:
@@ -75,8 +80,8 @@ outcomes:
   uncovered:
     why: 'deprecated and ignored by OpenSSH 7.5 and later, so they have no behaviour on any lab sshd (Phase 5 backlog #3)'
     lifted_by: 'capability: an OpenSSH older than 7.5 in the lab'
-    evidence: 'sshd -V on the lab nodes (2026-11-23 runs): OpenSSH 9.6p1 on Ubuntu 24.04 and OpenSSH 8.7p1 on RHEL 9; both
-      ignore Protocol and UsePrivilegeSeparation'
+    evidence: 'sshd -V on the lab nodes: OpenSSH 9.6p1 on Ubuntu 24.04 (2026-11-23 runs) and OpenSSH 9.9p1 on RHEL 9.9 (2026-11-29);
+      both ignore Protocol and UsePrivilegeSeparation'
 - outcome: the RedHat branch (service sshd, admin group wheel)
   from: manifests/ssh_secure.pp:15-19
   checks:
@@ -86,8 +91,8 @@ variants:
   why: password_authentication true, which node_base_domain_desktop sets on ssh_secure; the set's fixture otherwise
   params: password
 - name: rhel
-  why: the RedHat branch (service sshd, admin group wheel) and an sshd older than 9.2 (OpenSSH 8.7), on the rhel9 node with
-    the set's own params fixture
+  why: the RedHat branch (service sshd, admin group wheel) and the idle timeouts on RHEL 9.9's sshd (OpenSSH 9.9p1, 9.2 or
+    later), on the rhel9 node with the set's own params fixture
   node: rhel9
 checks:
 - id: kex-only-dh-gex-sha256
@@ -478,18 +483,19 @@ checks:
   expect:
     rc: 0
     stdout: \A1\n\Z
-- id: on-redhat-an-idle-session-is-not-ended
+- id: on-redhat-an-idle-session-is-ended-after-the-interval
   variant: rhel
-  what: 'on RHEL 9 (OpenSSH 8.7, older than 9.2) a session that sends nothing for 60 s is not ended by the server: the idle
-    disconnect is not enforced there (HQ batch-14 ruling 3; {{SITE:approval-conditions}}), so its command prints'
+  what: 'on RHEL 9.9 (OpenSSH 9.9p1, 9.2 or later) a session that sends nothing for 60 s is ended by the server once the 30
+    s interval has passed (29 to 45 s as measured; sshd''s idle timeouts from client_alive_interval, local change #8; HQ 2026-11-30
+    ruling 2), so its remote command never prints'
   control: negative
   timeout: 180
   derived_from:
   - path: manifests/ssh_secure.pp
     lines: 75-76
     text: '''ClientAliveInterval''     => $client_alive_interval,'
-  mutates: one SSH session over loopback as p8testin, idle for 60 s, run detached as transient unit p8test-ssh-idle; the outcome
-    goes to /run/p8test-ssh/idle.txt, and the probe prints a line every 5 s while it waits
+  mutates: one SSH session over loopback as p8testin, idle for up to 60 s, run detached as transient unit p8test-ssh-idle;
+    the outcome goes to /run/p8test-ssh/idle.txt, and the probe prints a line every 5 s while it waits
   probe: |
     rm -f /run/p8test-ssh/idle.txt
     cat > /run/p8test-ssh/idle.sh <<'T'
@@ -500,10 +506,10 @@ checks:
     systemd-run --unit p8test-ssh-idle -q bash /run/p8test-ssh/idle.sh
     for i in $(seq 30); do [ -s /run/p8test-ssh/idle.txt ] && break; echo waiting; sleep 5; done
   effect: |
-    cut -d' ' -f1 /run/p8test-ssh/idle.txt
+    awk '{t=$3; sub(/s$/, "", t); print $1 " " ((t + 0 < 29 || 45 < t + 0) ? "after " t "s" : "within the interval window")}' /run/p8test-ssh/idle.txt
   expect:
     rc: 0
-    stdout: \Astill-connected\n\Z
+    stdout: \Aended within the interval window\n\Z
 - id: with-password-authentication-a-password-logs-in
   variant: password
   what: with password_authentication true sshd's effective PasswordAuthentication is yes, an account in ssh_in logs in from

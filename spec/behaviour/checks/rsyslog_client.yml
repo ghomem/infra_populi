@@ -32,7 +32,7 @@ outcomes:
   - the-forwarding-rule-drifts
   - the-agent-run-restores-the-rule-and-restarts-rsyslog-once
 - outcome: 'with forward_auth_log, rsyslog accepts the configuration and starts with no configuration error, on Ubuntu 24.04
-    and on RHEL 9.5 with the rsyslog the class installs there (local change #22)'
+    and on RHEL 9.9 with the rsyslog the class installs there (local change #22)'
   from: 'templates/rsyslog/forward_simple.conf.epp:65-77 (the imfile input; local change #22); HQ 2026-11-24 ruling 1'
   checks:
   - rsyslog-starts-without-a-config-error
@@ -62,7 +62,7 @@ variants:
     use undeterminable from node files: no statement sets it, no composite either; tested with the others)'
   params: options
 - name: rhel
-  why: forward_auth_log's configuration on RHEL 9.5 (rsyslog 8.2310), on the rhel9 node; no peer in a variant run, so the
+  why: forward_auth_log's configuration on RHEL 9.9 (rsyslog 8.2604.0), on the rhel9 node; no peer in a variant run, so the
     target is a name that is never reached
   node: rhel9
   params: rhelauth
@@ -318,7 +318,7 @@ checks:
     stdout: \A1\n1\n1\n1\np8test-failover\.invalid\n1\n\Z
 - id: on-redhat-rsyslog-starts-without-a-config-error
   variant: rhel
-  what: on RHEL 9.5 with forward_auth_log rendered, rsyslog's validation run completes and rsyslog has logged no configuration
+  what: on RHEL 9.9 with forward_auth_log rendered, rsyslog's validation run completes and rsyslog has logged no configuration
     error since the node booted
   control: negative
   derived_from:
