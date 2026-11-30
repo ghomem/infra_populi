@@ -1,0 +1,36 @@
+{
+ "class": "letsencrypt_base",
+ "at": "20261130T030616Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "dns-plugin-installed -> manifests/letsencrypt_base.pp:63 (class { 'letsencrypt': ): with the module's default manage_install the class gets certbot from apt, and with line 16 the digitalocean branch installs python3-certbot-dns-digitalocean; the dpkg-query of both packages, under the base fixture (provider digitalocean), tests exactly that",
+  "deploy-script-rendered -> templates/letsencrypt/deploy_maintained_certificates.sh.erb:3-5 (CERT_DIR/SSL_DIR/DOMAINS): the manifest sets certificatesdir /etc/letsencrypt/live, ssldir /etc/puppetlabs/puppet/extra_files/ssl and domains_str join(domains,' '); with the fixture's one domain p8test.example.com the rendered lines are exactly the expected ones, and root 0700 matches manifest :83-85",
+  "hetzner-dns-certbot-finds-the-plugin -> manifests/letsencrypt_base.pp:46-52 (package 'letsencrypt plugin', pip, ensure $ensure_value): under the hetzner-dns fixture (provider hetzner -> certbot-dns-hetzner 2.0.0) the baseline installs the plugin for the certbot the letsencrypt class runs; the action takes the command from the renew cron (awk field 6 of '0 4 d * * <cmd> renew ...') and lists its plugins, and the effect requires dns-hetzner. The action is a plugin query of the cron's certbot rather than the renew itself (no ACME endpoint, listed uncovered); mutates declares its log/work/hook dirs and the /run list file",
+  "purpose covered: My reviewer run (20261130T030059Z-reviewer) ALL_PASS: base 7 checks, variant hetzner 5, variant hetzner-dns 3; every negative control failed clean. Purpose (certbot + DNS plugin + root-only token, renew cron with nginx-reload post hook, deploy script + cron copying maintained domains' renewed certs into extra_files/ssl owned by puppet) matches the baseline manifest and both templates. Tested: plugin installed and found by the certbot the module/cron runs for all three providers (digitalocean via apt; hetzner-cloud 3.0.0 and hetzner 2.0.0 in the local change #28 venv, exact pinned list, no other certbot); credentials file content and 0600 (digitalocean, hetzner); renew cron schedule and post-hook file containing 'service nginx reload'; deploy script rendering and cron (default days and the fixture's 1,15); the deploy script actually copying a matching domain's privkey/cert/chain byte for byte, owned puppet:puppet, and ignoring another domain. Uncovered, honestly: the nginx reload taking effect (class declares no nginx; capability), real issue/renew via the DNS API (no ACME endpoint or DNS stand-in, matches status --standins letsencrypt_cert_standin), and automate_deployment/cron-time variants as accepted_gap (fleet_variant_usage.md lists only dns_api_token, domains, email, provider, renew_cron_monthday for letsencrypt_base, so those five are set by no node statement; nothing testable hides behind them beyond the cron ensure/time fields)."
+ ],
+ "review_s": 317.4,
+ "check_file_sha256": "fa4b4990820ea98a1a8d0a4e4b7378a88cf3a1f8b1463342b1eb4d9ef98ad3a0",
+ "content_sha256": "fa4b4990820ea98a1a8d0a4e4b7378a88cf3a1f8b1463342b1eb4d9ef98ad3a0",
+ "reviewer_result": "20261130T030059Z-reviewer",
+ "author_result": "20261130T023145Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver",
+   "dest": "p8lab-puppetserver",
+   "boot_id": "db8dd94f-db6d-4091-80ba-fcbebf1344d7",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "db8dd94f-db6d-4091-80ba-fcbebf1344d7",
+   "fresh": true
+  }
+ }
+}
