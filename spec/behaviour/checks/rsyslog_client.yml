@@ -52,11 +52,17 @@ outcomes:
   checks:
   - a-line-is-written-to-auth-log
   - the-server-received-the-auth-log-line
-- outcome: forward_auth_log, check_names and a failover target render their rules (auth.log read and forwarded on its own
-    ruleset, the peer name enforced, a failover action only while the first is suspended)
-  from: manifests/rsyslog_client.pp:7-11, 31-38; templates/rsyslog/forward_simple.conf.epp:15-25, 26-77
+- outcome: forward_auth_log, check_names, a failover target and a port render their rules (auth.log read and forwarded on
+    its own ruleset, the peer name enforced, a failover action only while the first is suspended, every forwarding action
+    on the port given)
+  from: manifests/rsyslog_client.pp:6-11, 31-38, 42-55; templates/rsyslog/forward_simple.conf.epp:15-25, 26-77
   checks:
   - options-render-the-forwarding-rules
+- outcome: with ssldir_override, the class has rsyslog_base copy the node's CA, certificate and key from the directory given,
+    byte for byte the node's Puppet identity
+  from: manifests/rsyslog_client.pp:10, 16-18; manifests/rsyslog_base.pp:32-35 (the override arm), 49-71
+  checks:
+  - options-copy-the-tls-files-from-the-ssldir-override
 - outcome: forwarding switches to the failover target while the first target is suspended
   from: manifests/rsyslog_client.pp:33-38; templates/rsyslog/forward_simple.conf.epp:21-25
   checks:
@@ -65,8 +71,10 @@ outcomes:
   - the-failover-server-received-the-line-from-the-node
 variants:
 - name: options
-  why: 'forward_auth_log (a production node sets it), check_names (node_base_desktop passes it) and a failover target (production
-    use undeterminable from node files: no statement sets it, no composite either; tested with the others)'
+  why: 'forward_auth_log (a production node sets it), ssldir_override (a production node sets it; here /etc/puppetlabs/puppet/./ssl,
+    whose text differs from the default so the catalog shows the override taken), port (production nodes set it; here 10514),
+    check_names (node_base_desktop passes it) and a failover target (production use undeterminable from node files: no statement
+    sets it, no composite either; tested with the others)'
   params: options
 - name: failover
   why: 'the failover switch: the first target is a name pinned to a loopback address where nothing listens (so rsyslog suspends
@@ -303,10 +311,14 @@ checks:
 - id: options-render-the-forwarding-rules
   variant: options
   what: 'with check_names, a failover target and forward_auth_log: the rule authenticates by name and permits the target,
-    a failover action runs only while the first is suspended, auth.log is read into its own forwarding ruleset, the failover
-    name is pinned in /etc/hosts, and rsyslog accepts the configuration'
+    a failover action runs only while the first is suspended, every forwarding action (the two *.* rules and the auth.log
+    ruleset''s two) uses port 10514, auth.log is read into its own forwarding ruleset, the failover name is pinned in /etc/hosts,
+    and rsyslog accepts the configuration'
   control: negative
   derived_from:
+  - path: manifests/rsyslog_client.pp
+    lines: 42-50
+    text: port             => $port,
   - path: templates/rsyslog/forward_simple.conf.epp
     lines: 15-18
     text: $ActionSendStreamDriverPermittedPeer <%= $target %>
@@ -316,17 +328,45 @@ checks:
   - path: templates/rsyslog/forward_simple.conf.epp
     lines: 26-77
     text: ruleset(name="forward_authlog_only") {
+  - path: templates/rsyslog/forward_simple.conf.epp
+    lines: 26-60
+    text: port="<%= $port %>"
   probe: |
     f=/etc/rsyslog.d/40-forward.conf
     grep -c 'AuthMode  *x509/name' $f
     grep -c '^\$ActionSendStreamDriverPermittedPeer ' $f
-    grep -c '^\*\.\*  @@p8test-failover\.invalid:6514' $f
+    grep -c '^\*\.\*  @@p8test-failover\.invalid:10514$' $f
+    grep -c '^\*\.\*  @@[^:]*:10514$' $f
+    grep -c 'port="10514"' $f
     grep -c 'ruleset(name="forward_authlog_only")' $f
     grep -E '^203\.0\.113\.77[[:space:]]' /etc/hosts | awk '{print $2}'
     rsyslogd -N1 2>&1 | grep -c 'End of config validation run'
   expect:
     rc: 0
-    stdout: \A1\n1\n1\n1\np8test-failover\.invalid\n1\n\Z
+    stdout: \A1\n1\n1\n2\n2\n1\np8test-failover\.invalid\n1\n\Z
+- id: options-copy-the-tls-files-from-the-ssldir-override
+  variant: options
+  what: with ssldir_override /etc/puppetlabs/puppet/./ssl, the catalog takes the three TLS files from that path as given,
+    and the copies are the node's Puppet CA, certificate and key byte for byte
+  control: negative
+  derived_from:
+  - path: manifests/rsyslog_client.pp
+    lines: 16-18
+    text: ssldir_override => $ssldir_override,
+  - path: manifests/rsyslog_base.pp
+    lines: 32-35
+    text: default => $ssldir_override,
+  - path: manifests/rsyslog_base.pp
+    lines: 49-71
+    text: source  => "${ssldir}/private_keys/${certname}.pem",
+  probe: |
+    c=$(hostname); s=/etc/puppetlabs/puppet/ssl; t=/etc/rsyslog.d/tls
+    python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); [print(r["title"], r["parameters"].get("source")) for r in d["resources"] if r["type"] == "File" and r["title"].startswith("/etc/rsyslog.d/tls/")]' /opt/puppetlabs/puppet/cache/client_data/catalog/$c.json | sed "s/$c/NODE/g" | sort
+    cmp -s $s/certs/ca.pem $t/ca.pem && cmp -s $s/certs/$c.pem $t/$c.pem && cmp -s $s/private_keys/$c.pem $t/$c.key && echo same-as-puppet
+  expect:
+    rc: 0
+    stdout: \A/etc/rsyslog\.d/tls/NODE\.key /etc/puppetlabs/puppet/\./ssl/private_keys/NODE\.pem\n/etc/rsyslog\.d/tls/NODE\.pem
+      /etc/puppetlabs/puppet/\./ssl/certs/NODE\.pem\n/etc/rsyslog\.d/tls/ca\.pem /etc/puppetlabs/puppet/\./ssl/certs/ca\.pem\nsame-as-puppet\n\Z
 - id: on-redhat-rsyslog-starts-without-a-config-error
   variant: rhel
   what: on RHEL 9.9 with forward_auth_log rendered, rsyslog's validation run completes and rsyslog has logged no configuration

@@ -47,4 +47,11 @@
   # line as `p8lab-rhel9 p8test-rsyslog[3385]: p8test-rsyslog-rhel-token`: RHEL's logger puts its process id in the tag,
   # Ubuntu's does not. The expectation now allows an optional `[pid]`; the line arrived under the node's name as
   # required. Every other check of that run passed (failover and options ALL_PASS; base FINDINGS only through rhel).
+# 2026-11-30 authoring correction, round 2 (review 20261130T193401Z FAIL on purpose): ssldir_override, which one
+# production node sets (diagnosis/fleet_variant_usage.md), had no outcome row, and variant options set it to the AIO
+# default, so no run showed it honoured. The options fixture (local and suite) now sets /etc/puppetlabs/puppet/./ssl, whose
+# text differs from the default (as rsyslog_base's override variant does), and a new check reads the catalog's sources
+# and compares the copies with the node's identity. The same fixture now sets port 10514 (36 production statements set
+# port; every run used the default): the options check counts the two *.* rules and the auth.log ruleset's two
+# actions on 10514.
 ```
