@@ -1,0 +1,48 @@
+{
+ "class": "firewall_secure_extra",
+ "at": "20261130T005448Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "three-connections-are-reset-at-once: baseline :187-190 declare the RST limit (519 accept limit 2/sec burst 2, then 520 drop); this setup check produces its input (3 in-connection RSTs from the whitelisted +100 address via SO_LINGER 0) and its effect only confirms the action ran; the evidence is read by the-rst-limit-dropped-the-third from the 519/520 counters, which expects exactly what the lines declare (2 accepted, 1 dropped)",
+  "icmp-echo-is-rate-limited: baseline :87-99 (anti_ddos true in the fixture) accept echo-request at limit 2/sec (iptables default burst 5) then drop all icmp; a 20-request flood 0.05 s apart from the peer's primary address (on no list) is expected to get at least 2 and at most 5 + 2 per measured second + 1 replies, which is what those rules produce; rule 000 sorts before 003, so every request meets the limit",
+  "mangle-anti-ddos-rules: baseline :159-185 declare 18 mangle PREROUTING drop rules titled 501-518 (505/507 and 509/511 share flags but are distinct titled rules); the probe counts rules whose comment starts 501-518 with -j DROP in mangle PREROUTING and expects 18, exactly the declared set",
+  "finding the-rst-limit-dropped-the-third: rules 519/520 counted 0 accepted and 0 dropped after the peer reset 3 connections at once (expected 2 and 1); the RSTs belong to established connections and rule '003 accept related established rules' sorts before 519/520 in INPUT, so they are accepted before the RST limit; reproduces the known finding (all 25 other base checks and both variants, ddosonly and plain, pass; every negative control failed on the clean node)",
+  "purpose gap: Tested: default-drop INPUT/FORWARD and the whitelisted SSH path, loopback accept, the SSH overall/per-host connlimit/recent limits from a host on no list, mangle drops of invalid, new-not-SYN and low-MSS packets (by counters and by connection), ICMP rate limit, the whitelist side chain (only +100 reaches 8888) with its connlimit and new-connection rate, the blacklist on every protocol (local change #5), purge of unmanaged rules, the flush script and rebuild, and the ddosonly and plain variants. Honest uncovered rows: rule 002 and rule 518 (measured unreachable on the ubuntu node), country_whitelist (xt_geoip needs xtables-addons and a GeoIP database no class installs). GAP: the internal_forward row (baseline :213-221, 254-266: nat PREROUTING DNAT of unlisted, bad-marked service traffic to internal_forward_list, FORWARD accept on forward_iniface, INPUT limits on the internal address) is listed uncovered because 'no internal network exists' (every node kind has NIC1 NAT and NIC2 on vboxnet0 only), but that evidence does not show the lab lacking the capability: this very set builds an internal network behind the node in its ddosonly and plain checks (netns p8fwx with veth p8fwx0/p8fwx1, 192.0.2.0/24), and a landing server in such a namespace (or another lab node on the host-only link with forward_iniface enp0s8) lets the peer's unlisted address be DNATed and forwarded; a variant with internal_forward true, internal_forward_list [[192.0.2.2, <port>]] and forward_iniface enp0s8 would exercise it (and would show whether the reply path survives FORWARD's drop policy, since no FORWARD rule accepts ESTABLISHED replies). The parameter is set by no production node statement (absent from diagnosis/fleet_variant_usage.md), so an accepted_gap row would be the other honest form; as written the uncovered reason is not backed"
+ ],
+ "review_s": 747.4,
+ "check_file_sha256": "3d42d21c1900fff5f3c91d95b75e64767cd138bd2eac5d8f0bc86ba630700741",
+ "content_sha256": "3d42d21c1900fff5f3c91d95b75e64767cd138bd2eac5d8f0bc86ba630700741",
+ "reviewer_result": "20261130T004221Z-reviewer",
+ "author_result": "20261129T214428Z-author",
+ "findings": [
+  "the-rst-limit-dropped-the-third"
+ ],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "88810769-aadd-4fa4-a3db-aa359ca47705",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "88810769-aadd-4fa4-a3db-aa359ca47705",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "9af01ec3-dac6-4ab6-9e7d-0ac4675a2736",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "9af01ec3-dac6-4ab6-9e7d-0ac4675a2736",
+   "fresh": true
+  }
+ }
+}
