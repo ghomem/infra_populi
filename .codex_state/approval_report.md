@@ -8,10 +8,10 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - Done classes: 90 (90 verified by the Phase 1 reviewer). Owner-validated: postfix_smtp_base_config_file. Retired: nginx_proxy_smtp_auth_ppa. Blocked: none.
 - Verified count: user_lock was shown unverified until 2026-11-27 (89 of 90): a later `P8: migrate` commit (3731d97) changed only the tracker, and the order generator took it as the class's migration while the reviewer, by HQ 2026-11-23 ruling 1, judged the one that changed the class (a795d98, PASS); the generator now applies the same ruling.
 - Production machines follow the corrected rule (HQ 2026-11-27 item 6): a conditional include counts only where it is turned on, and a class on one OS family's branch says so.
-- Behaviour (Phase 3): 1 deferred, 2 finding, 86 pass, 1 stale.
-- Re-verification after the rename (HQ review of the behaviour suite, ruling 9): 90 rename reviews, 87 PASS, 3 FAIL; re-run by the reviewer: 34 (24 whose node-visible names changed, 10 drawn at random).
+- Behaviour (Phase 3): 1 deferred, 3 finding, 86 pass.
+- Re-verification after the rename (HQ review of the behaviour suite, ruling 9): 90 rename reviews, 90 PASS, 0 FAIL; re-run by the reviewer: 34 (24 whose node-visible names changed, 10 drawn at random). Of the passes, 1 with a check environment-lifted (HQ 2026-11-29 ruling 1): filesystem_apt.
 - Open rows (outcomes no check probes): 69 in 54 classes.
-- Stand-ins: 7. Local changes: 26 (in 19 classes).
+- Stand-ins: 7. Local changes: 28 (in 21 classes).
 
 ## For Salatiel's decision
 
@@ -19,6 +19,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 
 - **firewall_secure_extra** — the-rst-limit-dropped-the-third (escalations/firewall_secure_extra.behaviour.md) — *accepted as known (Salatiel, 2026-11-27)*
 - **openvpn_server** — the-data-channel-is-compressed-both-ways (escalations/openvpn_server.behaviour.md) — *accepted as known (Salatiel, 2026-11-27)*
+- **ssh_secure** — on-redhat-an-idle-session-is-not-ended (variant rhel) (escalations/ssh_secure.behaviour.md)
 
 ### Stand-ins
 
@@ -34,6 +35,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 
 - **docker_container** — digest: an image pinned by digest — a parameter variant no production node uses — *accepted (Salatiel, 2026-11-27)*
 - **firewall_addon_caching_nameserver** — port: another nameserver port (port parameter) — another port is a parameter variant (the fixture keeps the default 53) — *accepted (Salatiel, 2026-11-27)*
+- **firewall_secure_extra** — internal_forward, internal_forward_list, forward_iniface: unlisted sources on the service port are forwarded to an internal landing server (internal_forward) — a parameter variant no production node uses: internal_forward is off by default and no node statement turns it on — *new since Salatiel's review: for acceptance*
 - **hashman_base** — debug_mode: debug output from the PAM helper (debug_mode true) — a parameter variant no production node uses (the fixture keeps the default, false) — *new since Salatiel's review: for acceptance*
 - **hello_world_flask** — uninstall, ip_address, port, welcome_msg: uninstalling (uninstall true), another address, port or message — parameter variants no production node uses (the fixture: installed, 127.0.0.1:8080, the test message) — *new since Salatiel's review: for acceptance*
 - **letsencrypt_base** — automate_deployment, renew_cron_hour, renew_cron_minute, deploy_cron_hour, deploy_cron_minute: deployment automation off, other renew and deploy times (automate_deployment, the four cron times) — parameter variants no production node uses (the fixture keeps automation on and the default times) — *new since Salatiel's review: for acceptance*
@@ -58,16 +60,14 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - **user_desktop_sudoer** — ignorekey, myppsigs, myppwrapped, screenlock_timeout_minutes, screenlock_grace_seconds, myhomemode, user_shell: the other parameters (ignorekey, the ecryptfs values, non-default lock-screen values, a managed home mode, another shell) as they reach user_base and user_kde_lock_screen — parameter variants no production node uses on user_desktop_sudoer; their effects are user_base's and user_kde_lock_screen's outcomes, tested in their own sets — *new since Salatiel's review: for acceptance*
 - **openvpn_server** — compression: not accepted — compression off is tested: production is heading there (HQ item 3)
 
-### Rename reviews that did not pass (escalated per class, ruling 10)
+### Environment-limited checks (ruled; rules/environment_rulings.yml)
 
-- **filesystem_apt** — reverified (reviews/rename/filesystem_apt/20261129T015835Z.json; escalations/filesystem_apt.behaviour.md)
-- **filesystem_yum** — reverified (reviews/rename/filesystem_yum/20261129T063918Z.json; escalations/filesystem_yum.behaviour.md)
-- **letsencrypt_base** — reverified, rerun (reviews/rename/letsencrypt_base/20261129T064557Z.json; escalations/letsencrypt_base.behaviour.md)
+- **filesystem_apt** — `the-full-update-script-leaves-nothing-to-upgrade`: the full dist-upgrade cannot finish within a mutating check's 600 s on P8NODE_BASELINE_GREEN_v5 over this uplink (250 upgraded and 27 newly installed pending, 986 MB); it passed on 2026-11-23 and on P8NODE_BASELINE_GREEN_v6 (HQ review of design note F, ruling 9 (2026-11-26): option C, environment-limited; option A, a fresh node baseline, before the rename's re-verification; escalations/filesystem_apt.behaviour.md)
+- **filesystem_yum** — `the-full-update-script-leaves-nothing-to-update`: the full yum update cannot finish within a mutating check's 600 s on P8LAB_RHEL9_BASELINE_v3 over this uplink (rc 124, then dnf check-update rc 100); it passed on 2026-11-19 (HQ 2026-11-29 rulings on the rename re-verification, ruling 2: environment-limited, then a refreshed rhel9 baseline with its updates applied and a re-run; escalations/filesystem_yum.behaviour.md)
 
 ### Open escalations
 
-- escalations/filesystem_yum.behaviour.md: filesystem_yum — behaviour finding, ENVIRONMENT: the full-update check cannot finish within 600 s on the rhel9 node (OPEN 2026-11-28; more than one reasonable design)
-- escalations/letsencrypt_base.behaviour.md: letsencrypt_base — behaviour finding: the Hetzner DNS plugin cannot be installed on Ubuntu 24.04 (OPEN 2026-11-28; more than one reasonable design)
+- escalations/ssh_secure.behaviour.md: ssh_secure — behaviour findings: the idle-session timeout no longer acts (2026-11-19, CLOSED); RHEL 9.9 enforces the idle disconnect (2026-11-29, OPEN for HQ)
 
 ## One row per class
 
@@ -85,7 +85,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 | filesystem_base_desktop | 20 | ubuntu | pass | 4 | 0 |  |  |  |
 | filesystem_lib64 | at most 58 (the non-RedHat branch; the RHEL servers are not subtracted) | ubuntu | pass | 2 | 0 |  |  |  |
 | filesystem_sec | 58 (node_base's filesystem_security defaults on and no node statement sets it) | ubuntu | pass | 7 | 0 |  |  | #6 |
-| filesystem_yum | RedHat-only (the fleet's RHEL servers are not counted by name) | rhel9 | pass | 3 | 0 |  |  |  |
+| filesystem_yum | RedHat-only (the fleet's RHEL servers are not counted by name) | rhel9 | pass | 4 | 0 |  |  | #27 |
 | firewall | 0 | ubuntu + ubuntu2 | pass | 7 | 1 |  |  |  |
 | firewall_addon_caching_nameserver | 3 | ubuntu | pass | 2 | 1 |  |  |  |
 | firewall_addon_hosting | 0 | ubuntu | pass | 5 | 0 |  |  |  |
@@ -96,13 +96,13 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 | firewall_ipv6_drop_policy | 0 | ubuntu + ubuntu2 | pass | 5 | 0 |  |  |  |
 | firewall_ipv6_drop_policy_desktop | 20 | ubuntu + ubuntu2 | pass | 6 | 0 |  |  |  |
 | firewall_secure | 78 | ubuntu + ubuntu2 | pass | 9 | 1 |  |  |  |
-| firewall_secure_extra | 0 (only where node_base's firewall_secure_extra is turned on; it defaults off and no node statement sets it) | ubuntu + ubuntu2 | finding | 14 | 4 |  | yes | #5 |
+| firewall_secure_extra | 0 (only where node_base's firewall_secure_extra is turned on; it defaults off and no node statement sets it) | ubuntu + ubuntu2 | finding | 15 | 4 |  | yes | #5 |
 | gnome_lock_screen | 20 | ubuntu | pass | 5 | 0 |  |  |  |
 | hashman_base | 1 | puppetserver + kubuntu | pass | 9 | 3 |  |  |  |
 | hashman_web | 1 | puppetserver + ubuntu2 | pass | 11 | 1 |  |  | #2 |
 | hello_world_flask | 0 | ubuntu | pass | 5 | 1 |  |  | #16 |
 | hello_world_flask_common | 0 | ubuntu | pass | 3 | 0 |  |  |  |
-| letsencrypt_base | 1 | puppetserver | stale | 5 | 3 |  |  |  |
+| letsencrypt_base | 1 | puppetserver | pass | 5 | 3 |  |  | #28 |
 | letsencrypt_certificate | 0 | ubuntu | deferred | 0 | 0 | yes |  |  |
 | linux_policies_common | 0 | ubuntu | pass | 3 | 1 |  |  |  |
 | linux_policies_user | 0 | kubuntu | pass | 4 | 1 |  |  |  |
@@ -139,7 +139,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 | rsyslog_client | 76 | ubuntu + ubuntu2 | pass | 7 | 1 |  |  | #22 |
 | rsyslog_server | 1 | ubuntu | pass | 6 | 1 |  |  |  |
 | sftp_only | 0 | ubuntu | pass | 4 | 0 |  |  |  |
-| ssh_secure | 58 | ubuntu | pass | 9 | 2 |  |  | #8 |
+| ssh_secure | 58 | ubuntu | finding | 9 | 2 |  | yes | #8 |
 | ssl_base | 38 | ubuntu | pass | 6 | 1 |  |  |  |
 | ssl_nginx | 0 | ubuntu | pass | 4 | 0 |  |  |  |
 | ssl_nginx_domain | 37 | ubuntu | pass | 6 | 0 |  |  |  |
@@ -218,7 +218,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
   - the node itself gets recursive answers from 127.0.0.1, and a repeated question is answered from the cache (`the-lab-nat-ipv6-route-is-removed`, `the-node-resolves-through-it-and-the-cache-answers-again`)
   - a client in an allowed network gets answers; a client outside them is refused (`the-lab-nat-ipv6-route-is-removed`, `the-peer-adds-an-allowed-and-an-outside-address`, `an-allowed-client-is-answered-and-an-outside-one-refused`)
   - a changed options file is restored by the next agent run, which restarts named once (`the-options-drift`, `the-agent-run-restores-the-options-and-restarts-named-once`)
-  - on a host without a global IPv6 address (2000::/3), named runs IPv4-only and names with long delegation chains resolve (local change (`named-runs-ipv4-only-without-global-ipv6`, `the-lab-nat-ipv6-route-is-removed`, `the-names-that-failed-resolve-cold`)
+  - on a host without a global IPv6 address (2000::/3), named runs IPv4-only and names with long delegation chains resolve (local change #9) (`named-runs-ipv4-only-without-global-ipv6`, `the-lab-nat-ipv6-route-is-removed`, `the-names-that-failed-resolve-cold`)
   - the RedHat branch (package bind, /etc/named.conf, /var/named, /etc/sysconfig/named) (`on-redhat-bind-runs-with-the-options-as-named-conf`, `on-redhat-the-node-gets-recursive-answers-from-127-0-0-1`)
 - **Open rows:**
   - on a host with a global IPv6 address, named is left as it is — why: the lab has no node with global IPv6 connectivity, so the branch that leaves named unchanged cannot be shown — lifted by: capability: a lab node with a global (2000::/3) IPv6 address and IPv6 internet
@@ -340,7 +340,9 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - **Proven:**
   - the two update scripts are installed root-owned 0755 as the module's files (`update-scripts-installed`)
   - the surface script brings the exposed packages up to date (`the-surface-script-brings-the-exposed-packages-up-to-date`)
+  - the surface script reports, for each package it updated, the package and its new version (its filtered output) (`the-surface-script-reports-what-it-updated`)
   - the full update script leaves nothing to update (`the-full-update-script-leaves-nothing-to-update`)
+- **Local changes:** #27: (the file the class installs) files/yum/yum-update-surface.sh:15 (baseline :14): the report filter `grep "Updating"` becomes an extended grep (`grep -E`) for "Updating" or "Upgrading", with a one-line comment;
 
 ### firewall
 
@@ -472,7 +474,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - **Behaviour:** finding — the-rst-limit-dropped-the-third; node ubuntu, peer ubuntu2; production machines: 0 (only where node_base's firewall_secure_extra is turned on; it defaults off and no node statement sets it).
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
-  - INPUT and FORWARD drop by default; the Hiera whitelist and the acl reach SSH unlimited (`policies-and-ssh-rules`)
+  - INPUT and FORWARD drop by default; the Hiera whitelist and the acl reach SSH unlimited (`policies-and-ssh-rules`, `listed-a-listed-source-bypasses-the-ssh-limits`)
   - loopback traffic is accepted (rule 001) (`a-service-listens`, `loopback-reaches-a-local-service`)
   - SSH from a host on no list is limited against brute force (overall 20 a minute with a burst of 5, 8 held per host, 15 new a minute per host) (`an-ssh-burst-is-cut-at-the-overall-limit`, `the-ssh-rule-counters-are-recorded`, `held-ssh-connections-stop-at-eight`, `only-the-per-host-limit-dropped-the-held-connections`, `new-ssh-connections-stop-at-fifteen-a-minute`)
   - invalid TCP packets (bogus flag combinations such as SYN+FIN, out-of-connection RSTs) and new TCP packets without SYN are dropped before routing (the rules set no protocol, so the type's tcp default applies) (`mangle-anti-ddos-rules`, `the-mangle-counters-are-zeroed`, `bogus-packets-are-sent`, `the-invalid-and-not-syn-rules-dropped-them`)
@@ -481,16 +483,17 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
   - RST packets above 2 a second (burst 2) are dropped (`the-rst-counters-are-recorded`, `three-connections-are-reset-at-once`, `the-rst-limit-dropped-the-third`)
   - only whitelisted sources reach the listed service, through the side chain (`a-service-listens`, `the-service-is-reached-only-from-the-whitelist`)
   - a whitelisted source holds at most ddos_limit connections to the service and opens new ones at the limited rate (`a-whitelisted-source-is-held-to-the-connection-limit`, `a-whitelisted-source-is-held-to-the-new-connection-rate`)
-  - a blacklisted source is dropped outright, every protocol (local change (`a-blacklisted-source-gets-nothing`)
+  - a blacklisted source is dropped outright, every protocol (local change #5), while a source on no list is unaffected (`a-blacklisted-source-gets-nothing`)
   - rules Puppet does not manage are purged at the next agent run (`an-unmanaged-rule-is-added`, `the-next-agent-run-purges-the-unmanaged-rule`)
   - the flush script the WARNING asks for clears every rule, and the next agent run rebuilds the class's firewall (`the-flush-script-clears-every-rule`, `the-next-agent-run-rebuilds-the-firewall`)
   - with anti_ddos but without ip_filter, every source is held to the per-source connection and rate limits on the listed services in INPUT (`anti-ddos-without-ip-filter-limits-every-source`, `ddosonly-any-source-is-held-to-the-connection-limit`, `ddosonly-any-source-is-held-to-the-new-connection-rate`)
   - without anti_ddos the listed service ports are simply opened, and strict mode admits only listed SSH sources (`without-anti-ddos-the-port-is-opened-and-ssh-is-strict`, `plain-strict-ssh-and-the-open-port-from-a-namespace`)
+  - without anti_ddos every ICMP packet is accepted (`plain-every-icmp-is-accepted`)
 - **Open rows:**
   - traffic to 127.0.0.0/8 arriving on another interface is rejected (rule 002) — why: a packet to 127.0.0.0/8 that arrives on a non-loopback interface never reached INPUT on a lab node — lifted by: capability: a node kind whose kernel passes a 127.0.0.0/8 destination from another interface to INPUT
   - TCP fragments are dropped (rule 518; tcp by the type's default) — why: TCP fragments never reached rule 518 on a lab node (connection tracking reassembles them before the filter) — lifted by: capability: a node kind where fragments reach the filter table unreassembled (Phase 5 backlog #8)
   - sources from whitelisted countries reach the services (country_whitelist, src_cc) — why: the geoip match (xt_geoip) needs xtables-addons and a GeoIP database, which no class installs — lifted by: capability: xt_geoip with a GeoIP database on a lab node
-  - unlisted sources on the service port are forwarded to an internal landing server (internal_forward) — why: forwarding to an internal landing server needs an internal network behind the node with a server on it — lifted by: capability: an internal network behind a lab node (the lab's nodes share one host-only link)
+  - unlisted sources on the service port are forwarded to an internal landing server (internal_forward) — why: a parameter variant no production node uses: internal_forward is off by default and no node statement turns it on — accepted gap (production does not use internal_forward, internal_forward_list, forward_iniface)
 - **Finding:** the-rst-limit-dropped-the-third (escalations/firewall_secure_extra.behaviour.md)
 - **Local changes:** #5: the blacklist rule `666 grounding naughty boys: <ip>` becomes `00 grounding naughty boys: <ip>` with `proto => 'all'` (firewall_secure_extra.pp, the ip_blacklist loop;
 
@@ -575,18 +578,19 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### letsencrypt_base
 
 - **Purpose:** Sets up Let's Encrypt certificate maintenance on the Puppet master: certbot with the DNS provider's plugin and its API token, a renewal cron that reloads nginx after renewing, and a cron-run script that copies the maintained domains' renewed certificates into the master's extra_files/ssl, owned by puppet, for the master to serve to nodes.
-- **Behaviour:** stale — the check file changed after its review; node puppetserver; production machines: 1.
+- **Behaviour:** pass; node puppetserver; production machines: 1.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - certbot and the chosen DNS provider's plugin are installed and certbot finds the plugin, with the API token in a root-only credentials file (`dns-plugin-installed`, `certbot-finds-the-dns-plugin`, `dns-credentials-file-private`)
   - certbot renew runs from root's crontab on the renew days, with a post hook that reloads nginx (`renew-cron-with-nginx-reload-hook`)
   - the deploy script and its cron are installed with the maintained domains (`deploy-script-rendered`, `deploy-cron`)
   - the deploy script copies a maintained domain's renewed key, certificate and chain into extra_files/ssl, owned by puppet, and leaves other domains alone (`the-deploy-script-copies-renewed-certificates`)
-  - the Hetzner provider (the plugin from pip at the hetzner-cloud version) and other renewal days (`hetzner-plugin-installed-by-pip`, `hetzner-credentials-file`, `hetzner-renew-and-deploy-on-the-fixtures-days`, `hetzner-certbot-finds-the-plugin`)
+  - the Hetzner providers (hetzner-cloud with the plugin at 3.0.0, hetzner at 2.0.0): certbot and the plugin in one virtual environment at pinned versions (local change #28), the certbot the class runs finds the plugin, the renew cron runs that certbot and a second agent run changes nothing; and other renewal days (`hetzner-certbot-and-plugin-in-their-environment`, `hetzner-credentials-file`, `hetzner-renew-and-deploy-on-the-fixtures-days`, `hetzner-renew-cron-runs-the-environments-certbot`, `hetzner-certbot-finds-the-plugin`, `hetzner-dns-certbot-and-plugin-in-their-environment`, `hetzner-dns-renew-cron-runs-the-environments-certbot`, `hetzner-dns-certbot-finds-the-plugin`)
 - **Open rows:**
   - after a renewal the hook's nginx reload takes effect — why: the class neither installs nor needs nginx on its node, and the reload has nothing to act on there — lifted by: capability: nginx composed with letsencrypt_base on the class's node
   - obtaining and renewing a certificate through the DNS provider — why: needs the DNS provider's API with a real token and a domain it serves — lifted by: capability: an ACME test endpoint and a DNS provider API stand-in in the lab
   - deployment automation off, other renew and deploy times (automate_deployment, the four cron times) — why: parameter variants no production node uses (the fixture keeps automation on and the default times) — accepted gap (production does not use automate_deployment, renew_cron_hour, renew_cron_minute, deploy_cron_hour, deploy_cron_minute)
+- **Local changes:** #28: letsencrypt_base.pp, the pip branch (baseline :31-52): for the providers hetzner and hetzner-cloud, python3-venv from apt replaces python3-pip;
 
 ### letsencrypt_certificate
 
@@ -682,7 +686,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the interface's configuration says DHCP at boot (auto, inet dhcp), and ifupdown-extra is installed (`the-interface-stanza-says-dhcp-at-boot`)
-  - ifupdown, which reads the stanza at boot, is installed and its networking service enabled (local change (`ifupdown-and-the-networking-service`)
+  - ifupdown, which reads the stanza at boot, is installed and its networking service enabled (local change #10) (`ifupdown-and-the-networking-service`)
   - at boot the interface gets an address from the LAN's DHCP server (`a-lan-with-a-dhcp-server-on-the-interface`, `the-boot-step-gives-the-interface-a-dhcp-address`)
   - the interface keeps its DHCP address through a restart of the networking service (`a-restart-of-networking-keeps-the-address`)
   - the node's primary interface keeps working (ifupdown beside netplan, HQ batch-15 ruling 5) (`the-primary-interface-keeps-working`)
@@ -696,10 +700,10 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the interface's configuration says static at boot with the given address, ifupdown-extra is installed, and the default route names the gateway (`the-interface-stanza-says-static-at-boot`)
-  - ifupdown, which reads the stanza at boot, is installed and its networking service enabled (local change (`ifupdown-and-the-networking-service`)
+  - ifupdown, which reads the stanza at boot, is installed and its networking service enabled (local change #11) (`ifupdown-and-the-networking-service`)
   - at boot the interface comes up with its static address and reaches the LAN (`a-lan-on-the-interface`, `the-boot-step-brings-the-interface-up`)
   - the interface keeps its address through a restart of the networking service (`a-restart-of-networking-keeps-the-address`)
-  - the default route goes through the given gateway on the configured interface once it is up (local change (`the-default-route-goes-through-the-gateway`)
+  - the default route goes through the given gateway on the configured interface once it is up (local change #12) (`the-default-route-goes-through-the-gateway`)
   - the node's other routes and its management path keep working beside the class's default route (the NAT route stays, behind it; the host-only route stays) (`the-primary-interface-keeps-working`)
   - an actual reboot brings the interface up, with its address and the default route through the gateway, and the node's other routes stay (`the-test-lan-comes-back-at-boot`, `after-a-reboot-the-interface-is-up-with-its-address-and-route`, `after-a-reboot-the-gateway-answers-and-the-other-routes-stay`)
 - **Local changes:** #11: `ensure_packages(['ifupdown'], { 'ensure' => 'present' })` before the class's packages (network_static.pp:13-16, with a three-line comment;; #12: `network_route { 'default': ...
@@ -1084,7 +1088,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
   - the target is pinned in /etc/hosts when its IP is given (`the-target-is-pinned-in-hosts`)
   - a line logged on the node reaches the remote TLS log server, under the node's name (`the-peer-runs-a-tls-log-server`, `a-local-log-line-leaves-over-tls`, `the-server-received-the-line-from-the-node`)
   - a changed forwarding rule is restored by the next agent run, which restarts rsyslog once (`the-forwarding-rule-drifts`, `the-agent-run-restores-the-rule-and-restarts-rsyslog-once`)
-  - with forward_auth_log, rsyslog accepts the configuration and starts with no configuration error, on Ubuntu 24.04 and on RHEL 9.5 with the rsyslog the class installs there (local change (`rsyslog-starts-without-a-config-error`, `on-redhat-rsyslog-starts-without-a-config-error`)
+  - with forward_auth_log, rsyslog accepts the configuration and starts with no configuration error, on Ubuntu 24.04 and on RHEL 9.5 with the rsyslog the class installs there (local change #22) (`rsyslog-starts-without-a-config-error`, `on-redhat-rsyslog-starts-without-a-config-error`)
   - with forward_auth_log, a line written to /var/log/auth.log reaches the remote TLS log server through the auth.log input (`a-line-is-written-to-auth-log`, `the-server-received-the-auth-log-line`)
   - forward_auth_log, check_names and a failover target render their rules (auth.log read and forwarded on its own ruleset, the peer name enforced, a failover action only while the first is suspended) (`options-render-the-forwarding-rules`)
 - **Open rows:**
@@ -1120,13 +1124,13 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### ssh_secure
 
 - **Purpose:** Manages sshd with hardened settings: the daemon runs with the class's restricted ciphers, key exchanges, MACs and login rules, so clients can log in only within those restrictions.
-- **Behaviour:** pass; node ubuntu; production machines: 58.
+- **Behaviour:** finding — on-redhat-an-idle-session-is-not-ended (variant rhel); node ubuntu; production machines: 58.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - only the class's key exchange, ciphers and MACs are negotiated (`kex-only-dh-gex-sha256`, `kex-negotiation-refuses-curve25519`, `ciphers-exact`, `cipher-negotiation-refuses-chacha20`, `macs-exact`, `mac-negotiation-refuses-umac`)
   - a member of an allowed group (sudo, naemon, the node's Hiera othergroups, ssh_in) logs in with a key; a user in none of them is refused even with a valid key (`allow-groups`, `ssh-in-group`, `login-test-accounts-and-key`, `a-key-login-in-an-allowed-group-works`, `a-key-login-in-the-hiera-group-works`, `a-key-login-outside-the-allowed-groups-is-refused`)
   - password logins and root logins are refused (`password-auth-off`, `root-login-off`, `login-test-accounts-and-key`, `password-and-root-logins-are-refused`)
-  - an idle session is ended after client_alive_interval (on OpenSSH 9.2+ by sshd's own idle timeouts, local change (`client-alive`, `login-test-accounts-and-key`, `an-idle-session-is-ended-after-the-interval`)
+  - an idle session is ended after client_alive_interval (on OpenSSH 9.2+ by sshd's own idle timeouts, local change #8) (`client-alive`, `login-test-accounts-and-key`, `an-idle-session-is-ended-after-the-interval`)
   - on an sshd older than 9.2 (RHEL 9) the idle disconnect is not enforced (HQ batch-14 ruling 3; approval_conditions.md) (`rhel-login-account-and-key`, `on-redhat-an-idle-session-is-not-ended`)
   - the host keys are offered in the given order, and the class's own moduli file is installed (its content and mode) (`host-keys-in-order`, `moduli-file`)
   - the other hardening settings hold (no host-based auth, rhosts ignored, 120 s login grace, empty passwords refused, strict modes, port) (`unchanged-hardening-defaults`)
@@ -1134,7 +1138,8 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
   - the RedHat branch (service sshd, admin group wheel) (`on-redhat-the-service-and-the-admin-group`)
 - **Open rows:**
   - the other parameter variants (root_login true, another port, other host keys, kex algorithms, ciphers or MACs) — why: parameter variants no production node uses — accepted gap (production does not use root_login, port, host_keys, kex_algorithm, ciphers, macs)
-  - Protocol 2 and UsePrivilegeSeparation yes — why: deprecated and ignored by OpenSSH 7.5 and later, so they have no behaviour on any lab sshd (Phase 5 backlog — lifted by: capability: an OpenSSH older than 7.5 in the lab
+  - Protocol 2 and UsePrivilegeSeparation yes — why: deprecated and ignored by OpenSSH 7.5 and later, so they have no behaviour on any lab sshd (Phase 5 backlog #3) — lifted by: capability: an OpenSSH older than 7.5 in the lab
+- **Finding:** on-redhat-an-idle-session-is-not-ended (variant rhel) (escalations/ssh_secure.behaviour.md)
 - **Local changes:** #8: `$idle_timeouts` (ssh_secure.pp:57-64, with a three-line comment): when the sshd version fact `ssh_server_version_release` (saz-ssh 13.1.0's, from `sshd -V`) is 9.2 or later, `ChannelTimeout session:*=<client_alive_interval>s` and `UnusedConnectionTimeout <client_alive_interval>s`;
 
 ### ssl_base
