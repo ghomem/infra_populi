@@ -58,4 +58,9 @@
   # forward_iniface (fleet_variant_usage.md; Salatiel accepted them as node_base gaps on 2026-11-27). The reviewer's
   # untested observation, kept for whoever turns the variant on: no FORWARD rule accepts ESTABLISHED replies, so the
   # landing server's replies may meet FORWARD's drop policy.
+  # 2026-11-30 purpose correction, round 2 of this cycle (review 20261130T012826Z): the whitelist's bypass of the SSH
+  # limits in the default mode was shown only by rule counts. New variant `listed` (the base fixture with 192.0.2.3 in
+  # the acl) and its check: 20 parallel SSH connects from a listed namespace source all get in, 20 from an unlisted one
+  # are cut to the overall burst of 5. The plain branch's '000 accept all icmp' (baseline :100-105) had no row: new
+  # outcome and check, 20 pings 0.05 s apart from the namespace all answered.
 ```
