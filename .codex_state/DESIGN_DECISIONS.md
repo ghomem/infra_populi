@@ -3040,3 +3040,55 @@ Then item 9, the re-verification, as ruled. After it:
   the Hetzner plugin waits for letsencrypt_base's ruling). The set stays deferred until the material exists. Waiting.
 - **Noted for the wording pass:** network_static's outcomes table has two texts ending in an unclosed "(local change"
   (the reviewer's cosmetic note, 20261129T073639Z); the mapping is right.
+
+## 2026-11-30 — HQ rulings on the rename re-verification (2026-11-29): carried out; a false PASS found and fixed
+Verbatim:
+"HQ rulings on the rename re-verification:
+1. filesystem_apt: accept as PASS. A check that failed only for a recorded environment reason and now passes on the new baseline is not a rename difference. Make the rename review treat that case as a pass when the earlier failure has a recorded environment ruling, and say so in the verdict.
+2. filesystem_yum: record as environment-limited, then refresh the rhel9 baseline with its updates applied and re-run. Do the refresh in one sitting on mains power.
+3. letsencrypt_base: option B. For the providers installed with pip, certbot and its plugin live together in one dedicated Python environment under the module's local tree, with pinned versions, and every certbot call the class makes (certonly, the renew cron, hooks) uses that environment's certbot. The apt path for DigitalOcean is unchanged. Checks on Ubuntu 24.04: certbot lists the plugin; the renew cron calls the right certbot; a second run is clean. Local change.
+4. Master snapshot: take one when the lab is next up.
+5. network_static's two unclosed outcome texts: fix them now; they appear in the report Salatiel is approving.
+6. Then regenerate the approval report and stop. The staging test waits for Salatiel's zone and token."
+
+Carried out:
+- **Ruling 1 (478a5b40):** the record is rules/environment_rulings.yml, a single source: class, check, reason, ruling
+  and escalation. rename_review.py leaves out a ruled check that failed before and passes after, with its action rc
+  and mismatch rows. It also leaves out the run's outcome when that check alone moved it from FINDINGS to ALL_PASS.
+  Only that direction is lifted. The evidence and the verdict line say so (`environment_lifted`). filesystem_apt:
+  rename PASS with 1 environment-lifted check.
+- **Ruling 2:** recorded in environment_rulings.yml. P8LAB_RHEL9_BASELINE_v4 (30644be2): v3 plus 335 packages in
+  19 min 7 s, in one sitting on mains, RHEL 9.5 -> 9.9; openvox-agent held at 8.24.2, rebooted once. filesystem_yum's
+  full update then finishes. The refresh exposed two purpose gaps, found by the reviewer:
+  - the surface check held with every package current; its action now puts ca-certificates one version behind;
+  - the script's report of what it updated was in no outcome. On dnf it was empty (the script filters `Updating`,
+    dnf prints `Upgrading`). Local change #27 (84519683).
+  Phase 1, Phase 3 and rename all PASS.
+- **Ruling 3:** local change #28 (e591b95c). One virtual environment at <localdir>/certbot, built from
+  files/letsencrypt/certbot-<provider>-requirements.txt: certbot 5.10.0, the plugin at 3.0.0 or 2.0.0, and every
+  dependency pinned from a working install. The exec is guarded by `pip freeze --all` equalling the list. The module
+  gets manage_install false and package_command set to that certbot. A new variant, hetzner-dns, covers the plugin
+  at 2.0.0. Before: APPLY_FAILED; after: ALL_PASS. Phase 1, Phase 3 and rename all PASS. The re-verification after
+  the rename is now 90 of 90 PASS.
+- **Ruling 4:** P8MASTER_BASELINE_GREEN_v12 (f87184c5).
+- **Ruling 5 (77502448), wider than asked:** the cause was YAML. An unquoted value followed by ` #` ends there.
+  The same defect had cut 16 values in 9 sets since the sets were first written, and 6 of them appear in the report.
+  All 16 were restored from their pre-move source, and both validators now refuse the pattern
+  (setfile.comment_problems). Each of the nine sets was re-run and re-reviewed. firewall_secure_extra's reviews then
+  raised three purpose gaps, closed in two rounds:
+  - the internal_forward row became an accepted gap (no production use);
+  - a new listed variant shows the acl bypassing the SSH limits;
+  - the plain branch's accept-all ICMP got a check.
+- **New for HQ:** ssh_secure (escalations/ssh_secure.behaviour.md). RHEL 9.9 ships OpenSSH 9.9p1, so the class's 9.2+
+  idle timeouts (local change #8) now end idle sessions on RHEL too. The rhel variant's check and approval condition 3
+  describe the old sshd. Options A-C; recommendation A.
+- **A discovered false PASS, fixed:** the phase 3 verdict copied the base run's findings only. ssh_secure's variant-only
+  finding was therefore persisted as none and its state read `pass`. The verdict now records variant findings; the
+  state also reads them from the judged run; and the reproduction compares variant runs, which it did not before.
+  Every class was scanned: ssh_secure is the only one affected.
+- **Approval report:** it lists the environment-limited checks and names the rename passes with an environment-lifted
+  check. Its class-row count no longer counts section headings (the last report said 91 for 90 classes).
+- **Noted:** reviewer subagents poll with `pgrep -f "<pattern>"`, which matches its own shell. Twelve such loops ran
+  for up to 23 h before they were found. A note in the reviewer's instructions would prevent it; HQ's call.
+  rsyslog_client's set still says "RHEL 9.5", for the wording pass. The RHEL variants of classes not re-run since the
+  refresh were verified on RHEL 9.5.

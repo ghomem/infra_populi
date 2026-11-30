@@ -2,7 +2,15 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-154 entries; 6 marked superseded (in whole or part); newest first.
+155 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-11-30 — HQ rulings on the rename re-verification (2026-11-29): carried out; a false PASS found and fixed
+- 1. filesystem_apt: accept as PASS. A check that failed only for a recorded environment reason and now passes on the new baseline is not a rename difference. Make the ren…
+- 2. filesystem_yum: record as environment-limited, then refresh the rhel9 baseline with its updates applied and re-run. Do the refresh in one sitting on mains power.
+- 3. letsencrypt_base: option B. For the providers installed with pip, certbot and its plugin live together in one dedicated Python environment under the module's local tr…
+- 4. Master snapshot: take one when the lab is next up.
+- 5. network_static's two unclosed outcome texts: fix them now; they appear in the report Salatiel is approving.
+- 6. Then regenerate the approval report and stop. The staging test waits for Salatiel's zone and token."
 
 ## 2026-11-29 — HQ 2026-11-27 items 9-10: the reboot step, the six classes rebooted; the staging test prepared
 - (no numbered/Rule/Decision lines; read the entry)
