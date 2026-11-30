@@ -13,4 +13,9 @@
   # covers and what no set covers.
   # Correction round 1 (2026-11-18, review 20261118T211825Z): the variant row claimed other sets cover these
   # variants; none does. It is now three rows that say what is untested and what would lift it.
+# 2026-11-30 correction round 1 of the RedHat re-review pass (HQ 2026-11-30 ruling 3; review 20261130T234852Z FAIL on
+# purpose): the restart check drifted the key and the bundle together before one agent run, so it would pass with either
+# notify (lines 85-92, 100-107) missing. It is now two pairs, each followed by its own node agent run (node_agent.after
+# lists both): the key alone drifts, then the run restores it and restarts nginx once; the bundle alone drifts, then the
+# same. The combined pair is gone; each restart probe reads its own noted PID and journal cursor.
 ```
