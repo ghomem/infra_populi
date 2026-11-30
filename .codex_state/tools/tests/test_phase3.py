@@ -1347,6 +1347,38 @@ def test_failing_checks_names_every_kind_of_failure():
     assert phase3.failing_checks({}) == []
 
 
+def test_a_run_that_did_not_apply_after_a_passing_review_ends_the_pass(p3v, tmp_path):
+    # 2026-11-30: a re-run whose rhel variant did not apply has no failing check, and the class read `pass` on its review
+    variant_runs(p3v, OK, OK)
+    assert p3v.run("verdict", CLS, *COVERED, "--derived", "ok", "--evidence", "conf: lines 5-11").returncode == 0
+    red = tmp_path / "red_on_rhel.sh"
+    red.write_text("#!/bin/sh\ncase \"$*\" in *--render-only*) ;; *\"--node rhel9\"*) echo 'Error: exceeded timeout'; "
+                   "exit 1 ;; esac\nexec \"$(dirname \"$0\")/harness.sh\" \"$@\"\n")
+    red.chmod(0o755)
+    for marker in ("probe-conf", "probe-rhel", "probe-strict"):
+        p3v.probe_rule(marker, FAIL, OK)
+    p3v.run("run", CLS, P8_PHASE3_LABVM=str(p3v.labvm), P8_PHASE3_HARNESS=str(red))
+    record, _ = p3v.result()
+    assert record["outcome"] == "APPLY_FAILED" and record["variants"]["on-rhel"]["outcome"] == "APPLY_FAILED"
+    out = p3v.run("state", CLS).stdout
+    assert f"| incomplete | APPLY_FAILED (variant on-rhel) [{record['at']}-author] — run it again |" in out, out
+    for marker in ("probe-conf", "probe-rhel", "probe-strict"):
+        p3v.probe_rule(marker, FAIL, OK)
+    p3v.run("run", CLS, P8_PHASE3_LABVM=str(p3v.labvm))  # run again: it applies, and the pass is back
+    assert "| pass |" in p3v.run("state", CLS).stdout
+
+
+def test_incomplete_run_names_the_outcome_and_the_variants_that_did_not_pass():
+    sys.path.insert(0, str(TOOLS))
+    import phase3  # noqa: PLC0415
+    assert phase3.incomplete_run({"outcome": "APPLY_FAILED", "applied": [],
+                                  "variants": {"rhel": {"outcome": "APPLY_FAILED"}, "x": {"outcome": "ALL_PASS"}}}) \
+        == "APPLY_FAILED (variant rhel)"
+    assert phase3.incomplete_run({"outcome": "ENVIRONMENT_FAILED"}) == "ENVIRONMENT_FAILED"
+    assert phase3.incomplete_run({"outcome": "ALL_PASS"}) is None and phase3.incomplete_run(None) is None
+    assert phase3.incomplete_run({"outcome": "FINDINGS", "applied": [{"id": "a", "passed": False}]}) is None
+
+
 RECORDS = TOOLS.parents[0] / "checks"
 
 
@@ -1383,6 +1415,27 @@ def test_no_class_reads_pass_while_a_recorded_run_has_a_failing_check(monkeypatc
     assert read > 100, f"the scan read {read} recorded runs"  # not vacuous: the records are where it looks
     wrong = {c: f for c, f in failing.items() if phase3.behaviour_state(c)["state"] == "pass"}
     assert not wrong, f"classes reading pass with a failing check in a recorded run: {wrong}"
+
+
+def test_no_class_reads_pass_while_its_latest_run_did_not_pass(monkeypatch):
+    # the same, for a latest run that ended before its checks could judge the class (2026-11-30: a re-run whose rhel
+    # variant did not apply left three classes reading `pass`); the outcomes are read from the records directly
+    monkeypatch.delenv("P8_PHASE3_DIR", raising=False)
+    sys.path.insert(0, str(TOOLS))
+    import phase3  # noqa: PLC0415
+    unfinished, read = {}, 0
+    for d in sorted((RECORDS / "results").iterdir()):
+        for role in ("author", "reviewer"):
+            record = latest_run(d.name, role) or {}
+            read += "outcome" in record
+            outcomes = [("base", record.get("outcome"))] + [(n, v.get("outcome"))
+                                                            for n, v in (record.get("variants") or {}).items()]
+            bad = [f"{role} {n}: {o}" for n, o in outcomes if o is not None and o != "ALL_PASS"]
+            if bad:
+                unfinished.setdefault(d.name, []).extend(bad)
+    assert read > 100, f"the scan read {read} recorded runs"
+    wrong = {c: f for c, f in unfinished.items() if phase3.behaviour_state(c)["state"] == "pass"}
+    assert not wrong, f"classes reading pass while a latest run did not pass: {wrong}"
 
 
 def test_a_variant_the_reviewer_does_not_reproduce_fails_the_reproduction(p3v):

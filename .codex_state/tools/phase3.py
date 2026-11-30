@@ -1245,6 +1245,16 @@ def latest_review(cls: str) -> dict | None:
     return json.loads(files[-1].read_text()) if files else None
 
 
+def incomplete_run(record: dict | None) -> str | None:
+    """A run that ended before its checks could judge the class (its apply failed, its environment failed, its set was
+    invalid, ...) and names no failing check: its outcome, with the variants that did not pass. None for a run that
+    passed, or whose failure failing_checks() names."""
+    if not record or record.get("outcome") in (None, "ALL_PASS") or failing_checks(record):
+        return None
+    bad = [n for n, v in (record.get("variants") or {}).items() if v.get("outcome") not in (None, "ALL_PASS")]
+    return record["outcome"] + (f" (variant {', '.join(bad)})" if bad else "")
+
+
 def behaviour_state(cls: str) -> dict:
     """Derived (P2) from .codex_state/checks: the check file, the latest results and the latest phase-3 review."""
     row = {"class": cls, "state": "none", "detail": "", "author_run_s": None,
@@ -1296,6 +1306,12 @@ def behaviour_state(cls: str) -> dict:
         esc = REPO / ".codex_state" / "escalations" / f"{cls}.behaviour.md"
         detail = ", ".join(findings) + ("" if esc.is_file() else " — NO ESCALATION FILE")
         return {**row, "state": "finding", "detail": detail}
+    # nor while its latest run of either role ended before its checks could judge it (2026-11-30: three classes read
+    # `pass` on their earlier review while their re-run on the refreshed rhel9 baseline had not applied)
+    incomplete = [f"{d} [{run['at']}-{role}]" for role, run in (("author", author), ("reviewer", reviewer))
+                  if (d := incomplete_run(run))]
+    if incomplete:
+        return {**row, "state": "incomplete", "detail": ", ".join(incomplete) + " — run it again"}
     return {**row, "state": "pass"}
 
 
