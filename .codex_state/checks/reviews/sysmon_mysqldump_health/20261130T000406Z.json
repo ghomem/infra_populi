@@ -1,0 +1,36 @@
+{
+ "class": "sysmon_mysqldump_health",
+ "at": "20261130T000406Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "restores-are-checked <- check-mysqldump-health.sh.erb:80-81 (echo \"OK: exit code $RC_OK\"; exit $RC_OK): with good.sql alone no handle_error fires and the script ends at these lines, so 'OK: exit code 0' / rc 0 is what they produce (current line 106 appends $SKIPPED, empty in that run since no p8test database exists); fixture dirs '/var/tmp/p8test-dumps /var/tmp/p8test-dumps2' from the params file",
+  "a-file-that-is-not-a-dump-is-critical <- :64-69 (grep \"MySQL dump\" $f, else handle_error ... \"SQL File $f is not a MySQLDump\"): an empty file and a --skip-comments dump both lack the '-- MySQL dump' header, so the else branch runs; exit 2 comes from local change #18 (handle_error 1 instead of the unset/0 $RC), which the class's tracker marker carries; the find-relative path ./empty.sql matches the 'cd $1; find .' at :61-62",
+  "restores-are-checked <- :54-56 (clear_database; handle_error $RC \"Drop database $DBNAME\"): 'left: 0' after the good run shows the restored scratch database dropped; the broken dump keeps the first 5 header lines (its '-- Host: ... Database: p8testbroken' line sets DBNAME per :44), CREATE succeeds, the load of invalid SQL fails at :50-52, handle_error calls clear_database and the run reports CRITICAL Load ... with 'left: 0', so the drop path the lines declare is observed; the dated subdirectory of the second dir exercises :60-62/:74-78",
+  "purpose covered: Purpose (restore-test MySQL dumps as a Nagios check, CRITICAL/2 on any failure, OK/0 otherwise) matches the baseline header comment and template. My reviewer run 20261130T000143Z was valid and ALL_PASS: rendering (root 0755, user/password/dirs from the fixture), a real mysqldump restored and dropped with OK 0, a load failure CRITICAL 2 with the scratch DB dropped, non-dump files CRITICAL 2 (#18), both directories incl. a subdirectory, the #20 behaviour (live DB of the dump's name kept with its rows and the skip noted in the OK line; incomplete dump of a live DB CRITICAL; --databases dump of an absent DB restored and removed), a create failure CRITICAL with nothing dropped, and a drop failure CRITICAL. Revoking CREATE/DROP from p8test_check changes the verdict, so the script really authenticates as the rendered user. No uncovered rows; nothing the lab can exercise is left out. Minor note: the existing-database skip is tested only via the header Database: name, not via a USE/CREATE DATABASE line alone (the --databases case is tested only with the DB absent); this is precision of the local-change test, not a missing part of the class's purpose. Mutating checks declare their changes (mysql-server install, scratch DBs, grants revoked and restored, dump files replaced and restored); effects read files capturing the check script's verdict and the database state after the action; no probe reaches another host; there are no invariants."
+ ],
+ "review_s": 143.2,
+ "check_file_sha256": "49cfa87e9d98fb1212e75b9e07313a0158ce74581d5e0450e18b846333bf0ea3",
+ "content_sha256": "49cfa87e9d98fb1212e75b9e07313a0158ce74581d5e0450e18b846333bf0ea3",
+ "reviewer_result": "20261130T000143Z-reviewer",
+ "author_result": "20261129T212437Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "066e6a6c-4cde-48e5-8525-4d29066b7dc9",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "066e6a6c-4cde-48e5-8525-4d29066b7dc9",
+   "fresh": true
+  }
+ }
+}
