@@ -1,0 +1,36 @@
+{
+ "class": "ssh_secure",
+ "at": "20261130T182205Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "client-alive: baseline :5 declares Integer $client_alive_interval = 14400 and :75-76 ClientAliveCountMax '0' / ClientAliveInterval $client_alive_interval; under the params fixture (client_alive_interval 30) sshd -T must read clientalivecountmax 0 and clientaliveinterval 30, exactly the expect; failed on the clean node, passed after apply",
+  "with-password-authentication-a-password-logs-in: baseline :43-47 maps password_authentication true to 'yes', fed to PasswordAuthentication at :66; under the password variant the effect reads sshd -T passwordauthentication yes, a real password login of an ssh_in member (askpass, password-only) printing the user, and a wrong password refused (1 Permission denied); the effect shows the logins' results, the mutates line declares the account, askpass scripts and two loopback logins the action makes",
+  "on-redhat-the-service-and-the-admin-group: baseline :79 AllowGroups \"${admin_group} naemon ${othergroups}\" with :15-19 admin_group wheel / service sshd on RedHat; the probe reads systemctl is-active sshd and the first two AllowGroups words, expecting active, wheel, naemon, which is what the RedHat branch produces on the rhel9 variant node (othergroups not asserted there, head -2)",
+  "purpose covered: Purpose (hardened sshd: restricted KEX/ciphers/MACs, login rules, idle timeout) matches the header comment and baseline :55-80. The checks test it in action, not only config: negotiation refusals of curve25519/chacha20/umac with mismatch controls using the class's own algorithms; real key logins for ssh_in and the Hiera othergroups group (master fixture puppet8node::ssh::othergroups p8testgroup), refusal of a valid key outside AllowGroups, refusal of password and root logins (ROOT LOGIN REFUSED in the journal); idle session ended within the interval on Ubuntu 24.04 and RHEL 9.9 (local change #8); moduli file content/mode, host key order, remaining hardening options (an invariant, plausibly equal to OpenSSH 9.6 defaults), the password_authentication variant, and the RedHat branch (service sshd, wheel). Uncovered rows are honest: sshd older than 9.2 (no lab node has one; RHEL 9.9 has 9.9p1, Ubuntu 9.6p1; lifted by capability), Protocol/UsePrivilegeSeparation ignored since OpenSSH 7.5 (Phase 5 backlog #3), and accepted_gap parameter variants (root_login, port, host_keys, kex/ciphers/macs) that no production node sets. My reviewer run 20261130T181229Z: ALL_PASS in base, password and rhel variants, no findings."
+ ],
+ "review_s": 576.1,
+ "check_file_sha256": "ef1f5be3bbadb3c5630fd29dc0ec8220421dd21aff2e59be6722ecbe2f823527",
+ "content_sha256": "ef1f5be3bbadb3c5630fd29dc0ec8220421dd21aff2e59be6722ecbe2f823527",
+ "reviewer_result": "20261130T181229Z-reviewer",
+ "author_result": "20261130T120553Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "123d1d6a-1f24-4159-ba4c-ffb2ddf7c18f",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "123d1d6a-1f24-4159-ba4c-ffb2ddf7c18f",
+   "fresh": true
+  }
+ }
+}
