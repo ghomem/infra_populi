@@ -1,0 +1,36 @@
+{
+ "class": "packages_base",
+ "at": "20261130T231941Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "on-redhat-the-package-list-and-dnf-automatic-absent @ manifests/packages_base.pp:11-17: on RedHat exec dnf-makecache ('dnf makecache', refreshonly => false, no guard) runs on every agent run; the probe counts changed:true for Exec[dnf-makecache] in the last run report (the harness's run 2) and expects 1, which is exactly what an unguarded non-refreshonly exec produces",
+  "on-redhat-the-package-list-and-dnf-automatic-absent @ manifests/packages_base.pp:61-64: with unattended_upgrades false (defaults fixture, rhel variant has no params) the RedHat branch declares package dnf-automatic ensure => absent; the probe's rpm -q dnf-automatic expects 'dnf-automatic absent'",
+  "package-lists-refresh-on-every-agent-run @ manifests/packages_base.pp:11-19: on non-RedHat the class declares class apt with update => { frequency => 'always' }, which makes Exec[apt_update] run on every agent run; the probe counts changed:true under Exec[apt_update] in last_run_report.yaml after run 2 and expects 1",
+  "purpose covered: Purpose matches the baseline header ('minimum set of packages for a generic Ubuntu node') and code, including the RedHat branch. My reviewer run (base + variants unattended, rhel, rhel-unattended) was ALL_PASS with every negative control failing clean. Tested: the Debian package list installed (dpkg status) and usable (check_disk on /, getfacl, ecryptfs-setup-private and aptitude on PATH); supervisor, cloud-init and unattended-upgrades absent by default; Exec[apt_update] runs every agent run; update-package-lists is in the catalog but never runs (refreshonly with nothing notifying it, recorded as unreachable per batch-12 ruling 1, protection held by class apt); unattended-upgrades installed when asked; on rhel9 the RedHat list installed (vim as vim-enhanced), dnf makecache every run, dnf-automatic and cloud-init absent by default and dnf-automatic installed when asked. extra_packages_el (RedHat-only include) is exercised indirectly through nagios-plugins-all from EPEL and has its own set. Left out: supervisor absence on rhel9 is not probed (it would pass trivially on a clean node and could not be a negative control; the Debian check covers the shared package resource); vim/wget usability is checked only as installed, which is all the class declares."
+ ],
+ "review_s": 1718.1,
+ "check_file_sha256": "67fa03006eaab63b81c66a74cc188ce01950c8acdcc771cb80af873cd00afe5a",
+ "content_sha256": "67fa03006eaab63b81c66a74cc188ce01950c8acdcc771cb80af873cd00afe5a",
+ "reviewer_result": "20261130T225103Z-reviewer",
+ "author_result": "20261130T171242Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "a5370182-cbf0-4cf3-8098-e18473b7cb9c",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "a5370182-cbf0-4cf3-8098-e18473b7cb9c",
+   "fresh": true
+  }
+ }
+}
