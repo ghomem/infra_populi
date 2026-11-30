@@ -1,0 +1,36 @@
+{
+ "class": "hello_world_flask_common",
+ "at": "20261130T213821Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-applications-directory: manifests/hello_world_flask_common.pp:12-17 declares ${localdir}/hello_world_flask ensure directory, owner/group root, mode 0644; stat expects 'directory root:root 755', which is what Puppet makes of 0644 on a directory (it adds x where r is set); localdir renders to /opt/puppet-infrastructure as filesystem::localdir resolves",
+  "on-redhat-flask-and-gunicorn-installed-and-the-directory (ref :12): the same file resource; on rhel9 the stat expects directory root:root 755, consistent with :12-17",
+  "on-redhat-flask-and-gunicorn-installed-and-the-directory (ref :8): package [python3-gunicorn, python3-flask] ensure present; rpm -q lists both names and python3 imports flask and gunicorn, which is what the two installed packages provide; negative on the clean rhel9 node (failed there), ALL_PASS after apply",
+  "purpose covered: Purpose (packages Flask + gunicorn so an app can be served, plus the apps' directory under localdir) matches the whole baseline manifest (lines 3-17; $os_family is assigned but unused, no outcome). Ubuntu: the directory (owner/group/mode), both packages installed and importable, and gunicorn really serving a one-route Flask app (mutating check: mutates declares the /run/p8test-flask files and the transient unit; the action runs python3 -m gunicorn as hello_world_flask's Debian unit line 10 does; the effect is the server's HTTP 200 + body captured in out.txt, not the action's exit code). RHEL variant (rhel9, with extra_packages_el for EPEL): packages installed, both import, directory 0755 root:root. The RHEL row maps 'the same' only to install/import/directory, not to a serve; serving on RedHat (gunicorn started directly) is exercised by hello_world_flask's own rhel variant (on-redhat-the-app-serves-the-welcome-message), which applies this class, so nothing the lab can test is left untested in the suite. No uncovered rows; no tool-verdict probes, so no mismatch control is required. My reviewer run 20261130T212350Z-reviewer: clean phase all negatives failed, applied phase ALL_PASS, rhel variant ALL_PASS; no findings."
+ ],
+ "review_s": 871.1,
+ "check_file_sha256": "22745a7e41d189a82f8042d5fd20ea77ab467c798e3ade7e71e171f09245e0a6",
+ "content_sha256": "22745a7e41d189a82f8042d5fd20ea77ab467c798e3ade7e71e171f09245e0a6",
+ "reviewer_result": "20261130T212350Z-reviewer",
+ "author_result": "20261130T132815Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "0cd4a7d3-a6f8-47f8-878b-52d9dae20550",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "0cd4a7d3-a6f8-47f8-878b-52d9dae20550",
+   "fresh": true
+  }
+ }
+}
