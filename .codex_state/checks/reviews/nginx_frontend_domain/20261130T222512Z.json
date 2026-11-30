@@ -1,0 +1,36 @@
+{
+ "class": "nginx_frontend_domain",
+ "at": "20261130T222512Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "dynamic-dns-proxies-through-the-variable: baseline 397 sets server_cfg_prepend 'set $proxy_backend <backend_protocol>://<first upstream>' (dyn fixture: http, 127.0.0.1:8080), 560-561 makes the root proxy_pass '$proxy_backend', 710 passes the resolver default ['127.0.0.53 valid=10s']; the effect greps exactly those directives, nginx -t, and fetches the backend page through it over HTTPS on www; the action only starts the declared transient backend unit, and the effect is the read-only evidence",
+  "the-naked-domain-redirects-to-www: baseline 494-519 (with 416-417) under decorate_naked (prod fixture: true) creates a separate https_<domain> server for the naked name returning '301 https://www.<domain>$request_uri' and the http naked server returning the same; the probe asks both naked names with a path+query and expects 301 to https://www.p8test.example.com/p8test/path?q=1; the mismatch varies only the HTTPS name to www (served by the main server, which proxies), which must change the verdict",
+  "https-proxies-to-the-backend: baseline 521-524 (decorate_naked false, server_https_www_create default true) gives the main server server_name [domain, www.domain], and 564 proxies to <backend_protocol>://backend_<domain> (upstream of 409-412 = 127.0.0.1:8080); the effect fetches both names over HTTPS verifying against the bundle's issuer and expects the backend page, and other.example.com (not in the certificate) fails verification with no page",
+  "purpose covered: Purpose (TLS frontend: HTTP->HTTPS redirects on domain and www, HTTPS on both names proxying to the domain's upstream with its certificate and modern TLS) matches the header comments and baseline code. Tested functionally: 301 redirects with path/query on both names, HTTPS proxying to a live backend with certificate verification under both names, TLS1.3-only default, TLS1.2 cipher restriction to the class list (prod), decorate_naked naked->www over HTTP and HTTPS, dynamic DNS proxying through $proxy_backend with resolver (dyn), RedHat key path (rhel9). Production parameters (Let's Encrypt bundle, timeouts, ad-hoc and other-location config, backend headers, pass suffix, www_fix_redirect, security headers) are checked in nginx's dumped configuration rather than per response, acceptable as they are rendered directives. Left out: the 17 parameters no production node sets, listed as accepted_gap and matching the fleet usage table (none of them appear for nginx_frontend_domain in diagnosis/fleet_variant_usage.md); nothing the lab can test hides behind them. Not separately listed: the Hash form of backend_hosts_and_ports (238-262), an input form that yields the same upstream members; minor."
+ ],
+ "review_s": 711.3,
+ "check_file_sha256": "924a19524cbe67a8e7bddee990bef0919a887abf8ba1db0cfd7cb76d856231d4",
+ "content_sha256": "924a19524cbe67a8e7bddee990bef0919a887abf8ba1db0cfd7cb76d856231d4",
+ "reviewer_result": "20261130T221321Z-reviewer",
+ "author_result": "20261130T141722Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "44a3ffbf-b752-4665-ab0d-0474f997926f",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "44a3ffbf-b752-4665-ab0d-0474f997926f",
+   "fresh": true
+  }
+ }
+}
