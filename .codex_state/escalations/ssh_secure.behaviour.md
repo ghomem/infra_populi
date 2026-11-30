@@ -1,4 +1,4 @@
-# ssh_secure — behaviour findings: the idle-session timeout no longer acts (2026-11-19, CLOSED); RHEL 9.9 enforces the idle disconnect (2026-11-29, OPEN for HQ)
+# ssh_secure — behaviour findings: the idle-session timeout no longer acts (2026-11-19, CLOSED); RHEL 9.9 enforces the idle disconnect (2026-11-29, CLOSED 2026-11-30)
 
 **Status: CLOSED 2026-11-19.** Fixed by local change #8 (ChannelTimeout session:*= and UnusedConnectionTimeout from client_alive_interval on OpenSSH 9.2+): Phase 1 PASS 20261119T170145Z, Phase 3 PASS 20261119T170844Z. RHEL 9: not enforced, approval_conditions.md #3.
 
@@ -44,7 +44,7 @@ Everything else in the set passes:
 - password and root logins refused;
 - host keys and the moduli file.
 
-## 2026-11-29: RHEL 9.9 enforces the idle disconnect (OPEN, for HQ: approval condition 3 and the rhel variant's check)
+## 2026-11-29: RHEL 9.9 enforces the idle disconnect (CLOSED 2026-11-30 by HQ ruling 2, option A)
 Found by the author run after the rhel9 baseline refresh (HQ 2026-11-29 rulings on the rename re-verification, ruling
 2): results/ssh_secure/20261129T213956Z-author.json, FINDINGS on one check only. The rhel variant's
 `on-redhat-an-idle-session-is-not-ended` expects the idle session to stay connected (approval condition 3: "on an older
@@ -76,3 +76,10 @@ the node's sshd version and names option B: the older-sshd outcome then has no l
 Recommendation: A. The behaviour now matches the purpose, and the class's version branch is the same code that was
 reviewed for Ubuntu. Approval condition 3 is HQ's text, so its wording waits for HQ. The run continues; ssh_secure's
 behaviour state is a finding until then.
+
+**Closed 2026-11-30 (HQ 2026-11-30 ruling 2: option A).** Approval condition 3 now reads: the idle disconnect is enforced
+wherever sshd is 9.2 or later, which includes the lab's RHEL 9.9; it is not enforced on an older sshd. The rhel variant's
+check became `on-redhat-an-idle-session-is-ended-after-the-interval` (ebfebcc9). No lab node has an sshd older than 9.2,
+so that case is an open uncovered row of the set (lifted_by `capability: a lab node with an sshd older than 9.2`).
+Author run 20261130T120553Z and reviewer run 20261130T181229Z: ALL_PASS on the base run and both variants, rhel on
+P8LAB_RHEL9_BASELINE_v4; review 20261130T182205Z PASS.
