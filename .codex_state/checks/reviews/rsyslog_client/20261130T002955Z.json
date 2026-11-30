@@ -1,0 +1,45 @@
+{
+ "class": "rsyslog_client",
+ "at": "20261130T002955Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-target-is-pinned-in-hosts: rsyslog_client.pp:24-28 declares host { $target: ip => $target_ip, target => '/etc/hosts' } when target_ip is set; the fixture sets target = the peer and target_ip = 192.168.56.24, and the probe takes the name from the rendered @@ rule and expects getent to resolve it to that address through exactly one /etc/hosts line",
+  "forwarding-rule-sends-everything-over-tls: the baseline template (whole file, sha256 ef43a4f1) renders $DefaultNetstreamDriver gtls, $ActionSendStreamDriverMode 1, AuthMode x509/certvalid when check_names is false (the fixture leaves it at its default), and '*.*  @@<target>:<port>' with port defaulting to 6514; the probe greps exactly those lines (target normalised) and adds rsyslogd -N1 validity, which holds on the current template with local change #22",
+  "the-peer-runs-a-tls-log-server: rsyslog_client.pp:6 sets the default port 6514; the check is opt-in mutating setup on the declared peer (ubuntu2): its mutates lists every change (rsyslog-gnutls, the peer's own Puppet TLS files, an imtcp gtls x509/certvalid listener on 6514 writing to /var/log/p8test-remote.log, rsyslog restart), and the read-only effect (a listener on :6514 counted by ss) shows the action's result, not its output",
+  "purpose covered: Purpose (forward all local logs to a remote rsyslog server over TLS with the node's Puppet cert/key/CA, target optionally pinned in /etc/hosts) matches the header comment and baseline manifest/template. My reviewer run (20261130T002515Z, ALL_PASS, all negatives failed clean) tests it end to end: the rendered rule, the TLS material byte-identical to the node's Puppet identity and verifying against its CA (mismatch: verification against the system bundle instead of the Puppet CA, which changes exactly the CA and must and did fail), the hosts pin, a logger line and a line written to /var/log/auth.log both received by a real TLS listener on the peer under the node's name (auth tag for the imfile input), rsyslog -N1 clean with no config errors in the journal (local change #22, also on rhel9 in the rhel variant), and the drifted rule restored by the agent run with exactly one rsyslog restart (notify). Options variant checks check_names (x509/name + PermittedPeer), the failover action and its /etc/hosts pin, and the auth.log ruleset render and validate. Left out: the actual switch to the failover target, honestly listed uncovered (variant runs have no peer, capability-backed evidence); the enforcement of check_names against a live peer likewise only renders (same capability gap; the outcome row claims rendering only). The set's only change since the last PASS (77502448) restores the quoted outcome/from texts of local change #22; the prose 'RHEL 9.5' is stale against the rhel9 node's v4 baseline (RHEL 9.9), which does not affect the check."
+ ],
+ "review_s": 280.5,
+ "check_file_sha256": "79ec0b7931d29f5bc6a9bc632c4435574ff36ead91353b5afb946fef5572aa7c",
+ "content_sha256": "79ec0b7931d29f5bc6a9bc632c4435574ff36ead91353b5afb946fef5572aa7c",
+ "reviewer_result": "20261130T002515Z-reviewer",
+ "author_result": "20261129T213536Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "e0c3c3cb-21c0-4741-a412-d264b8b11b3f",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "e0c3c3cb-21c0-4741-a412-d264b8b11b3f",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "89b4fe01-d6b0-4400-b7ac-cc605dbe7f52",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "89b4fe01-d6b0-4400-b7ac-cc605dbe7f52",
+   "fresh": true
+  }
+ }
+}
