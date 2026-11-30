@@ -1,0 +1,45 @@
+{
+ "class": "rsyslog_client",
+ "at": "20261130T183916Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "a-local-log-line-leaves-over-tls: forward_simple.conf.epp (whole file, sha ef43a4f1) renders $DefaultNetstreamDriver gtls with mode 1 and '*.*  @@<target>:<port>', so any local message makes rsyslogd open a TCP session to the target's 6514; the action (restart rsyslog, logger a token) is what triggers that, and the read-only effect counts rsyslogd's ESTABLISHED sessions to dport 6514 (the action's result, not its output); on the clean node there is no forward rule, 0 sessions, so the negative control fails as my run showed",
+  "tls-material-is-the-nodes-puppet-identity: rsyslog_base.pp:49-71 copies ${ssldir}/certs/ca.pem, certs/<certname>.pem and private_keys/<certname>.pem to /etc/rsyslog.d/tls/ (key owner syslog, mode 0600); with the base fixture's no ssldir_override, local change #23 makes the aio agent's ssldir /etc/puppetlabs/puppet/ssl, which the probe cmp's byte for byte, then expects 'syslog 600' and openssl verify OK; the mismatch swaps only the CA file (system bundle, which did not sign the node's cert), which must turn verify's verdict, and it failed after apply as required",
+  "the-server-received-the-auth-log-line: forward_simple.conf.epp:65-77 reads /var/log/auth.log via imfile with Tag=\"auth\" into ruleset forward_authlog_only (lines 26-40: omfwd gtls to the target); with the base fixture's forward_auth_log=true and target = the peer, a line appended straight to auth.log must arrive at the peer's TLS listener as '<node hostname> auth... <token>', which the effect reduces to 'puppet8node auth p8test-authlog-token'; the cited lines still include deleteStateOnFileMove, which local change #22 removed and which the probe does not depend on",
+  "purpose gap: Reviewer run 20261130T182852Z ALL_PASS (base, options, rhel; every clean-phase negative control failed, mismatch failed). The checks test the purpose end to end on the base run: the rendered rule, the TLS identity, the /etc/hosts pin, a logger line and an auth.log line arriving at the peer's TLS server under the node's name, the drift restored by one agent run with one rsyslog restart, -N1 and the journal clean on Ubuntu 24.04 and RHEL 9.9, and check_names/failover/forward_auth_log rendered in variant options. GAP: the outcome 'forwarding switches to the failover target while the first target is suspended' (forward_simple.conf.epp:21-25, $ActionExecOnlyWhenPreviousIsSuspended) is uncovered with why 'a variant run has no peer' and evidence 'variant_problems (2026-11-23) refuses host: peer in a variant's check'. That no longer holds: since 2026-11-28 (aaf752d9, 901d37b7) the set's peer block takes runs: (spec/behaviour/lib/behaviour/setfile.py peer_runs; variant_problems refuses a peer check only for a variant not in peer.runs), and openvpn_server's variant nocomp runs host: peer checks against a fresh peer (results/openvpn_server/20261129T083226Z-author). So the lab CAN exercise the switch (a variant in peer.runs with the first target a dead address and the failover the peer, the peer's server receiving the line); the row's evidence does not show the lab lacking anything. The rhel variant's why ('no peer in a variant run') rests on the same stale premise. Everything else is covered"
+ ],
+ "review_s": 624.7,
+ "check_file_sha256": "0368ffa9199408962dcf7d14df57a210c5b0d24158ff3d4d19c484e95eb5a159",
+ "content_sha256": "0368ffa9199408962dcf7d14df57a210c5b0d24158ff3d4d19c484e95eb5a159",
+ "reviewer_result": "20261130T182852Z-reviewer",
+ "author_result": "20261130T121405Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "c275b9dd-0535-4456-a0f0-1727a0afec0f",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "c275b9dd-0535-4456-a0f0-1727a0afec0f",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "00249e25-bd56-452a-8be0-052a1b8bf5d6",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "00249e25-bd56-452a-8be0-052a1b8bf5d6",
+   "fresh": true
+  }
+ }
+}
