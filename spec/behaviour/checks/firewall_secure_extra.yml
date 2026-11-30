@@ -104,10 +104,15 @@ outcomes:
 - outcome: unlisted sources on the service port are forwarded to an internal landing server (internal_forward)
   from: manifests/firewall_secure_extra.pp:213-221, 254-266
   uncovered:
-    why: forwarding to an internal landing server needs an internal network behind the node with a server on it
-    lifted_by: 'capability: an internal network behind a lab node (the lab''s nodes share one host-only link)'
-    evidence: '{{SITE:node-inventory}} (2026-11-23): every node kind has NIC1 NAT and NIC2 on vboxnet0 only; no internal network
-      exists'
+    why: 'a parameter variant no production node uses: internal_forward is off by default and no node statement turns it on'
+    accepted_gap:
+    - internal_forward
+    - internal_forward_list
+    - forward_iniface
+    evidence: '{{SITE:fleet-usage}} (2026-11-23): production sets only acl and strict on firewall_secure_extra (37 node statements
+      each), and no statement sets internal_forward, internal_forward_list or forward_iniface on it or through node_base,
+      which forwards them (Salatiel accepted them as node_base gaps, 2026-11-27). Not a lab limit: a landing server in a namespace
+      behind the node, as this set''s own variants build, would exercise it'
 - outcome: with anti_ddos but without ip_filter, every source is held to the per-source connection and rate limits on the
     listed services in INPUT
   from: manifests/firewall_secure_extra.pp:269-303

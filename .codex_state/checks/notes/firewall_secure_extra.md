@@ -52,4 +52,10 @@
   # measured them): each check first waits 61 s so the previous check's 60 s recent window and the overall limit
   # clear; held connections end by `timeout` (netcat-openbsd keeps a connection open after its input ends).
   # Flush script, added in correction round 1: the class's WARNING (lines 11-13) asks for it after any input change.
+  # 2026-11-30 purpose correction (review 20261130T005448Z, FAIL on purpose): the internal_forward row's uncovered
+  # reason (no internal network in the lab) was not backed, since the set's own variants build one behind the node. It
+  # becomes an accepted gap: no production node statement sets internal_forward, internal_forward_list or
+  # forward_iniface (fleet_variant_usage.md; Salatiel accepted them as node_base gaps on 2026-11-27). The reviewer's
+  # untested observation, kept for whoever turns the variant on: no FORWARD rule accepts ESTABLISHED replies, so the
+  # landing server's replies may meet FORWARD's drop policy.
 ```
