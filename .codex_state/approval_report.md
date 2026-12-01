@@ -8,9 +8,9 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - Done classes: 90 (90 verified by the Phase 1 reviewer). Owner-validated: postfix_smtp_base_config_file. Retired: nginx_proxy_smtp_auth_ppa. Blocked: none.
 - Verified count: user_lock was shown unverified until 2026-11-27 (89 of 90): a later `P8: migrate` commit (3731d97) changed only the tracker, and the order generator took it as the class's migration while the reviewer, by HQ 2026-11-23 ruling 1, judged the one that changed the class (a795d98, PASS); the generator now applies the same ruling.
 - Production machines follow the corrected rule (HQ 2026-11-27 item 6): a conditional include counts only where it is turned on, and a class on one OS family's branch says so.
-- Behaviour (Phase 3): 1 deferred, 3 finding, 86 pass.
+- Behaviour (Phase 3): 1 deferred, 2 finding, 87 pass.
 - Re-verification after the rename (HQ review of the behaviour suite, ruling 9): 90 rename reviews, 90 PASS, 0 FAIL; re-run by the reviewer: 34 (24 whose node-visible names changed, 10 drawn at random). Of the passes, 1 with a check environment-lifted (HQ 2026-11-29 ruling 1): filesystem_apt.
-- Open rows (outcomes no check probes): 69 in 54 classes.
+- Open rows (outcomes no check probes): 69 in 53 classes.
 - Stand-ins: 7. Local changes: 28 (in 21 classes).
 
 ## For Salatiel's decision
@@ -19,7 +19,6 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 
 - **firewall_secure_extra** — the-rst-limit-dropped-the-third (escalations/firewall_secure_extra.behaviour.md) — *accepted as known (Salatiel, 2026-11-27)*
 - **openvpn_server** — the-data-channel-is-compressed-both-ways (escalations/openvpn_server.behaviour.md) — *accepted as known (Salatiel, 2026-11-27)*
-- **ssh_secure** — on-redhat-an-idle-session-is-not-ended (variant rhel) (escalations/ssh_secure.behaviour.md)
 
 ### Stand-ins
 
@@ -67,7 +66,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 
 ### Open escalations
 
-- escalations/ssh_secure.behaviour.md: ssh_secure — behaviour findings: the idle-session timeout no longer acts (2026-11-19, CLOSED); RHEL 9.9 enforces the idle disconnect (2026-11-29, OPEN for HQ)
+- none
 
 ## One row per class
 
@@ -136,10 +135,10 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 | puppet_reports_cleanup | 1 | ubuntu | pass | 2 | 1 |  |  |  |
 | rsyslog_apparmor_exception | 1 | ubuntu | pass | 3 | 0 |  |  |  |
 | rsyslog_base | 77 | ubuntu | pass | 8 | 1 |  |  | #1, #23 |
-| rsyslog_client | 76 | ubuntu + ubuntu2 | pass | 7 | 1 |  |  | #22 |
+| rsyslog_client | 76 | ubuntu + ubuntu2 | pass | 9 | 0 |  |  | #22 |
 | rsyslog_server | 1 | ubuntu | pass | 6 | 1 |  |  |  |
 | sftp_only | 0 | ubuntu | pass | 4 | 0 |  |  |  |
-| ssh_secure | 58 | ubuntu | finding | 9 | 2 |  | yes | #8 |
+| ssh_secure | 58 | ubuntu | pass | 8 | 3 |  |  | #8 |
 | ssl_base | 38 | ubuntu | pass | 6 | 1 |  |  |  |
 | ssl_nginx | 0 | ubuntu | pass | 4 | 0 |  |  |  |
 | ssl_nginx_domain | 37 | ubuntu | pass | 6 | 0 |  |  |  |
@@ -1086,13 +1085,13 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - **Proven:**
   - the forwarding rule sends every facility and severity to the target over TLS with the node's certificate, key and CA, validating the server's certificate (`forwarding-rule-sends-everything-over-tls`, `tls-material-is-the-nodes-puppet-identity`)
   - the target is pinned in /etc/hosts when its IP is given (`the-target-is-pinned-in-hosts`)
-  - a line logged on the node reaches the remote TLS log server, under the node's name (`the-peer-runs-a-tls-log-server`, `a-local-log-line-leaves-over-tls`, `the-server-received-the-line-from-the-node`)
+  - a line logged on the node reaches the remote TLS log server, under the node's name, on Ubuntu 24.04 and on RHEL 9.9 (`the-peer-runs-a-tls-log-server`, `a-local-log-line-leaves-over-tls`, `the-server-received-the-line-from-the-node`, `on-redhat-the-peer-runs-a-tls-log-server`, `on-redhat-a-local-log-line-leaves-over-tls`, `on-redhat-the-server-received-the-line-from-the-node`)
   - a changed forwarding rule is restored by the next agent run, which restarts rsyslog once (`the-forwarding-rule-drifts`, `the-agent-run-restores-the-rule-and-restarts-rsyslog-once`)
-  - with forward_auth_log, rsyslog accepts the configuration and starts with no configuration error, on Ubuntu 24.04 and on RHEL 9.5 with the rsyslog the class installs there (local change #22) (`rsyslog-starts-without-a-config-error`, `on-redhat-rsyslog-starts-without-a-config-error`)
+  - with forward_auth_log, rsyslog accepts the configuration and starts with no configuration error, on Ubuntu 24.04 and on RHEL 9.9 with the rsyslog the class installs there (local change #22) (`rsyslog-starts-without-a-config-error`, `on-redhat-rsyslog-starts-without-a-config-error`)
   - with forward_auth_log, a line written to /var/log/auth.log reaches the remote TLS log server through the auth.log input (`a-line-is-written-to-auth-log`, `the-server-received-the-auth-log-line`)
-  - forward_auth_log, check_names and a failover target render their rules (auth.log read and forwarded on its own ruleset, the peer name enforced, a failover action only while the first is suspended) (`options-render-the-forwarding-rules`)
-- **Open rows:**
-  - forwarding switches to the failover target while the first target is suspended — why: a switch needs a dead first target and a live failover, the peer: a second fixture with the peer, and a variant run has no peer — lifted by: capability: a peer in a variant run (phase3.py variant runs have none)
+  - forward_auth_log, check_names, a failover target and a port render their rules (auth.log read and forwarded on its own ruleset, the peer name enforced, a failover action only while the first is suspended, every forwarding action on the port given) (`options-render-the-forwarding-rules`)
+  - with ssldir_override, the class has rsyslog_base copy the node's CA, certificate and key from the directory given, byte for byte the node's Puppet identity (`options-copy-the-tls-files-from-the-ssldir-override`)
+  - forwarding switches to the failover target while the first target is suspended (`failover-the-peer-runs-a-tls-log-server`, `with-the-first-target-down-lines-go-to-the-failover`, `the-failover-server-received-the-line-from-the-node`)
 - **Local changes:** #22: templates/rsyslog/forward_simple.conf.epp:74 (baseline :75): the line `deleteStateOnFileMove="on"` is removed from the imfile input that forward_auth_log renders for /var/log/auth.log;
 
 ### rsyslog_server
@@ -1124,22 +1123,21 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 ### ssh_secure
 
 - **Purpose:** Manages sshd with hardened settings: the daemon runs with the class's restricted ciphers, key exchanges, MACs and login rules, so clients can log in only within those restrictions.
-- **Behaviour:** finding — on-redhat-an-idle-session-is-not-ended (variant rhel); node ubuntu; production machines: 58.
+- **Behaviour:** pass; node ubuntu; production machines: 58.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - only the class's key exchange, ciphers and MACs are negotiated (`kex-only-dh-gex-sha256`, `kex-negotiation-refuses-curve25519`, `ciphers-exact`, `cipher-negotiation-refuses-chacha20`, `macs-exact`, `mac-negotiation-refuses-umac`)
   - a member of an allowed group (sudo, naemon, the node's Hiera othergroups, ssh_in) logs in with a key; a user in none of them is refused even with a valid key (`allow-groups`, `ssh-in-group`, `login-test-accounts-and-key`, `a-key-login-in-an-allowed-group-works`, `a-key-login-in-the-hiera-group-works`, `a-key-login-outside-the-allowed-groups-is-refused`)
   - password logins and root logins are refused (`password-auth-off`, `root-login-off`, `login-test-accounts-and-key`, `password-and-root-logins-are-refused`)
-  - an idle session is ended after client_alive_interval (on OpenSSH 9.2+ by sshd's own idle timeouts, local change #8) (`client-alive`, `login-test-accounts-and-key`, `an-idle-session-is-ended-after-the-interval`)
-  - on an sshd older than 9.2 (RHEL 9) the idle disconnect is not enforced (HQ batch-14 ruling 3; approval_conditions.md) (`rhel-login-account-and-key`, `on-redhat-an-idle-session-is-not-ended`)
+  - an idle session is ended after client_alive_interval, by sshd's own idle timeouts wherever sshd is 9.2 or later: Ubuntu 24.04 and the lab's RHEL 9.9 (local change #8; HQ 2026-11-30 ruling 2; approval_conditions.md) (`client-alive`, `login-test-accounts-and-key`, `an-idle-session-is-ended-after-the-interval`, `rhel-login-account-and-key`, `on-redhat-an-idle-session-is-ended-after-the-interval`)
   - the host keys are offered in the given order, and the class's own moduli file is installed (its content and mode) (`host-keys-in-order`, `moduli-file`)
   - the other hardening settings hold (no host-based auth, rhosts ignored, 120 s login grace, empty passwords refused, strict modes, port) (`unchanged-hardening-defaults`)
   - with password_authentication true (node_base_domain_desktop sets it) a password logs in, and a wrong one is refused (`with-password-authentication-a-password-logs-in`)
   - the RedHat branch (service sshd, admin group wheel) (`on-redhat-the-service-and-the-admin-group`)
 - **Open rows:**
+  - on an sshd older than 9.2 the idle disconnect is not enforced (HQ batch-14 ruling 3, reworded by HQ 2026-11-30 ruling 2; approval_conditions.md) — why: no lab node runs an sshd older than 9.2 since the rhel9 baseline moved to RHEL 9.9, whose OpenSSH is 9.9p1 — lifted by: capability: a lab node with an sshd older than 9.2
   - the other parameter variants (root_login true, another port, other host keys, kex algorithms, ciphers or MACs) — why: parameter variants no production node uses — accepted gap (production does not use root_login, port, host_keys, kex_algorithm, ciphers, macs)
   - Protocol 2 and UsePrivilegeSeparation yes — why: deprecated and ignored by OpenSSH 7.5 and later, so they have no behaviour on any lab sshd (Phase 5 backlog #3) — lifted by: capability: an OpenSSH older than 7.5 in the lab
-- **Finding:** on-redhat-an-idle-session-is-not-ended (variant rhel) (escalations/ssh_secure.behaviour.md)
 - **Local changes:** #8: `$idle_timeouts` (ssh_secure.pp:57-64, with a three-line comment): when the sshd version fact `ssh_server_version_release` (saz-ssh 13.1.0's, from `sshd -V`) is 9.2 or later, `ChannelTimeout session:*=<client_alive_interval>s` and `UnusedConnectionTimeout <client_alive_interval>s`;
 
 ### ssl_base
@@ -1150,7 +1148,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - **Proven:**
   - the key is deployed to /etc/ssl/private/<prefix>.key, 0600, and it is the key of the deployed certificate (`the-key-is-private-and-matches-the-certificate`)
   - the bundle /etc/ssl/certs/<prefix>.<service>.bundle.crt is the certificate then its intermediate, 0644, and the certificate verifies against that intermediate (`the-bundle-is-the-leaf-then-its-issuer`)
-  - the service is restarted once when the key or certificate changes (`the-key-and-bundle-drift`, `the-agent-run-restores-both-and-restarts-the-service-once`)
+  - the service is restarted once when the key or certificate changes (`the-key-drifts`, `the-agent-run-restores-the-key-and-restarts-the-service-once`, `the-bundle-drifts`, `the-agent-run-restores-the-bundle-and-restarts-the-service-once`)
   - Let's Encrypt material (<prefix>-key.pem into the private directory, <prefix>.pem then <prefix>-chain.pem into <prefix>.<service>.bundle.pem) (`letsencrypt-key-and-bundle`)
   - on RedHat the key goes to /etc/pki/tls/private (`on-redhat-the-key-is-in-pki-tls-private`)
   - other owners and groups for the files (`other-owners-and-groups`)
