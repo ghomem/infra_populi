@@ -1,0 +1,46 @@
+{
+ "class": "sysmon_base",
+ "at": "20261201T015418Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "cpu-and-memory-are-reported: check_mem.pl tell_nagios: with -f, OK when free% > -w (5) and CRITICAL only at <= -c (2); with -u, CRITICAL when used% >= -c (2), exit codes from %exit_codes (OK 0, CRITICAL 2). The probe's -f -w 5 -c 2 -> OK rc 0 and -u -w 1 -c 2 -> CRITICAL rc 2 are what the file produces on a node with more than 5% free and more than 2% used.",
+  "the-elastic-check-is-ok-with-no-events: elastic_query_check.py POSTs to http://localhost:9200/_search?size=N (line 118) and sshd_nagios_check prints OK and exits 0 when data['hits']['total'] is not > 0 (lines 34-50); the stand-in answers total 0 (integer, the form the script compares), so expect OK rc=0 is what the code gives.",
+  "the-checks-are-installed: manifests/sysmon_base.pp 58-65 installs ${localdir}/bin/check_netstat_cip.sh root:root 0755 from puppet:///modules/.../sysmon/check_netstat_cip.sh; the probe checks that file's sha256 against the baseline file's (b23b5c20...) and its owner/mode root:root 755, which is exactly what the resource declares.",
+  "run note: my first reviewer run (20261201T011617Z) ended APPLY_FAILED on the rhel variant only, because Exec[dnf-makecache] in packages_base exceeded its timeout (uplink fetch; the base Ubuntu run had all 22 checks pass); a single re-run (20261201T013836Z) is ALL_PASS, base and rhel variant, 25 of 25 checks, every negative control failing on the clean nodes.",
+  "purpose covered: Purpose (node-side Nagios checks printing a status line with perfdata and Nagios exit codes) matches the baseline manifest: 13 file resources, every one in the outcomes table; the header's 'zimbra' has no resource at the baseline and is rightly absent, and the RedHat packagename is computed but unused (stated honestly). The checks run each plugin and judge its verdict, not only its presence: Puppet check OK/UNKNOWN under the run lock/CRITICAL when disabled/CRITICAL on a failed resource (real agent runs), reboot OK and WARNING, file handles vs /proc, netstat listen/established and remote IPs on 22, package count OK/WARNING and stale-list alarm, bandwidth OK/WARNING and CRITICAL under peer traffic, dd latency OK/CRITICAL, CPU OK and CRITICAL under load, memory OK/CRITICAL, OS release, TLS expiry short words OK/WARNING against a live s_server, Elasticsearch Unknown/OK/Critical with the request's path and query verified against a stand-in; on rhel9 the same install, os-release fallback and dnf updateinfo count. No uncovered rows; untested branches (latency WARNING, TLS CRITICAL) are the same threshold comparison as tested ones and are not claimed as outcomes."
+ ],
+ "review_s": 942.4,
+ "check_file_sha256": "42fc1dd470ca14017d3f06fdc3248d81e95bc9f58b1f9b5b97e7192bce442eec",
+ "content_sha256": "42fc1dd470ca14017d3f06fdc3248d81e95bc9f58b1f9b5b97e7192bce442eec",
+ "reviewer_result": "20261201T013836Z-reviewer",
+ "author_result": "20261130T162145Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "1edb5661-224c-42bc-b98d-54f732d0ac69",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "1edb5661-224c-42bc-b98d-54f732d0ac69",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "483ce63a-8a47-4975-b1e4-9c52dbb2d6a7",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "483ce63a-8a47-4975-b1e4-9c52dbb2d6a7",
+   "fresh": true
+  }
+ }
+}
