@@ -1,0 +1,36 @@
+{
+ "class": "user_desktop",
+ "at": "20261201T120505Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "hashman-the-account-as-hashman-declares-it <- manifests/user_base.pp:63-74: the user resource sets comment => $myname, home /home/<title> (myhome empty), shell $user_shell (/bin/bash) and password => $myhash; the probe reads name|gecos|home|shell from passwd and compares the shadow field with openssl passwd -6 -salt p8testsalt of the test password, which is exactly the hashman fixture's myhash; the mismatch varies only the password and must change the verdict (it failed after apply); the ssh_authorized_key count 0 follows from ignorekey true (user_base.pp:94-102, cited)",
+  "lock-screen-script-installed <- manifests/user_kde_lock_screen_common.pp:8-12: file ${bindir}/configure_lock_screen.sh owner root, mode 0755; bindir = lookup(filesystem::bindir) renders {{LOCALDIR}}/bin = /opt/puppet-infrastructure/bin; probe stat '%U %a' expects 'root 755' (group root not probed, the probed values match the lines)",
+  "lock-screen-script-installed <- manifests/user_desktop.pp:11: the define declares user_kde_lock_screen for $title, which includes user_kde_lock_screen_common and so brings the script; the probe checks that script, consistent with the line",
+  "purpose covered: Purpose (desktop user via user_base + KDE lock via user_kde_lock_screen) matches the baseline header and code (user_desktop.pp:7-11). Base run: own/primary group from mygrouplist[0] and exact group set (users, own, cdrom, dip, plugdev, lp), key pushed as <title>@puppet, password logs in via su in a pty and a wrong one is refused, lock script installed, kscreenlockerrc Daemon Autolock/LockOnResume/Timeout 5/LockGrace 0 set in a real Plasma session. Variant sudofirst: user_base's sudo/wheel branch keeps the own group primary. Variant hashman (Hashman's mk_info parameters, interface.py.erb:362-371): hash, ignorekey (no key), wrapped passphrase written 0600 and decoded, unwrapped by the login password, and opening the encrypted home; the node fixture p8test_ecryptfs_home is a listed test asset (only ecryptfs-utils, an encrypt-home script and its creates-guarded exec on the fixture user). Uncovered: only non-default screenlock_timeout_minutes/screenlock_grace_seconds/myhomemode/user_shell, which are exactly the remaining parameters, Hashman never writes them, and their effects are user_base/user_kde_lock_screen outcomes tested in those sets; nothing lab-testable hides behind the row. Reviewer run 20261201T115630Z-reviewer ALL_PASS in base and both variants, every negative control failed clean, both mismatches failed after apply."
+ ],
+ "review_s": 515.9,
+ "check_file_sha256": "3d4b37259fac9534681382faeebc1529e57698711d0a10a073043ffbae77607e",
+ "content_sha256": "3d4b37259fac9534681382faeebc1529e57698711d0a10a073043ffbae77607e",
+ "reviewer_result": "20261201T115630Z-reviewer",
+ "author_result": "20261201T112049Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "e6298c45-9c46-40ab-9741-5674d8e5b74f",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "e6298c45-9c46-40ab-9741-5674d8e5b74f",
+   "fresh": true
+  }
+ }
+}
