@@ -1,0 +1,45 @@
+{
+ "class": "hashman_base",
+ "at": "20261201T122519Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "admin-adds-a-user-with-a-password: pp_auth.py.erb:111-120 is the auth case (rc = auth(username, password)), whose rc main() exits with; the action sets the password with setpw and the effect expects auth rc 0 for the set password and non-zero for a wrong one, which is what those lines produce",
+  "the-stored-passphrase-opens-the-client-home: interface.py.erb:371 makes printinfo's encrypted-home line pass myppwrapped => $::<user>_ppwrapped, so the client receives the stored wrapped passphrase (user_base.pp:119/129 write and decode it); the probe unwraps that delivered file with the user's password and mounts the home read-only, then unmounts and unlinks both keys, and mutates declares all of it; the effect reads the result file, /proc/mounts and the keyring, not the action's output",
+  "the-support-team-is-notified-of-each-command: hashman_utils.py:50-53 builds the subject 'Hashman <ACTIONS[action]> <result> for <user> at <time>'; ACTIONS (lines 11-24) maps auth/extauth/setpw/lock/unlock/useradd/userdel/expire/unexpire to the expected login/web login/password change/lock/unlock/creation/deletion/password (un)expiration texts, pp_auth.py.erb:528-548 sends SUCCESS or FAIL for NOTIFCMDS with TESTENV False (config check), and reqhelp_email (37-45) sets From/To and the envelope from MAIL_FROM and SUPPORT_TEAM, which the effect compares; the action runs exactly the two missing notifying commands (unexpire, extauth)",
+  "purpose covered: Purpose matches the header (pp_auth CLI, empty usable database after first run) and the baseline code (hiera-rendered config, replace => no db files, packages). The checks test the class doing its job end to end: the rendered config, packages and wrapper starting the CLI; an admin adding/unlocking/setting a password and the CLI authenticating it; the server's next agent run keeping the database; a second machine (kubuntu peer) getting the user, password (PAM) and SSH key through the master's catalog; locked/expired users refused there and the deleted user absent; the encrypted-home data delivered and actually opening the home; support-team notifications for every notifying command from the Hiera sender; the hashman_web-only commands refused. My reviewer run 20261201T122012Z-reviewer: valid clean phase (13 negatives failed), ALL_PASS applied. Uncovered rows are honest: the user-facing mails need hashman_web's EMAIL_TEMPLATE (miscutils.py.erb:151-158; the class declares none, and a check shows the refusal); debug_mode is an accepted parameter gap no production node sets; minpasswordlen/relaxpassword are Hiera keys read with lookup() (manifest 26-27), which a params-fixture variant cannot vary. The empty plugins dirs and the smb hash file are fed by other classes, not outcomes of this one."
+ ],
+ "review_s": 307.1,
+ "check_file_sha256": "ee437299615ebc9bf2c5b02c90b337f75f7061f351a4059e796f674c0d597e4b",
+ "content_sha256": "ee437299615ebc9bf2c5b02c90b337f75f7061f351a4059e796f674c0d597e4b",
+ "reviewer_result": "20261201T122012Z-reviewer",
+ "author_result": "20261201T113603Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver",
+   "dest": "p8lab-puppetserver",
+   "boot_id": "5bb51d0e-c7bc-4d7a-b20c-dd32927ccca0",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "5bb51d0e-c7bc-4d7a-b20c-dd32927ccca0",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "96c0a28b-698b-4cdf-b54d-20569c9bbbd9",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "96c0a28b-698b-4cdf-b54d-20569c9bbbd9",
+   "fresh": true
+  }
+ }
+}
