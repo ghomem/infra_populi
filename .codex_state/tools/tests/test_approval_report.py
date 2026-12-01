@@ -153,3 +153,32 @@ def test_environment_limited_checks_are_listed_and_lifted_passes_named(tmp_path)
                                        "rename": (summary, fails), "environment": lines})
     assert "### Environment-limited checks (ruled; rules/environment_rulings.yml)\n\n" + lines[0] in text
     assert approval_report.rows_of(text) == []  # section headings are not class rows
+
+
+def test_lift_groups_put_each_open_row_under_what_would_lift_it():
+    # HQ 2026-12-01 item 5
+    import approval_report as a  # noqa: PLC0415
+    assert a.lift_group({"accepted_gap": ["port"], "lifted_by": ""}).startswith("Salatiel's acceptance")
+    assert a.lift_group({"lifted_by": "capability: a RHEL 8 node kind in nodes.yml"}).startswith("a node kind")
+    assert a.lift_group({"lifted_by": "capability: a clock-controlled cron trigger inside a phase3 run"}).startswith("a runner")
+    assert a.lift_group({"lifted_by": "capability: an ACME test endpoint in the lab"}).startswith("a lab service")
+    assert a.lift_group({"lifted_by": "capability: nginx composed with letsencrypt_base on the class's node"}) \
+        .startswith("composing")
+    assert a.lift_group({"lifted_by": "capability: something new"}) == a.OTHER_GROUP
+    dec = {"gaps": {"c1": {"port": "2026-12-01"}}}
+    rows = [{"class": "c1", "open": [{"accepted_gap": ["port"], "lifted_by": ""},
+                                     {"accepted_gap": [], "lifted_by": "capability: a RHEL 8 node kind in nodes.yml"}]},
+            {"class": "c2", "open": [{"accepted_gap": ["x"], "lifted_by": ""}]}]
+    text = "\n".join(a.lift_table(rows, dec))
+    assert "| Salatiel's acceptance (parameter variants production does not use) | 2 | 2 |" in text
+    assert "| **total** | 3 | 2 |" in text and "accepted (1); for acceptance (1)" in text
+    assert "a RHEL 8 node kind in nodes.yml (1)" in text
+
+
+def test_every_recorded_open_row_has_a_lift_group():
+    # standing: a new open row whose lift no group names fails here, so the table never hides it under `other`
+    import approval_report as a  # noqa: PLC0415
+    rows, _ = a.collect()
+    other = [(r["class"], o["lifted_by"]) for r in rows for o in r["open"] if a.lift_group(o) == a.OTHER_GROUP]
+    assert sum(len(r["open"]) for r in rows) > 40 and not other, other
+

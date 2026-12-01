@@ -66,6 +66,58 @@ VERIFIED_NOTES = ["user_lock was shown unverified until 2026-11-27 (89 of 90): a
                   "generator now applies the same ruling"]
 
 
+# HQ 2026-12-01 item 5: what would lift an open row, in groups (first match wins; an accepted gap is its own group).
+LIFT_GROUPS = [
+    ("a change in the class itself", r"implementation of .* in the class"),
+    ("composing classes in one run", r"composed with|composed class|site manifest on a master-role"),
+    ("a lab service stand-in (ACME, DNS API, git server, mail routing)", r"ACME|DNS provider API|git server|DNS zone"),
+    ("a runner capability (clock, desktop sessions and input, per-variant fixtures and events, compile refusals, long "
+     "actions)", r"clock|wall-clock|Hiera variant|compile refusal|run-2 event|params or Hiera fixture|longer than 900|"
+                 r"held agent run|session in a variant|desktop session in phase3|input injection|suspend and resume|"
+                 r"logged in to Plasma by the runner"),
+    ("a node kind or network the lab does not have", r"node kind|lab node|OpenSSH older|sshd older|aio_agent_version|"
+                                                    r"kernel|frame path|fragments|xt_geoip|KDE session on|domain "
+                                                    r"controller|monitoring-server"),
+]
+OTHER_GROUP = "other (no group matches: add one to LIFT_GROUPS)"
+
+
+def lift_group(row: dict) -> str:
+    """The group of what would lift an open row (HQ 2026-12-01 item 5)."""
+    if row.get("accepted_gap"):
+        return "Salatiel's acceptance (parameter variants production does not use)"
+    lifted = row.get("lifted_by") or ""
+    for name, pattern in LIFT_GROUPS:
+        if re.search(pattern, lifted, re.I):
+            return name
+    return OTHER_GROUP
+
+
+def lift_table(rows: list[dict], dec: dict) -> list[str]:
+    """The open rows grouped by what would lift them: rows, classes, and each distinct lift with its rows."""
+    groups: dict[str, dict] = {}
+    for r in rows:
+        for o in r["open"]:
+            g = groups.setdefault(lift_group(o), {"rows": 0, "classes": set(), "lifts": {}})
+            g["rows"] += 1
+            g["classes"].add(r["class"])
+            if o.get("accepted_gap"):
+                known = dec["gaps"].get(r["class"], {})
+                lift = "accepted" if all(p in known for p in o["accepted_gap"]) else "for acceptance"
+            else:
+                lift = o["lifted_by"].removeprefix("capability: ")
+            g["lifts"][lift] = g["lifts"].get(lift, 0) + 1
+    order = sorted(groups, key=lambda k: (-groups[k]["rows"], k))
+    L = ["| what would lift them | open rows | classes |", "|---|---:|---:|"]
+    L += [f"| {k} | {groups[k]['rows']} | {len(groups[k]['classes'])} |" for k in order]
+    L += [f"| **total** | {sum(g['rows'] for g in groups.values())} | "
+          f"{len(set().union(*[g['classes'] for g in groups.values()]) if groups else set())} |", ""]
+    for k in order:
+        lifts = groups[k]["lifts"]
+        L.append(f"- **{k}:** " + "; ".join(f"{lift} ({n})" for lift, n in sorted(lifts.items(), key=lambda x: (-x[1], x[0]))))
+    return L
+
+
 def decisions() -> dict:
     """Salatiel's recorded decisions, merged over every dated block (rules/salatiel_decisions.yml)."""
     out = {"findings": {}, "gaps": {}, "not_accepted": {}, "standins": {}}
@@ -288,6 +340,9 @@ def render(rows: list[dict], meta: dict) -> str:
     L += [f"- **{r['class']}** — {r['detail']} ({r['finding_file'] or 'no escalation file'})"
           + (f" — *accepted as known (Salatiel, {dec['findings'][r['class']]})*" if r["class"] in dec["findings"] else "")
           for r in findings] or ["- none"]
+    L += ["", "### Open rows by what would lift them (HQ 2026-12-01 item 5)", "",
+          "What remains untested, and why: each open row (an outcome no check probes) under the group of what would "
+          "lift it; the rows themselves are listed per class below.", "", *lift_table(rows, dec)]
     L += ["", "### Stand-ins", ""]
     for r in standins:
         fixture, lifted = r["standin"]
@@ -374,7 +429,7 @@ def rows_of(text: str) -> list[str]:
     return [line for line in text.splitlines() if line.startswith("### ") and not line.startswith("### Behaviour")
             and not line.startswith("### Stand-ins") and not line.startswith("### Open escalations")
             and not line.startswith("### Accepted gaps") and not line.startswith("### Rename reviews")
-            and not line.startswith("### Environment-limited")]
+            and not line.startswith("### Environment-limited") and not line.startswith("### Open rows by")]
 
 
 if __name__ == "__main__":
