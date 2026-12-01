@@ -1,0 +1,37 @@
+{
+ "class": "user_desktop_sudoer",
+ "at": "20261201T110445Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "fail",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "kde-lock-settings-applied-in-the-session: configure_lock_screen.sh:66-95 writes [Daemon] Autolock true, LockOnResume true, Timeout ${LOCK_TIMEOUT} and LockGrace ${LOCK_GRACE} (lines 7-8: $1 and $2, unconverted), and the wrapper passes its defaults 5 and 0 (user_desktop_sudoer.pp:7,12; the params fixture sets neither). The probe reads exactly those four keys from the user's kscreenlockerrc, so the reference supports it",
+  "hashman-the-login-password-unwraps-the-mount-passphrase: user_base.pp:129 decodes the pushed .b64 into ${ecryptdir}/wrapped-passphrase, the file ecryptfs unwraps at login. The probe unwraps that file with the login password and expects the throwaway mount passphrase plus Private.sig equal to myppsigs. The hashman params' myppwrapped/myppsigs are byte-identical to base64 of spec/behaviour/fixtures/throwaway/p8test-throwaway-wrapped-passphrase and -private-sig (checked), and the mismatch varies only the password. The reference supports it",
+  "hashman-the-pushed-passphrase-opens-the-home: user_base.pp:108 enables the push, and mounting .Private with the unwrapped passphrase tests that the pushed file opens the home. That part is derived correctly. But the mutates declaration does not list everything the action changes. It says the action 'adds the passphrase to a throwaway session keyring', yet ecryptfs-add-passphrase (libecryptfs) calls add_key with KEY_SPEC_USER_KEYRING: in the disassembly of the laptop's libecryptfs.so.1, both add_key calls take keyring 0xfffffffc = -4. The probe's own 'keyctl link @u @s' relies on that. So the mount and fnek keys stay in root's persistent user keyring on the node after the throwaway session ends. The action also leaves /run/p8test-ecr and /run/p8test-ecr.out, which the declaration does not name. Fix: declare these, or unlink/clear the two keys from @u after the umount. The same mutates text is in user_desktop.yml, user_base.yml and hashman_base.yml",
+  "run: reviewer run 20261201T105512Z-reviewer ALL_PASS. Base: 8 negatives failed clean and passed applied, mismatches (nobody for sudo -l) failed as required. Variants sudofirst (1) and hashman (4, two mismatches failed as required) are the same. No findings",
+  "purpose covered: The purpose (a desktop user who is also in adm and sudo and can become root with the password) matches the header 'defines a desktop sudoer user' and the baseline code (pp:9-12). The checks test what the user can do, not only that files exist: primary group and the sudo/wheel branch (base and sudofirst), exact group set, sudo -l (ALL : ALL) ALL with a mismatch, real sudo to uid 0 with the right password (wrong password and nobody refused), su login with the password (wrong one refused), the pushed key, the lock script and the lock settings applied in a live Plasma session. The hashman variant uses exactly the parameters mk_info writes (interface.py.erb:362-371: myname, myhash, ignorekey true, myppsigs, myppwrapped, no mygrouplist). It covers the hash, no ssh_authorized_key, the pushed and decoded wrapped passphrase, unwrapping with the login password, and opening the encrypted home. The only uncovered row is accepted_gap screenlock_timeout_minutes/screenlock_grace_seconds/myhomemode/user_shell. Those really are parameter variants of pp:7/10-12 that Hashman never writes, and their mechanisms are user_base's and user_kde_lock_screen's. No other lab-testable outcome is hidden behind them"
+ ],
+ "review_s": 573.8,
+ "check_file_sha256": "022025b50b8730f69e5d74c36388a7b1050213411901d5228d776091b79b8c89",
+ "content_sha256": "022025b50b8730f69e5d74c36388a7b1050213411901d5228d776091b79b8c89",
+ "reviewer_result": "20261201T105512Z-reviewer",
+ "author_result": "20261201T102757Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "4ea14410-6196-4db2-8e66-da9016eabd37",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "4ea14410-6196-4db2-8e66-da9016eabd37",
+   "fresh": true
+  }
+ }
+}
