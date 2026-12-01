@@ -73,3 +73,56 @@ def test_a_composite_forwards_the_parameter_to_its_component(fleet, monkeypatch,
     monkeypatch.setattr(fleet, "REPO", repo)
     assert fleet.count("firewall_secure", "strict") == "3"
     assert fleet.count("node_base", "fw_strict") == "1"
+
+
+@pytest.fixture
+def le_fleet(tmp_path, monkeypatch):
+    nodes, company = tmp_path / "nodes", tmp_path / "company"
+    for d in ("services", "operations", "deleted", "passwd"):
+        (nodes / d).mkdir(parents=True)
+    (company / "manifests").mkdir(parents=True)
+    (nodes / "services" / "a.pp").write_text(
+        "node 'a' {\n  class { 'infra_populi::letsencrypt_base': provider => 'hetzner', dns_api_token => "
+        f"'{SECRET}', extra => {{ provider => 'digitalocean' }} }}\n}}\n")
+    (nodes / "services" / "b.pp").write_text(
+        f"node 'b' {{\n  class {{ 'infra_populi::letsencrypt_base': provider => '{SECRET}-provider' }}\n}}\n")
+    (nodes / "operations" / "c.pp").write_text(
+        "node 'c' {\n  include meaningful_puppet::le\n}\n")
+    (nodes / "operations" / "d.pp").write_text(
+        "node 'd' {\n  class { 'infra_populi::letsencrypt_base': domains => ['x'] }\n}\n")
+    (nodes / "deleted" / "old.pp").write_text(
+        "node 'old' { class { 'infra_populi::letsencrypt_base': provider => 'hetzner' } }\n")
+    (company / "manifests" / "le.pp").write_text(
+        "class meaningful_puppet::le {\n  class { 'infra_populi::letsencrypt_base': provider => $p }\n}\n")
+    monkeypatch.setenv("P8_FLEET_DIR", str(nodes))
+    monkeypatch.setenv("P8_COMPANY_DIR", str(company))
+    import fleet_variants
+    return importlib.reload(fleet_variants)
+
+
+def test_variant_counts_the_classes_own_enum_values_and_names_no_other(le_fleet, capsys):
+    # HQ 2026-12-01 item 4: a value and a count only; the Enum comes from the repository's manifest
+    assert le_fleet.enum_values("letsencrypt_base", "provider") == ["digitalocean", "hetzner", "hetzner-cloud"]
+    assert le_fleet.variant_usage("letsencrypt_base", "provider") == {
+        "digitalocean": 0, "hetzner": 1, "hetzner-cloud": 0, "other": 1, "not a literal": 1}
+    assert le_fleet.main(["variant", "letsencrypt_base", "provider"]) == 0
+    out = capsys.readouterr().out
+    assert "  hetzner: 1\n" in out and "  other: 1\n" in out and SECRET not in out
+
+
+def test_variant_refuses_a_parameter_that_is_not_an_enum(le_fleet, capsys):
+    assert le_fleet.main(["variant", "letsencrypt_base", "dns_api_token"]) == 2
+    assert SECRET not in capsys.readouterr().out
+
+
+def test_variant_of_a_passwd_layer_class_is_undeterminable(le_fleet, capsys):
+    assert le_fleet.variant_usage("letsencrypt_certificate", "provider") is None
+
+
+def test_top_level_value_reads_only_the_named_parameter():
+    sys.path.insert(0, str(TOOLS))
+    import fleet_variants
+    body = f" provider => 'hetzner-cloud', note => '{SECRET}', h => {{ provider => 'hetzner' }} "
+    assert fleet_variants.top_level_value(body, "provider", ["hetzner", "hetzner-cloud"]) == "hetzner-cloud"
+    assert fleet_variants.top_level_value(body, "note", ["hetzner"]) == "other"
+    assert fleet_variants.top_level_value(" x => 1 ", "provider", ["hetzner"]) is None

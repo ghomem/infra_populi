@@ -4,6 +4,12 @@
   fleet_variants.py [--write]     print (or write .codex_state/diagnosis/fleet_variant_usage.md) the table
   fleet_variants.py count <class> <param>
                                   the production node statements that set <param> on <class>, or `undeterminable`
+  fleet_variants.py variant <class> <param>
+                                  for a parameter the class types as an Enum: the production node statements per Enum
+                                  value (HQ 2026-12-01 item 4). Only the class's own Enum values are ever named: any
+                                  other literal counts as `other`, anything not a literal (a variable, an expression) as
+                                  `not a literal`; no value is printed or kept. Refused (exit 2) for a parameter that is
+                                  not an Enum, and `undeterminable` for a class of the passwd/ layer.
 
 A parameter counts for a production node statement when the node file sets it on the class, or a `meaningful_puppet`
 class the node declares sets it, or a composite of this module (either name: the fleet keeps the old one until the
@@ -169,6 +175,81 @@ def usage() -> dict[str, dict[str, set[str]]]:
     return used
 
 
+ENUM = re.compile(r"Enum\[([^\]]*)\]\s*\$(\w+)")
+
+
+def enum_values(cls: str, param: str) -> list[str]:
+    """The values of `param`'s Enum type in the repository's manifest of `cls` ([] when it is not an Enum)."""
+    path = REPO / "manifests" / f"{cls}.pp"
+    text = strip_comments(path.read_text(errors="replace")) if path.is_file() else ""
+    for m in ENUM.finditer(text):
+        if m.group(2) == param:
+            return re.findall(r"['\"]([^'\"]+)['\"]", m.group(1))
+    return []
+
+
+def top_level_value(body: str, param: str, allowed: list[str]) -> str | None:
+    """The value given to `param` at the body's top level: an allowed value's name, `other` (a literal outside the
+    allowed values) or `not a literal`; None when the body does not set it. Nothing else of the body is returned."""
+    flat, depth, quote = [], 0, ""
+    for i, ch in enumerate(body):
+        if quote:
+            if ch == quote and body[i - 1] != "\\":
+                quote = ""
+            flat.append(ch if depth == 0 else " ")
+            continue
+        if ch in "'\"":
+            quote = ch
+            flat.append(ch if depth == 0 else " ")
+            continue
+        if ch in "{[(":
+            depth += 1
+            flat.append(" ")
+            continue
+        if ch in "}])":
+            depth -= 1
+            flat.append(" ")
+            continue
+        flat.append(ch if depth == 0 else " ")
+    text = "".join(flat)
+    m = re.search(rf"(?:^|[,;\s]){param}\s*=>\s*(\S)", text)
+    if not m:
+        return None
+    if m.group(1) not in "'\"":
+        return "not a literal"
+    rest = text[m.end(1):]
+    end = rest.find(m.group(1))
+    value = rest[:end] if end >= 0 else None
+    return value if value in allowed else "other"
+
+
+def variant_usage(cls: str, param: str) -> dict[str, int] | None:
+    """{each Enum value, `other`, `not a literal`: production node statements}; None for a passwd/-layer class."""
+    if cls in PASSWD_LAYER:
+        return None
+    allowed = enum_values(cls, param)
+    company = {p.stem: strip_comments(p.read_text(errors="replace"))
+               for p in sorted((company_dir() / "manifests").glob("*.pp"))}
+    found: dict[str, set[str]] = {v: set() for v in [*allowed, "other", "not a literal"]}
+
+    def scan(text: str, node: str) -> None:
+        for m in DECL.finditer(text):
+            ns, name = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+            if ns in (module_name.OLD, module_name.MODULE) and name == cls:
+                got = top_level_value(body_at(text, m.start()), param, allowed)
+                if got is not None:
+                    found[got].add(node)
+
+    for _group, path in node_files():
+        node = str(path.relative_to(fleet_dir()))
+        text = strip_comments(path.read_text(errors="replace"))
+        scan(text, node)
+        for ns, c in declarations(text)[1]:
+            if ns == "meaningful_puppet" and c in company:
+                scan(company[c], node)
+    return {v: len(nodes) for v, nodes in found.items()}
+
+
 def count(cls: str, param: str) -> str:
     if cls in PASSWD_LAYER:
         return "undeterminable"
@@ -199,6 +280,18 @@ def render() -> str:
 def main(argv: list[str]) -> int:
     if argv[:1] == ["count"] and len(argv) == 3:
         print(count(argv[1], argv[2]))
+        return 0
+    if argv[:1] == ["variant"] and len(argv) == 3:
+        if argv[1] not in PASSWD_LAYER and not enum_values(argv[1], argv[2]):
+            print(f"variant: {argv[1]}'s {argv[2]} is not an Enum parameter, so its values are never read", file=sys.stderr)
+            return 2
+        got = variant_usage(argv[1], argv[2])
+        if got is None:
+            print("undeterminable")
+            return 0
+        print(f"{argv[1]} {argv[2]}: production node statements per value (only the class's own Enum values are named)")
+        for value, n in got.items():
+            print(f"  {value}: {n}")
         return 0
     if argv in ([], ["--write"]):
         text = render()
