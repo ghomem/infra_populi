@@ -31,3 +31,10 @@
 2026-11-28, correction round 1 (review 20261128T220745Z, purpose gap): variant sudogroup (mygrouplist [sudo, users]): the
 primary group stays the user's own (user_base.pp:24-27) and the user is a member of both; its outcome row. The locked
 variant's check also reads the home's owner and group (the myhomemode file resource: user and primary group).
+
+2026-12-01 authoring correction (review of user_desktop_sudoer 20261201T110445Z, derived_from; the same check text in
+user_base, hashman_base, user_desktop and user_desktop_sudoer): the opens-the-home check's mutates said the passphrase
+goes to "a throwaway session keyring", but ecryptfs-add-passphrase adds the mount and filename keys to root's user
+keyring (libecryptfs's add_key with KEY_SPEC_USER_KEYRING; the probe's `keyctl link @u @s` relies on it), where they
+stayed after the run, and the /run/p8test-ecr files were not named. The action now unlinks both keys from root's user
+keyring after the umount, the effect shows none is left, and the mutates names what the action leaves.

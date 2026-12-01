@@ -383,8 +383,10 @@ checks:
   control: negative
   what: 'the mount passphrase unwrapped from the pushed file with the login password opens the user''s encrypted home (mounted
     read-only elsewhere for the check, then unmounted): the files of the home are readable'
-  mutates: adds the passphrase to a throwaway session keyring and mounts the encrypted home on /run/p8test-ecr for the check,
-    then unmounts it
+  mutates: unwraps the mount passphrase into /run/p8test-ecr.pp (removed at the end); ecryptfs-add-passphrase adds the mount
+    and filename keys to root's user keyring (it adds to that keyring, linked into a throwaway session for the mount); mounts
+    the encrypted home read-only on /run/p8test-ecr, reads it, unmounts it, then unlinks both keys from root's user keyring;
+    leaves the empty directory /run/p8test-ecr and /run/p8test-ecr.out (the result the effect reads)
   derived_from:
   - *id004
   - *id002
@@ -393,14 +395,15 @@ checks:
   probe: |
     install -d -m 0700 /run/p8test-ecr
     printf '%s' 'p8test-user-not-a-secret' | ecryptfs-unwrap-passphrase /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase - > /run/p8test-ecr.pp 2>/dev/null
-    keyctl session - sh -c 'keyctl link @u @s; ecryptfs-add-passphrase --fnek - < /run/p8test-ecr.pp >/dev/null; s=$(head -1 /home/.ecryptfs/p8testuser/.ecryptfs/Private.sig); f=$(tail -1 /home/.ecryptfs/p8testuser/.ecryptfs/Private.sig); mount -i -t ecryptfs -o ro,ecryptfs_sig=$s,ecryptfs_fnek_sig=$f,ecryptfs_cipher=aes,ecryptfs_key_bytes=16 /home/.ecryptfs/p8testuser/.Private /run/p8test-ecr && { test -s /run/p8test-ecr/.profile && echo home-readable; umount /run/p8test-ecr; }' > /run/p8test-ecr.out 2>/dev/null
+    keyctl session - sh -c 'keyctl link @u @s; ecryptfs-add-passphrase --fnek - < /run/p8test-ecr.pp >/dev/null; s=$(head -1 /home/.ecryptfs/p8testuser/.ecryptfs/Private.sig); f=$(tail -1 /home/.ecryptfs/p8testuser/.ecryptfs/Private.sig); mount -i -t ecryptfs -o ro,ecryptfs_sig=$s,ecryptfs_fnek_sig=$f,ecryptfs_cipher=aes,ecryptfs_key_bytes=16 /home/.ecryptfs/p8testuser/.Private /run/p8test-ecr && { test -s /run/p8test-ecr/.profile && echo home-readable; umount /run/p8test-ecr; }; for k in $s $f; do id=$(keyctl search @u user "$k" 2>/dev/null) && keyctl unlink "$id" @u >/dev/null; done' > /run/p8test-ecr.out 2>/dev/null
     rm -f /run/p8test-ecr.pp
   effect: |
     cat /run/p8test-ecr.out 2>/dev/null
     grep -c ' /run/p8test-ecr ' /proc/mounts || true
+    n=0; for k in $(cat /home/.ecryptfs/p8testuser/.ecryptfs/Private.sig); do keyctl search @u user "$k" >/dev/null 2>&1 && n=$((n+1)); done; echo "keys left in root's user keyring: $n"
   expect:
     rc: 0
-    stdout: \Ahome-readable\n0\n\Z
+    stdout: '\Ahome-readable\n0\nkeys left in root''s user keyring: 0\n\Z'
   variant: ecryptfs
 - id: ecryptfs-the-wrapped-passphrase-is-damaged-out-of-band
   control: negative

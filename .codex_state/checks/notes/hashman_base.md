@@ -60,3 +60,10 @@ which ties the mail check's comparison to Hiera; the mail check's action runs th
 administrator's step did not, unexpire (p8hashexpired) and extauth (p8hashuser), after the client's agent run, and expects
 their subjects; the outcome names every notifying command that runs without hashman_web and leaves reset and inform to
 the hashman_web row.
+
+2026-12-01 authoring correction (review of user_desktop_sudoer 20261201T110445Z, derived_from; the same check text in
+user_base, hashman_base, user_desktop and user_desktop_sudoer): the opens-the-home check's mutates said the passphrase
+goes to "a throwaway session keyring", but ecryptfs-add-passphrase adds the mount and filename keys to root's user
+keyring (libecryptfs's add_key with KEY_SPEC_USER_KEYRING; the probe's `keyctl link @u @s` relies on it), where they
+stayed after the run, and the /run/p8test-ecr files were not named. The action now unlinks both keys from root's user
+keyring after the umount, the effect shows none is left, and the mutates names what the action leaves.
