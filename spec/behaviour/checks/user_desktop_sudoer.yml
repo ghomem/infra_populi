@@ -30,22 +30,32 @@ outcomes:
   checks:
   - lock-screen-script-installed
   - kde-lock-settings-applied-in-the-session
-- outcome: the other parameters (ignorekey, the ecryptfs values, non-default lock-screen values, a managed home mode, another
-    shell) as they reach user_base and user_kde_lock_screen
+- outcome: 'a desktop user declared as Hashman declares it (myname, myhash, ignorekey true, myppsigs, myppwrapped) on an encrypted
+    home: the account with its name and the given password hash, no SSH key managed, the given wrapped passphrase written
+    and decoded in the user''s ecryptfs directory, unwrapped by the login password, and opening the encrypted home'
+  from: manifests/user_desktop_sudoer.pp:7, 10; manifests/user_base.pp:63-74, 94-102, 108-133; templates/hashman/libhashman/interface.py.erb:362-371
+    (mk_info)
+  checks:
+  - hashman-the-account-as-hashman-declares-it
+  - hashman-the-wrapped-passphrase-is-pushed
+  - hashman-the-login-password-unwraps-the-mount-passphrase
+  - hashman-the-pushed-passphrase-opens-the-home
+- outcome: the parameters Hashman does not write (non-default lock-screen values, a managed home mode, another shell) as they
+    reach user_base and user_kde_lock_screen
   from: manifests/user_desktop_sudoer.pp:7, 10-12
   uncovered:
-    why: parameter variants no production node uses on user_desktop_sudoer; their effects are user_base's and user_kde_lock_screen's
-      outcomes, tested in their own sets
+    why: 'parameter variants production does not use on user_desktop_sudoer: Hashman''s generator, which declares production''s
+      desktop users, never writes them, and no production node statement sets them; their effects are user_base''s and user_kde_lock_screen''s
+      outcomes, tested in their own sets'
     accepted_gap:
-    - ignorekey
-    - myppsigs
-    - myppwrapped
     - screenlock_timeout_minutes
     - screenlock_grace_seconds
     - myhomemode
     - user_shell
-    evidence: '{{SITE:fleet-usage}} (2026-11-23): no production node statement sets ignorekey, myppsigs, myppwrapped, screenlock_timeout_minutes,
-      screenlock_grace_seconds, myhomemode, user_shell, and no class of the repository sets them on user_desktop_sudoer'
+    evidence: 'templates/hashman/libhashman/interface.py.erb mk_info writes `user_desktop_sudoer { ''<user>'': myname, myhash,
+      ignorekey => true, myppsigs, myppwrapped }` and nothing else for a desktop user; {{SITE:fleet-usage}} (2026-11-23):
+      no production node statement sets screenlock_timeout_minutes, screenlock_grace_seconds, myhomemode or user_shell, and
+      no class of the repository sets them on user_desktop_sudoer'
 checks:
 - id: user-with-own-primary-group
   what: the user exists, and its primary group is the first given group (mygrouplist ['users'] is prepended to the built list,
@@ -211,10 +221,147 @@ checks:
     rc: 0
     stdout: \Ap8testuser\n1\n\Z
   variant: sudofirst
+- id: hashman-the-account-as-hashman-declares-it
+  variant: hashman
+  what: 'the account Hashman''s declaration makes: its name, home and shell, its password hash is the given one (the hash
+    of the test password), and with ignorekey true no SSH key is managed: the catalog declares no ssh_authorized_key and the
+    home at rest holds no key file'
+  control: negative
+  derived_from:
+  - path: manifests/user_desktop_sudoer.pp
+    lines: '10'
+    text: myhash => $myhash
+  - path: manifests/user_desktop_sudoer.pp
+    lines: '10'
+    text: ignorekey => $ignorekey
+  - path: manifests/user_base.pp
+    lines: 94-102
+    text: if ( $ignorekey == false ) {
+  - path: manifests/user_base.pp
+    lines: 63-74
+    text: password       => $myhash,
+  probe: |
+    IFS=: read -r name _ uid gid gecos home shell < <(getent passwd p8testuser)
+    echo "$name|$gecos|$home|$shell"
+    [ "$(getent shadow p8testuser | cut -d: -f2)" = "$(openssl passwd -6 -salt p8testsalt 'p8test-user-not-a-secret')" ] && echo the-hash-is-the-test-passwords
+    python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); print("ssh_authorized_key resources:", sum(r["type"] == "Ssh_authorized_key" for r in d["resources"]))' /opt/puppetlabs/puppet/cache/client_data/catalog/$(hostname).json
+    test -e /home/p8testuser/.ssh/authorized_keys && echo a-key-file || echo no-key-file
+  expect:
+    rc: 0
+    stdout: '\Ap8testuser\|P8 Test User\|/home/p8testuser\|/bin/bash\nthe-hash-is-the-test-passwords\nssh_authorized_key resources:
+      0\nno-key-file\n\Z'
+  mismatch:
+    varies: 'the password: the hash of a wrong password must not be the account''s'
+    probe: |
+      IFS=: read -r name _ uid gid gecos home shell < <(getent passwd p8testuser)
+      echo "$name|$gecos|$home|$shell"
+      [ "$(getent shadow p8testuser | cut -d: -f2)" = "$(openssl passwd -6 -salt p8testsalt 'p8test-wrong-not-a-secret')" ] && echo the-hash-is-the-test-passwords
+      python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); print("ssh_authorized_key resources:", sum(r["type"] == "Ssh_authorized_key" for r in d["resources"]))' /opt/puppetlabs/puppet/cache/client_data/catalog/$(hostname).json
+      test -e /home/p8testuser/.ssh/authorized_keys && echo a-key-file || echo no-key-file
+- id: hashman-the-wrapped-passphrase-is-pushed
+  variant: hashman
+  control: negative
+  what: the given wrapped passphrase is written, base64 as given, to the user's ecryptfs directory (private, the user's),
+    and decoded beside it (through user_desktop_sudoer, as Hashman declares the user)
+  derived_from:
+  - &id001
+    path: manifests/user_desktop_sudoer.pp
+    lines: '10'
+    text: myppwrapped => $myppwrapped
+  - path: manifests/user_base.pp
+    lines: '17'
+    text: $ecryptdir = "/home/.ecryptfs/${myusername}/.ecryptfs"
+  - path: manifests/user_base.pp
+    lines: '108'
+    text: if( $ppsigs != '' ) and ( $ppwrapped != '' ) {
+  - path: manifests/user_base.pp
+    lines: '119'
+    text: 'file { "${ecryptdir}/wrapped-passphrase.b64":'
+  - path: manifests/user_base.pp
+    lines: '121'
+    text: content => $ppwrapped,
+  - path: manifests/user_base.pp
+    lines: 122-124
+    text: mode    => '0600',
+  - path: manifests/user_base.pp
+    lines: '129'
+    text: command => "cat ${ecryptdir}/wrapped-passphrase.b64 |base64 -d > ${ecryptdir}/wrapped-passphrase",
+  probe: |
+    stat -c '%U %a %n' /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase.b64 /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase
+    printf '%s' '{{FIXTURE_B64:p8test-throwaway-wrapped-passphrase}}' | cmp -s - /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase.b64 && echo b64-is-the-given-value
+    base64 -d < /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase.b64 | cmp -s - /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase && echo decoded-beside-it
+  expect:
+    rc: 0
+    stdout: \Ap8testuser 600 /home/\.ecryptfs/p8testuser/\.ecryptfs/wrapped-passphrase\.b64\np8testuser [0-7]+ /home/\.ecryptfs/p8testuser/\.ecryptfs/wrapped-passphrase\nb64-is-the-given-value\ndecoded-beside-it\n\Z
+- id: hashman-the-login-password-unwraps-the-mount-passphrase
+  variant: hashman
+  control: negative
+  what: the pushed wrapped passphrase opens with the user's login password and yields the mount passphrase whose signature
+    the private directory carries, so the user's encrypted home unlocks at login (through user_desktop_sudoer, as Hashman
+    declares the user)
+  derived_from:
+  - *id001
+  - path: manifests/user_base.pp
+    lines: '108'
+    text: if( $ppsigs != '' ) and ( $ppwrapped != '' ) {
+  - path: manifests/user_base.pp
+    lines: '129'
+    text: command => "cat ${ecryptdir}/wrapped-passphrase.b64 |base64 -d > ${ecryptdir}/wrapped-passphrase",
+  probe: |
+    set -- 'p8test-user-not-a-secret'
+    printf '%s' "$1" | ecryptfs-unwrap-passphrase /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase - 2>/dev/null
+    printf '%s' '{{FIXTURE_B64:p8test-throwaway-private-sig}}' | base64 -d | cmp -s - /home/.ecryptfs/p8testuser/.ecryptfs/Private.sig && echo the-directory-carries-its-signature
+  expect:
+    rc: 0
+    stdout: \Ap8test-mount-not-a-secret\nthe-directory-carries-its-signature\n\Z
+  mismatch:
+    varies: 'the password: a wrong login password must not unwrap the mount passphrase'
+    probe: |
+      set -- 'p8test-wrong-not-a-secret'
+      printf '%s' "$1" | ecryptfs-unwrap-passphrase /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase - 2>/dev/null
+      printf '%s' '{{FIXTURE_B64:p8test-throwaway-private-sig}}' | base64 -d | cmp -s - /home/.ecryptfs/p8testuser/.ecryptfs/Private.sig && echo the-directory-carries-its-signature
+- id: hashman-the-pushed-passphrase-opens-the-home
+  variant: hashman
+  control: negative
+  what: 'the mount passphrase unwrapped from the pushed file with the login password opens the user''s encrypted home (mounted
+    read-only elsewhere for the check, then unmounted): the files of the home are readable (through user_desktop_sudoer, as
+    Hashman declares the user)'
+  mutates: adds the passphrase to a throwaway session keyring and mounts the encrypted home on /run/p8test-ecr for the check,
+    then unmounts it
+  derived_from:
+  - *id001
+  - path: manifests/user_base.pp
+    lines: '17'
+    text: $ecryptdir = "/home/.ecryptfs/${myusername}/.ecryptfs"
+  - path: manifests/user_base.pp
+    lines: '108'
+    text: if( $ppsigs != '' ) and ( $ppwrapped != '' ) {
+  - path: manifests/user_base.pp
+    lines: '129'
+    text: command => "cat ${ecryptdir}/wrapped-passphrase.b64 |base64 -d > ${ecryptdir}/wrapped-passphrase",
+  timeout: 60
+  probe: |
+    install -d -m 0700 /run/p8test-ecr
+    printf '%s' 'p8test-user-not-a-secret' | ecryptfs-unwrap-passphrase /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase - > /run/p8test-ecr.pp 2>/dev/null
+    keyctl session - sh -c 'keyctl link @u @s; ecryptfs-add-passphrase --fnek - < /run/p8test-ecr.pp >/dev/null; s=$(head -1 /home/.ecryptfs/p8testuser/.ecryptfs/Private.sig); f=$(tail -1 /home/.ecryptfs/p8testuser/.ecryptfs/Private.sig); mount -i -t ecryptfs -o ro,ecryptfs_sig=$s,ecryptfs_fnek_sig=$f,ecryptfs_cipher=aes,ecryptfs_key_bytes=16 /home/.ecryptfs/p8testuser/.Private /run/p8test-ecr && { test -s /run/p8test-ecr/.profile && echo home-readable; umount /run/p8test-ecr; }' > /run/p8test-ecr.out 2>/dev/null
+    rm -f /run/p8test-ecr.pp
+  effect: |
+    cat /run/p8test-ecr.out 2>/dev/null
+    grep -c ' /run/p8test-ecr ' /proc/mounts || true
+  expect:
+    rc: 0
+    stdout: \Ahome-readable\n0\n\Z
 variants:
 - name: sudofirst
   params: sudofirst
   why: 'a group list beginning with sudo: the user keeps its own primary group (user_base''s branch, through this define)'
+- name: hashman
+  params: hashman
+  node_fixture: p8test_ecryptfs_home
+  why: 'production declares its desktop users through Hashman (HQ 2026-12-01 ruling 2): exactly the parameters Hashman''s
+    generator writes for user_desktop_sudoer (myname, myhash, ignorekey true, myppsigs, myppwrapped; templates/hashman/libhashman/interface.py.erb,
+    mk_info), on an encrypted home as company laptops have (the node fixture encrypts the user''s home as an encrypted-home
+    install makes it)'
 apply:
   resource_type: define
   node: kubuntu
