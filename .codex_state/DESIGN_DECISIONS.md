@@ -3203,3 +3203,32 @@ Carried out:
   - The class code at the tags is the code of b9c089fe, the report Salatiel reviewed. Only records changed since.
 - **Item 3, the Ubuntu 26.04 pass:** a plan only, in escalations/ubuntu-2604-plan.md, for HQ review. Nothing in it has
   been started.
+
+## 2026-12-01 — HQ rulings on the Ubuntu 26.04 plan (escalations/ubuntu-2604-plan.md); Salatiel decided 1 and 3
+1. **Version:** the newest OpenVox 8 with packages for 24.04, 26.04 and RHEL 9. Server 8.18.0 and agent 8.34.0 are
+   approved if they are still the newest at install time; if not, the report says why. Existing nodes keep their
+   agents. Cutover list row 13: one full suite run on the cutover's exact versions before go-live.
+2. **Mirror:** first re-test Canonical's archive. If it answers, nothing changes. If not, switch to the kernel.org mirror
+   in one place, at the lab's apt cache if it can do it, so node baselines and what the classes write stay as they are.
+   Record it as an environment change, with how to revert it.
+3. **Server kinds (server, puppetserver):** fresh builds from Ubuntu's 26.04 cloud image, not the ISO and not an
+   upgrade; production servers come from Hetzner images.
+   - Measure the image and what lab_vm.sh needs to create a VM from it. The create step gets the same guards and tests
+     as clone.
+   - If the cloud image does not work in VirtualBox, come back with measured alternatives.
+   - Cutover list row 14: Hetzner's own 26.04 image is confirmed on the new master.
+4. **Desktop kinds (kubuntu, gnome):** upgrade clones of the current baselines. Record the measured upgrade download.
+5. **Policy B covers 26.04 fixes.** Each fix needs its before and after on 26.04, and the class's 24.04 set (and RHEL 9
+   where it applies) must still pass afterwards. The crypt_r fallback is approved on those terms. Escalation
+   conditions are unchanged.
+6. **Peers stay on 24.04.**
+7. **Run, then stop for HQ.** The steps, in order:
+   1. the mirror;
+   2. the master snapshot;
+   3. the toolchain and its canary;
+   4. the tool changes;
+   5. the four 26.04 nodes, built and baselined;
+   6. the 26.04 compile of all classes.
+
+   Check disk space before building. A canary failure stops the run at once. Report the compile results and the
+   measured sizes and times. The behaviour pass waits for HQ's go.

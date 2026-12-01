@@ -2,7 +2,22 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-158 entries; 6 marked superseded (in whole or part); newest first.
+159 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-01 — HQ rulings on the Ubuntu 26.04 plan (escalations/ubuntu-2604-plan.md); Salatiel decided 1 and 3
+- 1. **Version:** the newest OpenVox 8 with packages for 24.04, 26.04 and RHEL 9. Server 8.18.0 and agent 8.34.0 are
+- 2. **Mirror:** first re-test Canonical's archive. If it answers, nothing changes. If not, switch to the kernel.org mirror
+- 3. **Server kinds (server, puppetserver):** fresh builds from Ubuntu's 26.04 cloud image, not the ISO and not an
+- 4. **Desktop kinds (kubuntu, gnome):** upgrade clones of the current baselines. Record the measured upgrade download.
+- 5. **Policy B covers 26.04 fixes.** Each fix needs its before and after on 26.04, and the class's 24.04 set (and RHEL 9
+- 6. **Peers stay on 24.04.**
+- 7. **Run, then stop for HQ.** The steps, in order:
+- 1. the mirror;
+- 2. the master snapshot;
+- 3. the toolchain and its canary;
+- 4. the tool changes;
+- 5. the four 26.04 nodes, built and baselined;
+- 6. the 26.04 compile of all classes.
 
 ## 2026-12-01 — Salatiel approves Phase 1
 - (no numbered/Rule/Decision lines; read the entry)
