@@ -1,0 +1,36 @@
+{
+ "class": "ssl_base",
+ "at": "20261201T002506Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-agent-run-restores-the-bundle-and-restarts-the-service-once: ssl_base.pp:100-107 (baseline) gives the concat bundle notify => Service[$myservicename] (nginx in the params fixture); after the-bundle-drifts appends a line to the bundle alone (its effect requires '0 1', key untouched) the node agent run restores it, and the effect reads the result: no drift lines, a new nginx MainPID and exactly one 'Started nginx.service' after the noted cursor; the action is 'true', so the evidence is the run's result. My run's agent run after the bundle drift shows only Concat[...bundle.crt]/File content change, 'Concat[...]: Scheduling refresh of Service[nginx]' and 'Triggered refresh from 1 event', so this check isolates the bundle's notify; likewise the key-only run shows only File[/etc/ssl/private/p8test.key] scheduling the refresh (lines 85-92)",
+  "the-bundle-is-the-leaf-then-its-issuer (ref 109-119): the fragments put ${myprefix}.crt at order 01 and ${myprefix}.intermediate.crt at order 02 into the bundle; the probe counts two certificates, reads their CNs in order (leaf p8test.invalid, then the throwaway CA) and verifies cert 1 against cert 2, root:root 0644 per lines 100-107 with the default owner/group; the mismatch swaps only the trust anchor (system CA bundle, which did not sign the leaf), which must turn OK into a verification error, and it failed as required in my run",
+  "the-bundle-is-the-leaf-then-its-issuer (ref 79-81): with letsencrypt_certificate false (fixture: myprefix p8test, myservice nginx) the bundle is ${ssl_certs_dir}/p8test.nginx.bundle.crt = /etc/ssl/certs/p8test.nginx.bundle.crt (Debian default dir, lines 64-67), the path the probe reads, built from p8test.crt then p8test.intermediate.crt as probed. My reviewer run 20261201T001328Z-reviewer: valid, ALL_PASS in base and in the letsencrypt, owners and rhel (rhel9) variants; every negative failed on the clean node, every mismatch failed after apply; no findings",
+  "purpose covered: The purpose matches the header (baseline lines 1-10) and code: key into the private dir 0600 and matching the certificate, the leaf-then-intermediate bundle 0644 that verifies, the restart on change, the Let's Encrypt file names (lines 70-76), the RedHat private dir (57-62, on the rhel9 node) and other owners/groups (85-92) are each mapped and probed. The round-1 gap is closed: the restart is now shown separately for the key alone (the-key-drifts, effect '1 0', then its own node agent run) and for the bundle alone (the-bundle-drifts, effect '0 1', then its own agent run), each with a new MainPID and exactly one start since its own cursor, so either notify missing would fail its check; my run's agent-run events confirm each refresh came from the one drifted resource. The only uncovered row, the warning notify for other services (94-97), is honest: a notify reports an event every run, the harness RUN2 gate forbids it and the plan lists no expected run-2 event for ssl_base, lifted by a capability (per-variant expected run-2 events), not by an active node kind."
+ ],
+ "review_s": 698.7,
+ "check_file_sha256": "dbb4b608459903efd760e60019108580542e31bc070d4c100cb9c26b1f8d6295",
+ "content_sha256": "dbb4b608459903efd760e60019108580542e31bc070d4c100cb9c26b1f8d6295",
+ "reviewer_result": "20261201T001328Z-reviewer",
+ "author_result": "20261130T235642Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "45d07f09-892c-4cb6-9832-06d949fe19e4",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "45d07f09-892c-4cb6-9832-06d949fe19e4",
+   "fresh": true
+  }
+ }
+}
