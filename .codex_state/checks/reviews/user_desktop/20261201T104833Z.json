@@ -1,0 +1,36 @@
+{
+ "class": "user_desktop",
+ "at": "20261201T104833Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "desktop-groups: user_desktop.pp:9-10 builds [mygrouplist, title, cdrom, dip, plugdev, lp] and passes it to user_base as the groups list; with the params fixture mygrouplist [users] the user's groups are exactly cdrom dip lp p8testuser plugdev users, which the sorted id -nG probe expects",
+  "hashman-the-login-password-unwraps-the-mount-passphrase: user_base.pp:108 gates the ecryptfs branch on myppsigs and myppwrapped (both set in the hashman variant, as Hashman's mk_info writes them), whose exec (129) decodes the pushed b64 into .ecryptfs/wrapped-passphrase; the probe unwraps that file with the login password and gets the mount passphrase, and Private.sig matches the given myppsigs; the mismatch varies only the password, and a wrong one must and did fail to unwrap",
+  "kde-lock-settings-applied-in-the-session: user_desktop.pp:11 passes its defaults (timeout 5, grace 0) to user_kde_lock_screen, whose exec runs configure_lock_screen.sh as the user; with the user logged in the script (66-95) writes Daemon Autolock true, LockOnResume true, Timeout 5, LockGrace 0 to ~/.config/kscreenlockerrc, exactly the probe's expectation",
+  "purpose covered: Purpose (a desktop user: account, own and desktop groups, password and key through user_base, KDE lock settings through user_kde_lock_screen) matches the header and baseline user_desktop.pp. Checks test the account and primary-group rule (users first; sudo first keeps the own group, variant sudofirst), the exact group membership, a real su login with the given password and refusal of a wrong one, the pushed key, the lock script and the lock settings applied in a live Plasma session, and the Hashman declaration (variant hashman: exactly mk_info's parameters myname, myhash, ignorekey true, myppsigs, myppwrapped, read in the baseline interface.py.erb:362-371) on an encrypted home: hash is the given one, no ssh_authorized_key, wrapped passphrase pushed and decoded, unwrapped by the login password, and opening the home. The node fixture p8test_ecryptfs_home only builds the encrypted home at rest (listed in test_asset_fixtures.txt). The accepted gap (screenlock_timeout_minutes, screenlock_grace_seconds, myhomemode, user_shell) is those parameters' variants: mk_info never writes them, no repository class sets them on user_desktop, and fleet_variant_usage.md lists no production statement for them on user_desktop; their effects are user_base's and user_kde_lock_screen's own outcomes. The wheel-first branch is the same condition as sudo-first in user_base. All checks passed in my run (base, sudofirst, hashman), mismatches failed as required."
+ ],
+ "review_s": 552.3,
+ "check_file_sha256": "27070329e3b0ae01447cffc4ef0a00bf58eb9c9cf492f0f95084dcb31d2d82c1",
+ "content_sha256": "27070329e3b0ae01447cffc4ef0a00bf58eb9c9cf492f0f95084dcb31d2d82c1",
+ "reviewer_result": "20261201T103921Z-reviewer",
+ "author_result": "20261201T101910Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "79e11fa3-5beb-4e7c-bd63-ff14d0165b7f",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "79e11fa3-5beb-4e7c-bd63-ff14d0165b7f",
+   "fresh": true
+  }
+ }
+}
