@@ -182,3 +182,18 @@ def test_every_recorded_open_row_has_a_lift_group():
     other = [(r["class"], o["lifted_by"]) for r in rows for o in r["open"] if a.lift_group(o) == a.OTHER_GROUP]
     assert sum(len(r["open"]) for r in rows) > 40 and not other, other
 
+
+def test_the_phase1_approval_is_shown_with_what_it_leaves_open(tmp_path, monkeypatch):
+    """HQ 2026-12-01 (Salatiel's Phase 1 approval): the summary says whether Phase 1 is approved, when, and what is
+    open; without a recorded approval it says Phase 1 is not approved."""
+    meta = {"blocked": [], "done": 0, "owner_validated": [], "retired": [], "verified": 0}
+    empty = tmp_path / "none.yml"
+    empty.write_text("[]\n")
+    monkeypatch.setattr(approval_report, "DECISIONS", empty)
+    assert "- **Phase 1:** not approved yet (Phase 1 approval is Salatiel's)." in approval_report.render([], meta)
+    dec = tmp_path / "dec.yml"
+    dec.write_text("- date: 2026-12-01\n  source: s\n  phase1_approved:\n    open: [the p8test staging test]\n")
+    monkeypatch.setattr(approval_report, "DECISIONS", dec)
+    text = approval_report.render([], meta)
+    assert "- **Phase 1: approved by Salatiel (2026-12-01).** Open: the p8test staging test." in text
+    assert "not approved yet" not in text
