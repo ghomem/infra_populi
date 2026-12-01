@@ -3183,3 +3183,23 @@ Carried out:
   it finished. The reviewer for user_desktop was started while those result files were staged, against the
   clean-worktree rule; it judged committed sets only. Commit 2c99edfd's subject names HQ 2026-11-30 ruling 3 for a
   review done under HQ 2026-12-01 ruling 2 (a hard-coded helper text; not rewritten).
+
+## 2026-12-01 — Salatiel approves Phase 1
+
+- **Item 1, the approval:** Salatiel approved Phase 1 on 2026-12-01.
+  - **Where it is recorded:** a `phase1_approved` block in rules/salatiel_decisions.yml. The approval report's summary
+    shows it (approval_report.phase1_line).
+  - **The one open item:** letsencrypt_certificate's staging test against Let's Encrypt staging. It waits on Salatiel's
+    Hetzner test zone and API token (escalations/letsencrypt_certificate.staging.md).
+  - **Accepted with the approval:** the four desktop parameters Hashman never writes, on user_desktop and
+    user_desktop_sudoer: screenlock_timeout_minutes, screenlock_grace_seconds, myhomemode and user_shell.
+  - **Still not accepted:** ignorekey, myppsigs and myppwrapped. Hashman writes them, and they are checked (variant
+    hashman).
+  - **The report:** accepted gaps 25 accepted, none for acceptance.
+- **Item 2, the tags:**
+  - `phase1-complete` is on the commit that records this entry.
+  - `phase2-complete` is on the same commit. The rename is verified: 90 of 90 rename reviews PASS.
+  - The consumers' conversions stay for the cutover.
+  - The class code at the tags is the code of b9c089fe, the report Salatiel reviewed. Only records changed since.
+- **Item 3, the Ubuntu 26.04 pass:** a plan only, in escalations/ubuntu-2604-plan.md, for HQ review. Nothing in it has
+  been started.
