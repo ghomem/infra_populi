@@ -1,0 +1,37 @@
+{
+ "class": "user_desktop_sudoer",
+ "at": "20261201T115251Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "lock-screen-script-installed: user_desktop_sudoer.pp:12 declares user_kde_lock_screen, which includes user_kde_lock_screen_common; its file ${bindir}/configure_lock_screen.sh is owner root, mode 0755 (user_kde_lock_screen_common.pp:8-12), bindir = lookup('filesystem::bindir') = {{LOCALDIR}}/bin; probe stat '%U %a' expecting 'root 755' tests exactly that",
+  "hashman-the-pushed-passphrase-opens-the-home: user_base.pp:108-133 pushes myppwrapped as wrapped-passphrase.b64 and decodes it beside it in /home/.ecryptfs/<user>/.ecryptfs when ppsigs and ppwrapped are set (hashman params set both); the action unwraps that file with the login password and mounts the fixture's encrypted .Private read-only, so home-readable shows the pushed passphrase opens the home. mutates now declares the keyring keys (unlinked after umount) and the /run/p8test-ecr files; the read-only effect shows the result file, no mount left and 0 keys left in root's user keyring, not the action's output. The p8test_ecryptfs_home node fixture (listed in rules/test_asset_fixtures.txt) only installs ecryptfs-utils and encrypts the home as ecryptfs-setup-private --bootstrap does; it writes no wrapped-passphrase.b64 and orders itself before user_base's file, so the pushed file is the class's",
+  "user-with-own-primary-group: params mygrouplist ['users']; user_desktop_sudoer.pp:9 prepends it to the built list, and user_base.pp:25-31 takes mygrouplist[0] as primary when it is not sudo/wheel, so primary group 'users'; name/comment 'P8 Test User'/home /home/p8testuser/shell /bin/bash match the params and user_base's defaults (myhomedir /home/<title>, user_shell default /bin/bash)",
+  "mismatch controls: the-user-may-run-any-command-with-sudo varies the user to nobody (not in sudo), which must change sudo's verdict; hashman-the-account-as-hashman-declares-it varies the password whose hash is compared; hashman-the-login-password-unwraps-the-mount-passphrase varies the unwrapping password; each failed on the applied node as required. Reviewer run 20261201T114408Z-reviewer ALL_PASS in base, sudofirst and hashman variants; every negative control failed on the clean node; no findings",
+  "purpose covered: The purpose (desktop user with own group, desktop groups and admin groups adm/sudo, password, SSH key, KDE screen lock; becomes root with the password) matches the baseline header and code. The checks test it working, not just existing: primary group rule both branches (users first; sudo first keeps own group), exact group membership, sudo -l grants (ALL : ALL) ALL and sudo -S with the password yields uid 0 while a wrong password and nobody are refused, su with the password logs in and a wrong one fails, the key line pushed, the lock-screen script installed and the kscreenlockerrc settings applied in a live Plasma session. The Hashman variant uses exactly the parameters Hashman's mk_info writes (interface.py.erb:362-371: myname, myhash, ignorekey true, myppsigs, myppwrapped) on an encrypted home: hash, no ssh key managed, wrapped passphrase pushed and decoded, unwrapped by the login password, and opening the home. The one uncovered row (non-default lock-screen values, myhomemode, user_shell) is an accepted_gap of parameters Hashman never writes and no production node sets; their effects are user_base's and user_kde_lock_screen's outcomes, tested in their own sets, so nothing the lab can test hides behind it"
+ ],
+ "review_s": 523.7,
+ "check_file_sha256": "4894f95a572f2bb090e00bc00629c597ae2951cc5f9e1a2d88be961cf2c0bf98",
+ "content_sha256": "4894f95a572f2bb090e00bc00629c597ae2951cc5f9e1a2d88be961cf2c0bf98",
+ "reviewer_result": "20261201T114408Z-reviewer",
+ "author_result": "20261201T111221Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "03dd9ed7-25f8-4562-8d10-3a666b70daf6",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "03dd9ed7-25f8-4562-8d10-3a666b70daf6",
+   "fresh": true
+  }
+ }
+}
