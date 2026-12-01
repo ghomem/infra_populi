@@ -1,0 +1,36 @@
+{
+ "class": "ssl_nginx",
+ "at": "20261201T004047Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "private-key-installed-root-only: ssl_base.pp:77-78 sets key_file = ${ssl_private_dir}/${myprefix}.key; with the params fixture sslprefix=p8test and the Debian default ssl_private_dir /etc/ssl/private (57-68), and the file at 85-91 with mode 0600 and owner/group defaulting to root (47, 50; ssl_nginx passes neither), stat expecting 'root root 600' on /etc/ssl/private/p8test.key is exactly what the lines produce",
+  "the-agent-run-restores-the-bundle-and-restarts-nginx: ssl_base.pp:10 says the service is restarted when the certificate changes, and 100-103 give the concat bundle notify => Service[$myservicename] (nginx, from ssl_nginx.pp). The effect checks that the next agent run took out the hand-added drift line (count 0) and that nginx's MainPID differs from the one noted before the change, while it stays active. That is the bundle's notify at work, separated from the key's notify because the key is untouched in this step",
+  "the-key-is-changed-by-hand: ssl_base.pp:84-91 manages the key file from a puppet:/// source with notify => Service[nginx]. The action records the key's sha256 and nginx's MainPID under /run/p8test-sslnginx, then appends a drift line to the key, and mutates declares all three writes. The read-only effect shows the result (drift line count 1, pid noted), not the action's own output, and sets up the following check, which needs the key's digest put back and a new PID after the second agent run",
+  "purpose covered: Checked the purpose against the baseline ssl_nginx.pp (a single ssl_base with myservice/myservicename nginx) and ssl_base.pp. These outcomes are tested: key root:root 0600 at /etc/ssl/private; bundle root 0644 holding two certificates with the server certificate (CN p8test.invalid) first; certificate and key are a pair, with a mismatch against the node's own agent key that failed as required; the bundle's notify and the key's notify, each tested alone by its own drift and node agent run, each restoring the file and restarting nginx (new MainPID, active); the RedHat branch on rhel9 (key in /etc/pki/tls/private 600, bundle in /etc/ssl/certs, key matches). Out of reach of this class and correctly not in the table: letsencrypt file names and owner/group, because ssl_nginx never passes them, and the unknown-service warning (95-97), because myservice is always nginx. Minor point: the bundle check identifies the second certificate only by count, but ssl_base has just two fragments (01 cert, 02 intermediate). My reviewer run 20261201T002838Z: base and rhel variant ALL_PASS, every negative control failed on the clean node, no findings"
+ ],
+ "review_s": 729.8,
+ "check_file_sha256": "eb7fb337e7d24f1ef06c8df247bf21742ee9c62f17ee2357bd602c7d9dd4383d",
+ "content_sha256": "eb7fb337e7d24f1ef06c8df247bf21742ee9c62f17ee2357bd602c7d9dd4383d",
+ "reviewer_result": "20261201T002838Z-reviewer",
+ "author_result": "20261130T155227Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "0b7f1e51-4033-453b-9239-4134635724d2",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "0b7f1e51-4033-453b-9239-4134635724d2",
+   "fresh": true
+  }
+ }
+}
