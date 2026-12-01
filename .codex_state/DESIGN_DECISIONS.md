@@ -3092,3 +3092,41 @@ Carried out:
   for up to 23 h before they were found. A note in the reviewer's instructions would prevent it; HQ's call.
   rsyslog_client's set still says "RHEL 9.5", for the wording pass. The RHEL variants of classes not re-run since the
   refresh were verified on RHEL 9.5.
+
+## 2026-12-01 — HQ rulings of 2026-11-30 carried out (standing false-PASS test, ssh_secure option A, the RedHat re-run on RHEL 9.9, the shared wait helper)
+
+- **Ruling 1** (0f68c5b7): no class reads `pass` while its latest author or reviewer run has a failing check, in the base
+  run or any variant (so on any node kind). The failing checks are an applied check that did not pass, a mismatch control
+  that passed, and a clean-phase control that did not hold. A standing test reads the recorded runs independently of the
+  state's code and is in the fast subset. **The same gap, wider (3d29cf29):** a run that ended before its checks could judge
+  the class (APPLY_FAILED, ENVIRONMENT_FAILED, INVALID_SET) has no failing check, so three classes (extra_packages_el,
+  hello_world_flask, packages_base) read `pass` on their earlier review while their re-run on the new baseline had not
+  applied. Such a class now reads `incomplete` until it is run again; a second standing test reads the outcomes from the
+  records and failed on exactly those three on the code before the change. Nothing showed those classes misbehaving: the
+  runs stopped before any check (below).
+- **Ruling 2** (ebfebcc9, 86ba2227): ssh_secure, option A. The rhel variant's check is now
+  `on-redhat-an-idle-session-is-ended-after-the-interval`; the older-sshd case is an open uncovered row (`capability: a
+  lab node with an sshd older than 9.2`), since no lab node has one. Approval condition 3 reads: enforced wherever sshd is
+  9.2 or later (Ubuntu 24.04, OpenSSH 9.6p1; the lab's RHEL 9.9, OpenSSH 9.9p1), not on an older sshd. Evidence: author
+  20261130T120553Z, reviewer 20261130T181229Z, review 20261130T182205Z PASS. The 2026-11-29 escalation section is closed.
+- **Ruling 3:** every class with a RedHat run (19) ran by author and reviewer on P8LAB_RHEL9_BASELINE_v4; the three
+  already on v4 (caching_nameserver, filesystem_yum, rsyslog_base) were not re-run. All 19 reviews PASS
+  (last: user_sudoer, 20261201T020804Z); the 22 classes with a RedHat run all read `pass`. Wording that named RHEL 9.5 now names 9.9 (rsyslog_client: rsyslog 8.2604.0). Correction rounds,
+  counted from 1 in this pass as for the sweep (HQ rulings for the resume, 2026-11-24, item 4):
+  - rsyslog_client, two rounds. Round 1: the failover outcome was uncovered because "a variant run has no peer", false
+    since peer.runs (2026-11-28); a `failover` variant now runs with the peer (first target pinned to a loopback address
+    where nothing listens, the failover the peer, which receives the line), and the rhel variant forwards to the peer too.
+    One authoring error inside it (RHEL's logger tags with its PID). Round 2: ssldir_override, which a production node
+    sets, had no row; variant options now sets /etc/puppetlabs/puppet/./ssl and a check reads the catalog's sources and
+    compares the copies, and the same variant sets port 10514 (production sets port) and checks every forwarding action
+    renders it. Suite fixtures variants/failover (new), variants/rhelauth and variants/options changed, all neutral.
+  - ssl_base, one round: the restart check drifted the key and the bundle together, so it held with either notify
+    missing; now the key alone and the bundle alone each drift before their own node agent run (node_agent.after lists
+    both).
+  **Red Hat's services, not the classes, cost six RedHat runs** (all re-run to pass): three author applies whose guard
+  `subscription-manager repos --list-enabled` exceeded Puppet's 300 s exec timeout (afterwards 7974-8287 ms, 3 calls on a
+  fresh node), two rhel9 reverts whose dnf makecache failed, one reviewer apply whose dnf-makecache exec timed out. The
+  rhel9 revert's dnf metadata refresh measured 210 s (morning) and 310 s (329 MB, afternoon).
+- **Ruling 4** (6e0e2ba2): `.codex_state/tools/lab_wait.sh` is the reviewers' one shared wait helper. It waits on the
+  lab lock's live holder, which every lab run takes, at most 540 s a call, and matches no process pattern. The reviewer
+  instructions say why a hand-written `pgrep -f "<pattern>"` loop never ends.

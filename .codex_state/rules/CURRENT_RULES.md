@@ -2,7 +2,10 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-155 entries; 6 marked superseded (in whole or part); newest first.
+156 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-01 — HQ rulings of 2026-11-30 carried out (standing false-PASS test, ssh_secure option A, the RedHat re-run on RHEL 9.9, the shared wait helper)
+- (no numbered/Rule/Decision lines; read the entry)
 
 ## 2026-11-30 — HQ rulings on the rename re-verification (2026-11-29): carried out; a false PASS found and fixed
 - 1. filesystem_apt: accept as PASS. A check that failed only for a recorded environment reason and now passes on the new baseline is not a rename difference. Make the ren…
