@@ -1,0 +1,36 @@
+{
+ "class": "ssl_nginx_domain",
+ "at": "20261201T005739Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "letsencrypt-key-is-private-and-matches-the-certificate: ssl_base.pp:70-76 sets key_file ${ssl_private_dir}/${myprefix}-key.pem and bundle ${ssl_certs_dir}/${myprefix}.${myservice}.bundle.pem with first cert ${myprefix}.pem; with the letsencrypt params (sslprefix p8test, letsencrypt_certificate true) and the Debian default dir that is /etc/ssl/private/p8test-key.pem and /etc/ssl/certs/p8test.nginx.bundle.pem; mode 0600 and owner/group root (defaults) come from 85-92; the key is compared with the bundle's first (order 01) certificate; the mismatch compares with the second (chain) certificate, a value that must change the verdict, and it failed after apply",
+  "the-key-is-private-and-matches-the-certificate: ssl_base.pp:77-78 (non-letsencrypt branch) gives key_file ${ssl_private_dir}/${myprefix}.key = /etc/ssl/private/p8test.key under the base params; probe checks root:root 600 (85-92) and that the key's public key is the bundle's first certificate's; mismatch swaps in the issuer certificate, which must change the verdict, and failed as required",
+  "the-key-alone-drifts: ssl_base.pp:85-92 declares File[$key_file] notify => Service[$myservicename]; the action (declared in mutates: notes nginx's MainPID and journal cursor under /run/p8test-ssl, appends one line to /etc/ssl/private/p8test.key) is the drift the next agent run must correct; the effect reads the file and the note, not the action's output; in my run the node agent run corrected File[/etc/ssl/private/p8test.key] and logged 'Scheduling refresh of Service[nginx]' from that file alone ('Triggered refresh from 1 event'), and the follow-up check saw a new PID and one 'Started nginx.service'",
+  "purpose covered: Purpose (deliver a domain's key and cert+intermediate bundle for nginx through ssl_base, restart nginx on change) matches the baseline define (ssl_nginx_domain.pp:9-14 passes myservice/myservicename nginx and letsencrypt_certificate to ssl_base) and ssl_base's header (lines 5-10). Every outcome is mapped and tested: key path/mode/match, bundle order and chain verification, nginx actually serving the pair over TLS on 127.0.0.1:8443 (a real TLS handshake with the two-certificate chain), restart on the key alone and on the bundle alone (each its own drift and node agent run; the agent log shows each refresh came from that one resource only), the RedHat key directory on the rhel9 node, and the letsencrypt branch (key, bundle, served pair). Not covered and not needed: ssl_base's WARNING notify for an unknown service (unreachable, myservice is hard-coded 'nginx'), and owner/group parameters (not exposed by ssl_nginx_domain, defaults root are checked). My reviewer run 20261201T004447Z-reviewer: ALL_PASS in base, letsencrypt and rhel, every negative failing on the clean node and every mismatch failing after apply."
+ ],
+ "review_s": 772.6,
+ "check_file_sha256": "393496f625b3f85c96e6d39d9fe11cbc7e482ab47b6079b33421486c7d8377ae",
+ "content_sha256": "393496f625b3f85c96e6d39d9fe11cbc7e482ab47b6079b33421486c7d8377ae",
+ "reviewer_result": "20261201T004447Z-reviewer",
+ "author_result": "20261130T160115Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "e1e387d2-8a48-42ed-aab3-554c45f3bf43",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "e1e387d2-8a48-42ed-aab3-554c45f3bf43",
+   "fresh": true
+  }
+ }
+}
