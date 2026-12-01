@@ -2,7 +2,10 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-156 entries; 6 marked superseded (in whole or part); newest first.
+157 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-01 — HQ after reviewing the report's decision section with Salatiel (items 1-6)
+- (no numbered/Rule/Decision lines; read the entry)
 
 ## 2026-12-01 — HQ rulings of 2026-11-30 carried out (standing false-PASS test, ssh_secure option A, the RedHat re-run on RHEL 9.9, the shared wait helper)
 - (no numbered/Rule/Decision lines; read the entry)

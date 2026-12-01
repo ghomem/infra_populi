@@ -3130,3 +3130,56 @@ Carried out:
 - **Ruling 4** (6e0e2ba2): `.codex_state/tools/lab_wait.sh` is the reviewers' one shared wait helper. It waits on the
   lab lock's live holder, which every lab run takes, at most 540 s a call, and matches no process pattern. The reviewer
   instructions say why a hand-written `pgrep -f "<pattern>"` loop never ends.
+
+## 2026-12-01 — HQ after reviewing the report's decision section with Salatiel (items 1-6)
+
+- **Item 1:** the accepted gaps of firewall_secure_extra, hashman_base, hello_world_flask, letsencrypt_base,
+  linux_policies_user, mariadb_server, mount_shares_desktop, mysql_db, nginx_frontend_mail, nginx_static,
+  nginx_static_domain, node_base_desktop, postfix_smtp_base and rsyslog_server are recorded as accepted (Salatiel,
+  2026-12-01) in rules/salatiel_decisions.yml, each with the parameter list the report showed.
+- **Item 2:** production's users are declared by Hashman, not in node files. Hashman's generator
+  (templates/hashman/libhashman/interface.py.erb, mk_info, the only place it writes a declaration) writes:
+  user and user_sudoer: myname, myhash, mykey; user_desktop and user_desktop_sudoer: myname, myhash, ignorekey => true,
+  myppsigs, myppwrapped.
+  - user_desktop and user_desktop_sudoer (3b5d6ef8): a variant `hashman` with exactly those five parameters on an
+    encrypted home (node fixture p8test_ecryptfs_home), checked through each define: the account, its name and the
+    given hash (compared with `openssl passwd -6` of the test password; mismatch: a wrong one), no SSH key managed, the
+    wrapped passphrase written and decoded, unwrapped by the login password (mismatch: a wrong one), opening the home.
+    The accepted gap keeps only what Hashman never writes (screenlock_timeout_minutes, screenlock_grace_seconds,
+    myhomemode, user_shell), again for acceptance; ignorekey, myppsigs and myppwrapped are recorded not accepted (now
+    checked). Both PASS (user_desktop_sudoer after one round, below).
+  - The same test on the other user-family rows: user, user_sudoer and user_base claim no accepted gap, and their
+    Hashman-written parameters are checked (the name; the hash, with a password login or sudo with the password; the
+    pushed key, with a key login in user and user_base); user
+    and user_sudoer's fleet counts are undeterminable (the passwd/ layer is never read), and no row says production
+    does not use them. The remaining user-family open rows are capability rows (user_kde_lock_screen,
+    user_kde_lock_screen_common, user_samba, user_sysmon, and the compile-time empty-hash refusal in user and
+    user_base), none resting on node files.
+  - **Authoring correction, four sets (bda24d87; review 20261201T110445Z, derived_from):** the encrypted-home check said
+    the passphrase goes to "a throwaway session keyring", but ecryptfs-add-passphrase adds both keys to root's user
+    keyring, where they stayed after the run, and the /run/p8test-ecr files were not named. The action now unlinks
+    both keys after the umount, the effect shows none left, and the mutates names what remains. The same text was in
+    user_base, hashman_base and user_desktop, which had passed with it; all four re-run and re-reviewed: PASS.
+- **Item 3:** both tested, nothing open.
+  - user_base's ecryptfs branch (HQ 2026-11-27 item 4): variant ecryptfs on kubuntu with the encrypted-home fixture:
+    the wrapped passphrase pushed 0600 and decoded, unwrapped by the login password (mismatch: a wrong one), opening
+    the home, and an out-of-band change repaired by the next agent run (the ruled guard). Latest: author
+    20261201T112910Z, reviewer 20261201T120829Z, review 20261201T121642Z PASS. hashman_base delivers the same material
+    to its kubuntu client and opens the home there.
+  - The key login (item 5): the throwaway RSA keypair; `the-pushed-key-logs-in` and `another-key-is-refused` in user
+    (author 20261128T104156Z, reviewer 20261129T002227Z, review 20261129T002635Z) and in user_base (the runs above).
+- **Item 4:** `fleet_variants.py variant <class> <param>` names only the class's own Enum values, with counts.
+  letsencrypt_base provider: hetzner-cloud 1, hetzner 0, digitalocean 0 (other 0, not a literal 0). The staging plan
+  (escalations/letsencrypt_certificate.staging.md) now asks for a test zone at Hetzner: letsencrypt_base provider
+  hetzner-cloud (certbot-dns-hetzner 3.0.0, local change #28) and the define's provider hetzner (its Enum has no
+  hetzner-cloud; the 3.0.0 plugin provides the dns-hetzner authenticator it asks for). The DigitalOcean recommendation
+  of 2026-11-29, made while the Hetzner plugin could not be installed, is superseded.
+- **Item 5:** the report's decision section has "Open rows by what would lift them": a table of the open rows by group
+  (Salatiel's acceptance; a runner capability; a node kind or network the lab does not have; composing classes in one
+  run; a lab service stand-in; a change in the class itself) with rows and classes, and each distinct lift with its
+  count. A standing test keeps every open row in a named group.
+- **Noted:** one fast-subset rejection (the commit of the two desktop author runs) whose failing test was not kept: my
+  filter hid the hook's output, and the same commit passed when retried after the reviewer that had started alongside
+  it finished. The reviewer for user_desktop was started while those result files were staged, against the
+  clean-worktree rule; it judged committed sets only. Commit 2c99edfd's subject names HQ 2026-11-30 ruling 3 for a
+  review done under HQ 2026-12-01 ruling 2 (a hard-coded helper text; not rewritten).
