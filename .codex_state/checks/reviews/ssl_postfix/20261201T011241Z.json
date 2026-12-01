@@ -1,0 +1,36 @@
+{
+ "class": "ssl_postfix",
+ "at": "20261201T011241Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-key-is-changed-by-hand: ssl_base.pp:84-91 declares File[$key_file] with notify => Service[$myservicename]; the action notes the key's sha256 and the postfix master PID, then appends a stray line to /etc/ssl/private/p8test.key (key_file for prefix p8test, letsencrypt false per params); mutates declares all three writes; the effect (p8_count of the stray line = 1, PID noted) shows the action's result on the file, not the action's own output",
+  "the-agent-run-restores-the-key-and-restarts-postfix: ssl_base.pp:10 states the service restarts on a change and :84-91 the key's notify; the effect compares the key digest with the one noted before the drift and requires a new live postfix master PID; my run's node agent events show exactly File[/etc/ssl/private/p8test.key] content corrective + 'Scheduling refresh of Service[postfix]' + Service[postfix] Triggered refresh from 1 event, so the restart is the key's own notify",
+  "the-agent-run-restores-the-bundle-and-restarts-postfix: ssl_base.pp:100-103 declares concat $bundle_file (p8test.postfix.bundle.crt) with notify => Service[postfix]; the effect requires the stray line gone (count 0) and a new live master PID versus the one noted at setup; my run's agent events show only the Concat bundle content corrective (removing '# p8test drift') and the refresh of Service[postfix] from that one event",
+  "purpose covered: Purpose (key root-only, cert+intermediate bundle in postfix's form, restart postfix on a change of either) matches ssl_postfix.pp (ssl_base with myservice/myservicename postfix) and ssl_base.pp:1-10,56-119. Every outcome is probed: key path/owner/mode 0600, bundle 0644 with two certificates, the server's first and matching the key (with a mismatch against the node's Puppet agent key, which failed as required), restoration + restart for the bundle alone and for the key alone each via its own node agent run, the RedHat branch (/etc/pki/tls/private) on the rhel9 variant, and the letsencrypt_certificate=true file names on the letsencrypt variant. owner/group are not ssl_postfix parameters (root defaults, probed) and the unknown-service warning notify (ssl_base.pp:94-97) is unreachable for postfix; no uncovered rows needed. My reviewer run 20261201T010135Z-reviewer: ALL_PASS in base, rhel and letsencrypt, every negative control failed on the clean node."
+ ],
+ "review_s": 666.5,
+ "check_file_sha256": "cb011986451f887c1f6d430ae8bbf6b44d497f4d7ecf2530be16825b5feef469",
+ "content_sha256": "cb011986451f887c1f6d430ae8bbf6b44d497f4d7ecf2530be16825b5feef469",
+ "reviewer_result": "20261201T010135Z-reviewer",
+ "author_result": "20261130T161233Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "4edfdef1-4090-4a94-9917-a7aa5d2ddb2f",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "4edfdef1-4090-4a94-9917-a7aa5d2ddb2f",
+   "fresh": true
+  }
+ }
+}
