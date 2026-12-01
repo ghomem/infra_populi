@@ -1,0 +1,36 @@
+{
+ "class": "user_base",
+ "at": "20261201T121642Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-password-logs-in-and-a-wrong-one-is-refused: user_base.pp:63-72 sets password => $myhash; I recomputed the fixture hash (openssl passwd -6 -salt p8testsalt 'p8test-user-not-a-secret' gives exactly the params myhash), so su with that password must succeed and a wrong one must give Authentication failure; the action is the login attempt, the effect reads its recorded outcomes",
+  "with-ignorekey-no-key-is-pushed: user_base.pp:93-94 declares ssh_authorized_key only when ignorekey == false, and the ignorekey variant's params set ignorekey true (base fixture otherwise), with purge_ssh_keys (63-73) leaving no unmanaged key, so 0 keys on a fresh node is what the code produces",
+  "the-pushed-key-logs-in: user_base.pp:56-58 sets $sshkey = $mykey for an unlocked hash with a non-empty key, pushed by ssh_authorized_key (96-100); I derived the public half of spec/behaviour/fixtures/throwaway/p8test-throwaway-rsa with ssh-keygen -y and it equals the params mykey (fingerprint SHA256:ArcgTTHV..., 3072 RSA, as the-pushed-key-is-the-only-authorized-key expects), so the login with it tests the pushed key; another-key-is-refused rules out any-key acceptance",
+  "purpose covered: Purpose matches the baseline header (wrapper with added features for a system user) and code. Tested: user with own primary group, comment, home, shell (6-15, 24-37, 63-74); no other groups; home created and owned; password hash set and the password logging in, a wrong one refused; the pushed key the only authorized key, an out-of-band key purged on the next agent run, key login and a foreign key refused; locked hash -> userlocked key with group-list primary group, other home, mode 0700 and shell (variant locked); empty key -> emptykey (variant emptykey); ignorekey -> no key (variant ignorekey); a sudo-first group list keeping the own primary group (variant sudogroup); the ecryptfs branch on the kubuntu node, the .b64 file 0600 owned by the user, decoded beside it, the login password unwrapping the mount passphrase whose signature the private dir carries (mismatch with a wrong password fails), the home mountable and readable with it, and the ruled exec guard repairing a damaged decoded file on the next agent run. The node fixture p8test_ecryptfs_home only installs ecryptfs-utils and creates the at-rest encrypted home that user_base writes into; it declares no resource user_base declares. Left out honestly: the empty-hash fail() refusal is a compile-time error that yields APPLY_FAILED rather than a check (capability lift, compile-only evidence stated). ppsigs is used only in notices, so it has no node outcome. My reviewer run 20261201T120829Z-reviewer was ALL_PASS: base and all five variants valid on the clean node, every check passed after apply"
+ ],
+ "review_s": 493.5,
+ "check_file_sha256": "cdff91d7623d4ffa7579e617f391a50d86a2ea3ba797b775fd4d0985e6a9613a",
+ "content_sha256": "cdff91d7623d4ffa7579e617f391a50d86a2ea3ba797b775fd4d0985e6a9613a",
+ "reviewer_result": "20261201T120829Z-reviewer",
+ "author_result": "20261201T112910Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "658230aa-1a30-4d6a-9b19-e4d4fb1f488a",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "658230aa-1a30-4d6a-9b19-e4d4fb1f488a",
+   "fresh": true
+  }
+ }
+}
