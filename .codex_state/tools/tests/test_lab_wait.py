@@ -2,6 +2,7 @@
 process pattern (a hand-written `pgrep -f` loop matched its own shell and ran for up to 23 h, 2026-11-29)."""
 
 import os
+import re
 import subprocess
 import threading
 import time
@@ -39,7 +40,10 @@ def test_no_run_holding_the_lab_is_free_at_once(lock):
     _, wait, _ = lock
     t = time.monotonic()
     proc = wait("--appear", "0")
-    assert proc.returncode == 0 and proc.stdout.splitlines()[-1] == "LAB FREE after 0s (no run held the lab)"
+    # The count is whole seconds of bash's SECONDS: a slow `lab_lock.sh holder` under load can round it up by one
+    # (2026-12-01: "after 1s" while the lab ran), so one second over is the tool's normal timing, not a fault.
+    assert proc.returncode == 0 and re.fullmatch(r"LAB FREE after [01]s \(no run held the lab\)",
+                                                 proc.stdout.splitlines()[-1]), proc.stdout
     assert time.monotonic() - t < 5
 
 
@@ -69,7 +73,9 @@ def test_it_stops_at_its_timeout_while_the_run_goes_on(lock):
     try:
         hold(run.pid)
         proc = wait("--timeout", "2", "--appear", "0")
-        assert proc.returncode == 1 and proc.stdout.splitlines()[-1].startswith("LAB STILL HELD after 2s: ")
+        # it stops at the first check at or after the timeout: 2 s, or 3 s when a check under load crosses a second
+        assert proc.returncode == 1 and re.match(r"LAB STILL HELD after [23]s: ", proc.stdout.splitlines()[-1]), \
+            proc.stdout
     finally:
         run.kill()
 
