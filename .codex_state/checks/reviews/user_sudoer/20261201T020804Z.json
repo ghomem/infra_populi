@@ -1,0 +1,36 @@
+{
+ "class": "user_sudoer",
+ "at": "20261201T020804Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "the-user-becomes-root-with-sudo @ manifests/user_sudoer.pp:10-11: the non-RedHat branch appends sudo to the group list, and on Ubuntu the distribution's %sudo rule grants ALL, so p8testuser with the params password (the fixture hash) must get uid 0 through sudo -S, while a wrong password and the account nobody (in no admin group) are refused; the action is the sudo use the class exists for, mutates declares the journal/auth.log entries, Ubuntu's .sudo_as_admin_successful marker and the /run result file, and the read-only effect reads the recorded sudo outcomes (root's id -u or refused), not the probe's own exit; clean node failed, applied node passed",
+  "user-with-own-primary-group @ manifests/user_base.pp:25-26: under the default params mygrouplist is [] so user_sudoer passes ['sudo'], whose first element is sudo, so myprimary = the title; the probe resolves the passwd gid to its group name and expects p8testuser, exactly what those lines produce",
+  "user-with-own-primary-group @ manifests/user_sudoer.pp:14: the define forwards myname (fixture 'P8 Test User') as the user's comment, myhome '' (user_base defaults to /home/<title>) and user_shell /bin/bash (the default) to user_base; the probe's expected gecos, home and shell are those values",
+  "purpose covered: Purpose (a sudoer: the user via user_base, in sudo on Debian / wheel on RedHat, able to run any command as root) matches the header comment and the 16-line baseline define. The outcomes table covers every part: account, gecos, home, shell, own primary group and pushed key (user-with-own-primary-group, the-given-key-is-pushed); sudo membership and sudo's own ALL verdict with a nobody mismatch (member-of-sudo, sudo-grants-all); the actual escalation with the password, wrong-password and non-admin refusals (the-user-becomes-root-with-sudo); the RedHat wheel branch on the active rhel9 node (variant rhel); the group-list ordering, forwarded home/mode/shell and ignorekey (variant forwarded); the forwarded myppsigs/myppwrapped on an ecryptfs home (variant ecryptfs, node fixture p8test_ecryptfs_home is a listed test asset that only builds the encrypted home user_base writes into). No uncovered rows, none needed: every parameter and both OS branches are exercised. My run 20261201T015751Z-reviewer: valid, base and all three variants ALL_PASS, every negative failed clean, sudo-grants-all mismatch failed as required."
+ ],
+ "review_s": 613.7,
+ "check_file_sha256": "a2f35aa1d3fd00984099f891d94e10421525c4dfd4d550a0091323325b51ef81",
+ "content_sha256": "a2f35aa1d3fd00984099f891d94e10421525c4dfd4d550a0091323325b51ef81",
+ "reviewer_result": "20261201T015751Z-reviewer",
+ "author_result": "20261130T163835Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "ceddefff-1244-488b-a4e6-aff599ee9f76",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "ceddefff-1244-488b-a4e6-aff599ee9f76",
+   "fresh": true
+  }
+ }
+}
