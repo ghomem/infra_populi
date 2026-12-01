@@ -106,6 +106,53 @@ nodes:
     os_family: Debian
     os: Ubuntu 24.04 server + openvox-server 8.11.0 (a second Puppet server)
     capabilities: [server, puppet-server]
+  # The Ubuntu 26.04 pass (HQ 2026-12-01 rulings on escalations/ubuntu-2604-plan.md): server kinds built fresh from
+  # Ubuntu's 26.04 cloud image (`lab_vm.sh create`, ruling 3), desktop kinds upgraded clones of the 24.04 baselines
+  # (ruling 4); peers stay on 24.04 (ruling 6). 192.168.56.29 is the test suite's synthetic planned kind's.
+  ubuntu2604:
+    status: planned
+    vm: p8lab-ubuntu2604
+    alias: p8lab-ubuntu2604
+    certname: p8lab-ubuntu2604
+    hostname: p8lab-ubuntu2604
+    hostonly_ip: 192.168.56.28
+    baseline_snapshot: null
+    os_family: Debian
+    os: Ubuntu 26.04 server (fresh from Ubuntu's cloud image)
+    capabilities: [server]
+  puppetserver2604:
+    status: planned
+    vm: p8lab-puppetserver2604
+    alias: p8lab-puppetserver2604
+    certname: p8lab-puppetserver2604
+    hostname: p8lab-puppetserver2604
+    hostonly_ip: 192.168.56.30
+    baseline_snapshot: null
+    os_family: Debian
+    os: Ubuntu 26.04 server (fresh from Ubuntu's cloud image) + openvox-server (a second Puppet server)
+    capabilities: [server, puppet-server]
+  kubuntu2604:
+    status: planned
+    vm: p8lab-kubuntu2604
+    alias: p8lab-kubuntu2604
+    certname: p8lab-kubuntu2604
+    hostname: p8lab-kubuntu2604
+    hostonly_ip: 192.168.56.31
+    baseline_snapshot: null
+    os_family: Debian
+    os: Ubuntu 26.04 desktop (Kubuntu, KDE), upgraded clone of P8LAB_KUBUNTU_BASELINE_v2
+    capabilities: [desktop, kde, second-node]
+  gnome2604:
+    status: planned
+    vm: p8lab-gnome2604
+    alias: p8lab-gnome2604
+    certname: p8lab-gnome2604
+    hostname: p8lab-gnome2604
+    hostonly_ip: 192.168.56.32
+    baseline_snapshot: null
+    os_family: Debian
+    os: Ubuntu 26.04 desktop (GNOME), upgraded clone of P8LAB_GNOME_BASELINE_v1
+    capabilities: [desktop, gnome]
 # Lab services (HQ review of the behaviour suite, 2026-11-27, ruling 6): machines the nodes use, never a class's node
 # and never reverted. lab_power.sh starts them before the nodes and stops them through ACPI (never a hard power-off);
 # the sleep guard counts them as lab VMs; lab_exec.sh reaches them by alias.

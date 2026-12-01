@@ -8,6 +8,7 @@ and no fingerprint taken through a forwarded port is ever quoted.
 
     first_contact.py <p8lab-vm> [--alias NAME] [--user USER] [--pin]
     first_contact.py <p8lab-vm> --static <address>      (a clone of a lab node that kept its static host-only address)
+    first_contact.py <p8lab-vm> --console [--pin]       (a VM built by `lab_vm.sh create`: its serial console)
 
 - Reads the VM's NIC2 (host-only, vboxnet0) MAC from VBoxManage and its acked lease from the vboxnet0 DHCP lease file.
 - Keyscans that address and prints each host key's fingerprint, for Salatiel to compare with the VM's console
@@ -21,6 +22,13 @@ and no fingerprint taken through a forwarded port is ever quoted.
   refused unless nodes.yml gives <address> to a node whose VM is powered off (no other VM can answer there). The VM
   must then answer at <address> with the host key already pinned for that node (StrictHostKeyChecking, HostKeyAlias)
   and must hold its own NIC2 MAC on an interface (read over that connection), which proves the answer is this VM.
+
+--console (HQ 2026-12-01 rulings on the 26.04 plan, ruling 3: a VM created from a cloud image takes its static address
+  from the seed and has no lease): the address is the inventory's for the kind whose vm this is (nodes.yml). The host
+  keys are read from the VM's own serial console, the file VirtualBox writes for UART1 (uartmode1 file), where
+  cloud-init prints them between "-----BEGIN SSH HOST KEY KEYS-----" and "-----END ..." (the last such block, the latest
+  boot). Every key ssh-keyscan finds at the address must be one the console printed, or it is refused; --pin then
+  writes those keys under the alias. No network answer is trusted on its own.
 
 Exit 0 done, 1 refused (not a running p8lab-* VM, no host-only NIC2, no acked lease, nothing answered the keyscan),
 2 usage. P8_VBOX_LEASES overrides the lease file and P8_KNOWN_HOSTS the known_hosts file (tests).
@@ -123,6 +131,55 @@ def static_contact(vm: str, info: dict, mac: str, address: str, user: str) -> in
     return 0
 
 
+CONSOLE_KEY = re.compile(r"(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(?:256|384|521)) (AAAA[0-9A-Za-z+/=]+)")
+
+
+def console_keys(text: str) -> set[tuple[str, str]]:
+    """(type, blob) of the host keys in the console's last SSH HOST KEY KEYS block."""
+    text = text.replace("\r", "")
+    start = text.rfind("-----BEGIN SSH HOST KEY KEYS-----")
+    if start < 0:
+        return set()
+    end = text.find("-----END SSH HOST KEY KEYS-----", start)
+    if end < 0:
+        return set()
+    return set(CONSOLE_KEY.findall(text[start:end]))
+
+
+def console_contact(vm: str, info: dict, alias: str, do_pin: bool) -> int:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import nodes  # noqa: PLC0415
+    owner = next((n for n in nodes.load()["nodes"].values() if n.get("vm") == vm), None)
+    if owner is None:
+        refuse(f"--console: no node of nodes.yml has the VM {vm}")
+    address = str(owner["hostonly_ip"])
+    mode, _, path = info.get("uartmode1", "").partition(",")
+    if mode != "file" or not path:
+        refuse(f"--console: {vm}'s serial port 1 does not write a file (uartmode1 {info.get('uartmode1', 'off')!r})")
+    try:
+        printed = console_keys(Path(path).read_text(errors="replace"))
+    except OSError as exc:
+        refuse(f"--console: cannot read {path}: {exc}")
+    if not printed:
+        refuse(f"--console: no SSH HOST KEY KEYS block in {path} yet (cloud-init prints it near the end of first boot)")
+    scanned = keyscan(address)
+    if not scanned:
+        refuse(f"nothing answered ssh-keyscan at {address} (sshd not running yet?)")
+    pairs = [tuple(line.split()[1:3]) for line in scanned]
+    unknown = [p for p in pairs if p not in printed]
+    if unknown:
+        refuse(f"--console: {len(unknown)} key(s) at {address} are not on {vm}'s console: "
+               + ", ".join(fingerprint(f'x {t} {b}') for t, b in unknown))
+    print(f"FIRST_CONTACT {vm}: {address} (nodes.yml) answered with {len(pairs)} host key(s), each printed on its "
+          f"own serial console ({path})")
+    for line in scanned:
+        print(f"HOSTKEY {fingerprint(line)}")
+    if do_pin:
+        pin(vm, alias, scanned)
+        print(f"PINNED {len(scanned)} key(s) for {alias} in {KNOWN_HOSTS} (backup {KNOWN_HOSTS.name}.pre-{vm})")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("vm")
@@ -130,6 +187,7 @@ def main(argv=None):
     ap.add_argument("--user", default="salatiel")
     ap.add_argument("--pin", action="store_true")
     ap.add_argument("--static", metavar="ADDRESS")
+    ap.add_argument("--console", action="store_true")
     args = ap.parse_args(argv)
     if not re.fullmatch(r"p8lab-[a-z0-9][a-z0-9-]{0,40}", args.vm):
         refuse(f"'{args.vm}' is not a p8lab-* VM")
@@ -144,6 +202,8 @@ def main(argv=None):
         refuse(f"cannot read the NIC2 MAC of '{args.vm}'")
     if args.static:
         return static_contact(args.vm, info, mac, args.static, args.user)
+    if args.console:
+        return console_contact(args.vm, info, alias, args.pin)
     address = leased_address(mac)
     if address is None:
         refuse(f"no acked vboxnet0 lease for '{args.vm}' (NIC2 MAC {mac}); the guest has not taken a DHCP address on "

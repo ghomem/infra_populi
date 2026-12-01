@@ -80,6 +80,18 @@ if name == "VBoxManage":
         vms[name] = {"state": "poweroff", "snapshots": [], "memory": src.get("memory", 2048),
                      "config": dict(src.get("config", {}))}
         save()
+    elif args[:1] == ["createvm"]:  # lab_vm.sh create: registers an empty VM in world["vbox_dir"]/<name>/
+        name = args[args.index("--name") + 1]
+        d = os.path.join(world["vbox_dir"], name)
+        os.makedirs(d, exist_ok=True)
+        vms[name] = {"state": "poweroff", "snapshots": [], "memory": 1024,
+                     "config": {"CfgFile": os.path.join(d, name + ".vbox")}}
+        save()
+    elif args[:2] == ["clonemedium", "disk"]:  # the copy appears; a test may make the source change under it
+        open(args[3], "w").close()
+        if world.get("clonemedium_touches_source"):
+            with open(args[2], "a") as f:
+                f.write("changed")
     elif args[:1] == ["modifyvm"]:
         vm = vms[args[1]]
         opts = args[2:]
@@ -136,7 +148,7 @@ class FakeLab:
         self.world_path = root / "world.json"
         self.calls_path = root / "calls.jsonl"
         self.calls_path.write_text("")
-        for name in ("VBoxManage", "ssh", "scp", "rsync", "sleep", "pgrep"):
+        for name in ("VBoxManage", "ssh", "scp", "rsync", "sleep", "pgrep", "genisoimage"):
             path = self.bin / name
             path.write_text(STUB)
             path.chmod(0o755)

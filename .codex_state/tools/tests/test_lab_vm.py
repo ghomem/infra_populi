@@ -213,3 +213,102 @@ def test_settings_allow_the_script_and_deny_raw_mutating_vboxmanage():
         assert f"Bash(VBoxManage {verb})" in settings["deny"], verb
     assert not any(a.startswith("Bash(VBoxManage") and a.split()[1] not in ("list", "showvminfo", "snapshot")
                    for a in settings["allow"])
+
+
+# ---- create (HQ 2026-12-01 rulings on the 26.04 plan, ruling 3): a planned kind, fresh from a cloud image, with
+# clone's guards: p8lab-* only, never over an existing VM, the image verified and never modified, the lab's provider
+# and network, no port forward
+@pytest.fixture
+def image(tmp_path, lab, monkeypatch):
+    import hashlib
+    from conftest import planned_inventory
+    img = tmp_path / "ubuntu-cloudimg-amd64.vmdk"
+    img.write_bytes(b"p8test cloud image")
+    key = tmp_path / "lab.pub"
+    key.write_text("ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIP8testP8testP8testP8testP8testP8testP8te p8test\n")
+    lab.world["vbox_dir"] = str(tmp_path / "vbox")
+    nodes = planned_inventory(tmp_path)
+
+    class I:
+        path, sha, keyfile = str(img), hashlib.sha256(img.read_bytes()).hexdigest(), str(key)
+
+        def create(self, *extra, kind="future", sha=None, env=None):
+            return lab.run([SCRIPT, "create", kind, "--image", self.path, "--sha256", sha or self.sha,
+                            "--user", "p8test", "--ssh-key", self.keyfile, *extra],
+                           env={"P8_NODES": nodes, **(env or {})})
+    return I()
+
+
+def test_create_builds_the_planned_kind_from_the_verified_image(image, lab, tmp_path):
+    proc = image.create("--memory", "4096", "--cpus", "2", "--disk-gb", "20")
+    assert proc.returncode == 0, proc.stderr
+    assert "LAB_VM created p8lab-future (kind future)" in proc.stdout and "unchanged" in proc.stdout
+    calls = [c for c in lab.calls("VBoxManage") if c[1] not in ("showvminfo", "list")]
+    assert [c[1] for c in calls] == ["createvm", "modifyvm", "clonemedium", "closemedium", "modifymedium",
+                                     "storagectl", "storageattach", "storageattach"]
+    modify = calls[1]
+    for pair in (("--paravirtprovider", "hyperv"), ("--nic1", "nat"), ("--natdnshostresolver1", "on"),
+                 ("--nic2", "hostonly"), ("--hostonlyadapter2", "vboxnet0"), ("--memory", "4096")):
+        assert modify[modify.index(pair[0]) + 1] == pair[1]
+    assert not any(a.startswith("--natpf") for a in modify)  # no port forward
+    vmdir = tmp_path / "vbox" / "p8lab-future"
+    assert modify[modify.index("--uartmode1") + 1:modify.index("--uartmode1") + 3] == ["file", str(vmdir / "console.log")]
+    # the image is copied, never attached: the disk is the VDI, the second port the seed
+    assert calls[2][2:5] == ["disk", image.path, str(vmdir / "p8lab-future.vdi")]
+    attached = [c[c.index("--medium") + 1] for c in calls if c[1] == "storageattach"]
+    assert attached == [str(vmdir / "p8lab-future.vdi"), str(vmdir / "seed.iso")] and image.path not in attached
+    assert calls[4][calls[4].index("--resize") + 1] == str(20 * 1024)
+    # the seed: the inventory's hostname and address, the user with the key and no password, MACs as set
+    seed = vmdir / "seed"
+    user_data = (seed / "user-data").read_text()
+    assert "hostname: p8lab-future" in user_data and "- name: p8test" in user_data and "lock_passwd: true" in user_data
+    assert "ssh_pwauth: false" in user_data and "p8test'" in user_data
+    net = (seed / "network-config").read_text()
+    assert "addresses: [192.168.56.29/24]" in net
+    mac2 = modify[modify.index("--macaddress2") + 1]
+    assert f"macaddress: '{':'.join(mac2[i:i + 2] for i in range(0, 12, 2)).lower()}'" in net
+    assert mac2.upper().startswith("080027")
+    gen = lab.calls("genisoimage")[0]
+    assert gen[gen.index("-volid") + 1] == "cidata"
+
+
+@pytest.mark.parametrize("change, text", [
+    (dict(kind="ubuntu"), "is active; create builds a planned kind only"),
+    (dict(kind="nosuchkind"), "is not a node kind"),
+    (dict(sha="0" * 64), "not the published"),
+    (dict(sha="XYZ"), "64 lowercase hex"),
+])
+def test_create_refusals_change_nothing(image, lab, change, text):
+    assert refused(image.create(**change), text)
+    assert not [c for c in lab.calls("VBoxManage") if c[1] not in ("showvminfo", "list")]
+
+
+@pytest.mark.parametrize("extra, text", [
+    (("--memory", "512"), "--memory must be"), (("--cpus", "16"), "--cpus must be"),
+    (("--disk-gb", "5"), "--disk-gb must be"), (("--bogus", "1"), ""),
+])
+def test_create_refuses_out_of_range_sizes(image, lab, extra, text):
+    proc = image.create(*extra)
+    assert proc.returncode in (1, 2) and text in proc.stderr
+    assert not [c for c in lab.calls("VBoxManage") if c[1] not in ("showvminfo", "list")]
+
+
+def test_create_refuses_an_existing_vm_a_bad_image_or_key(image, lab, tmp_path):
+    lab.world["vms"]["p8lab-future"] = {"state": "poweroff", "memory": 2048, "snapshots": []}
+    assert refused(image.create(), "already exists")
+    del lab.world["vms"]["p8lab-future"]
+    qcow = tmp_path / "x.img"
+    qcow.write_bytes(b"x")
+    image.path = str(qcow)
+    assert refused(image.create(), "must be an existing .vmdk")
+    image.path = str(tmp_path / "ubuntu-cloudimg-amd64.vmdk")
+    (tmp_path / "two.pub").write_text("ssh-ed25519 AAAA a\nssh-ed25519 BBBB b\n")
+    image.keyfile = str(tmp_path / "two.pub")
+    assert refused(image.create(), "one public key")
+    assert not [c for c in lab.calls("VBoxManage") if c[1] not in ("showvminfo", "list")]
+
+
+def test_create_stops_when_the_image_changes_under_it(image, lab):
+    lab.world["clonemedium_touches_source"] = True
+    proc = image.create()
+    assert proc.returncode == 3 and "changed during the create" in proc.stderr

@@ -145,3 +145,70 @@ def test_static_contact_refuses_another_hosts_answer(clone, lab):
 def test_static_contact_needs_a_known_node_address(clone):
     proc = clone.run("p8lab-dc", "--static", "192.168.56.99")
     assert proc.returncode == 1 and "no node of nodes.yml has that host-only address" in proc.stderr
+
+
+# ---- --console (HQ 2026-12-01 rulings on the 26.04 plan, ruling 3): a created VM's keys come from its serial console
+OTHER = "AAAAC3NzaC1lZDI1NTE5AAAAIEdqk5D1Z8tWx3Wb4MlQ1c0Kp0w4dIhq2sYb7b6m3vXq"
+CONSOLE = ("[  9.1] cloud-init[812]: Cloud-init v. 26.1 running 'modules:final'\r\n"
+           "-----BEGIN SSH HOST KEY KEYS-----\r\n"
+           "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBP8test= root@p8lab-future\r\n"
+           f"ssh-ed25519 {KEY} root@p8lab-future\r\n"
+           "-----END SSH HOST KEY KEYS-----\r\n")
+
+
+@pytest.fixture
+def created(lab, tmp_path):
+    from conftest import planned_inventory
+    console = tmp_path / "console.log"
+    console.write_text(CONSOLE)
+    lab.world["vms"]["p8lab-future"] = {"state": "running", "config": {
+        "nic2": "hostonly", "hostonlyadapter2": "vboxnet0", "macaddress2": "080027AABBCC",
+        "uartmode1": f"file,{console}"}}
+    keyscan = lab.bin / "ssh-keyscan"  # the inventory's address for the planned kind: 192.168.56.29
+    keyscan.write_text(f'#!/usr/bin/env bash\necho "$*" >> "$(dirname "$0")/../keyscan.log"\n'
+                       f'[[ "${{@: -1}}" == 192.168.56.29 ]] && echo "192.168.56.29 ssh-ed25519 '
+                       f'${{P8_SCAN_KEY:-{KEY}}}"\nexit 0\n')
+    keyscan.chmod(0o755)
+    known = tmp_path / "known_hosts"
+    known.write_text("p8lab-gnome ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEdqk5D1Z8tWx3Wb4MlQ1c0Kp0w4dIhq2sYb7b6m3vXq\n")
+
+    class C:
+        known_hosts, console_log = known, console
+
+        def run(self, *args, scan_key=None):
+            env = {"P8_KNOWN_HOSTS": str(known), "P8_NODES": planned_inventory(tmp_path)}
+            if scan_key:
+                env["P8_SCAN_KEY"] = scan_key
+            return lab.run([SCRIPT, "p8lab-future", "--console", *args], env=env)
+    return C()
+
+
+def test_console_contact_matches_the_scan_with_the_vms_own_console_then_pins(created):
+    proc = created.run("--pin")
+    assert proc.returncode == 0, proc.stderr
+    assert "192.168.56.29 (nodes.yml) answered with 1 host key(s), each printed on its own serial console" in proc.stdout
+    assert created.known_hosts.read_text().splitlines()[-1] == f"p8lab-future ssh-ed25519 {KEY}"
+    assert "p8lab-gnome" in created.known_hosts.read_text()  # other aliases untouched
+
+
+def test_console_contact_refuses_a_key_the_console_did_not_print(created):
+    proc = created.run("--pin", scan_key=OTHER)
+    assert proc.returncode == 1 and "not on p8lab-future's console" in proc.stderr
+    assert "p8lab-future" not in created.known_hosts.read_text()
+
+
+def test_console_contact_refuses_without_the_console_block(created):
+    created.console_log.write_text("[  3.2] booting\r\n-----BEGIN SSH HOST KEY KEYS-----\r\n")
+    proc = created.run()
+    assert proc.returncode == 1 and "no SSH HOST KEY KEYS block" in proc.stderr
+
+
+def test_console_keys_takes_the_last_complete_block():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("first_contact", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    old = CONSOLE.replace(KEY, OTHER)
+    assert mod.console_keys(old + CONSOLE) == {("ecdsa-sha2-nistp256",
+                                                "AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBP8test="),
+                                               ("ssh-ed25519", KEY)}

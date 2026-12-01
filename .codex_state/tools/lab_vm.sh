@@ -8,6 +8,15 @@
 #       full clone of an existing VM into a new p8lab-* VM. The source is never modified: it must be powered off,
 #       or be cloned from one of its named snapshots; its configuration and snapshot list are compared before and
 #       after. Never the master as a source. The clone gets the lab's paravirt provider (nodes.yml, HQ 2026-11-24).
+#   lab_vm.sh create <kind> --image <cloud image .vmdk> --sha256 <hex> --user <name> --ssh-key <public key file>
+#                    [--memory MB] [--cpus N] [--disk-gb G]
+#       a new VM for a PLANNED kind of the node inventory, built fresh from a cloud image (HQ 2026-12-01 rulings on
+#       the 26.04 plan, ruling 3). The image is verified against its published sha256 before and after and is never
+#       attached or written: the VM's disk is a VDI copy of it, resized. The VM gets the lab network (NIC1 NAT with
+#       the host resolver, NIC2 host-only vboxnet0), the lab's paravirt provider, its serial console in a file beside
+#       the VM (console.log: cloud-init prints the SSH host keys there; first_contact.py --console reads them) and a
+#       cloud-init NoCloud seed (seed/ and seed.iso beside the VM: the kind's hostname, its host-only address from the
+#       inventory, the user with that public key and sudo; no password). No port forward.
 #   lab_vm.sh modify <p8lab-name> <modifyvm options...>   powered-off VM only; a --name must stay p8lab-*; no NAT
 #                                    port forward may be added (--natpfN delete only; first contact: first_contact.py);
 #                                    a paravirt provider other than the lab's is refused
@@ -34,7 +43,7 @@ TOOLS_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 lab_provider() { python3 "${TOOLS_DIR}/nodes.py" provider; }
 
 refuse() { echo "LAB_VM REFUSED: $*" >&2; exit 1; }
-usage() { sed -n '5,24p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '5,32p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
 lab_name() { [[ "$1" =~ ^p8lab-[a-z0-9][a-z0-9-]{0,40}$ ]]; }
 vm_exists() { VBoxManage showvminfo "$1" --machinereadable >/dev/null 2>&1; }
@@ -69,10 +78,109 @@ sys.exit(0 if dns is not None and dns.get("use-host-resolver") == "true" else 1)
 PY
 }
 powered_off() { [[ "$(vm_state "$1")" == "poweroff" || "$(vm_state "$1")" == "aborted" ]]; }
+file_sha256() { sha256sum "$1" | cut -d' ' -f1; }
+in_range() { [[ "$1" =~ ^[0-9]+$ ]] && (($1 >= $2 && $1 <= $3)); }
+# A VirtualBox MAC (08:00:27 prefix) as VBoxManage takes it (12 hex digits, no colons).
+new_mac() { printf '080027%06X' "$(( (RANDOM << 9 ^ RANDOM) & 0xFFFFFF ))"; }
+colon_mac() { sed 's/../&:/g; s/:$//' <<<"${1,,}"; }
+# The NoCloud seed for a created VM: meta-data, user-data and network-config (matched by the MACs create sets).
+write_seed() {
+  python3 - "$@" <<'PY'
+import sys
+from pathlib import Path
+out, hostname, address, user, keyfile, mac1, mac2 = sys.argv[1:8]
+key = Path(keyfile).read_text().strip()
+out = Path(out)
+out.mkdir(parents=True)
+(out / "meta-data").write_text(f"instance-id: {hostname}\nlocal-hostname: {hostname}\n")
+(out / "user-data").write_text(
+    "#cloud-config\n"
+    f"hostname: {hostname}\n"
+    "manage_etc_hosts: true\n"
+    "ssh_pwauth: false\n"
+    "disable_root: true\n"
+    "users:\n"
+    f"  - name: {user}\n"
+    "    groups: [sudo]\n"
+    "    shell: /bin/bash\n"
+    "    sudo: 'ALL=(ALL) NOPASSWD:ALL'\n"
+    "    lock_passwd: true\n"
+    f"    ssh_authorized_keys: ['{key}']\n")
+(out / "network-config").write_text(
+    "version: 2\n"
+    "ethernets:\n"
+    "  nat:\n"
+    f"    match: {{macaddress: '{mac1}'}}\n"
+    "    dhcp4: true\n"
+    "  hostonly:\n"
+    f"    match: {{macaddress: '{mac2}'}}\n"
+    "    dhcp4: false\n"
+    f"    addresses: [{address}/24]\n")
+PY
+}
 
 [[ $# -ge 1 ]] || usage
 verb="$1"; shift
 case "$verb" in
+  create)
+    [[ $# -ge 1 ]] || usage
+    kind="$1"; shift
+    image="" sha="" user="" keyfile="" memory=4096 cpus=2 disk_gb=20
+    while [[ $# -gt 0 ]]; do
+      [[ $# -ge 2 ]] || usage
+      case "$1" in
+        --image) image="$2" ;; --sha256) sha="$2" ;; --user) user="$2" ;; --ssh-key) keyfile="$2" ;;
+        --memory) memory="$2" ;; --cpus) cpus="$2" ;; --disk-gb) disk_gb="$2" ;;
+        *) usage ;;
+      esac
+      shift 2
+    done
+    [[ -n "$image" && -n "$sha" && -n "$user" && -n "$keyfile" ]] || usage
+    status="$(python3 "${TOOLS_DIR}/nodes.py" get --node "$kind" status --allow-planned 2>/dev/null)" ||
+      refuse "'$kind' is not a node kind of the inventory (nodes.yml)"
+    [[ "$status" == "planned" ]] || refuse "node kind '$kind' is ${status}; create builds a planned kind only"
+    eval "$(python3 "${TOOLS_DIR}/nodes.py" env --node "$kind" --allow-planned)"
+    name="$NODE_VM"
+    lab_name "$name" || refuse "the inventory's vm for '$kind' must be named p8lab-* (got '$name')"
+    ! vm_exists "$name" || refuse "a VM named '$name' already exists"
+    [[ "$image" == *.vmdk && -f "$image" && ! -L "$image" ]] || refuse "--image must be an existing .vmdk file (got '$image')"
+    [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || refuse "--sha256 must be 64 lowercase hex digits"
+    before="$(file_sha256 "$image")"
+    [[ "$before" == "$sha" ]] || refuse "the image's sha256 is ${before}, not the published ${sha}"
+    [[ "$user" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || refuse "--user '$user' is not a user name"
+    [[ -f "$keyfile" ]] && grep -qE '^(ssh-ed25519|ssh-rsa|ecdsa-sha2-[a-z0-9-]+) [A-Za-z0-9+/=]+( [^ ]*)?$' "$keyfile" &&
+      [[ "$(grep -c '' "$keyfile")" == 1 ]] || refuse "--ssh-key must be a file holding one public key"
+    in_range "$memory" 1024 16384 || refuse "--memory must be 1024-16384 MB"
+    in_range "$cpus" 1 8 || refuse "--cpus must be 1-8"
+    in_range "$disk_gb" 10 200 || refuse "--disk-gb must be 10-200"
+    provider="$(lab_provider)" || refuse "the inventory names no paravirt provider"
+    command -v genisoimage >/dev/null || refuse "genisoimage is not installed (it writes the cloud-init seed)"
+    mac1="$(new_mac)" mac2="$(new_mac)"
+    VBoxManage createvm --name "$name" --ostype Ubuntu_64 --register || refuse "VBoxManage createvm failed"
+    # From here a failure leaves a partly built VM: it is reported, never deleted (deleting a VM stays Salatiel's).
+    partial() { echo "LAB_VM ERROR: ${name} is partly built ($*); it stays registered: deleting a VM is Salatiel's" >&2; exit 3; }
+    dir="$(dirname "$(VBoxManage showvminfo "$name" --machinereadable | sed -n 's/^CfgFile="\(.*\)"$/\1/p')")"
+    [[ -d "$dir" ]] || partial "no VM folder"
+    VBoxManage modifyvm "$name" --memory "$memory" --cpus "$cpus" --paravirtprovider "$provider" \
+      --nic1 nat --natdnshostresolver1 on --macaddress1 "$mac1" \
+      --nic2 hostonly --hostonlyadapter2 vboxnet0 --macaddress2 "$mac2" \
+      --uart1 0x3F8 4 --uartmode1 file "${dir}/console.log" || partial "modifyvm failed"
+    VBoxManage clonemedium disk "$image" "${dir}/${name}.vdi" --format VDI || partial "clonemedium failed"
+    VBoxManage closemedium disk "$image" >/dev/null 2>&1 || true  # the image leaves VirtualBox's registry; the file stays
+    VBoxManage modifymedium disk "${dir}/${name}.vdi" --resize $((disk_gb * 1024)) || partial "the disk resize failed"
+    write_seed "${dir}/seed" "$NODE_HOSTNAME" "$NODE_HOSTONLY_IP" "$user" "$keyfile" "$(colon_mac "$mac1")" \
+      "$(colon_mac "$mac2")" || partial "the seed could not be written"
+    genisoimage -quiet -output "${dir}/seed.iso" -volid cidata -joliet -rock \
+      "${dir}/seed/user-data" "${dir}/seed/meta-data" "${dir}/seed/network-config" || partial "genisoimage failed"
+    VBoxManage storagectl "$name" --name SATA --add sata --controller IntelAhci --portcount 2 || partial "storagectl failed"
+    VBoxManage storageattach "$name" --storagectl SATA --port 0 --device 0 --type hdd --medium "${dir}/${name}.vdi" ||
+      partial "attaching the disk failed"
+    VBoxManage storageattach "$name" --storagectl SATA --port 1 --device 0 --type dvddrive --medium "${dir}/seed.iso" ||
+      partial "attaching the seed failed"
+    after="$(file_sha256 "$image")"
+    [[ "$after" == "$before" ]] || { echo "LAB_VM ERROR: the image '$image' changed during the create; stop and report" >&2; exit 3; }
+    echo "LAB_VM created ${name} (kind ${kind}) from ${image##*/} (sha256 ${sha}, unchanged): ${memory} MB, ${cpus} CPUs, ${disk_gb} GB; NIC2 ${NODE_HOSTONLY_IP}; paravirt provider ${provider}; console ${dir}/console.log"
+    ;;
   clone)
     [[ $# -eq 2 || ( $# -eq 4 && "$3" == "--snapshot" ) ]] || usage
     src="$1" name="$2" snap="${4:-}"
