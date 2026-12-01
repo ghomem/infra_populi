@@ -37,3 +37,42 @@
     openvpn_nm_connection: accepted
     user_sysmon: "accepted; to be tested on the monitoring server at the cutover (documentation list, cutover row 11)"
     user_samba: "accepted; to be tested against the client's Zentyal server when that client is migrated (documentation list, cutover row 12)"
+- date: 2026-12-01
+  source: HQ 2026-12-01 (after reviewing the report's decision section with Salatiel), items 1-2
+  # item 1: the accepted gaps new since 2026-11-27, accepted by Salatiel (each list as the report showed it)
+  accepted_gaps:
+    firewall_secure_extra: [internal_forward, internal_forward_list, forward_iniface]
+    hashman_base: [debug_mode]
+    hello_world_flask: [uninstall, ip_address, port, welcome_msg]
+    letsencrypt_base: [automate_deployment, renew_cron_hour, renew_cron_minute, deploy_cron_hour, deploy_cron_minute]
+    linux_policies_user: [username, policies]
+    mariadb_server: [custom_mysqld_configs, custom_mariadb_configs, generate_certificates, ro_user, rw_user]
+    mount_shares_desktop: [symlinks, cache, delay]
+    mysql_db: [ro_user, ro_pass]
+    nginx_frontend_mail: [https_port, imaps_port, smtps_port, smtp_port, letsencrypt_certificate, smtp_helo,
+                          proxy_ssl_verify]
+    nginx_static: [ssl, manage_ssl, static_sslprefix, letsencrypt_certificate, redirect_to_https, redirect_to_www,
+                   redirect_default, allow_directory_listing, servers_create, server_default_create, ip_whitelist,
+                   adhoc_configs, http_port, https_port, additional_ssl_protocols, additional_ssl_ciphers,
+                   base_ssl_protocols_prefix, base_ssl_ciphers_prefix, base_ssl_ciphers_suffix, base_ssl_ecdh_curve]
+    nginx_static_domain: [redirect_to_www, redirect_default, allow_directory_listing, ip_whitelist,
+                          additional_ssl_protocols, additional_ssl_ciphers, servers_create, adhoc_configs, http_port,
+                          https_port, base_ssl_protocols_prefix, base_ssl_ciphers_prefix, base_ssl_ciphers_suffix,
+                          base_ssl_ecdh_curve]
+    node_base_desktop: [screenlock_users, screenlock_timeout_minutes, screenlock_grace_seconds, manage_gnome_screenlock,
+                        customize_syslog_mode, syslog_mode, apt_surface_list, firewall_strict_purge,
+                        firewall_ignore_patterns, password_authentication, ssh_allow_root_login, ssh_port, log_port,
+                        log_check_names]
+    postfix_smtp_base: [extra_sec, dh_params_bits, letsencrypt_certificate]
+    rsyslog_server: [max_sessions, notify_on_connection_close]
+  # item 2: not accepted. Production's users are declared by Hashman, not in node files; what Hashman writes is
+  # production-used and is now checked through the define (variant hashman); the rest of each row is again for acceptance
+  accepted_gaps_not_accepted:
+    user_desktop:
+      ignorekey: "Hashman writes it (ignorekey => true) for production's desktop users: now checked through user_desktop (variant hashman)"
+      myppsigs: "Hashman writes it: checked through user_desktop (variant hashman)"
+      myppwrapped: "Hashman writes it: checked through user_desktop (variant hashman)"
+    user_desktop_sudoer:
+      ignorekey: "Hashman writes it (ignorekey => true) for production's desktop users: now checked through user_desktop_sudoer (variant hashman)"
+      myppsigs: "Hashman writes it: checked through user_desktop_sudoer (variant hashman)"
+      myppwrapped: "Hashman writes it: checked through user_desktop_sudoer (variant hashman)"

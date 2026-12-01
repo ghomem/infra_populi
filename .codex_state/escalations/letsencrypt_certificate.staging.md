@@ -24,17 +24,22 @@ for the same proof before the new master takes over renewals.
 
 ## What Salatiel supplies
 
-- **A delegated test zone** at the DNS provider the define uses. DigitalOcean is recommended: its plugin comes from apt
-  (`python3-certbot-dns-digitalocean`). Hetzner's plugin cannot be installed on Ubuntu 24.04 until the ruling on
-  `letsencrypt_base.behaviour.md` (PEP 668).
+- **A delegated test zone at Hetzner**, the DNS provider production uses (HQ 2026-12-01 item 4). From the fleet data,
+  as a variant and a count only (`fleet_variants.py variant letsencrypt_base provider`, 2026-12-01): production's
+  letsencrypt_base statements set provider `hetzner-cloud` 1, `hetzner` 0, `digitalocean` 0 (other 0, not a literal
+  0). The Hetzner plugin installs since local change #28 (certbot and certbot-dns-hetzner 3.0.0 in one virtual
+  environment, HQ 2026-11-29 ruling 3), and it provides the `dns-hetzner` authenticator the define asks for.
+  (Superseded: the DigitalOcean recommendation of 2026-11-29, made while the Hetzner plugin could not be installed.)
 - **An API token** that can write TXT records in that zone. A dedicated token, revoked after the test, is recommended:
   during a run it is on the lab node in `dns-creds.ini` (0600) and in the node's catalog cache, both reverted after the
   run.
 - **The two files**, mode 0600 (names and keys exactly as here; values are Salatiel's):
   - `~/.config/infra_populi/params/for/letsencrypt_certificate/infra_populi::letsencrypt_base.json`:
-    `{"email": "...", "dns_api_token": "...", "domains": ["<name in the zone>"], "provider": "digitalocean"}`
+    `{"email": "...", "dns_api_token": "...", "domains": ["<name in the zone>"], "provider": "hetzner-cloud"}`
   - `~/.config/infra_populi/params/infra_populi::letsencrypt_certificate.json` (today a fake fixture of the harness):
-    `{"domain": "<name in the zone>", "provider": "digitalocean", "certificate_path": "p8test-staging"}`
+    `{"domain": "<name in the zone>", "provider": "hetzner", "certificate_path": "p8test-staging"}` (the define's
+    Enum has `digitalocean` and `hetzner`; `hetzner` gives `--authenticator dns-hetzner`, the plugin letsencrypt_base
+    installs for `hetzner-cloud`)
 
 ## Then
 
