@@ -81,3 +81,44 @@ earlier reviews passed this gap. It is not caused by the toolchain change: all t
    conditionals before continuing. Earlier passing reviews missed this one.
 3. Roll the toolchain back first. Not recommended: nothing points at the toolchain. A rollback would reinstall 8.11.0
    and 8.24.2 on the master, which is never restored from a snapshot.
+
+## Second stop, 2026-12-02 (after HQ's 2026-12-02 rulings)
+**Status: STOPPED again** (HQ 2026-12-02 ruling 7: "the rest of ruling 7 … Same stop").
+- **Done since the rulings:**
+  - **node_base, round 1:** its RedHat row and check probe the effect: nobody is refused curl (rc 1), and with wheel
+    it runs (rc 0).
+    - One authoring error first: setpriv keeps its capabilities until the exec, so it was replaced by runuser.
+    - Author 20261202T145331Z ALL_PASS; reviewer 20261202T160038Z ALL_PASS; review 20261202T161938Z **PASS**.
+  - **The tools of rulings 3 and 4** (a3ff2bac, full suite 1048 passed).
+  - **The sweep for HQ:** escalations/os-branch-sweep-2026-12-02.md.
+  - **Canary sets 2-4,** on openvox-server 8.18.0 / agent 8.34.0:
+
+    | class | author | reviewer | review |
+    |---|---|---|---|
+    | ssh_secure | 20261202T162836Z ALL_PASS | 20261202T170429Z ALL_PASS | 20261202T171528Z **PASS** |
+    | hashman_base | 20261202T163801Z ALL_PASS | 20261202T172415Z ALL_PASS | 20261202T172927Z **PASS** |
+    | rsyslog_client | 20261202T164238Z ALL_PASS | 20261202T173815Z ALL_PASS | 20261202T175157Z **FAIL, purpose only** |
+
+- **What failed:** rsyslog_client's coverage, not a behaviour. Both runs pass and reproduce.
+  - Its `options` variant renders check_names (`$ActionSendStreamDriverAuthMode x509/name` with the permitted peer;
+    manifest :7, template :15-17, 38-41) and the port. The variant has no peer (peer.runs: base, failover, rhel), so
+    nothing shows forwarding work under name checking, a wrong name refused, or lines arriving on the given port.
+  - The outcome row claims "the peer name enforced"; no uncovered row states the gap.
+  - Production uses both: node_base_desktop passes check_names, and production nodes set the port.
+  - The existing ubuntu2 peer, with a listener on the variant's port, would lift it.
+  - I checked the set myself: this is so.
+- **It is a false PASS of the coverage judgement (2026-11-19 definition).** The set was approved on 2026-11-30 (round 2,
+  4a1b8579) with this untested.
+  - The OS-branch sweep could not catch it: it is a parameter arm, not an OS branch.
+  - It is the second such false PASS today.
+- **Not started:** the four 26.04 nodes and the 26.04 compile. The bring-up script is drafted outside the repository.
+
+### Options for HQ
+1. **(Recommended)** rsyslog_client correction round 3, the last before the cap of 3 for a production class: the
+   options variant gets the ubuntu2 peer with a listener on its port, a check that a line arrives under name checking,
+   and a mismatch control (a permitted peer the peer's certificate does not name) that must be refused. Then the author
+   run, the reviewer, and the rest of ruling 7.
+2. Option 1, and before continuing, extend the sweep to parameter arms the variants render but no peer or probe
+   exercises (the same class of gap, now twice).
+3. Continue the 26.04 builds with rsyslog_client escalated (the run rule's per-class escalation), against ruling 7's
+   stop. Not my call.

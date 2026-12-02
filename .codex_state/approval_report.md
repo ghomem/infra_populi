@@ -9,7 +9,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - Done classes: 90 (90 verified by the Phase 1 reviewer). Owner-validated: postfix_smtp_base_config_file. Retired: nginx_proxy_smtp_auth_ppa. Blocked: none.
 - Verified count: user_lock was shown unverified until 2026-11-27 (89 of 90): a later `P8: migrate` commit (3731d97) changed only the tracker, and the order generator took it as the class's migration while the reviewer, by HQ 2026-11-23 ruling 1, judged the one that changed the class (a795d98, PASS); the generator now applies the same ruling.
 - Production machines follow the corrected rule (HQ 2026-11-27 item 6): a conditional include counts only where it is turned on, and a class on one OS family's branch says so.
-- Behaviour (Phase 3): 1 deferred, 2 finding, 86 pass, 1 stale.
+- Behaviour (Phase 3): 1 deferred, 2 finding, 86 pass, 1 review-failed.
 - Behaviour on 26.04 (its own runs and reviews; HQ 2026-12-02 ruling 4): 2 not-run, 88 unreviewed.
 - Re-verification after the rename (HQ review of the behaviour suite, ruling 9): 90 rename reviews, 90 PASS, 0 FAIL; re-run by the reviewer: 34 (24 whose node-visible names changed, 10 drawn at random). Of the passes, 1 with a check environment-lifted (HQ 2026-11-29 ruling 1): filesystem_apt.
 - Open rows (outcomes no check probes): 69 in 53 classes.
@@ -144,7 +144,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | nginx_frontend_mail | 0 | ubuntu + ubuntu2 | pass | unreviewed | 7 | 1 |  |  |  |
 | nginx_static | 0 | ubuntu | pass | unreviewed | 3 | 1 |  |  |  |
 | nginx_static_domain | 1 | ubuntu | pass | unreviewed | 5 | 2 |  |  |  |
-| node_base | 58 | ubuntu | stale | unreviewed | 12 | 1 |  |  |  |
+| node_base | 58 | ubuntu | pass | unreviewed | 12 | 1 |  |  |  |
 | node_base_desktop | 0 | gnome | pass | unreviewed | 11 | 1 |  |  |  |
 | node_base_domain_desktop | 0 | ubuntu | pass | unreviewed | 7 | 0 |  |  |  |
 | openvpn_domain | 0 | ubuntu + dc | pass | unreviewed | 6 | 0 | yes |  | #17 |
@@ -160,7 +160,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | puppet_reports_cleanup | 1 | ubuntu | pass | unreviewed | 2 | 1 |  |  |  |
 | rsyslog_apparmor_exception | 1 | ubuntu | pass | unreviewed | 3 | 0 |  |  |  |
 | rsyslog_base | 77 | ubuntu | pass | unreviewed | 8 | 1 |  |  | #1, #23 |
-| rsyslog_client | 76 | ubuntu + ubuntu2 | pass | unreviewed | 9 | 0 |  |  | #22 |
+| rsyslog_client | 76 | ubuntu + ubuntu2 | review-failed | unreviewed | 9 | 0 |  |  | #22 |
 | rsyslog_server | 1 | ubuntu | pass | unreviewed | 6 | 1 |  |  |  |
 | sftp_only | 0 | ubuntu | pass | unreviewed | 4 | 0 |  |  |  |
 | ssh_secure | 58 | ubuntu | pass | unreviewed | 8 | 3 |  |  | #8 |
@@ -902,7 +902,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### node_base
 
 - **Purpose:** The base of a generic Ubuntu server: hardened SSH (key-only, no root login, a fixed set of ciphers, MACs and key exchange), a default-drop firewall that admits SSH from the node's ACL and drops IPv6, base packages without unattended upgrades, the local tree with the server update scripts, restricted network tools, and time kept by NTP.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 58.
+- **Behaviour:** pass; node ubuntu; production machines: 58.
 - **Behaviour on 26.04:** unreviewed — not run; rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
@@ -1169,7 +1169,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### rsyslog_client
 
 - **Purpose:** Forwards all of the node's local logs to a remote rsyslog server over TLS, authenticated with the node's Puppet certificate and CA, with the target optionally pinned in /etc/hosts.
-- **Behaviour:** pass; node ubuntu, peer ubuntu2; production machines: 76.
+- **Behaviour:** review-failed — purpose; node ubuntu, peer ubuntu2; production machines: 76.
 - **Behaviour on 26.04:** unreviewed — not run; rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**

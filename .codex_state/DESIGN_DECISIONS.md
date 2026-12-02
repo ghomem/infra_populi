@@ -3334,3 +3334,71 @@ Carried out:
   - OS detection inside shipped scripts (files/sysmon/check_os_version.sh, files/sysmon/check_package_count.sh,
     files/user_kde_lock_screen/configure_lock_screen.sh, templates/apt/apt-check-updates-v2.sh.erb);
   - conditions on package-version facts (ssh_secure's `ssh_server_version_release`, local change #8).
+
+## 2026-12-02 — The master's corrupt apt list, and its package file verification (HQ 2026-12-02 ruling 6)
+- **When it was written:** not recoverable from the file. I removed it on 2026-12-01 at 22:26:33Z (journal, sudo).
+  - Before removing it I listed it: `-rw-r--r-- root root 169663 Nov 16 11:17`. apt sets a list file's mtime to the
+    server's Last-Modified, so this dates the archive's copy (2026-11-16), not the local write.
+- **When it went bad**, from the master's journal and logs:
+  - **2026-11-26 09:25-09:26:57Z:** unattended-upgrade installed security updates and then auto-removed the old
+    kernels. Each step opens apt's cache after dpkg's status changed, which rebuilds it from every list file, this one
+    included. It succeeded.
+  - **2026-11-26 ~20:27Z:** the battery died during a boot (that boot's last journal entry is 20:26:54Z). Salatiel's
+    manual fsck followed (DESIGN_DECISIONS 2026-11-26: "an ext4 error the initramfs fsck would not repair").
+  - **2026-11-27 06:13:20Z:** unattended-upgrade found nothing to upgrade. The lists had not changed, so the cache was
+    probably not rebuilt; this run says nothing either way.
+  - **2026-11-27 22:27:15Z:** apt-daily (its first `apt-get update` since 2026-11-25 21:37Z) failed: "Encountered a
+    section with no Package: header … Problem with MergeList …noble-security_multiverse_i18n_Translation-en". It is
+    the first such error in the journal.
+  - **No apt update ran between the two.** apt-daily ran at 2026-11-25 21:37Z and next at 2026-11-27 22:27Z.
+- **So it dates from the 2026-11-26 disk incident, not from the archive outage.**
+  - The file's content changed between the last clean parse (2026-11-26 09:26:57Z) and the first failure
+    (2026-11-27 22:27:15Z), with nothing in that window writing it. The window holds the power cut and the fsck.
+  - The archive outage began on 2026-12-01, after the first failure.
+  - Besides, apt checks every fetched list against the signed InRelease before it replaces the old one. A bad fetch is
+    rejected and never written.
+  - The conclusion rests on the logs; the file itself is gone.
+- **The verification:** `dpkg --verify` on the master: 760 packages, 55.2 s, 6 files differ from their packages.
+  - **Four configuration files the lab changed on purpose:** /etc/default/puppetserver (the lab's 1g heap, kept at the
+    toolchain change), the production environment's hiera.yaml, puppet.conf, and /etc/sudoers (mtime 2026-01-10, the
+    lab's setup).
+  - **Two data files damaged:** python-babel-localedata 2.10.3-3build1, locale-data/yue.dat and zu.dat. Compared with
+    the same version's .deb, fetched with `apt-get download` into a temporary directory, removed afterwards:
+    - yue.dat: 104,651 of 183,287 bytes differ, and 103,917 of those are zero on disk;
+    - zu.dat: 61,191 of 180,882 bytes differ, and 44,535 of those are zero on disk.
+
+    Zero-filled blocks are what an unclean shutdown leaves. Their ctime is still the install date (2026-01-10), so
+    they cannot be dated. Only python3-babel depends on the package. Nothing of Puppet's is among the 6.
+- **Found on the way: the master upgrades itself.** apt-daily-upgrade runs unattended-upgrades on the master (Ubuntu
+  origins only: noble, noble-security, ESM); the nodes have it disabled.
+  - The corrupt list blocked it from 2026-11-27 to 2026-12-01.
+  - It caught up today at 14:09-14:11Z, right after `lab_power.sh up` and before today's runs: 32 packages, among them
+    ca-certificates, git, jq, krb5, python3.12, rsync, rsyslog, libexpat1 and zip.
+  - No OpenVox package was among them.
+  - The canary's 90-class compile comparison and composites (2026-12-01) predate these upgrades.
+- **Decisions for HQ:**
+  - (a) reinstall python-babel-localedata on the master (`apt-get install --reinstall`), a recorded change;
+  - (b) keep or disable unattended upgrades on the master.
+
+## 2026-12-02 — HQ's canary rulings carried out; the canary stopped again on rsyslog_client
+- **Ruling 2:** node_base, round 1, review PASS (20261202T161938Z).
+  - Recorded as a false PASS of the coverage judgement: the set was approved with node_base.pp:125-126 untested.
+  - Authoring lesson: setpriv keeps the caller's capabilities until its exec, so an execute-permission probe needs
+    runuser.
+- **Rulings 3 and 4:**
+  - built (a3ff2bac);
+  - the sweep for HQ is escalations/os-branch-sweep-2026-12-02.md;
+  - no set beyond node_base was changed.
+- **Ruling 5:** the 2026-12-01 `--defaults` report (48 pass, 35 need parameters, 7 refusals) is the reference for the
+  next toolchain change.
+- **Ruling 6:** the entry above.
+- **Ruling 7:**
+  - **Canary passes:** ssh_secure and hashman_base PASS.
+  - **rsyslog_client's review FAILed on purpose (20261202T175157Z):** check_names and the port are rendered in the
+    options variant, which has no peer, so they are not exercised. The set was approved on 2026-11-30 with that gap,
+    which makes it a second false PASS of the coverage judgement.
+  - The run stopped as ruled: escalations/toolchain-canary-2026-12-02.md, "Second stop".
+  - The 26.04 nodes and the 26.04 compile are not started.
+- **Facts superseded:**
+  - "nodes.yml has no platforms" now reads: ubuntu2404 is the default platform and ubuntu2604 the 26.04 one.
+  - The reviewer may be given `--platform <name>`.

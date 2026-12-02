@@ -2,7 +2,13 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-162 entries; 6 marked superseded (in whole or part); newest first.
+164 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-02 — HQ's canary rulings carried out; the canary stopped again on rsyslog_client
+- (no numbered/Rule/Decision lines; read the entry)
+
+## 2026-12-02 — The master's corrupt apt list, and its package file verification (HQ 2026-12-02 ruling 6)
+- (no numbered/Rule/Decision lines; read the entry)
 
 ## 2026-12-02 — Rulings 3 and 4 built: the OS-branch list in the review, and per-platform runs
 - (no numbered/Rule/Decision lines; read the entry)
