@@ -300,8 +300,8 @@ checks:
 - id: on-redhat-the-tools-are-restricted-to-the-rhel-group
   variant: rhel
   what: on RedHat the restricted commands belong to the group the lab Hiera names for RedHat (wheel), mode 750, and the
-    restriction holds; an unprivileged process (nobody) outside wheel is refused curl, and the same process given wheel
-    as a supplementary group runs it
+    restriction holds; an unprivileged user (nobody) outside wheel is refused curl, and the same user given wheel as a
+    supplementary group runs it
   control: negative
   derived_from:
   - path: manifests/node_base.pp
@@ -314,18 +314,18 @@ checks:
       => $restricted_group , restricted_mode => $restricted_mode }'
   probe: |
     stat -c '%n %U:%G %a' /usr/bin/wget /usr/bin/curl /usr/bin/ssh
-    setpriv --reuid=nobody --regid=nobody --clear-groups /usr/bin/curl --version >/dev/null 2>&1; echo "outside wheel: rc $?"
-    setpriv --reuid=nobody --regid=nobody --groups=wheel /usr/bin/curl --version >/dev/null 2>&1; echo "wheel member: rc $?"
+    runuser -u nobody -- /usr/bin/curl --version >/dev/null 2>&1; echo "outside wheel: rc $?"
+    runuser -u nobody -G wheel -- /usr/bin/curl --version >/dev/null 2>&1; echo "wheel member: rc $?"
   mismatch:
     varies: the supplementary group of the second process (nobody's own group instead of wheel), which the restriction
       must refuse
     probe: |
       stat -c '%n %U:%G %a' /usr/bin/wget /usr/bin/curl /usr/bin/ssh
-      setpriv --reuid=nobody --regid=nobody --clear-groups /usr/bin/curl --version >/dev/null 2>&1; echo "outside wheel: rc $?"
-      setpriv --reuid=nobody --regid=nobody --groups=nobody /usr/bin/curl --version >/dev/null 2>&1; echo "wheel member: rc $?"
+      runuser -u nobody -- /usr/bin/curl --version >/dev/null 2>&1; echo "outside wheel: rc $?"
+      runuser -u nobody -G nobody -- /usr/bin/curl --version >/dev/null 2>&1; echo "wheel member: rc $?"
   expect:
     rc: 0
-    stdout: '\A/usr/bin/wget root:wheel 750\n/usr/bin/curl root:wheel 750\n/usr/bin/ssh root:wheel 750\noutside wheel: rc 126\nwheel
+    stdout: '\A/usr/bin/wget root:wheel 750\n/usr/bin/curl root:wheel 750\n/usr/bin/ssh root:wheel 750\noutside wheel: rc 1\nwheel
       member: rc 0\n\Z'
 - id: production-parameters-strict-keep-and-boot-run
   variant: prod

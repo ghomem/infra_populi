@@ -33,4 +33,10 @@
 # one account, setpriv is /bin/setpriv, the clean node has curl and ssh root:root 755 and no wget (packages_base
 # installs it on RedHat). Recorded as a false PASS of the coverage judgement (HQ 2026-11-19 definition): the set was
 # approved as covering the purpose with this branch untested.
+# 2026-12-02, an authoring error in round 1 (run 20261202T142114Z-author, rhel: "outside wheel: rc 0" with the tools
+# root:wheel 750): setpriv keeps the caller's capabilities until its exec, so the kernel's execute check passed as
+# nobody (CAP_DAC_OVERRIDE) and /proc/self/status read no capabilities only afterwards. Measured by hand on the clean
+# Ubuntu node with a root:sudo 750 copy of id: setpriv --reuid=nobody ran it (rc 0), runuser -u nobody was refused
+# (rc 1), runuser -u nobody -G sudo ran it (rc 0), runuser -u nobody -G nogroup was refused (rc 1). The check now uses
+# runuser; refused is rc 1 (runuser's own exit when the exec is denied). The failed run's results stay.
 ```
