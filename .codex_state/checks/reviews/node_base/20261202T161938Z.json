@@ -1,0 +1,152 @@
+{
+ "class": "node_base",
+ "at": "20261202T161938Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "production-parameters-strict-keep-and-boot-run: node_base.pp:162-165 includes puppet_boot_run when run_puppet_on_boot is true (prod params set it); baseline puppet_boot_run.pp installs the script root:root 0750 and enables service puppet_boot_run, so 'enabled' and 'root:root 750' follow; ssh_strict true takes firewall_secure.pp:87-90 (no 110 SSH rules), matching 'rate-limit rules: 0' with -P INPUT DROP",
+  "prod-two-unmanaged-rules-are-planted: node_base.pp:101 forwards strict_purge (false in prod) and ignore_patterns ([p8test-keep]) to firewall_secure; the action appends exactly the two rules mutates declares and the read-only effect counts them in INPUT (2), the setup the next check needs; firewall_secure.pp:40-45 then purges INPUT with the ignore regex, which the following check verifies (kept 1, other 0)",
+  "the-apt-scripts-are-in-server-mode: node_base.pp:114-119 passes server_mode true and an empty apt_surface_list; baseline filesystem_apt.pp:53-55 then renders the server list (holds nginx-core, postfix, rsyslog-gnutls; firefox only in the desktop list) and :72-82 creates apt-update-surface-desktop.sh only when not server_mode, so the expected listed/not-listed lines and no-desktop-link follow",
+  "purpose covered: Purpose (base of a generic Ubuntu server) matches the baseline header 'basic desirable properties of a generic Ubuntu node' and manifest lines 52-169. Every component and every OS arm is mapped (os_branches: 7 arms, 0 NOT COVERED): sentinels per component (packages_base, sysmon_base, ipv6 drop 600 rule, lib64 link, apt scripts), SSH by negotiation (node_base cipher/MAC/kex accepted to publickey-only, curve25519 kex refused, permitrootlogin no, cipher mismatch control), firewall_secure not _extra with the ACL whitelisted and default drop, unattended-upgrades absent, server-mode apt list, restricted tools by group/mode on Ubuntu and by actual execution refusal on rhel9, ntpsec synchronising to the Hiera server, DNS and boot run untouched by default, the RedHat branch (firewalld masked, chronyd, yum scripts) on rhel9, and the production parameters (ssh_strict, strict_purge false with ignore pattern kept across an agent run, run_puppet_on_boot) in the prod variant. The SSH/firewall blocking of other sources is left to the component sets (firewall_secure, ssh_secure); node_base's own job is applying them with its parameters, which is tested. The accepted_gap row lists only forwarded parameters production does not set on node_base; none hides a lab-testable default behaviour. My run: ALL_PASS in base, rhel and prod, clean-phase controls as required."
+ ],
+ "review_s": 1140.6,
+ "check_file_sha256": "a528a1f41018b7f1650109bb24baaa1bea0de5bcedb91827be7d4cb544f9186f",
+ "content_sha256": "a528a1f41018b7f1650109bb24baaa1bea0de5bcedb91827be7d4cb544f9186f",
+ "reviewer_result": "20261202T160038Z-reviewer",
+ "author_result": "20261202T145331Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "e72b3b2a-b891-4b73-afb1-c30551dbf9b5",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "e72b3b2a-b891-4b73-afb1-c30551dbf9b5",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "61-76",
+   "arm": "if $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-firewalld-masked-chrony-and-the-yum-scripts (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "110-112",
+   "arm": "if $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-firewalld-masked-chrony-and-the-yum-scripts (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "112-120",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check the-base-components-are-all-applied (base run on ubuntu)",
+    "exercised: check the-apt-scripts-are-in-server-mode (base run on ubuntu)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "125-127",
+   "arm": "if $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-the-tools-are-restricted-to-the-rhel-group (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "127-129",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check the-tools-are-restricted-to-the-hiera-group (base run on ubuntu)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "135-148",
+   "arm": "if $facts['os']['family'] == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-firewalld-masked-chrony-and-the-yum-scripts (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "148-161",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check ntp-keeps-the-time (base run on ubuntu)"
+   ]
+  }
+ ]
+}
