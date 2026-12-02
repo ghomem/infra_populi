@@ -22,11 +22,16 @@ Values and output:
                                 hyphenated>)
   --params <dir>                more params fixtures, searched before the suite's own (repeatable)
   --variant <name>              run only this variant (repeatable; default all)
+  --platform <name>             run on a platform: a run's node is the kind `--map` gives for its set's kind; a run
+                                whose kind has no --map is not run there (NOT_RUN: "not run on this platform"); a peer
+                                keeps its own kind. The record names the platform.
+  --map <kind>=<kind>           with --platform: the kind standing in for a set's node kind (repeatable)
   --no-variants                 the base run only
   --out <dir>                   records (default ./behaviour-results): <dir>/<class>/<UTC>.json and .xml
   --checks <dir>                the sets (default: this suite's checks/)
   --ssh "<ssh command>"         default "ssh -o BatchMode=yes"
-Exit: 0 all pass, 1 findings, 2 invalid set, 3 apply or environment failure, 4 skipped (the worst over all classes).
+Exit: 0 all pass, 1 findings, 2 invalid set, 3 apply or environment failure, 4 skipped or not run on the platform
+(the worst over all classes).
 """
 
 import argparse
@@ -70,6 +75,8 @@ def main() -> int:
     ap.add_argument("--params", action="append", default=[])
     ap.add_argument("--variant", action="append")
     ap.add_argument("--no-variants", action="store_true")
+    ap.add_argument("--platform")
+    ap.add_argument("--map", action="append", default=[])
     ap.add_argument("--out", default="behaviour-results")
     ap.add_argument("--checks")
     ap.add_argument("--ssh", default="ssh -o BatchMode=yes")
@@ -112,10 +119,18 @@ def main() -> int:
     provider = runner.Provider(shell, shlex.split(a.provider) if a.provider else None, given)
     applier = runner.Applier(a.apply, shell, shlex.split(a.apply_command or a.classify or "") or None,
                              a.modulepath, a.hiera_config)
+    if a.map and not a.platform:
+        raise SystemExit("--map needs --platform")
+    platform = None
+    if a.platform:
+        pairs = [m.partition("=") for m in a.map]
+        if any(not k or not v for k, _, v in pairs):
+            raise SystemExit("bad --map: <kind>=<kind>")
+        platform = {"name": a.platform, "map": {k: v for k, _, v in pairs}}
     outcomes = []
     for cls in classes:
         run = runner.Run(checks / f"{cls}.yml", provider, applier, shell, {"name": sname, "addr": saddr},
-                         a.localdir, others, params_dirs)
+                         a.localdir, others, params_dirs, platform)
         record = run.run(a.apply, [] if a.no_variants else a.variant)
         stem = results.write(Path(a.out), cls, record, runner.now())
         outcomes.append(record["outcome"])

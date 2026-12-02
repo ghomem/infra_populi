@@ -14,9 +14,17 @@ derived from the pinned baseline, probed on the node only, with negative control
                                  failure is a FINDING). The runner's record becomes the engine's result (envelope,
                                  outcomes table): JSON + JUnit XML in .codex_state/checks/results/<class>/<UTC>-<role>.
                                  Exit 0 all pass, 1 findings, 2 invalid set, 3 apply/environment failure.
-  phase3.py spot <class> [--n N] [--seed S]
+  phase3.py spot <class> [--n N] [--seed S] [--platform P]
                                  reviewer: N random derived_from references (default 3), each printed with the
-                                 baseline lines read fresh from the upstream pin, beside the check's probe/expect.
+                                 baseline lines read fresh from the upstream pin, beside the check's probe/expect;
+                                 then every OS-family and OS-release branch of the class with the row that exercises
+                                 it, or NOT COVERED (os_branches.py; HQ 2026-12-02 ruling 3: the coverage step's input).
+
+Platforms (HQ 2026-12-02 ruling 4): `run`, `spot`, `verdict` and `state` take `--platform <name>`, a platform of
+.codex_state/lab/nodes.yml (`nodes.py platforms`) and nothing else. The default platform (no flag) keeps its results and
+reviews where they always were; another platform's live in .codex_state/checks/platforms/<name>/{results,reviews}/,
+so a run there never overwrites the default's evidence. A run there uses the kind the platform maps each node kind to;
+a run (base or variant) whose kind it does not map is NOT_RUN, "not run on this platform", never a pass.
   phase3.py sweep                approved, unchanged sets whose uncovered rows the HQ batch-15 ruling-3 rule would
                                  refuse, with the row count (the scheduled sweep)
   phase3.py state [<class> ...]  behaviour state per class (HQ 2026-11-16), DERIVED from the check, result and
@@ -181,6 +189,20 @@ RENAME_REVIEWS = Path(os.environ.get("P8_RENAME_REVIEWS") or REPO / ".codex_stat
 def phase3_dir() -> Path:
     """Where the engine keeps its records of the sets: results/ and reviews/ (and, before the move, the sets)."""
     return Path(os.environ.get("P8_PHASE3_DIR") or REPO / ".codex_state" / "checks")
+
+
+def records_dir(platform: str | None = None) -> Path:
+    """A platform's results/ and reviews/ (HQ 2026-12-02 ruling 4): the default platform's where they always were,
+    another's under platforms/<name>/, so no run on one overwrites another's evidence."""
+    return phase3_dir() / "platforms" / platform if platform else phase3_dir()
+
+
+def platform_arg(name: str | None) -> str | None:
+    """A --platform value: a platform nodes.yml defines (else exit), None for the default platform."""
+    if name is None:
+        return None
+    import nodes  # noqa: PLC0415
+    return None if nodes.platform_map(nodes.load(), name) is None else name
 
 
 SUITE = REPO / "spec" / "behaviour"
@@ -968,7 +990,7 @@ def junit_suites(suites, cls: str, record: dict) -> None:
 
 
 def write_outputs(cls: str, record: dict) -> Path:
-    out = phase3_dir() / "results" / cls
+    out = records_dir(record.get("platform")) / "results" / cls
     out.mkdir(parents=True, exist_ok=True)
     stem = out / f"{record['at']}-{record['role']}"
     stem.with_suffix(".json").write_text(json.dumps(record, indent=1) + "\n")
@@ -976,7 +998,7 @@ def write_outputs(cls: str, record: dict) -> Path:
     return stem
 
 
-def public_run(cls: str) -> tuple[dict | None, str]:
+def public_run(cls: str, platform: str | None = None) -> tuple[dict | None, str]:
     """The run itself, through the public runner with the lab as its provider (HQ review of the behaviour suite,
     ruling 2): behaviour_lab.py's command mode, the gate-v2 harness applying after checking it renders exactly the
     runner's manifest. The caller holds the lab lock. Returns the runner's record (None if it wrote none) and its
@@ -984,7 +1006,7 @@ def public_run(cls: str) -> tuple[dict | None, str]:
     import tempfile  # noqa: PLC0415
     import behaviour_lab  # noqa: PLC0415
     with tempfile.TemporaryDirectory(prefix="phase3-") as out:
-        cmd, env = behaviour_lab.runner_command(Path(out), checks=sets_dir())
+        cmd, env = behaviour_lab.runner_command(Path(out), checks=sets_dir(), platform=platform)
         env["P8_LAB_LOCKED"] = "1"
         env["BEHAVIOUR_LAB_CHECKS"] = str(sets_dir())
         proc = subprocess.Popen(cmd + [cls], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -1001,13 +1023,14 @@ def public_run(cls: str) -> tuple[dict | None, str]:
 # The runner's record keys the engine's result takes over as they are (the envelope, the outcomes table and the
 # freshness judgement stay the engine's).
 TAKEN = ("clean", "apply", "applied", "findings", "not_run", "session", "node_agent", "peer_agent", "reboot",
-         "variants", "manifest_sha256")
+         "variants", "manifest_sha256", "not_run_reason")
 
 
-def cmd_run(cls: str, role: str) -> int:
+def cmd_run(cls: str, role: str, platform: str | None = None) -> int:
     started = now()
     problems, data, raw = validate(cls)
-    record = {"class": cls, "role": role, "at": started, "runner": git_head(), "baseline": data.get("baseline"),
+    record = {"class": cls, "role": role, "at": started, "platform": platform, "runner": git_head(),
+              "baseline": data.get("baseline"),
               "check_file_sha256": hashlib.sha256(raw).hexdigest(), "content_sha256": content_sha(raw),
               "valid": not problems, "problems": problems,
               "clean": [], "apply": None, "applied": [], "findings": [], "not_run": [], "outcome": None}
@@ -1041,6 +1064,9 @@ def cmd_run(cls: str, role: str) -> int:
     import nodes  # noqa: PLC0415
     inventory = nodes.load()["nodes"]
     node = nodes.select(nodes.load(), cls=cls)
+    pmap = nodes.platform_map(nodes.load(), platform)
+    if pmap is not None and node["kind"] in pmap:
+        node = nodes.select(nodes.load(), kind=pmap[node["kind"]])
     record["node"] = node["kind"]
     record["nodes"] = {"node": {"kind": node["kind"], "snapshot": node.get("baseline_snapshot")}}
     try:
@@ -1051,7 +1077,7 @@ def cmd_run(cls: str, role: str) -> int:
             if peer["status"] != "active":
                 record["problems"].append(f"peer node {peer['kind']} is {peer['status']}")
                 return finish("ENVIRONMENT_FAILED", 3)
-        pub, tail = public_run(cls)
+        pub, tail = public_run(cls, platform)
         if pub is None:
             record["problems"].append(f"the public runner wrote no record: {tail.strip()[-300:]}")
             return finish("ENVIRONMENT_FAILED", 3)
@@ -1068,11 +1094,23 @@ def cmd_run(cls: str, role: str) -> int:
         subprocess.run([str(TOOLS / "lab_lock.sh"), "release", str(os.getpid())], capture_output=True)
 
 
-OUTCOME_RC = {"ALL_PASS": 0, "FINDINGS": 1, "INVALID_SET": 2, "APPLY_FAILED": 3, "ENVIRONMENT_FAILED": 3}
-OUTCOME_ORDER = ["INVALID_SET", "ENVIRONMENT_FAILED", "APPLY_FAILED", "FINDINGS", "ALL_PASS"]
+OUTCOME_RC = {"ALL_PASS": 0, "FINDINGS": 1, "INVALID_SET": 2, "APPLY_FAILED": 3, "ENVIRONMENT_FAILED": 3, "NOT_RUN": 4}
+OUTCOME_ORDER = ["INVALID_SET", "ENVIRONMENT_FAILED", "APPLY_FAILED", "FINDINGS", "ALL_PASS", "NOT_RUN"]
+NOT_RUN = "not run on this platform"
 # ------------------------------------------------------------------ reviewer: spot + verdict
 
-def cmd_spot(cls: str, n: int, seed: int | None) -> int:
+def show_branches(cls: str, data: dict, platform: str | None) -> list[dict]:
+    """The class's OS-conditional branches and what of the set covers each (os_branches.py, HQ 2026-12-02 ruling 3):
+    printed for the reviewer's coverage step, and returned for the verdict to record."""
+    import nodes  # noqa: PLC0415
+    import os_branches  # noqa: PLC0415
+    rows = os_branches.coverage(cls, raw_set(cls), nodes.platform_map(nodes.load(), platform))
+    print()
+    os_branches.show_coverage(cls, rows)
+    return rows
+
+
+def cmd_spot(cls: str, n: int, seed: int | None, platform: str | None = None) -> int:
     problems, data, _ = validate(cls)
     if problems:
         print(f"INVALID {cls}: the set does not validate; spot-check nothing", file=sys.stderr)
@@ -1088,6 +1126,7 @@ def cmd_spot(cls: str, n: int, seed: int | None) -> int:
             print("\n".join(f"  | {l}" for l in text.splitlines()))
         print("\nJudge: do these baseline lines make the behaviour impossible to observe on this lab's node, as stated,"
               " and would the named node kind lift it?")
+        show_branches(cls, data, platform)
         return 0
     refs = [(c, r) for c in data["checks"] for r in c["derived_from"]]
     seed = seed if seed is not None else random.SystemRandom().randrange(1 << 30)
@@ -1113,11 +1152,14 @@ def cmd_spot(cls: str, n: int, seed: int | None) -> int:
                   "\n".join(f"  $ {l}" for l in c["mismatch"]["probe"].strip().splitlines()))
         print(f"expect: {json.dumps(c.get('expect') or {'rc': 0})}")
     print("\nJudge each: does the probe + expect test what these baseline lines declare, under the fixture?")
+    show_branches(cls, data, platform)
+    print("\nCoverage step: judge every arm above. One marked NOT COVERED is a part of the purpose no row exercises; "
+          "unless a check tests its effect after all (name it), or no node kind the lab can run takes it, it is a gap.")
     return 0
 
 
-def latest(cls: str, role: str) -> dict | None:
-    files = sorted((phase3_dir() / "results" / cls).glob(f"*-{role}.json"))
+def latest(cls: str, role: str, platform: str | None = None) -> dict | None:
+    files = sorted((records_dir(platform) / "results" / cls).glob(f"*-{role}.json"))
     return json.loads(files[-1].read_text()) if files else None
 
 
@@ -1158,7 +1200,12 @@ def failing_checks(record: dict) -> list[str]:
     return out
 
 
-def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", purpose_evidence: str = "") -> int:
+def branch_record(rows: list[dict]) -> list[dict]:
+    return [{k: r[k] for k in ("path", "lines", "arm", "taken_on", "status", "by")} for r in rows]
+
+
+def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", purpose_evidence: str = "",
+                platform: str | None = None) -> int:
     if derived not in ("ok", "fail") or not evidence:
         raise SystemExit("ERROR: verdict needs --derived ok|fail and at least one --evidence")
     # HQ 2026-11-18 ruling C1: the reviewer also judges whether the checks test the class's stated purpose
@@ -1173,8 +1220,8 @@ def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", 
         record = {"class": cls, "at": now(), "verdict": verdict, "deferral": True, "checks": checks,
                   "evidence": evidence, "check_file_sha256": hashlib.sha256(raw).hexdigest(),
                   "content_sha256": content_sha(raw), "findings": [],
-                  "review_s": None}
-        out = phase3_dir() / "reviews" / cls
+                  "review_s": None, "platform": platform, "os_branches": branch_record(branch_rows(cls, data, platform))}
+        out = records_dir(platform) / "reviews" / cls
         out.mkdir(parents=True, exist_ok=True)
         path = out / f"{record['at']}.json"
         path.write_text(json.dumps(record, indent=1) + "\n")
@@ -1184,7 +1231,7 @@ def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", 
             print(f"evidence {e}")
         print(f"persisted {path.relative_to(REPO) if path.is_relative_to(REPO) else path}")
         return 0 if verdict == "PASS" else 1
-    mine, theirs = latest(cls, "reviewer"), latest(cls, "author")
+    mine, theirs = latest(cls, "reviewer", platform), latest(cls, "author", platform)
     checks = {}
     checks["reviewer_run"] = "ok" if mine and mine["valid"] and mine["outcome"] in ("ALL_PASS", "FINDINGS") else "fail"
     checks["author_run"] = "ok" if theirs and theirs["valid"] and theirs["outcome"] in ("ALL_PASS", "FINDINGS") \
@@ -1205,12 +1252,19 @@ def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", 
               "review_s": review_s, "check_file_sha256": mine and mine["check_file_sha256"],
               "content_sha256": mine and mine.get("content_sha256"),
               "reviewer_result": mine and f"{mine['at']}-reviewer", "author_result": theirs and f"{theirs['at']}-author",
-              "findings": all_findings(mine or {}), "nodes": ran}
-    out = phase3_dir() / "reviews" / cls
+              "findings": all_findings(mine or {}), "nodes": ran, "platform": platform,
+              "not_run": not_run_runs(mine or {}),
+              "os_branches": branch_record(branch_rows(cls, data, platform))}
+    out = records_dir(platform) / "reviews" / cls
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{record['at']}.json"
     path.write_text(json.dumps(record, indent=1) + "\n")
     print(f"VERDICT {verdict}\nclass {cls}\nchecks {json.dumps(checks)}\nfindings {record['findings']}")
+    if platform:
+        print(f"platform {platform}" + (f"; {NOT_RUN}: {', '.join(record['not_run'])}" if record["not_run"] else ""))
+    uncovered = [f"{b['path']}:{b['lines']} {b['arm'][:60]}" for b in record["os_branches"] if b["status"] == "NOT COVERED"]
+    if uncovered:
+        print(f"os branches no row exercises (judged with --purpose {purpose}): " + "; ".join(uncovered))
     for role_name, e in ran.items():
         print(f"{role_name} {e.get('kind')} {e.get('snapshot')} boot {str(e.get('boot_id'))[:8]} "
               f"{'fresh' if e.get('fresh') else 'NOT FRESH'}")
@@ -1224,6 +1278,18 @@ def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", 
 
 # ------------------------------------------------------------------ behaviour state (derived)
 
+def branch_rows(cls: str, data: dict, platform: str | None) -> list[dict]:
+    import nodes  # noqa: PLC0415
+    import os_branches  # noqa: PLC0415
+    return os_branches.coverage(cls, raw_set(cls), nodes.platform_map(nodes.load(), platform))
+
+
+def not_run_runs(record: dict) -> list[str]:
+    """The runs of a record not run on its platform (HQ 2026-12-02 ruling 4): `base` and variant names."""
+    out = ["base"] if record.get("not_run_reason") and not record.get("clean") else []
+    return out + [n for n, v in (record.get("variants") or {}).items() if v.get("outcome") == "NOT_RUN"]
+
+
 def runs_fresh(data: dict, record: dict | None) -> bool:
     """Every run of the reviewer's record, the base and each variant, had its nodes fresh: the node, and the peer for the
     runs the set's peer serves (HQ 2026-11-27 item 2: `peer.runs`, the base run by default)."""
@@ -1232,7 +1298,11 @@ def runs_fresh(data: dict, record: dict | None) -> bool:
     sys.path.insert(0, str(REPO / "spec" / "behaviour" / "lib"))
     from behaviour import setfile  # noqa: PLC0415
     with_peer = setfile.peer_runs(data)
-    for name, run in [("base", record)] + list((record.get("variants") or {}).items()):
+    skipped = set(not_run_runs(record))
+    runs = [(n, r) for n, r in [("base", record)] + list((record.get("variants") or {}).items()) if n not in skipped]
+    if not runs:
+        return False
+    for name, run in runs:
         nodes = run.get("nodes") or {}
         want = {"node", "peer"} if name in with_peer else {"node"}
         if set(nodes) != want or not all(e.get("fresh") for e in nodes.values()):
@@ -1240,8 +1310,8 @@ def runs_fresh(data: dict, record: dict | None) -> bool:
     return True
 
 
-def latest_review(cls: str) -> dict | None:
-    files = sorted((phase3_dir() / "reviews" / cls).glob("*.json"))
+def latest_review(cls: str, platform: str | None = None) -> dict | None:
+    files = sorted((records_dir(platform) / "reviews" / cls).glob("*.json"))
     return json.loads(files[-1].read_text()) if files else None
 
 
@@ -1249,14 +1319,49 @@ def incomplete_run(record: dict | None) -> str | None:
     """A run that ended before its checks could judge the class (its apply failed, its environment failed, its set was
     invalid, ...) and names no failing check: its outcome, with the variants that did not pass. None for a run that
     passed, or whose failure failing_checks() names."""
-    if not record or record.get("outcome") in (None, "ALL_PASS") or failing_checks(record):
+    if not record or record.get("outcome") in (None, "ALL_PASS", "NOT_RUN") or failing_checks(record):
         return None
-    bad = [n for n, v in (record.get("variants") or {}).items() if v.get("outcome") not in (None, "ALL_PASS")]
+    bad = [n for n, v in (record.get("variants") or {}).items()
+           if v.get("outcome") not in (None, "ALL_PASS", "NOT_RUN")]
     return record["outcome"] + (f" (variant {', '.join(bad)})" if bad else "")
 
 
-def behaviour_state(cls: str) -> dict:
-    """Derived (P2) from .codex_state/checks: the check file, the latest results and the latest phase-3 review."""
+def raw_set(cls: str) -> dict:
+    """The set file as written (the engine's validated view leaves the public `apply` block out)."""
+    return yaml.safe_load(set_path(cls).read_text()) or {}
+
+
+def platform_runs(cls: str, platform: str | None) -> tuple[list[str], list[str]]:
+    """(runs the platform runs, runs it does not): `base` and variant names, by their node kinds."""
+    import nodes  # noqa: PLC0415
+    data = raw_set(cls)
+    pmap = nodes.platform_map(nodes.load(), platform)
+    base = (data.get("apply") or {}).get("node", "ubuntu")
+    runs = {"base": base, **{v["name"]: v.get("node", base) for v in data.get("variants") or []}}
+    if pmap is None:
+        return list(runs), []
+    return [r for r, k in runs.items() if k in pmap], [r for r, k in runs.items() if k not in pmap]
+
+
+def behaviour_state(cls: str, platform: str | None = None) -> dict:
+    """Derived (P2) from .codex_state/checks: the check file, the latest results and the latest phase-3 review; on a
+    platform (HQ 2026-12-02 ruling 4), that platform's results and review, with its runs not run there named."""
+    row = {"class": cls, "state": "none", "detail": "", "author_run_s": None,
+           "reviewer_run_s": None, "review_s": None}
+    state = _behaviour_state(cls, platform)
+    if platform and state["state"] not in ("none", "unjudged", "invalid"):
+        if "deferred" not in raw_set(cls):
+            ran, skipped = platform_runs(cls, platform)
+            if not ran:
+                return {**row, **{k: state[k] for k in row if k in state}, "state": "not-run",
+                        "detail": f"{NOT_RUN} (every run's node kind)"}
+            if skipped:
+                note = f"{', '.join(skipped)}: {NOT_RUN}"
+                state = {**state, "detail": f"{state['detail']}; {note}" if state["detail"] else note}
+    return state
+
+
+def _behaviour_state(cls: str, platform: str | None = None) -> dict:
     row = {"class": cls, "state": "none", "detail": "", "author_run_s": None,
            "reviewer_run_s": None, "review_s": None}
     if not set_path(cls).is_file():
@@ -1270,7 +1375,7 @@ def behaviour_state(cls: str) -> dict:
     if problems:
         return {**row, "state": "invalid", "detail": problems[0]}
     if "deferred" in data:
-        review = latest_review(cls)
+        review = latest_review(cls, platform)
         d = data["deferred"]
         if not review or not reviewed_as_is(cls, review, raw):
             return {**row, "state": "unreviewed", "detail": f"deferral ({d['needs']}) not yet judged by the reviewer"}
@@ -1279,7 +1384,8 @@ def behaviour_state(cls: str) -> dict:
         if "purpose" not in review["checks"]:
             return {**row, "state": "unjudged", "detail": "the review predates the purpose judgement"}
         return {**row, "state": "deferred", "detail": f"{d['needs']}, lifted by {d['lifted_by']}"}
-    author, reviewer, review = latest(cls, "author"), latest(cls, "reviewer"), latest_review(cls)
+    author, reviewer, review = (latest(cls, "author", platform), latest(cls, "reviewer", platform),
+                                latest_review(cls, platform))
     row["author_run_s"] = (author or {}).get("duration_s")
     row["reviewer_run_s"] = (reviewer or {}).get("duration_s")
     row["review_s"] = (review or {}).get("review_s")
@@ -1294,7 +1400,7 @@ def behaviour_state(cls: str) -> dict:
     if "purpose" not in review["checks"]:
         return {**row, "state": "unjudged", "detail": "the review predates the purpose judgement"}
     findings = list(review.get("findings") or [])
-    judged_run = phase3_dir() / "results" / cls / f"{review.get('reviewer_result')}.json"
+    judged_run = records_dir(platform) / "results" / cls / f"{review.get('reviewer_result')}.json"
     if review.get("reviewer_result") and judged_run.is_file():
         # a review recorded before 2026-11-30 holds its base run's findings only: read the variants' from its run
         findings += [f for f in all_findings(json.loads(judged_run.read_text())) if f not in findings]
@@ -1315,10 +1421,10 @@ def behaviour_state(cls: str) -> dict:
     return {**row, "state": "pass"}
 
 
-def cmd_state(classes: list[str]) -> int:
+def cmd_state(classes: list[str], platform: str | None = None) -> int:
     if not classes:
         classes = sorted(p.stem for p in sets_dir().glob("*.yml"))
-    rows = [behaviour_state(c) for c in classes]
+    rows = [behaviour_state(c, platform) for c in classes]
     m = lambda v, unit: "–" if v is None else f"{v:g}{unit}"  # noqa: E731
     print("| class | behaviour | detail | author run | reviewer run | review |")
     print("|---|---|---|---:|---:|---:|")
@@ -1351,6 +1457,9 @@ def inhibit_sleep(argv: list[str]) -> None:
 def main(argv: list[str]) -> int:
     def opt(name, default=None):
         return argv[argv.index(name) + 1] if name in argv else default
+    platform = platform_arg(opt("--platform"))  # HQ 2026-12-02 ruling 4: a platform of nodes.yml, else exit
+    # (argv stays whole: `run` re-executes itself under a sleep inhibitor with it)
+    positional = [a for i, a in enumerate(argv) if a != "--platform" and (i == 0 or argv[i - 1] != "--platform")]
     if len(argv) == 2 and argv[0] == "validate":
         return cmd_validate(short(argv[1]))
     if len(argv) >= 2 and argv[0] == "run":
@@ -1358,17 +1467,18 @@ def main(argv: list[str]) -> int:
         role = opt("--role", "author")
         if role not in ("author", "reviewer"):
             raise SystemExit("ERROR: --role author|reviewer")
-        return cmd_run(short(argv[1]), role)
+        return cmd_run(short(argv[1]), role, platform)
     if len(argv) >= 2 and argv[0] == "spot":
-        return cmd_spot(short(argv[1]), int(opt("--n", "3")), int(opt("--seed")) if "--seed" in argv else None)
+        return cmd_spot(short(argv[1]), int(opt("--n", "3")), int(opt("--seed")) if "--seed" in argv else None,
+                        platform)
     if argv[:1] == ["state"]:
-        return cmd_state([short(c) for c in argv[1:]])
+        return cmd_state([short(c) for c in positional[1:]], platform)
     if argv == ["sweep"]:
         return cmd_sweep()
     if len(argv) >= 2 and argv[0] == "verdict":
         evidence = [argv[i + 1] for i, a in enumerate(argv[:-1]) if a == "--evidence"]
         return cmd_verdict(short(argv[1]), opt("--derived", ""), evidence, opt("--purpose", ""),
-                           opt("--purpose-evidence", ""))
+                           opt("--purpose-evidence", ""), platform)
     print(__doc__.strip(), file=sys.stderr)
     return 2
 

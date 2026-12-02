@@ -86,7 +86,8 @@ pregate are fine.
    - An AUTHORING ERROR (the probe or expectation is wrong while the behaviour matches the baseline) is corrected in
      the check file with a dated note and re-run; the failed run's results stay. Never bend an expectation to observed
      behaviour that contradicts the baseline: that is a FINDING.
-   - Spawn `reviewer` with "<class> --phase3" and nothing else; commit `P8: phase3: record review <class>`.
+   - Spawn `reviewer` with "<class> --phase3" and nothing else (on another platform: "<class> --phase3 --platform
+     <name>", a platform of nodes.yml; HQ 2026-12-02 ruling 4); commit `P8: phase3: record review <class>`.
    - A FINDING (the reviewer reproduced it) → write `.codex_state/escalations/<class>.behaviour.md` with the evidence
      (result file, probe output, baseline lines) and continue. `phase3.py state <class>` shows pass / finding /
      deferred.

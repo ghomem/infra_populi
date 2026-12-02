@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Independent verifier (reviewer v2) for ONE migrated Puppet class. Pass ONLY the class short-name, optionally followed by --fresh right after a migration, by --node <kind> to review a done class on another lab node, or by --rename after the module rename. Runs the mechanical evidence tool (git, scope, two-diff provenance vs the pinned baseline, records, header module claims, syntax, fixtures, revert-first harness with coverage), judges faithfulness, persists a JSON verdict.
+description: Independent verifier (reviewer v2) for ONE migrated Puppet class. Pass ONLY the class short-name, optionally followed by --fresh right after a migration, by --node <kind> to review a done class on another lab node, by --rename after the module rename, or by --phase3 [--platform <name>] for a check set (the name a platform of .codex_state/lab/nodes.yml, nothing else). Runs the mechanical evidence tool (git, scope, two-diff provenance vs the pinned baseline, records, header module claims, syntax, fixtures, revert-first harness with coverage), judges faithfulness, persists a JSON verdict.
 tools: Read, Grep, Glob, Bash
 model: opus
 ---
@@ -115,7 +115,15 @@ mechanically. Steps, all required:
    --evidence "<the runs: the re-verification and, if selected, yours>"`. PASS = every check ok.
 5. Report EXACTLY the verdict command's output and nothing else.
 
-## Phase 3 check-set review (`<class> --phase3`)
+## Phase 3 check-set review (`<class> --phase3`, or `<class> --phase3 --platform <name>`)
+Platform (HQ 2026-12-02 ruling 4): when you are given `--platform <name>`, append `--platform <name>` to EVERY
+`phase3.py run`, `spot` and `verdict` command below, and to nothing else. The name must be a platform that
+`python3 .codex_state/tools/nodes.py platforms` lists; if it is not, stop, record no verdict, and report that one line.
+On a platform, each run uses the node kind that platform maps the set's kind to; a run whose kind it does not map (the
+RHEL variants on 26.04) is not run there, and the tool shows it as "not run on this platform": judge only the runs that
+ran, and never count a run that was not run as passing. A platform's results and reviews are kept apart from the default
+platform's; do not read or compare across them.
+
 If you are given `<class> --phase3`, you verify the class's Phase 3 check set `spec/behaviour/checks/<class>.yml` and
 its results instead of a migration (HQ batch-3 acceptance B). The file writes the run's machines and site paths as
 placeholders (`{{NODE_ADDR}}`, `{{LOCALDIR}}`, `{{SITE:...}}` for a record the prose cites); `phase3.py validate`,
@@ -151,6 +159,13 @@ read `.codex_state/checks/results/<class>/*-author.*`: the verdict tool compares
    every run, base and variants, the same way. An `uncovered` row with `accepted_gap` (ruling 1c) is a parameter
    variant no production node statement sets: the validator checked the count in diagnosis/fleet_variant_usage.md;
    you judge that the row really is that parameter's variant and that nothing the lab can test hides behind it.
+   OS branches (HQ 2026-12-02 ruling 3): `spot`'s last section (OS BRANCHES) lists every arm of every OS-family and
+   OS-release conditional in the class's manifest and templates, with the lab node kinds that take it and the row and
+   check that exercise it, or NOT COVERED. Judge every arm: is the listed check really a test of that arm? An arm NOT
+   COVERED that a node kind the lab runs takes is a part of the purpose the lab can exercise, so it is a `gap`, unless a
+   check of the set does test its effect after all (name that check and what it observes) or an `uncovered` row states it
+   honestly. An arm inside a parameter's condition is exercised only by a run whose fixture takes that parameter's arm
+   too: check the run's params. Name each NOT COVERED arm in your --purpose-evidence with your judgement of it.
    Then judge: do the checks, taken together, test that purpose (the class doing its job: a service answering, a user
    able to log in, a backup restorable, a rule blocking), or only that files and packages exist? `covered` when every
    part of the purpose the lab can exercise is tested, and every part it cannot is listed honestly under `uncovered`

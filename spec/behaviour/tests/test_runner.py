@@ -348,3 +348,91 @@ def test_the_reboot_block_and_the_after_reboot_checks_need_each_other(tmp_path, 
         data["checks"][1]["after_reboot"] = change["marked"]
     path.write_text(yaml.safe_dump(data))
     assert any(problem in p for p in setfile.validate(path)), setfile.validate(path)
+
+
+# ------------------------------------------------------------------ platforms (HQ 2026-12-02 rulings, ruling 4)
+
+def platform_set(tmp_path, base="ubuntu"):
+    data = {"class": "x", "fixture": "defaults", "purpose": "p" * 40,
+            "outcomes": [{"outcome": "the thing is made on each node", "from": "manifests/x.pp:1",
+                          "checks": ["made", "made-on-redhat"]}],
+            "checks": [{"id": "made", "what": "w", "control": "negative", "probe": "check-{{NODE:" + base + "}}",
+                        "expect": {"stdout": "^ok$"}, "derived_from": [{"path": "manifests/x.pp", "lines": "1"}]},
+                       {"id": "made-on-redhat", "what": "w", "control": "negative", "probe": "check-rh",
+                        "variant": "rhel", "expect": {"stdout": "^ok$"},
+                        "derived_from": [{"path": "manifests/x.pp", "lines": "1"}]}],
+            "variants": [{"name": "rhel", "why": "the RedHat branch on a RedHat node", "node": "rhel9"}],
+            "apply": {"resource_type": "class", "node": base,
+                      "catalog": {"Debian": [{"class": "x"}], "RedHat": [{"class": "x"}]}}}
+    path = tmp_path / "x.yml"
+    path.write_text(__import__("yaml").safe_dump(data))
+    return path
+
+
+class PlatformNode:
+    def __init__(self):
+        self.applied, self.calls = set(), []
+
+    def run(self, m, script, timeout=120, prefix="", root=True):
+        self.calls.append((m.dest, script))
+        if "behaviour-suite/used" in script:
+            return 0, "", ""
+        if script.startswith("hostname -s"):
+            return 0, f"{m.dest.split('@')[-1]}\n", ""
+        if "puppet agent -t" in script:
+            self.applied.add(m.dest)
+            return 0, "AGENT_RC=0\n", ""
+        if script.startswith("check-"):
+            return 0, ("ok\n" if m.dest in self.applied else "no\n"), ""
+        return 0, "", ""
+
+
+def platform_run(path, node, platform, machines):
+    shell = runner.Shell(["ssh"])
+    shell.run = node.run
+    provider = runner.Provider(shell, None, {k: [runner.Machine(k, d, a)] for k, d, a in machines})
+    applier = runner.Applier("agent", shell)
+    return runner.Run(path, provider, applier, shell, {"name": "puppet.example.invalid", "addr": "203.0.113.10"},
+                      "/opt/site", platform=platform).run("agent", None, say=lambda *_: None)
+
+
+def test_on_a_platform_the_mapped_kind_runs_and_an_unmapped_variant_is_not_run_never_passed(tmp_path):
+    path = platform_set(tmp_path)
+    assert setfile.validate(path) == []
+    node = PlatformNode()
+    plat = {"name": "p8test-next", "map": {"ubuntu": "ubuntu-next"}}
+    record = platform_run(path, node, plat, [("ubuntu-next", "p8test@next", "203.0.113.30")])
+    assert record["platform"] == "p8test-next"
+    assert record["nodes"]["node"]["kind"] == "ubuntu-next" and record["nodes"]["node"]["set_kind"] == "ubuntu"
+    assert [r["passed"] for r in record["applied"]] == [True]
+    # the set's own kind still names the run's node in its probes ({{NODE:ubuntu}} is the stand-in)
+    assert ("p8test@next", "check-next") in node.calls
+    rhel = record["variants"]["rhel"]
+    assert rhel["outcome"] == "NOT_RUN" and "not run on this platform" in rhel["not_run_reason"]
+    assert rhel["applied"] == [] and rhel["clean"] == []
+    assert record["outcome"] == "ALL_PASS"  # the base run's; the variant adds nothing and passes nothing
+    xml = results.junit("x", record).decode()
+    assert "not run on this platform" in xml
+
+
+def test_a_set_whose_runs_are_all_off_the_platform_is_not_run(tmp_path):
+    path = platform_set(tmp_path, base="ubuntu2")
+    record = platform_run(path, PlatformNode(), {"name": "p8test-next", "map": {"ubuntu": "ubuntu-next"}}, [])
+    assert record["outcome"] == "NOT_RUN" and record["variants"]["rhel"]["outcome"] == "NOT_RUN"
+    assert results.OUTCOME_RC[record["outcome"]] == 4
+
+
+def test_without_a_platform_every_run_uses_its_own_kind(tmp_path):
+    path = platform_set(tmp_path)
+    record = platform_run(path, PlatformNode(), None, [("ubuntu", "p8test@node", "203.0.113.20"),
+                                                     ("rhel9", "p8test@rh", "203.0.113.21")])
+    assert record["platform"] is None and record["outcome"] == "ALL_PASS"
+    assert record["variants"]["rhel"]["outcome"] == "ALL_PASS"
+    assert "set_kind" not in record["nodes"]["node"]
+
+
+def test_combined_ignores_runs_not_on_the_platform():
+    assert results.combined(["ALL_PASS", "NOT_RUN"]) == "ALL_PASS"
+    assert results.combined(["FINDINGS", "NOT_RUN"]) == "FINDINGS"
+    assert results.combined(["NOT_RUN", "NOT_RUN"]) == "NOT_RUN"
+    assert results.combined([None, "NOT_RUN"]) == "ENVIRONMENT_FAILED"

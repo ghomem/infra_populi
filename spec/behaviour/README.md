@@ -135,6 +135,11 @@ A run does the following:
 5. **REBOOTED phase**, for a set with `reboot:`: the node reboots (`systemctl reboot`), the runner waits for a new boot id and a finished boot (`systemctl is-system-running --wait`, at most 600 s in all), then runs the checks marked `after_reboot: true` the same way. The record's `reboot` holds both boot ids and the time it took. A node that does not come back is an environment failure.
 6. Runs each **variant** the same way, on another fresh node.
 
+On a **platform** (`--platform <name> --map <kind>=<kind> ...`, e.g. a newer release of the same OS), each run's node is
+the kind its set's kind maps to: the manifest is the set's own, the node is the platform's. A run (the base run or a
+variant) whose node kind has no `--map` is **not run** on that platform: its record says `NOT_RUN` with the reason, and it
+never counts as a pass. A peer keeps its own kind. The record names the platform (`platform`).
+
 Records go to `behaviour-results/<class>/<UTC>.json`, with a JUnit `.xml` beside it.
 
 Exit codes:
@@ -145,7 +150,7 @@ Exit codes:
 | 1 | findings |
 | 2 | invalid set |
 | 3 | apply or environment failure |
-| 4 | skipped |
+| 4 | skipped, or not run on the platform |
 
 ## Fixtures
 

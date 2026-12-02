@@ -197,3 +197,22 @@ def test_the_phase1_approval_is_shown_with_what_it_leaves_open(tmp_path, monkeyp
     text = approval_report.render([], meta)
     assert "- **Phase 1: approved by Salatiel (2026-12-01).** Open: the p8test staging test." in text
     assert "not approved yet" not in text
+
+
+def test_each_other_platform_gets_its_own_column_and_line(tmp_path, monkeypatch):
+    # HQ 2026-12-02 ruling 4: the report shows 26.04 as its own column; a run not made there is never a pass
+    (tmp_path / "p8test_klass.yml").write_text(
+        "class: p8test_klass\nbaseline: release-0.9.10 (cf477c6)\nfixture: defaults\n"
+        "purpose: Does a thing well enough to be judged.\n"
+        "outcomes:\n  - outcome: the thing is done\n    from: manifests/x.pp:1\n    checks: [a]\n"
+        "variants:\n  - {name: rhel, why: the RedHat branch on a RedHat node, node: rhel9}\n"
+        "checks: []\n")
+    monkeypatch.setenv("P8_PHASE3_DIR", str(tmp_path))
+    row = approval_report.class_row("p8test_klass", None, None, 0, None, [])
+    assert set(row["platforms"]) == {"26.04"}
+    row["platforms"]["26.04"] = {"state": "pass", "detail": "rhel: not run on this platform"}
+    text = approval_report.render([row], {"blocked": [], "done": 1, "owner_validated": [], "retired": [],
+                                          "verified": 1})
+    assert "| class | prod | node | behaviour | 26.04 | proven |" in text
+    assert "- **Behaviour on 26.04:** pass — rhel: not run on this platform" in text
+    assert "- Behaviour on 26.04 (its own runs and reviews; HQ 2026-12-02 ruling 4): 1 pass." in text

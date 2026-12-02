@@ -6,6 +6,9 @@
   nodes.py kinds                                     the kind names, one per line
   nodes.py provider                                  the lab's paravirtualization provider (every lab VM, the master
                                                      included, runs on it; HQ 2026-11-24)
+  nodes.py platforms                                 one line per platform: name, default or the kinds it maps
+  nodes.py platform NAME                             exit 0 if NAME is a platform (HQ 2026-12-02 ruling 4), else 2;
+                                                     prints `<set kind> <platform kind>` per mapped kind
   nodes.py get   [--node KIND | --class CLS] FIELD   one field of the selected node
   nodes.py env   [--node KIND | --class CLS] [--allow-planned]
                                                      shell assignments (NODE_KIND, NODE_VM, NODE_ALIAS, NODE_CERTNAME,
@@ -110,6 +113,9 @@ def problems(data: dict) -> list[str]:
             out.append(f"{where}: hostonly_ip {n['hostonly_ip']!r} is not an address")
         if n["os_family"] not in ("Debian", "RedHat"):
             out.append(f"{where}: os_family must be Debian|RedHat")
+        for f in ("os_name", "os_release", "os_codename"):  # optional: the OS facts the branch sweep evaluates
+            if f in n and not (isinstance(n[f], str) and n[f].strip()):
+                out.append(f"{where}: {f} must be a non-empty string (quote a release: '24.04')")
         caps = n["capabilities"]
         if not isinstance(caps, list) or not caps or not set(caps) <= CAPABILITIES:
             out.append(f"{where}: capabilities must be a non-empty subset of {sorted(CAPABILITIES)}")
@@ -118,7 +124,66 @@ def problems(data: dict) -> list[str]:
             if value in owners:
                 out.append(f"{where}: {f} {value!r} is also node {owners[value]}'s")
             owners[value] = kind
+    return out + platform_problems(data)
+
+
+PLATFORM_KEYS = {"default", "label", "nodes"}
+
+
+def platform_problems(data: dict) -> list[str]:
+    """`platforms` (HQ 2026-12-02 ruling 4): one default platform (the nodes' own kinds), and others that map a node kind
+    to the kind standing in for it, of the same OS family, each stand-in used once."""
+    plats, nodes = data.get("platforms"), data["nodes"]
+    if plats is None:
+        return []
+    if not isinstance(plats, dict) or not plats:
+        return ["platforms must be a mapping of platform names"]
+    out = []
+    defaults = [n for n, p in plats.items() if isinstance(p, dict) and p.get("default") is True]
+    if len(defaults) != 1:
+        out.append(f"platforms: exactly one is the default, not {len(defaults)}")
+    for name, p in plats.items():
+        where = f"platform {name}"
+        if not NAME.fullmatch(str(name)):
+            out.append(f"{where}: name must be a lowercase slug")
+        if not isinstance(p, dict) or not set(p) <= PLATFORM_KEYS or not str(p.get("label", "")).strip():
+            out.append(f"{where}: takes a label, and default: true or nodes")
+            continue
+        if p.get("default") is True:
+            if "nodes" in p:
+                out.append(f"{where}: the default platform runs the nodes' own kinds and maps none")
+            continue
+        m = p.get("nodes")
+        if not isinstance(m, dict) or not m:
+            out.append(f"{where}: maps at least one node kind (nodes: {{<kind>: <kind on this platform>}})")
+            continue
+        for src, dst in m.items():
+            if src not in nodes or dst not in nodes:
+                out.append(f"{where}: {src} -> {dst}: both must be node kinds")
+            elif nodes[src].get("os_family") != nodes[dst].get("os_family"):
+                out.append(f"{where}: {src} -> {dst}: the OS families differ")
+        if len(set(m.values())) != len(m):
+            out.append(f"{where}: a kind stands in for two")
     return out
+
+
+def platform_map(data: dict, name: str | None) -> dict | None:
+    """None for the default platform (every kind is its own); else {set kind: platform kind}, a kind it does not map
+    being not run there. Refuses a name the inventory does not define."""
+    plats = data.get("platforms") or {}
+    if name is None:
+        return None
+    if name not in plats:
+        raise SystemExit(f"ERROR: platform {name!r} is not defined in {path()} (defined: {', '.join(plats) or 'none'})")
+    p = plats[name]
+    return None if p.get("default") else dict(p["nodes"])
+
+
+def platform_label(data: dict, name: str | None) -> str:
+    plats = data.get("platforms") or {}
+    if name is None:
+        name = next((n for n, p in plats.items() if p.get("default")), None)
+    return str((plats.get(name) or {}).get("label") or name or "default")
 
 
 def plan_node(cls: str) -> str:
@@ -162,6 +227,17 @@ def main(argv: list[str]) -> int:
         s = (data.get("services") or {}).get(argv[1])
         if s:
             print(f"{s['hostonly_ip']} {s['port']}")
+        return 0
+    if argv == ["platforms"]:
+        for name, p in (data.get("platforms") or {}).items():
+            print(f"{name} {'default' if p.get('default') else ' '.join(f'{a}={b}' for a, b in p['nodes'].items())}")
+        return 0
+    if argv[:1] == ["platform"] and len(argv) == 2:
+        if argv[1] not in (data.get("platforms") or {}):
+            print(f"ERROR: platform {argv[1]!r} is not defined", file=sys.stderr)
+            return 2
+        for a, b in (platform_map(data, argv[1]) or {}).items():
+            print(f"{a} {b}")
         return 0
     if argv == ["kinds"]:
         print("\n".join(data["nodes"]))

@@ -2,7 +2,19 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-160 entries; 6 marked superseded (in whole or part); newest first.
+162 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-02 — Rulings 3 and 4 built: the OS-branch list in the review, and per-platform runs
+- (no numbered/Rule/Decision lines; read the entry)
+
+## 2026-12-02 — HQ rulings on the canary stop
+- 1. **Option 2.** The toolchain stays (openvox-server 8.18.0 / agent 8.34.0); no rollback.
+- 2. **node_base:** correction round 1 as proposed. The RedHat check probes the effect on the RHEL node (a user outside
+- 3. **Sweep, static, no lab.**
+- 4. **26.04 behaviour runs, design constraints:**
+- 5. **The defaults report:** no reference is needed; the 90-class comparison is the canary. The 2026-12-01 report (48
+- 6. **The corrupt apt list on the master:** say when it was written, and whether it dates from the 2026-11-26 disk
+- 7. **Then the rest of ruling 7:** the other three canary classes, the four 26.04 nodes and the 26.04 compile. The same
 
 ## 2026-12-02 — The lab's toolchain is OpenVox 8.18.0 / 8.34.0; its canary stopped the 26.04 run (HQ 2026-12-01, ruling 7)
 - (no numbered/Rule/Decision lines; read the entry)

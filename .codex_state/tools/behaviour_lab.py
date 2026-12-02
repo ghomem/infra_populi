@@ -177,7 +177,9 @@ def harness(argv: list[str]) -> int:
     mc.HARNESS = harness_tool()
     if v.get("node_fixture"):  # a variant's own node fixture, rendered by the harness after the plan's
         os.environ["P8_NODE_FIXTURE_VARIANT"] = v["node_fixture"]
-    rc, text = mc.harness(cls, kind if variant else None, params or None)
+    # a variant's node, or (on a platform, HQ 2026-12-02 ruling 4) a base run's node that is not the default kind
+    on = kind if (variant or kind != nodes.load()["default"]) else None
+    rc, text = mc.harness(cls, on, params or None)
     if rc != 0:
         print(f"the harness did not render: {text[-500:]}")
         return 1
@@ -193,7 +195,7 @@ def harness(argv: list[str]) -> int:
         e["P8_PARAMS_VARIANT"] = params
         if v.get("no_resources"):
             e["P8_VARIANT_NO_RESOURCES"] = "1"
-    p = subprocess.run([harness_tool(), *(["--node", kind] if variant else []), f"{module_name.PREFIX}{cls}"],
+    p = subprocess.run([harness_tool(), *(["--node", on] if on else []), f"{module_name.PREFIX}{cls}"],
                        capture_output=True, text=True, env=e)
     print(p.stdout[-4000:])
     print("\n".join(l for l in p.stdout.splitlines() if l.startswith(("GREEN:", "NODE_FRESH:"))))
@@ -203,8 +205,10 @@ def harness(argv: list[str]) -> int:
 
 # ------------------------------------------------------------------ run
 
-def runner_command(out: Path, local: bool = False, checks: Path | None = None) -> tuple[list[str], dict]:
-    """The public runner's command line and environment for the lab (the caller holds the lab lock)."""
+def runner_command(out: Path, local: bool = False, checks: Path | None = None,
+                   platform: str | None = None) -> tuple[list[str], dict]:
+    """The public runner's command line and environment for the lab (the caller holds the lab lock). With a platform
+    (nodes.yml `platforms`, HQ 2026-12-02 ruling 4) other than the default: --platform and its node kinds' --map."""
     me = str(Path(__file__).resolve())
     e = env()
     cmd = [sys.executable, str(SUITE / "run"), "--provider", f"{sys.executable} {me} provider",
@@ -212,6 +216,9 @@ def runner_command(out: Path, local: bool = False, checks: Path | None = None) -
            "--ssh", "ssh -o BatchMode=yes"]
     if checks:
         cmd += ["--checks", str(checks)]
+    pmap = nodes.platform_map(nodes.load(), platform)
+    if pmap is not None:
+        cmd += ["--platform", platform, *[f"--map={a}={b}" for a, b in pmap.items()]]
     cmd += [f"--other={k}={n['alias']}@{n['hostonly_ip']}" for k, n in kinds().items()]
     if local:
         e["BEHAVIOUR_LAB_LOCAL"] = "1"

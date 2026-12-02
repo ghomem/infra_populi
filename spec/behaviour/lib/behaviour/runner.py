@@ -11,7 +11,11 @@ A run (README.md, "Running a set"):
   5. REBOOTED phase (a set with `reboot:`): the node reboots, the runner waits until it is up and its boot has finished,
      then runs the checks marked `after_reboot: true` the same way (read-only first, then mutating);
   6. each variant: the same on a fresh node of its kind with its own params fixture and its own checks.
-The record is JSON plus JUnit. Exit 0 all pass, 1 findings, 2 invalid set, 3 apply or environment failure, 4 skipped.
+On a platform (`--platform <name>` with `--map <kind>=<kind>`), a run's node is the kind its set's kind maps to; a run
+whose node kind the platform does not map is not run there (outcome NOT_RUN, "not run on this platform"), and a peer
+keeps its own kind.
+The record is JSON plus JUnit. Exit 0 all pass, 1 findings, 2 invalid set, 3 apply or environment failure, 4 skipped
+or not run on the platform.
 """
 
 from __future__ import annotations
@@ -91,6 +95,7 @@ class Machine:
     boot: str | None = None
     name: str | None = None
     info: dict = dataclasses.field(default_factory=dict)  # what a provider reports about the machine, recorded as is
+    as_kind: str | None = None  # on a platform: the set's kind this machine stands in for
 
 
 class Shell:
@@ -259,8 +264,10 @@ class Applier:
 
 class Run:
     def __init__(self, path: Path, provider: Provider, applier: Applier, shell: Shell, server: dict, localdir: str,
-                 others: dict | None = None, params_dirs: list[Path] | None = None):
+                 others: dict | None = None, params_dirs: list[Path] | None = None, platform: dict | None = None):
         self.path, self.cls = path, path.stem
+        # {"name": <platform>, "map": {<set kind>: <kind on the platform>}}, or None (every kind is its own)
+        self.platform = platform
         self.provider, self.applier, self.shell = provider, applier, shell
         self.server, self.localdir, self.others = server, localdir, others or {}
         self.data, self.raw = setfile.load(path)
@@ -284,9 +291,10 @@ class Run:
         for kind, m in self.others.items():
             v[f"NODE:{kind}"], v[f"ADDR:{kind}"] = m.name or m.dest.rsplit("@", 1)[-1], m.addr  # its host name
         v.update(setfile.throwaway_values())  # {{FIXTURE_B64:<name>}}: the suite's throwaway test material
-        for m in (node, p):  # the run's own machines answer for their kinds too
+        for m in (node, p):  # the run's own machines answer for their kinds too (on a platform: the set's kind as well)
             if m is not None:
-                v[f"NODE:{m.kind}"], v[f"ADDR:{m.kind}"] = m.name or "", m.addr
+                for k in {m.kind, m.as_kind} - {None}:
+                    v[f"NODE:{k}"], v[f"ADDR:{k}"] = m.name or "", m.addr
         return v
 
     def rendered(self, check: dict, values: dict) -> dict:
@@ -342,8 +350,11 @@ class Run:
             base_peer: Machine | None, say) -> Machine | None:
         """Returns the peer it used (so a variant can name its address)."""
         expected = (self.data.get("apply") or {}).get("expected_run2_events") or []
-        node = self.provider.fresh(kind)
-        record["nodes"] = {"node": {"kind": kind, "dest": node.dest, "boot_id": node.boot, **node.info}}
+        real = self.platform["map"][kind] if self.platform else kind
+        node = self.provider.fresh(real)
+        node.as_kind = kind if real != kind else None
+        record["nodes"] = {"node": {"kind": real, "dest": node.dest, "boot_id": node.boot, **node.info,
+                                    **({"set_kind": kind} if real != kind else {})}}
         peer = None
         if with_peer and self.data.get("peer"):
             peer = self.provider.fresh(self.data["peer"]["kind"])
@@ -505,12 +516,21 @@ class Run:
         return weak
 
     # the whole set ---------------------------------------------------
+    def not_on_platform(self, kind: str, record: dict) -> bool:
+        """A run whose node kind the platform does not map is not run there: shown as such, never as a pass."""
+        if not self.platform or kind in self.platform["map"]:
+            return False
+        record["outcome"] = "NOT_RUN"
+        record["not_run_reason"] = f"not run on this platform ({self.platform['name']}): node kind {kind}"
+        return True
+
     def run(self, label: str, variants: list[str] | None, say=print) -> dict:
         t0 = time.monotonic()
         problems = setfile.validate(self.path)
         record = {"class": self.cls, "role": label, "at": now(), "set_sha256": hashlib.sha256(self.raw).hexdigest(),
                   "valid": not problems, "problems": problems, "clean": [], "apply": None, "applied": [],
-                  "findings": [], "not_run": [], "outcome": None}
+                  "findings": [], "not_run": [], "outcome": None,
+                  "platform": self.platform["name"] if self.platform else None}
         if problems:
             record["outcome"] = "INVALID_SET"
         elif "deferred" in self.data:
@@ -522,12 +542,15 @@ class Run:
         else:
             kind = self.data["apply"]["node"]
             base = [c for c in self.data["checks"] if "variant" not in c]
-            try:
-                base_peer = self.one(base, kind, None, record, "base" in setfile.peer_runs(self.data), None, say)
-            except (RuntimeError, KeyError, FileNotFoundError) as err:
-                record["problems"].append(str(err))
-                record["outcome"] = "ENVIRONMENT_FAILED"
-                base_peer = None
+            base_peer = None
+            if self.not_on_platform(kind, record):
+                say(f"==> BASE: {record['not_run_reason']}")
+            else:
+                try:
+                    base_peer = self.one(base, kind, None, record, "base" in setfile.peer_runs(self.data), None, say)
+                except (RuntimeError, KeyError, FileNotFoundError) as err:
+                    record["problems"].append(str(err))
+                    record["outcome"] = "ENVIRONMENT_FAILED"
             chosen = [v for v in self.data.get("variants") or [] if variants is None or v["name"] in variants]
             if chosen and record["outcome"] not in ("ENVIRONMENT_FAILED",):
                 record["variants"] = {}
@@ -538,6 +561,10 @@ class Run:
                            "apply": None, "applied": [], "findings": [], "not_run": [], "problems": [], "valid": True,
                            "outcome": None}
                     mine = [c for c in self.data["checks"] if c.get("variant") == v["name"]]
+                    if self.not_on_platform(v.get("node", kind), sub):
+                        record["variants"][v["name"]] = sub
+                        say(f"==> VARIANT {v['name']}: {sub['not_run_reason']}")
+                        continue
                     try:
                         self.one(mine, v.get("node", kind), v.get("params"), sub, v["name"] in setfile.peer_runs(self.data),
                                  base_peer, say)

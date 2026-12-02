@@ -134,3 +134,48 @@ def test_services_are_listed_and_validated(tmp_path):
         v = subprocess.run([sys.executable, str(TOOLS / "nodes.py"), "validate"], capture_output=True, text=True,
                            env={**__import__("os").environ, "P8_NODES": str(path)})
         assert v.returncode == 2 and why in v.stderr, v.stderr
+
+
+# ------------------------------------------------------------------ platforms (HQ 2026-12-02 rulings, ruling 4)
+
+def test_the_tracked_platforms_are_the_default_and_26_04():
+    plats = REAL["platforms"]
+    assert [n for n, p in plats.items() if p.get("default")] == ["ubuntu2404"]
+    assert plats["ubuntu2604"]["nodes"] == {"ubuntu": "ubuntu2604", "puppetserver": "puppetserver2604",
+                                            "kubuntu": "kubuntu2604", "gnome": "gnome2604"}
+    assert "rhel9" not in plats["ubuntu2604"]["nodes"]  # RHEL variants are not run in the 26.04 pass
+
+
+def test_platform_names_only_what_the_inventory_defines(tmp_path):
+    ok = run(tmp_path, REAL, "platform", "ubuntu2604")
+    assert ok.returncode == 0 and "ubuntu ubuntu2604" in ok.stdout.splitlines()
+    assert run(tmp_path, REAL, "platform", "ubuntu2404").stdout == ""  # the default maps nothing
+    bad = run(tmp_path, REAL, "platform", "26.04; touch /tmp/x")
+    assert bad.returncode == 2 and "is not defined" in bad.stderr
+
+
+@pytest.mark.parametrize("mutate, message", [
+    (lambda d: d["platforms"]["ubuntu2604"].update(default=True), "exactly one is the default"),
+    (lambda d: d["platforms"]["ubuntu2404"].update(nodes={"ubuntu": "ubuntu2604"}), "maps none"),
+    (lambda d: d["platforms"]["ubuntu2604"]["nodes"].update(ubuntu="rhel9"), "the OS families differ"),
+    (lambda d: d["platforms"]["ubuntu2604"]["nodes"].update(ubuntu="nosuch"), "both must be node kinds"),
+    (lambda d: d["platforms"]["ubuntu2604"]["nodes"].update(gnome="ubuntu2604"), "a kind stands in for two"),
+    (lambda d: d["platforms"]["ubuntu2604"].update(nodes={}), "maps at least one node kind"),
+    (lambda d: d["platforms"]["ubuntu2604"].update(extra=1), "takes a label"),
+    (lambda d: d["nodes"]["ubuntu"].update(os_release=24.04), "os_release must be a non-empty string"),
+])
+def test_invalid_platforms_are_refused(tmp_path, mutate, message):
+    data = copy.deepcopy(REAL)
+    mutate(data)
+    proc = run(tmp_path, data, "validate")
+    assert proc.returncode != 0 and message in proc.stderr
+
+
+def test_platform_map_refuses_an_undefined_name_and_maps_none_for_the_default(monkeypatch):
+    sys.path.insert(0, str(TOOLS))
+    import nodes
+    assert nodes.platform_map(REAL, None) is None and nodes.platform_map(REAL, "ubuntu2404") is None
+    assert nodes.platform_map(REAL, "ubuntu2604")["ubuntu"] == "ubuntu2604"
+    assert nodes.platform_label(REAL, "ubuntu2604") == "26.04"
+    with pytest.raises(SystemExit, match="is not defined"):
+        nodes.platform_map(REAL, "ubuntu2610")

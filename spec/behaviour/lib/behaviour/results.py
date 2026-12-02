@@ -6,13 +6,16 @@ import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-OUTCOME_RC = {"ALL_PASS": 0, "FINDINGS": 1, "INVALID_SET": 2, "APPLY_FAILED": 3, "ENVIRONMENT_FAILED": 3, "SKIPPED": 4}
-OUTCOME_ORDER = ["INVALID_SET", "ENVIRONMENT_FAILED", "APPLY_FAILED", "FINDINGS", "SKIPPED", "ALL_PASS"]
+OUTCOME_RC = {"ALL_PASS": 0, "FINDINGS": 1, "INVALID_SET": 2, "APPLY_FAILED": 3, "ENVIRONMENT_FAILED": 3, "SKIPPED": 4,
+              "NOT_RUN": 4}
+OUTCOME_ORDER = ["INVALID_SET", "ENVIRONMENT_FAILED", "APPLY_FAILED", "FINDINGS", "SKIPPED", "ALL_PASS", "NOT_RUN"]
 
 
 def combined(outcomes: list[str | None]) -> str:
-    """The worst of the base run's and the variant runs' outcomes."""
-    return min((o or "ENVIRONMENT_FAILED" for o in outcomes), key=OUTCOME_ORDER.index)
+    """The worst of the base run's and the variant runs' outcomes. A run not run on the platform (NOT_RUN) adds
+    nothing; the set reads NOT_RUN only when none of its runs ran there."""
+    ran = [o or "ENVIRONMENT_FAILED" for o in outcomes if o != "NOT_RUN"]
+    return min(ran, key=OUTCOME_ORDER.index) if ran else "NOT_RUN"
 
 
 def junit(cls: str, record: dict) -> bytes:
@@ -53,7 +56,7 @@ def _suites(suites, cls: str, record: dict) -> None:
         suite.set("failures", str(bad))
         if phase == "applied" and not rows:
             ET.SubElement(suite, "testcase", classname=f"behaviour.{cls}.applied", name="not-run").append(
-                ET.Element("skipped", message=str(record["outcome"])))
+                ET.Element("skipped", message=str(record.get("not_run_reason") or record["outcome"])))
 
 
 def write(out_dir: Path, cls: str, record: dict, stem_name: str) -> Path:

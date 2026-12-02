@@ -32,6 +32,9 @@ nodes:
     hostonly_ip: 192.168.56.20
     baseline_snapshot: P8NODE_BASELINE_GREEN_v6
     os_family: Debian
+    os_name: Ubuntu
+    os_release: '24.04'
+    os_codename: noble
     os: Ubuntu 24.04 server
     capabilities: [server]
   rhel9:
@@ -45,6 +48,8 @@ nodes:
     # kernel 5.14.0-741.28.1.el9_9), openvox-agent held at 8.24.2, rebooted once on the new kernel
     baseline_snapshot: P8LAB_RHEL9_BASELINE_v4
     os_family: RedHat
+    os_name: RedHat
+    os_release: '9'
     os: RHEL 9.9 (registered; BaseOS + AppStream)
     capabilities: [server, rhel-subscription]
   kubuntu:
@@ -56,6 +61,9 @@ nodes:
     hostonly_ip: 192.168.56.22
     baseline_snapshot: P8LAB_KUBUNTU_BASELINE_v2
     os_family: Debian
+    os_name: Ubuntu
+    os_release: '24.04'
+    os_codename: noble
     os: Ubuntu 24.04.4 desktop (Kubuntu, KDE)
     capabilities: [desktop, kde, second-node]  # second-node: hashman_base's desktop client (HQ 2026-11-27 item 4)
   gnome:
@@ -67,6 +75,9 @@ nodes:
     hostonly_ip: 192.168.56.23
     baseline_snapshot: P8LAB_GNOME_BASELINE_v1
     os_family: Debian
+    os_name: Ubuntu
+    os_release: '24.04'
+    os_codename: noble
     os: Ubuntu 24.04.4 desktop (GNOME)
     capabilities: [desktop, gnome]
   ubuntu2:
@@ -78,6 +89,9 @@ nodes:
     hostonly_ip: 192.168.56.24
     baseline_snapshot: P8LAB_UBUNTU2_BASELINE_v3
     os_family: Debian
+    os_name: Ubuntu
+    os_release: '24.04'
+    os_codename: noble
     os: Ubuntu 24.04 server (second node)
     capabilities: [server, second-node]
   dc:
@@ -90,6 +104,9 @@ nodes:
     hostonly_ip: 192.168.56.25
     baseline_snapshot: P8LAB_DC_BASELINE_v2
     os_family: Debian
+    os_name: Ubuntu
+    os_release: '24.04'
+    os_codename: noble
     os: Ubuntu 24.04 server + Samba 4.19 AD DC (realm P8TEST.EXAMPLE, domain P8TEST)
     capabilities: [server, second-node, ad-dc]
   puppetserver:
@@ -104,6 +121,9 @@ nodes:
     hostonly_ip: 192.168.56.26
     baseline_snapshot: P8LAB_PUPPETSERVER_BASELINE_v2
     os_family: Debian
+    os_name: Ubuntu
+    os_release: '24.04'
+    os_codename: noble
     os: Ubuntu 24.04 server + openvox-server 8.11.0 (a second Puppet server)
     capabilities: [server, puppet-server]
   # The Ubuntu 26.04 pass (HQ 2026-12-01 rulings on escalations/ubuntu-2604-plan.md): server kinds built fresh from
@@ -118,6 +138,9 @@ nodes:
     hostonly_ip: 192.168.56.28
     baseline_snapshot: null
     os_family: Debian
+    os_name: Ubuntu
+    os_release: '26.04'
+    os_codename: resolute
     os: Ubuntu 26.04 server (fresh from Ubuntu's cloud image)
     capabilities: [server]
   puppetserver2604:
@@ -129,6 +152,9 @@ nodes:
     hostonly_ip: 192.168.56.30
     baseline_snapshot: null
     os_family: Debian
+    os_name: Ubuntu
+    os_release: '26.04'
+    os_codename: resolute
     os: Ubuntu 26.04 server (fresh from Ubuntu's cloud image) + openvox-server (a second Puppet server)
     capabilities: [server, puppet-server]
   kubuntu2604:
@@ -140,6 +166,9 @@ nodes:
     hostonly_ip: 192.168.56.31
     baseline_snapshot: null
     os_family: Debian
+    os_name: Ubuntu
+    os_release: '26.04'
+    os_codename: resolute
     os: Ubuntu 26.04 desktop (Kubuntu, KDE), upgraded clone of P8LAB_KUBUNTU_BASELINE_v2
     capabilities: [desktop, kde, second-node]
   gnome2604:
@@ -151,6 +180,9 @@ nodes:
     hostonly_ip: 192.168.56.32
     baseline_snapshot: null
     os_family: Debian
+    os_name: Ubuntu
+    os_release: '26.04'
+    os_codename: resolute
     os: Ubuntu 26.04 desktop (GNOME), upgraded clone of P8LAB_GNOME_BASELINE_v1
     capabilities: [desktop, gnome]
 # Lab services (HQ review of the behaviour suite, 2026-11-27, ruling 6): machines the nodes use, never a class's node
@@ -158,6 +190,23 @@ nodes:
 # the sleep guard counts them as lab VMs; lab_exec.sh reaches them by alias.
 #   apt_cache          apt-cacher-ng on port 3142, http only: revert_node.sh points a Debian-family node's apt at it
 #                      when it answers, directly otherwise (Proxy-Auto-Detect)
+# Platforms (HQ 2026-12-02 rulings on the canary stop, ruling 4): the reviewer and the runs take `--platform <name>`,
+# a name defined here and nothing else. The default platform is the nodes' own kinds (Ubuntu 24.04 and RHEL 9: the
+# evidence since Phase 1, kept where it always was). Another platform maps a set's node kind to the kind that stands in
+# for it there; a node kind it does not map is not run on that platform (RHEL variants in the 26.04 pass), and is shown
+# as "not run on this platform", never as a pass. A peer keeps its own kind (HQ 2026-12-01 ruling 6: peers stay on
+# 24.04). Each platform's results and reviews are kept apart (phase3.py), and the approval report gives it a column.
+platforms:
+  ubuntu2404:
+    default: true
+    label: 24.04 / RHEL 9
+  ubuntu2604:
+    label: '26.04'
+    nodes:
+      ubuntu: ubuntu2604
+      puppetserver: puppetserver2604
+      kubuntu: kubuntu2604
+      gnome: gnome2604
 services:
   apt_cache:
     vm: p8lab-cache2

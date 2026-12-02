@@ -202,10 +202,19 @@ def set_of(cls: str) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def other_platforms() -> list[tuple[str, str]]:
+    """(name, label) of every platform but the default (HQ 2026-12-02 ruling 4: each gets its own column)."""
+    import nodes  # noqa: PLC0415
+    data = nodes.load()
+    return [(n, nodes.platform_label(data, n)) for n, p in (data.get("platforms") or {}).items()
+            if not p.get("default")]
+
+
 def class_row(cls: str, plan_row, tracker_entry, prod: int, standin: tuple[str, str] | None,
               changes: list[tuple[str, str]]) -> dict:
     data = set_of(cls)
     state = phase3.behaviour_state(cls)
+    on = {label: phase3.behaviour_state(cls, name) for name, label in other_platforms()}
     proven, open_rows = [], []
     for r in data.get("outcomes") or []:
         if not isinstance(r, dict):
@@ -226,6 +235,7 @@ def class_row(cls: str, plan_row, tracker_entry, prod: int, standin: tuple[str, 
         "purpose": one_line(data.get("purpose")) or one_line((data.get("deferred") or {}).get("why")),
         "behaviour": state["state"],
         "detail": state["detail"],
+        "platforms": {label: {"state": s["state"], "detail": s["detail"]} for label, s in on.items()},
         "deferred": data.get("deferred"),
         "proven": proven,
         "open": open_rows,
@@ -323,8 +333,17 @@ def phase1_line(dec: dict) -> str:
             + ("; ".join(one_line(o) for o in p["open"]) or "nothing") + ".")
 
 
+def platform_counts(rows: list[dict]) -> dict[str, dict[str, int]]:
+    out: dict[str, dict[str, int]] = {}
+    for r in rows:
+        for label, s in (r.get("platforms") or {}).items():
+            out.setdefault(label, {})[s["state"]] = out.setdefault(label, {}).get(s["state"], 0) + 1
+    return out
+
+
 def render(rows: list[dict], meta: dict) -> str:
     dec = decisions()
+    labels = list(platform_counts(rows))
     counts: dict[str, int] = {}
     for r in rows:
         counts[r["behaviour"]] = counts.get(r["behaviour"], 0) + 1
@@ -341,6 +360,8 @@ def render(rows: list[dict], meta: dict) -> str:
          "- Production machines follow the corrected rule (HQ 2026-11-27 item 6): a conditional include counts only "
          "where it is turned on, and a class on one OS family's branch says so.",
          "- Behaviour (Phase 3): " + ", ".join(f"{n} {k}" for k, n in sorted(counts.items())) + ".",
+         *[f"- Behaviour on {label} (its own runs and reviews; HQ 2026-12-02 ruling 4): "
+           + ", ".join(f"{n} {k}" for k, n in sorted(c.items())) + "." for label, c in platform_counts(rows).items()],
          *meta.get("rename", ([], []))[0],
          f"- Open rows (outcomes no check probes): {sum(len(r['open']) for r in rows)} in "
          f"{sum(1 for r in rows if r['open'])} classes.",
@@ -379,11 +400,14 @@ def render(rows: list[dict], meta: dict) -> str:
     L += ["", "### Open escalations", ""]
     L += [f"- {e}" for e in open_escalations()] or ["- none"]
     L += ["", "## One row per class", "",
-          "| class | prod | node | behaviour | proven | open | stand-in | finding | local changes |",
-          "|---|---:|---|---|---:|---:|---|---|---|"]
+          "| class | prod | node | behaviour | " + "".join(f"{label} | " for label in labels)
+          + "proven | open | stand-in | finding | local changes |",
+          "|---|---:|---|---|" + "---|" * len(labels) + "---:|---:|---|---|---|"]
     for r in rows:
         L.append(f"| {r['class']} | {r['prod']} | {r['node']}{(' + ' + r['peer']) if r['peer'] else ''} | "
-                 f"{r['behaviour']} | {len(r['proven'])} | {len(r['open'])} | "
+                 f"{r['behaviour']} | " + "".join(f"{(r.get('platforms') or {}).get(label, {}).get('state', '')} | "
+                                                  for label in labels)
+                 + f"{len(r['proven'])} | {len(r['open'])} | "
                  f"{'yes' if r['standin'] else ''} | {'yes' if r['behaviour'] == 'finding' else ''} | "
                  f"{', '.join('#' + n for n, _ in r['local_changes'])} |")
     L += ["", "## Per class", ""]
@@ -392,6 +416,8 @@ def render(rows: list[dict], meta: dict) -> str:
               f"- **Purpose:** {r['purpose'] or '(no purpose recorded)'}",
               f"- **Behaviour:** {r['behaviour']}{(' — ' + r['detail']) if r['detail'] else ''}; node "
               f"{r['node']}{(', peer ' + r['peer']) if r['peer'] else ''}; production machines: {r['prod']}.",
+              *[f"- **Behaviour on {label}:** {s['state']}{(' — ' + s['detail']) if s['detail'] else ''}"
+                for label, s in (r.get("platforms") or {}).items()],
               f"- **Tracker:** `{r['marker']}`"]
         if r["deferred"]:
             d = r["deferred"]

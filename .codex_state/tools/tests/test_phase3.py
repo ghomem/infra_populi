@@ -1560,3 +1560,97 @@ def test_a_composite_no_production_node_declares_sets_nothing_in_production(monk
     assert "nginx_static" in phase3.composite_sets("nginx_static_domain", "https_port")
     monkeypatch.setattr(gen_migration_order, "read_prod_nodes", lambda path=None: {"nginx_static": 0, "x": 3})
     assert "nginx_static" not in phase3.composite_sets("nginx_static_domain", "https_port")
+
+
+# ------------------------------------------------------------------ platforms (HQ 2026-12-02 rulings, ruling 4)
+
+RENDER_ON_SET_KIND = """#!{python}
+import os, sys
+args = sys.argv[1:]
+if "--node" in args:  # the stand-in kind renders as the set's own kind (the public builder knows the public kinds)
+    i = args.index("--node")
+    if args[i + 1] not in ("rhel9", "ubuntu"):
+        del args[i:i + 2]
+os.execv("{render}", ["{render}", *args])
+"""
+
+
+@pytest.fixture
+def p3p(p3v, tmp_path):
+    """p3v on an inventory where the 26.04 stand-in for ubuntu is active (P8_NODES)."""
+    data = yaml.safe_load((TOOLS.parent / "lab" / "nodes.yml").read_text())
+    data["nodes"]["ubuntu2604"].update(status="active", baseline_snapshot="P8LAB_UBUNTU2604_BASELINE_v1")
+    inv = tmp_path / "nodes-2604.yml"
+    inv.write_text(yaml.safe_dump(data))
+    wrapper = tmp_path / "harness_render_kind.py"
+    wrapper.write_text(RENDER_ON_SET_KIND.format(python=sys.executable, render=tmp_path / "harness_render.py"))
+    wrapper.chmod(0o755)
+    harness = tmp_path / "harness.sh"
+    harness.write_text(harness.read_text().replace("harness_render.py", "harness_render_kind.py"))
+    run = p3v.run
+    p3v.run = lambda *args, **env: run(*args, **{"P8_NODES": str(inv), "P8_PHASE3_LABVM": str(p3v.labvm), **env})
+    return p3v
+
+
+def platform_runs(p3p, *roles):
+    p3p.write(variant_set())
+    for role in roles:
+        p3p.probe_rule("probe-conf", FAIL, OK)
+        p3p.probe_rule("probe-strict", FAIL, OK)
+        proc = p3p.run("run", CLS, "--role", role, "--platform", "ubuntu2604")
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+def test_a_run_on_a_platform_keeps_its_own_results_and_does_not_run_the_rhel_variant(p3p, lab):
+    platform_runs(p3p, "author")
+    assert not (p3p.dir / "results" / CLS).exists()  # the default platform's evidence is untouched
+    (path,) = (p3p.dir / "platforms" / "ubuntu2604" / "results" / CLS).glob("*-author.json")
+    record = json.loads(path.read_text())
+    assert record["platform"] == "ubuntu2604" and record["outcome"] == "ALL_PASS"
+    assert record["nodes"]["node"]["kind"] == "ubuntu2604" and record["nodes"]["node"]["set_kind"] == "ubuntu"
+    rhel = record["variants"]["on-rhel"]
+    assert rhel["outcome"] == "NOT_RUN" and "not run on this platform" in rhel["not_run_reason"]
+    assert record["variants"]["strict"]["nodes"]["node"]["kind"] == "ubuntu2604"
+    log = p3p.log.read_text().splitlines()
+    assert f"harness --node ubuntu2604 infra_populi::{CLS} params=" in log
+    assert not any("rhel9" in line for line in log)
+    hosts = {c[-2] for c in lab.calls("ssh") if c[-1] == "sudo -n bash -s"}
+    assert hosts == {"p8lab-ubuntu2604"}
+
+
+def test_a_platform_review_is_kept_apart_and_its_state_names_what_was_not_run(p3p):
+    platform_runs(p3p, "author", "reviewer")
+    proc = p3p.run("verdict", CLS, *COVERED, "--derived", "ok", "--evidence", "conf: lines 5-11 declare the file",
+                   "--platform", "ubuntu2604")
+    assert proc.returncode == 0 and proc.stdout.startswith("VERDICT PASS"), proc.stdout + proc.stderr
+    assert "platform ubuntu2604; not run on this platform: on-rhel" in proc.stdout
+    assert not (p3p.dir / "reviews").exists()
+    (path,) = (p3p.dir / "platforms" / "ubuntu2604" / "reviews" / CLS).glob("*.json")
+    review = json.loads(path.read_text())
+    assert review["platform"] == "ubuntu2604" and review["not_run"] == ["on-rhel"]
+    assert review["os_branches"] == []  # backup_rsnapshot has no OS branch
+    state = p3p.run("state", CLS, "--platform", "ubuntu2604").stdout
+    assert f"| {CLS} | pass | on-rhel: not run on this platform |" in state, state
+    assert f"| {CLS} | unreviewed |" in p3p.run("state", CLS).stdout  # the default platform has no runs
+
+
+def test_a_set_whose_node_kinds_the_platform_does_not_map_reads_not_run(p3p):
+    p3p.write(check_set(check("conf", "probe-conf"), on="rhel9"))
+    proc = p3p.run("run", CLS, "--platform", "ubuntu2604", P8_NODE="rhel9")
+    assert proc.returncode == 4 and "PHASE3 NOT_RUN" in proc.stdout, proc.stdout + proc.stderr
+    state = p3p.run("state", CLS, "--platform", "ubuntu2604", P8_NODE="rhel9").stdout
+    assert f"| {CLS} | not-run | not run on this platform (every run's node kind) |" in state, state
+
+
+@pytest.mark.parametrize("cmd", [["run", CLS], ["state", CLS], ["spot", CLS], ["verdict", CLS, "--derived", "ok"]])
+def test_a_platform_the_inventory_does_not_define_is_refused(p3p, cmd):
+    p3p.write(variant_set())
+    proc = p3p.run(*cmd, "--platform", "ubuntu2610")
+    assert proc.returncode != 0 and "platform 'ubuntu2610' is not defined" in proc.stderr
+    assert not (p3p.dir / "platforms").exists() and not (p3p.dir / "results").exists()
+
+
+def test_spot_hands_the_reviewer_the_os_branches(p3):
+    p3.write(check_set(check("conf", "probe-conf")))
+    proc = p3.run("spot", CLS, "--n", "1", "--seed", "1")
+    assert proc.returncode == 0 and "OS BRANCHES backup_rsnapshot: none in its manifest or templates" in proc.stdout

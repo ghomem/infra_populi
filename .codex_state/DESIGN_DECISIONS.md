@@ -3262,3 +3262,75 @@ Carried out:
   - Its sha256 matches SHA256SUMS, whose signature from the UEC Image Automatic Signing Key verified.
   - It is kept outside the repository.
   - No 26.04 VM has been built yet.
+
+## 2026-12-02 — HQ rulings on the canary stop
+1. **Option 2.** The toolchain stays (openvox-server 8.18.0 / agent 8.34.0); no rollback.
+2. **node_base:** correction round 1 as proposed. The RedHat check probes the effect on the RHEL node (a user outside
+   wheel is refused, a wheel member is not), not only the file mode. **Recorded as a false PASS of the coverage
+   judgement** under the 2026-11-19 definition: the set was approved as covering the purpose with node_base.pp:125-126
+   untested.
+3. **Sweep, static, no lab.**
+   - **The table:** for every class, each OS-conditional branch (family and release) in its manifests and templates,
+     and whether a row of its set exercises it or an open row names it. Catalog differences between the families help.
+   - **A standing input:** the branch list goes into the review tool's coverage step, so the reviewer is handed it and
+     does not have to notice.
+   - **Next:** the table goes to HQ. Corrections beyond node_base wait for HQ.
+4. **26.04 behaviour runs, design constraints:**
+   - **The reviewer rule is amended.** The reviewer is spawned with `<class> --phase3` and, optionally, `--platform
+     <name>`. The name must be a platform defined in the lab's node file. Nothing else is passed, and no free text.
+   - **Results are kept per platform.** A 26.04 run never overwrites 24.04 or RHEL 9 evidence. The approval report
+     shows 26.04 as its own column.
+   - **RHEL variants are not run in the 26.04 pass.** They show as "not run on this platform", never as pass.
+   - **The public suite's rules still hold:** no lab values. It is built with tests, as part of this stage.
+5. **The defaults report:** no reference is needed; the 90-class comparison is the canary. The 2026-12-01 report (48
+   pass, 35 need parameters, 7 refusals) is the reference for the next toolchain change.
+6. **The corrupt apt list on the master:** say when it was written, and whether it dates from the 2026-11-26 disk
+   repair or from the archive outage. Run a package file verification on the master and report the result.
+7. **Then the rest of ruling 7:** the other three canary classes, the four 26.04 nodes and the 26.04 compile. The same
+   stop applies.
+
+## 2026-12-02 — Rulings 3 and 4 built: the OS-branch list in the review, and per-platform runs
+- **`os_branches.py` (ruling 3):** it lists every OS-family and OS-release branch of a class: `if`, `elsif`, `else`,
+  `unless`, `case` and selectors that read an OS fact (`$facts['os'][...]`, the legacy `$::osfamily` and friends, and a
+  local variable set from one), in its baseline manifest and its ERB/EPP templates, at the baseline's lines.
+  - **Which node kinds take each arm:** evaluated from each kind's OS facts in nodes.yml (os_family, plus the new
+    optional os_name, os_release and os_codename). A condition it cannot decide stays undecided, never taken.
+  - **Coverage of each arm:**
+    - *exercised*: a check runs on a node kind that takes the arm, and either its row's `from` or the check's own
+      `derived_from` cites the arm's lines;
+    - *named by an open row*: an `uncovered` row cites the arm and names its platform;
+    - *deferred set*;
+    - *taken on no lab node kind*;
+    - otherwise *NOT COVERED*.
+    A broad accepted-gap row does not name an arm: that is how node_base's 125-126 got past.
+  - **Branches only in the current code** (local changes) are listed as such.
+  - **Tests:** a regression test runs it on node_base's set before and after round 1. Before, 125-127 is NOT COVERED;
+    after, it is exercised.
+- **The standing input:**
+  - `phase3.py spot` ends with the class's OS BRANCHES section, and `verdict` records the list with the review
+    (`os_branches`).
+  - The reviewer's coverage step (agents/reviewer.md, 2b) judges every arm and names each NOT COVERED arm in its
+    purpose evidence.
+- **Platforms (ruling 4):**
+  - **Where they are defined:** nodes.yml `platforms`. ubuntu2404 is the default (the nodes' own kinds). ubuntu2604
+    maps ubuntu, puppetserver, kubuntu and gnome to their 26.04 kinds. rhel9 is unmapped, so it is not run there.
+    `nodes.py platforms` and `nodes.py platform NAME` read them, and validation refuses a bad map.
+  - **The public runner:** `run --platform <name> --map <kind>=<kind>`.
+    - A run's node is the mapped kind. The set's own kind still names it in probes, and the record carries `platform`
+      and the node's `set_kind`.
+    - A run whose kind has no map is NOT_RUN ("not run on this platform"); it adds nothing to the set's outcome.
+    - A peer keeps its own kind.
+    - It names no lab value (suite_check clean).
+  - **The engine:** `phase3.py run|spot|verdict|state --platform <name>`. An undefined name is refused.
+    - A platform's results and reviews live in `.codex_state/checks/platforms/<name>/`, so the default platform's are
+      never touched.
+    - The state reads `not-run` when no run of the set is on the platform, and otherwise names the runs not run there.
+    - behaviour_lab passes the platform and its map, and the harness's `--node` for a base run on a stand-in kind.
+  - **The reviewer rule:** `<class> --phase3 [--platform <name>]`, with nothing else (reviewer.md, CLAUDE.md, the
+    skill).
+  - **The approval report:** one column and one line per class for each other platform ("26.04"), and a summary
+    count.
+- **Not covered by the sweep:**
+  - OS detection inside shipped scripts (files/sysmon/check_os_version.sh, files/sysmon/check_package_count.sh,
+    files/user_kde_lock_screen/configure_lock_screen.sh, templates/apt/apt-check-updates-v2.sh.erb);
+  - conditions on package-version facts (ssh_secure's `ssh_server_version_release`, local change #8).
