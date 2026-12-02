@@ -1,0 +1,73 @@
+{
+ "class": "ssh_secure",
+ "at": "20261202T171528Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "with-password-authentication-a-password-logs-in: baseline :43-47/:66 map password_authentication true to PasswordAuthentication 'yes'; the password variant fixture sets it true (as node_base_domain_desktop.pp:10 does), and the probe checks sshd -T reads yes, a p8testpw account in ssh_in logs in with its password alone and a wrong password is refused; mutates declares the account, askpass scripts and the two logins; the effect reads the login outcomes and the effective setting; failed clean, passed applied in my run",
+  "login-test-accounts-and-key: baseline :35-38 declares group ssh_in; this setup adds p8testin and root to ssh_in (usermod fails on the clean node without the group, so the effect's ssh_in counts are 0 there), plus p8testother in the Hiera othergroups group and p8testout in none; mutates declares every account, group, key and the journal cursor; the effect reads the memberships and the root key, the action's result; failed clean, passed applied",
+  "password-auth-off: baseline :6 default false, :43-47 sets 'no', :66 passes it as PasswordAuthentication; the params fixture (client_alive_interval 30 only) keeps the default, so sshd -T must read 'passwordauthentication no'; Ubuntu 24.04's default yes made it fail clean, and it passed applied",
+  "purpose covered: Purpose (hardened sshd: restricted kex/ciphers/MACs and login rules) matches the header comment and the baseline manifest. My run 20261202T170429Z-reviewer ALL_PASS on base, password and rhel variants, every negative failed clean. Tested: effective kex/ciphers/MACs plus live negotiation refusals with mismatch controls that negotiate the class's own algorithm; AllowGroups with real key logins for ssh_in, the Hiera othergroups group and a refusal outside them; password off and root refused (ROOT LOGIN REFUSED in the journal); host keys order; moduli content and mode; the remaining hardening options (invariant, plausible: 24.04 defaults equal them); the idle disconnect of local change #8 on Ubuntu 24.04 and RHEL 9.9; the password_authentication true variant; the RedHat arm (sshd active, AllowGroups wheel naemon) on rhel9. Both OS arms (:15-19 RedHat, :19-23 default) exercised. Uncovered rows hold: an sshd older than 9.2 is on no lab node (rhel9 is 9.9p1, Ubuntu 9.6p1), lifted by capability; Protocol and UsePrivilegeSeparation are ignored since OpenSSH 7.5; the accepted_gap row lists exactly the remaining parameters (root_login, port, host_keys, kex_algorithm, ciphers, macs) whose non-default values no production node sets, with nothing lab-testable hidden behind it."
+ ],
+ "review_s": 659.7,
+ "check_file_sha256": "ef1f5be3bbadb3c5630fd29dc0ec8220421dd21aff2e59be6722ecbe2f823527",
+ "content_sha256": "ef1f5be3bbadb3c5630fd29dc0ec8220421dd21aff2e59be6722ecbe2f823527",
+ "reviewer_result": "20261202T170429Z-reviewer",
+ "author_result": "20261202T162836Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "fe7c59d8-32c3-4bed-9a17-2321a52ba3b7",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "fe7c59d8-32c3-4bed-9a17-2321a52ba3b7",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/ssh_secure.pp",
+   "lines": "15-19",
+   "arm": "case $::osfamily: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-the-service-and-the-admin-group (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/ssh_secure.pp",
+   "lines": "19-23",
+   "arm": "case $::osfamily: default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check allow-groups (base run on ubuntu)"
+   ]
+  }
+ ]
+}
