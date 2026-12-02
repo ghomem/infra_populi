@@ -1,0 +1,36 @@
+{
+ "class": "node_base",
+ "at": "20261202T000840Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "dns-is-left-alone: dns_client.pp:8-12 declares resolv_conf only when nameservers != []; node_base passes its default [] (node_base.pp:46,167-169), so the node's own resolv.conf nameservers (1.1.1.1, 8.8.8.8) must stay unchanged. An invariant fits, and it held clean and applied in my run",
+  "on-redhat-firewalld-masked-chrony-and-the-yum-scripts: node_base.pp:110-111 includes filesystem_yum on RedHat (its baseline files yum-update-surface.sh / yum-update-dist.sh) instead of filesystem_apt (apt-update-*), so the probe's 'yum scripts present' and '0' apt-update scripts follow the lines. The probe also covers the masked firewalld (63-76) and chronyd (140-147). On rhel9 it failed clean and passed applied",
+  "prod-the-agent-run-keeps-the-matching-rule: firewall_secure.pp:39-44 gives the INPUT/FORWARD firewallchains purge => true with ignore regexes built from ignore_patterns when strict_purge is false (the prod fixture: false, ['p8test-keep']). After the node's own agent run, the rule commented p8test-keep-me must stay (kept: 1) and p8test-other must be purged (other: 0). The effect reads iptables -S, not the action's output. The declared mutation (none; 'true') is accurate. The planted rules are declared by prod-two-unmanaged-rules-are-planted's mutates. Clean: failed; applied after the agent run (rc 2, 2 changed): passed",
+  "purpose gap: Tested on the base Ubuntu node: SSH negotiates only node_base's cipher/MAC/kex with publickey only and no root login, with a mismatch control; the default-drop firewall_secure with the ACL whitelisted and no extra-variant chain; the IPv6 drop; base packages with unattended-upgrades absent; the apt scripts in server mode; tools restricted to root:sudo 750; ntpsec synchronised from the Hiera server; DNS and boot-run left alone. Tested on rhel9: firewalld masked, chronyd active, the yum scripts. Tested on prod: ssh_strict, the purge keep pattern after an agent run, and the boot run. My reviewer run was valid and ALL_PASS in all three runs. GAP: node_base's own RedHat branch node_base.pp:125-126 (restricted_group = lookup filesystem::restricted_group_rhel, which is 'wheel' in the lab master's data/common.yaml:48, against sudo on Ubuntu) is in no outcomes row: the tools row is scoped to Ubuntu, and the RedHat row's 'from' (61-76, 110-111, 135-147) leaves out 125-126. It is untested even though the rhel variant already applies filesystem_sec on rhel9, where e.g. stat of /usr/bin/wget should show root:wheel 750. The lab can exercise it, so it needs an outcome row and a probe in the rhel variant. The accepted_gap parameter list matches the parameters no production node sets"
+ ],
+ "review_s": 1287.9,
+ "check_file_sha256": "fce9ba2b5201adf19c5c019065b8ac5218795bd3eb9127fe0cfa2b4ef12accde",
+ "content_sha256": "fce9ba2b5201adf19c5c019065b8ac5218795bd3eb9127fe0cfa2b4ef12accde",
+ "reviewer_result": "20261201T234713Z-reviewer",
+ "author_result": "20261201T225747Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "805039fe-2ab2-42ec-8aee-e4bd48ba0345",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "805039fe-2ab2-42ec-8aee-e4bd48ba0345",
+   "fresh": true
+  }
+ }
+}
