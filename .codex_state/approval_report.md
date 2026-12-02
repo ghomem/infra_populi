@@ -9,7 +9,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - Done classes: 90 (90 verified by the Phase 1 reviewer). Owner-validated: postfix_smtp_base_config_file. Retired: nginx_proxy_smtp_auth_ppa. Blocked: none.
 - Verified count: user_lock was shown unverified until 2026-11-27 (89 of 90): a later `P8: migrate` commit (3731d97) changed only the tracker, and the order generator took it as the class's migration while the reviewer, by HQ 2026-11-23 ruling 1, judged the one that changed the class (a795d98, PASS); the generator now applies the same ruling.
 - Production machines follow the corrected rule (HQ 2026-11-27 item 6): a conditional include counts only where it is turned on, and a class on one OS family's branch says so.
-- Behaviour (Phase 3): 1 deferred, 2 finding, 87 pass.
+- Behaviour (Phase 3): 1 deferred, 2 finding, 86 pass, 1 review-failed.
 - Re-verification after the rename (HQ review of the behaviour suite, ruling 9): 90 rename reviews, 90 PASS, 0 FAIL; re-run by the reviewer: 34 (24 whose node-visible names changed, 10 drawn at random). Of the passes, 1 with a check environment-lifted (HQ 2026-11-29 ruling 1): filesystem_apt.
 - Open rows (outcomes no check probes): 69 in 53 classes.
 - Stand-ins: 7. Local changes: 28 (in 21 classes).
@@ -143,7 +143,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | nginx_frontend_mail | 0 | ubuntu + ubuntu2 | pass | 7 | 1 |  |  |  |
 | nginx_static | 0 | ubuntu | pass | 3 | 1 |  |  |  |
 | nginx_static_domain | 1 | ubuntu | pass | 5 | 2 |  |  |  |
-| node_base | 58 | ubuntu | pass | 11 | 1 |  |  |  |
+| node_base | 58 | ubuntu | review-failed | 11 | 1 |  |  |  |
 | node_base_desktop | 0 | gnome | pass | 11 | 1 |  |  |  |
 | node_base_domain_desktop | 0 | ubuntu | pass | 7 | 0 |  |  |  |
 | openvpn_domain | 0 | ubuntu + dc | pass | 6 | 0 | yes |  | #17 |
@@ -854,7 +854,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### node_base
 
 - **Purpose:** The base of a generic Ubuntu server: hardened SSH (key-only, no root login, a fixed set of ciphers, MACs and key exchange), a default-drop firewall that admits SSH from the node's ACL and drops IPv6, base packages without unattended upgrades, the local tree with the server update scripts, restricted network tools, and time kept by NTP.
-- **Behaviour:** pass; node ubuntu; production machines: 58.
+- **Behaviour:** review-failed — purpose; node ubuntu; production machines: 58.
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - every base component is applied together on an Ubuntu node (packages, monitoring scripts, SSH, firewall, IPv6 drop, local tree, lib64 link, apt scripts, restricted tools) (`the-base-components-are-all-applied`)

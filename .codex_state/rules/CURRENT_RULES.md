@@ -2,7 +2,10 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-159 entries; 6 marked superseded (in whole or part); newest first.
+160 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-02 — The lab's toolchain is OpenVox 8.18.0 / 8.34.0; its canary stopped the 26.04 run (HQ 2026-12-01, ruling 7)
+- (no numbered/Rule/Decision lines; read the entry)
 
 ## 2026-12-01 — HQ rulings on the Ubuntu 26.04 plan (escalations/ubuntu-2604-plan.md); Salatiel decided 1 and 3
 - 1. **Version:** the newest OpenVox 8 with packages for 24.04, 26.04 and RHEL 9. Server 8.18.0 and agent 8.34.0 are

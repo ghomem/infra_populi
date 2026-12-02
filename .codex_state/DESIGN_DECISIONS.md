@@ -3232,3 +3232,33 @@ Carried out:
 
    Check disk space before building. A canary failure stops the run at once. Report the compile results and the
    measured sizes and times. The behaviour pass waits for HQ's go.
+
+## 2026-12-02 — The lab's toolchain is OpenVox 8.18.0 / 8.34.0; its canary stopped the 26.04 run (HQ 2026-12-01, ruling 7)
+- **Mirror (ruling 2):** Canonical's archive answered again. It is now served through Cloudflare (104.20.28.246,
+  172.66.152.176) with good archive signatures, so nothing was changed.
+- **The recorded toolchain change (ruling 1):** the master runs openvox-server 8.18.0 (was 8.11.0) and openvox-agent
+  8.34.0 (was 8.24.2), with Java 21. These were the newest OpenVox 8 for 24.04, 26.04 and el9 at install time
+  (2026-12-01T22:26Z).
+  - Snapshot P8MASTER_BASELINE_GREEN_v13 was taken before it.
+  - `/etc/default/puppetserver` keeps the lab's 1g heap.
+  - The module list is unchanged and the types were regenerated.
+  - The existing nodes keep their agents (8.24.2), and p8lab-puppetserver keeps its own openvox-server 8.11.0.
+- **Lab facts superseded:**
+  - "openvox-agent 8.24.2 / openvox-server 8.11.0 on the lab master" now reads openvox-agent 8.34.0 /
+    openvox-server 8.18.0.
+  - The nodes' agents stay at 8.24.2.
+- **Tool changes:**
+  - `lab_vm.sh create` and `first_contact.py --console` (e246ba0d).
+  - The four 26.04 kinds are planned in nodes.yml.
+  - test_lab_wait accepts one second over (06c554c3).
+- **The canary:**
+  - The composites and all 90 compiles, Debian and RedHat, are unchanged.
+  - node_base's author and reviewer runs are ALL_PASS.
+  - node_base's review FAILed on purpose: an outcome row is missing for node_base.pp:125-126, the RedHat restricted
+    group. That gap predates the change.
+  - The run stopped, as ruled. The evidence and the options for HQ are in escalations/toolchain-canary-2026-12-02.md.
+- **The 26.04 cloud image:**
+  - ubuntu-26.04-server-cloudimg-amd64.vmdk, release 20261108: 826,605,568 B, downloaded in 695.2 s.
+  - Its sha256 matches SHA256SUMS, whose signature from the UEC Image Automatic Signing Key verified.
+  - It is kept outside the repository.
+  - No 26.04 VM has been built yet.
