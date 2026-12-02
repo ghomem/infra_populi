@@ -24,4 +24,13 @@
 # firewall_secure's keep variant). Every forwarded parameter production does not set is in the accepted-gap row.
 # 2026-11-25 (review 20261125T125545Z of ssh_secure): the accepted-gap row no longer says each component's own set
 # covers these parameters; ssh_secure's set, for one, leaves the SSH ones in its own accepted gap.
+# Correction round 1 (2026-12-02, review 20261202T000840Z, purpose; HQ 2026-12-02 rulings on the canary stop, ruling 2):
+# no outcome row covered node_base.pp:125-126, the RedHat restricted group (filesystem::restricted_group_rhel, wheel in
+# the lab Hiera). The Ubuntu tools row now cites 123-124 and 127-133 only. A RedHat row and the rhel variant's check
+# on-redhat-the-tools-are-restricted-to-the-rhel-group probe the effect, not only the mode: as nobody with no
+# supplementary group, curl is refused (rc 126); the same process with wheel added runs it (rc 0); the mismatch gives
+# it nobody's own group instead. Read on p8lab-rhel9 (P8LAB_RHEL9_BASELINE_v4, 2026-12-02) before writing: wheel holds
+# one account, setpriv is /bin/setpriv, the clean node has curl and ssh root:root 755 and no wget (packages_base
+# installs it on RedHat). Recorded as a false PASS of the coverage judgement (HQ 2026-11-19 definition): the set was
+# approved as covering the purpose with this branch untested.
 ```
