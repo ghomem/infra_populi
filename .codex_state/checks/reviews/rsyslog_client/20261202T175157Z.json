@@ -1,0 +1,48 @@
+{
+ "class": "rsyslog_client",
+ "at": "20261202T175157Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "options-render-the-forwarding-rules @ templates/rsyslog/forward_simple.conf.epp:26-60: with forward_auth_log and a failover the ruleset forward_authlog_only renders two omfwd actions each with port=\"<%= $port %>\", so under the options fixture (port 10514, failover p8test-failover.invalid) grep -c 'port=\"10514\"' = 2 and the ruleset line = 1 are what the lines produce; the other expectations (x509/name 1, PermittedPeer 1, the two *.* lines on :10514, 203.0.113.77 pinned to the failover name) follow from lines 15-25 and manifest 33-38 under the same fixture",
+  "rsyslog-starts-without-a-config-error @ manifests/rsyslog_client.pp:11: forward_auth_log is a Boolean parameter, true in the base params fixture, which makes the template render the forward_authlog_only ruleset (1) and the imfile input of lines 65-77 (with local change #22 removing deleteStateOnFileMove); rsyslogd -N1 completing, the service active and 0 configuration errors in the boot journal is the claimed effect of that rendered input",
+  "the-failover-server-received-the-line-from-the-node @ templates/rsyslog/forward_simple.conf.epp (whole file, sha256 ef43a4f1): lines 20-24 render the first target and then the failover action wrapped in $ActionExecOnlyWhenPreviousIsSuspended on/off; with the failover fixture's first target pinned to 127.0.0.2 (nothing listens, checked by the preceding check's ss count 0) the line must reach the failover, the peer, under the node's host name: the probe reads exactly that on the peer's received log",
+  "purpose gap: Tested end to end: forwarding of every facility/severity over gtls with the node's Puppet CA/cert/key (byte-for-byte, key syslog 0600, cert verifies; mismatch with the system bundle fails), the /etc/hosts pin, a logger line reaching the peer's TLS listener under the node's name on Ubuntu 24.04 and on RHEL 9.9, the auth.log imfile input forwarded with tag auth, rsyslog -N1 and journal clean with forward_auth_log on both OSes (local change #22), drift of 40-forward.conf restored by the next agent run with exactly one rsyslog restart (my run: File content corrective + Service refresh only), ssldir_override taken as given in the catalog, and the failover switch while the first target is suspended. Left untested although the lab CAN exercise it: check_names (production: node_base_desktop passes it) and port (production nodes set it) are only rendered and -N1-accepted in variant options, whose run has no peer listener (peer.runs lists base, failover, rhel only), so nothing shows that forwarding works under $ActionSendStreamDriverAuthMode x509/name with $ActionSendStreamDriverPermittedPeer <target> (manifest :7, template :15-17, 38-41) against the peer's Puppet certificate, nor that a server whose certificate does not carry the permitted name is refused (a mismatch control: a permitted peer the peer's certificate does not name), nor that lines arrive on the given port. The existing ubuntu2 peer with its listener on the variant's port (10514) would lift it; the outcome row's 'the peer name enforced' is claimed but only rendered, with no uncovered row stating the gap."
+ ],
+ "review_s": 822.2,
+ "check_file_sha256": "e4b6216a778bab1997cfb6b543342364a5a678f7659ea5e29828df4605514359",
+ "content_sha256": "e4b6216a778bab1997cfb6b543342364a5a678f7659ea5e29828df4605514359",
+ "reviewer_result": "20261202T173815Z-reviewer",
+ "author_result": "20261202T164238Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "a2936bcb-b65f-476c-b674-2a700ab3c7d9",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "a2936bcb-b65f-476c-b674-2a700ab3c7d9",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "22631a77-d0c8-4d85-9634-1049e0d1a1e0",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "22631a77-d0c8-4d85-9634-1049e0d1a1e0",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": []
+}
