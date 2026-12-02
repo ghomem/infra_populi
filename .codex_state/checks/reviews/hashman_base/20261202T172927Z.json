@@ -1,0 +1,48 @@
+{
+ "class": "hashman_base",
+ "at": "20261202T172927Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok"
+ },
+ "evidence": [
+  "admin-adds-a-user-with-a-password: pp_auth.py.erb:111-120 is the auth case (lockdb, rc = auth(username, password)); the action adds p8hashuser SILENT (202-215), unlocks, sets the password with setpw (137-148), and the effect expects auth rc 0 for the set password and nonzero for a wrong one, plus the $6$ hash in hashes.pp and printinfo's user role line (interface.py.erb:343-350): what the baseline CLI does",
+  "config-rendered-from-hiera: hashman_base.pp:21-22 read hashman::mailfrom and hashman::team by lookup(), rendered verbatim by config.py.erb:6-7 as MAIL_FROM = '<%= @mailfrom %>' and SUPPORT_TEAM = <%= @team %>; the probe greps those lines from the rendered config.py and expects the defaults fixture's Hiera values, alongside DBDIR/URL ('https://' + hashman::address, line 20)/TESTENV/DEBUG_MODE False (debug_mode default false, 38-45)/MINPASSWORDLEN 6/RELAXPASSWORD True (26-37)",
+  "user-mail-commands-need-hashman-web: miscutils.py.erb:151-158 check_hashman_web exits 1 with the 'Class ... hashman_web not included' message for useradd and the 'This command requires class ... hashman_web' message for inform when EMAIL_TEMPLATE (config.py.erb:66, TEMPLATE_DIR/email/index.html) is absent, which hashman_base never declares; useradd with a confirmation e-mail reaches check_hashman_web before lockdb/useradd (pp_auth.py.erb:214-215), so p8hashweb never reaches hashes.pp: the effect expects both messages, rc=1 twice and 0 lines",
+  "purpose covered: Purpose matches the header (pp_auth.py CLI, empty usable database after the first run) and the baseline manifest/templates. The checks exercise the class doing its job end to end: config rendered from Hiera, Python deps, the wrapper starting the CLI, the seven empty 0644 database files, the administrator adding/unlocking/setting a password and the CLI authenticating it, the server's next agent run keeping the database (replace => no), a second machine (kubuntu peer agent run against the node as server) getting the user, its PAM-verified password and SSH key from the database, locked/expired users refused there and the locked user's key replaced by user_base's placeholder, a deleted user gone, encrypted-home data reaching the peer and its stored passphrase opening the home, and every notifying command mailing the support team from the Hiera sender. No OS branches. Uncovered rows are honest: user mails need hashman_web's template (the class installs none; the refusal itself is checked), debug_mode is an accepted_gap with no production setter, and minpasswordlen/relaxpassword are Hiera keys a params-fixture variant cannot vary. Minor notes, not gaps: the expired user had no key set, so 'no SSH key' for expiry rests on the same '!' in $myhash branch user_base takes for the locked user (checked); the remaining CLI administration commands (setemail, setcompany, import, listusers, unsetpubkey, unsetecryptfs, the test/testemail commands needing hashman_web) are not exercised individually but are not distinct outcomes of the class's stated purpose. Reviewer run 20261202T172415Z-reviewer: ALL_PASS, valid (13 negatives failed clean, all 13 passed applied)."
+ ],
+ "review_s": 312.9,
+ "check_file_sha256": "ee437299615ebc9bf2c5b02c90b337f75f7061f351a4059e796f674c0d597e4b",
+ "content_sha256": "ee437299615ebc9bf2c5b02c90b337f75f7061f351a4059e796f674c0d597e4b",
+ "reviewer_result": "20261202T172415Z-reviewer",
+ "author_result": "20261202T163801Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver",
+   "dest": "p8lab-puppetserver",
+   "boot_id": "402221bb-fae9-46aa-90c2-419eb895074e",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "402221bb-fae9-46aa-90c2-419eb895074e",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "8f0694ed-bdf9-486c-a084-122b2f2297ff",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "8f0694ed-bdf9-486c-a084-122b2f2297ff",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": []
+}
