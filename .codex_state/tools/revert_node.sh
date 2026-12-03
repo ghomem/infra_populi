@@ -322,6 +322,13 @@ node_root() {
   ssh "${SSH_OPTIONS[@]}" "$NODE_SSH_ALIAS" "sudo -n $1"
 }
 
+# Write stdin to <path> on the node with <mode>, through a temporary file: Ubuntu 26.04's install (uutils coreutils
+# 0.10.0) creates a file from /dev/stdin but fails to replace an existing one ("install: No such file or directory",
+# 2026-12-03: the direct fallback below could not be written on p8lab-ubuntu2604).
+node_write() {
+  node_root "sh -c 'f=\$(mktemp) && cat >\"\$f\" && install -m $1 \"\$f\" $2; rc=\$?; rm -f \"\$f\"; exit \$rc'"
+}
+
 # One apt refresh. Sets apt_error (the failure, for messages), apt_failed_on (exit | fetch) and apt_fetch_errors.
 apt_refresh() {
   local out
@@ -401,14 +408,14 @@ else
   # sources stay direct). Written after every restore until a baseline carries it (the same content each time).
   if cache="$(python3 "${TOOLS_DIR}/nodes.py" service apt_cache 2>/dev/null)" && [[ -n "$cache" ]]; then
     read -r cache_ip cache_port <<<"$cache"
-    node_root "install -m 0755 /dev/stdin /etc/apt/lab-cache-detect" <<DETECT ||
+    node_write 0755 /etc/apt/lab-cache-detect <<DETECT ||
 #!/bin/sh
 # The lab's apt cache when it answers within a second, else direct (revert_node.sh; HQ ruling 6, 2026-11-27)
 if timeout 1 bash -c '</dev/tcp/${cache_ip}/${cache_port}' 2>/dev/null; then echo http://${cache_ip}:${cache_port}; else echo DIRECT; fi
 DETECT
       fail "Could not point node '$NODE_SSH_ALIAS' apt at the lab's package cache (detect script)."
     printf '%s\n' 'Acquire::http::Proxy-Auto-Detect "/etc/apt/lab-cache-detect";' |
-      node_root "install -m 0644 /dev/stdin /etc/apt/apt.conf.d/00lab-apt-cache" ||
+      node_write 0644 /etc/apt/apt.conf.d/00lab-apt-cache ||
       fail "Could not point node '$NODE_SSH_ALIAS' apt at the lab's package cache (apt configuration)."
     apt_proxy="$(node_root /etc/apt/lab-cache-detect </dev/null 2>/dev/null)" || apt_proxy=""
     printf 'apt through %s (the lab cache when it answers, else direct)\n' "${apt_proxy:-an unreadable proxy check}"
@@ -422,7 +429,7 @@ DETECT
   if (( ! refreshed )) && [[ "$apt_proxy" == http://* ]]; then
     printf 'apt through the lab cache failed (%s); this run only, retrying directly (HQ ruling 6)...\n' "${apt_error%%$'\n'*}"
     printf '#!/bin/sh\n# This run only: the lab cache failed to fetch (revert_node.sh; HQ ruling 6, 2026-11-27)\necho DIRECT\n' |
-      node_root "install -m 0755 /dev/stdin /etc/apt/lab-cache-detect" ||
+      node_write 0755 /etc/apt/lab-cache-detect ||
       fail "apt through the lab cache failed (${apt_error}), and node '$NODE_SSH_ALIAS' could not be switched to direct."
     apt_proxy="DIRECT (the lab cache failed)"
     apt_refresh && refreshed=1

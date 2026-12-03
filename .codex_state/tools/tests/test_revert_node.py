@@ -395,7 +395,7 @@ def test_a_debian_revert_points_apt_at_the_cache_before_the_refresh_and_records_
     proc = lab.run([SCRIPT])
     assert proc.returncode == 0, proc.stderr
     sent = [json.loads(l) for l in (lab.calls_path.parent / "calls.jsonl.stdin").read_text().splitlines()]
-    detect = next(s for s in sent if "install -m 0755 /dev/stdin /etc/apt/lab-cache-detect" in s[1])
+    detect = next(s for s in sent if "install -m 0755 \"$f\" /etc/apt/lab-cache-detect" in s[1])
     assert "</dev/tcp/192.168.56.27/3142" in detect[2] and "echo http://192.168.56.27:3142" in detect[2]
     assert "else echo DIRECT" in detect[2]
     conf = next(s for s in sent if "/etc/apt/apt.conf.d/00lab-apt-cache" in s[1])
@@ -428,7 +428,7 @@ def test_a_cache_that_answers_but_cannot_fetch_is_bypassed_for_this_run(lab):
     m = metrics(proc)
     assert m["apt_proxy"] == "DIRECT (the lab cache failed)" and m["apt_mirror"] == "primary"
     sent = [json.loads(l) for l in (lab.calls_path.parent / "calls.jsonl.stdin").read_text().splitlines()]
-    detects = [s[2] for s in sent if "install -m 0755 /dev/stdin /etc/apt/lab-cache-detect" in s[1]]
+    detects = [s[2] for s in sent if "install -m 0755 \"$f\" /etc/apt/lab-cache-detect" in s[1]]
     assert len(detects) == 2 and detects[1].rstrip().endswith("echo DIRECT") and "dev/tcp" not in detects[1]
     assert not any("p8-fallback-mirror" in l for l in ssh_lines(lab))
 

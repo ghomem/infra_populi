@@ -48,9 +48,11 @@ if [[ "${P8_LAB_LOCKED:-}" != 1 ]]; then
   trap '"${TOOLS}/lab_lock.sh" release "$$" >/dev/null 2>&1 || true' EXIT
 fi
 
-# The script on stdin is read first (it is small), so it can be checked and then passed through unchanged.
+# A script on stdin (a pipe or a file: a heredoc) is read first (it is small), so it can be checked and then passed
+# through unchanged. Any other stdin (a terminal, or the socket an agent's shell hands over, which never ends) passes
+# through unread, as before: reading it to its end blocked forever (2026-12-03).
 stdin_file=""
-if [[ ! -t 0 ]]; then
+if [[ -p /dev/stdin || -f /dev/stdin ]]; then
   stdin_file="$(mktemp)"
   trap '"${TOOLS}/lab_lock.sh" release "$$" >/dev/null 2>&1 || true; rm -f "$stdin_file"' EXIT
   cat >"$stdin_file"

@@ -191,3 +191,18 @@ def test_the_hook_refuses_a_hand_write_into_the_nodes_directory(command):
 ])
 def test_the_hook_lets_reads_and_the_tool_through(command):
     assert guard(command).returncode == 0
+
+
+# 2026-12-03: an agent's shell hands its commands a socket for stdin that never ends; lab_exec.sh read stdin to its end
+# to check it, and blocked forever. Only a pipe or a file (a heredoc) is read first; any other stdin passes through.
+def test_a_stdin_that_never_ends_is_not_read_first(lab):
+    import socket
+    mine, theirs = socket.socketpair()
+    try:
+        proc = subprocess.run([EXEC, "p8lab-kubuntu2604", "uptime"], stdin=theirs, capture_output=True, text=True,
+                              env=lab_env(lab), timeout=30)
+    finally:
+        mine.close()
+        theirs.close()
+    assert proc.returncode == 0, proc.stderr
+    assert ssh_calls(lab)[-1][-1] == "uptime"

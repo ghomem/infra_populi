@@ -2,7 +2,10 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-171 entries; 6 marked superseded (in whole or part); newest first.
+172 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-03 — Two lab-tool fixes found on the way
+- (no numbered/Rule/Decision lines; read the entry)
 
 ## 2026-12-03 — HQ 2026-12-03 (2): the default-valued pairs, a static coverage review, a cutover row
 - (no numbered/Rule/Decision lines; read the entry)

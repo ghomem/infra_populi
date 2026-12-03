@@ -3609,3 +3609,14 @@ needs its own rhel variant, or whether the dependency's set covers it.
   22.04; if one does, the lab needs a 22.04 node first.
 - Tests: test_review_coverage (the static form passes and persists, routes each gap, judges only HEAD, refuses an
   unfounded file), test_fleet_variants (on-default).
+
+## 2026-12-03 — Two lab-tool fixes found on the way
+- **lab_exec.sh blocked forever** (a regression of 6f9ec8e9, HQ 2026-12-03 ruling 2): to check a script on stdin for
+  detaching commands it read stdin to its end, and the stdin an agent's shell hands its commands is a socket that never
+  ends. Only a pipe or a regular file (a heredoc) is read first now; any other stdin passes through unread, as before
+  the change. One call hung (a read on p8lab-ubuntu2604; it held the lab lock until stopped). Test: a socket stdin.
+- **revert_node.sh could not switch a 26.04 node to direct apt.** Ubuntu 26.04's `install` is uutils coreutils 0.10.0,
+  which creates a file from /dev/stdin but fails to replace an existing one ("install: No such file or directory";
+  measured on p8lab-ubuntu2604: new file rc 0, overwrite rc 1, from a regular file rc 0). The revert's writes on the
+  node go through a temporary file (node_write). The same pattern in check probes is a lead for the 26.04 pass:
+  sysmon_integrity_node overwrites a file with `install /dev/stdin` (its tamper step).
