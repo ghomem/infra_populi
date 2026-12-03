@@ -7,4 +7,5 @@ Work in progress worth keeping, committed as drafts: nothing here is applied by 
 - `bootstrap2604.sh` (HQ 2026-12-02 (2) ruling 8, moved from the session scratch): the bring-up of a 26.04 server node
   built fresh from the cloud image (`lab_vm.sh create`), run as root on the node over lab_exec.sh: the master in
   /etc/hosts, OpenVox's 26.04 apt repository, openvox-agent 8.34.0, puppet.conf as on puppet8node, the agent service
-  and apt's daily timers disabled, the facts printed. Not yet run.
+  and apt's daily timers disabled, the facts printed. Used for ubuntu2604 and puppetserver2604 (2026-12-03), corrected
+  on the way: it waits for a first-boot apt run, holds the agent, and survives `systemctl is-enabled`'s exit code.
