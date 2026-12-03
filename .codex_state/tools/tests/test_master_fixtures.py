@@ -49,7 +49,7 @@ def test_fixture_values_are_obviously_fake():
     hiera = remotes()[3]
     values = [l.split(": ", 1)[1] for l in hiera.split("<<'YAML'", 1)[1].split("YAML\n", 1)[0].splitlines()
               if "::" in l and not l.startswith("#")]
-    assert len(values) == 19
+    assert len(values) == 24  # 19, then the 26.04 kinds' five (HQ 2026-12-03 ruling 8)
     assert "puppet8node::ssh::othergroups: 'p8testgroup'" in hiera
     stock = {"'/etc/puppetlabs/puppet/ssl'"}  # the OpenVox default ssldir: a stock path, neither fake nor a secret
     doc_net = re.compile(r"'(192\.0\.2|198\.51\.100|203\.0\.113)\.\d+'")  # RFC 5737 documentation addresses
@@ -118,3 +118,22 @@ def test_hiera_fixture_gives_rhel9_non_default_postfix_values():
     for key in ("root_email_alias", "mynetworks", "mydestination", "message_size_limit"):
         assert f"p8lab-rhel9::postfix_smtp_node::{key}: " in hiera
     assert "p8lab-rhel9::postfix_smtp_node::message_size_limit: '10240000'" not in hiera
+
+
+# HQ 2026-12-03 ruling 8: a platform's kinds take the node-keyed Hiera fixture keys of the kinds they stand for, or the
+# classes that look them up fail to compile there (the 26.04 compile: 5 classes on p8lab-ubuntu2604).
+def test_each_platform_kind_has_the_node_keyed_keys_of_the_kind_it_stands_for():
+    import re
+    import sys
+    sys.path.insert(0, str(TOOLS))
+    import nodes
+    text = (TOOLS / "master_fixtures.sh").read_text()
+    block = text[text.index("want=\"$(cat <<'YAML'"):text.index("\nYAML\n")]
+    keys = re.findall(r"^([a-z0-9-]+)::(\S+):", block, re.M)
+    data = nodes.load()
+    certs = {k: v.get("certname") or v.get("hostname") or v.get("ssh_alias") for k, v in data["nodes"].items()}
+    for name, plat in (data.get("platforms") or {}).items():
+        for old, new in (plat.get("nodes") or {}).items():
+            want = {rest for cert, rest in keys if cert == certs.get(old)}
+            have = {rest for cert, rest in keys if cert == certs.get(new)}
+            assert want <= have, f"platform {name}: {certs.get(new)} lacks {sorted(want - have)} of {certs.get(old)}"

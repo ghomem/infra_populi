@@ -148,6 +148,14 @@ p8lab-rhel9::postfix_smtp_node::message_size_limit: '20480000'
 # The master-role node p8lab-puppetserver has a local MTA for hashman's mail (HQ 2026-11-18 ruling C2).
 p8lab-puppetserver::postfix_smtp_node::relayuser: 'p8test-relay'
 p8lab-puppetserver::postfix_smtp_node::relaypass: 'p8test-not-a-secret'
+# The 26.04 kinds (HQ 2026-12-03 ruling 8) take the keys of the 24.04 kinds they stand for on the ubuntu2604 platform:
+# ubuntu2604 those of puppet8node, puppetserver2604 those of p8lab-puppetserver (the desktops' have none). Without them
+# the 26.04 compile failed for hashman_base, hashman_web, postfix_smtp_node, ssl_postfix and user_lock.
+p8lab-ubuntu2604::postfix_smtp_node::relayuser: 'p8test-relay'
+p8lab-ubuntu2604::postfix_smtp_node::relaypass: 'p8test-not-a-secret'
+p8lab-ubuntu2604::ssh::othergroups: 'p8testgroup'
+p8lab-puppetserver2604::postfix_smtp_node::relayuser: 'p8test-relay'
+p8lab-puppetserver2604::postfix_smtp_node::relaypass: 'p8test-not-a-secret'
 # (2026-11-24, HQ ruling 2 of the resume: rsyslog_base's ssldir_override binding removed; local change #23 makes the
 # default the AIO agent's own ssldir, so every lab run now takes the default.)
 # network_vpn declares openvpn_server without local/local_interface, so they come from here in the lab: the stand-in
