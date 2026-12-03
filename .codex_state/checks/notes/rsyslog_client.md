@@ -67,3 +67,13 @@
 # not authorized - not permitted to talk to it. Names: DNSname: p8lab-ubuntu2; CN: p8lab-ubuntu2;", 0 lines received.
 # The options outcome row's "the peer name enforced" became "the peer name required" (render level); the new row holds
 # the effect. Nothing else changed.
+
+# 2026-12-03, HQ 2026-12-03 ruling 3 (after round 3's review 20261203T015904Z FAILed past the cap): Salatiel accepts the
+# two failover paths the reviewer found only rendered as gaps, since production sets no failover. A new `uncovered` row
+# with `accepted_gap: [failover]` names them: the auth.log ruleset's own failover action, and the failover reached under
+# check_names. Its why carries the reviewer's lead for Phase 5 (the legacy PermittedPeer of :17 staying in force for
+# the legacy failover action of :23), not observed. No check changed; no round 4. Then an author run (the row changes
+# the set's content hash) and one reviewer run with the uplink free.
+# The same edit cites the failover row's first-target line (forward_simple.conf.epp:20, `*.* @@<target>:<port>`): its
+# checks show the dead first target and the session to the failover, so the failover run's `target` was shown in effect
+# but uncited (HQ 2026-12-03 ruling 4, group A: cited at the set's next run).

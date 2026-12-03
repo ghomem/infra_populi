@@ -76,11 +76,24 @@ outcomes:
   checks:
   - options-copy-the-tls-files-from-the-ssldir-override
 - outcome: forwarding switches to the failover target while the first target is suspended
-  from: manifests/rsyslog_client.pp:33-38; templates/rsyslog/forward_simple.conf.epp:21-25
+  from: manifests/rsyslog_client.pp:33-38; templates/rsyslog/forward_simple.conf.epp:20-25
   checks:
   - failover-the-peer-runs-a-tls-log-server
   - with-the-first-target-down-lines-go-to-the-failover
   - the-failover-server-received-the-line-from-the-node
+- outcome: the auth.log ruleset's own failover action takes over while the first target is suspended, and the failover
+    is reached under check_names
+  from: templates/rsyslog/forward_simple.conf.epp:16-18, 21-25, 45-61
+  uncovered:
+    why: 'both paths need a failover target, which no production node sets: the failover run has forward_auth_log false,
+      and the options run names check_names with a dead documentation failover address. Accepted by Salatiel (HQ
+      2026-12-03 ruling 3), no round 4. Lead for Phase 5, not observed: under x509/name the legacy
+      $ActionSendStreamDriverPermittedPeer <target> (:17) stays in force for the legacy failover action (:23), so a
+      failover whose certificate names only itself may be refused'
+    accepted_gap:
+    - failover
+    evidence: '{SITE:fleet-usage} (2026-12-03, fleet_variants.py count): no production node statement sets failover on
+      rsyslog_client (failover_ip, check_names and target_ip read 0 too), and no class of the repository sets it'
 variants:
 - name: options
   why: 'forward_auth_log (a production node sets it), ssldir_override (a production node sets it; here /etc/puppetlabs/puppet/./ssl,
