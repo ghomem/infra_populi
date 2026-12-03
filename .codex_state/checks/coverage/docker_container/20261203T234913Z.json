@@ -1,0 +1,119 @@
+{
+ "class": "docker_container",
+ "at": "20261203T234913Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "63302a2fa0fc",
+ "check_file_sha256": "c8a9a2d638cfba2f4153999d1fe9765374eed434a2bc53e861a5e1a559e45555",
+ "content_sha256": "c8a9a2d638cfba2f4153999d1fe9765374eed434a2bc53e861a5e1a559e45555",
+ "deferred": false,
+ "items": 13,
+ "coverage": [
+  {
+   "item": "param base image",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-container-runs-the-image-under-systemd",
+    "observes": "docker ps shows the running container docker_container using nginx:alpine (image nginx at the tag), under the active unit docker-docker_container"
+   }
+  },
+  {
+   "item": "param base tag",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-agent-run-pulls-the-image-and-restarts-the-container",
+    "observes": "after the tag nginx:alpine is removed, the agent run pulls nginx:alpine again (image inspect of that tag succeeds) and recreates the container from it; the base check also shows the container running nginx:alpine"
+   }
+  },
+  {
+   "item": "param base app_port",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-app-answers-on-loopback-only",
+    "observes": "docker port maps the container's 80/tcp (app_port 80) to 127.0.0.1:18080 and nginx inside the container answers its welcome page there"
+   }
+  },
+  {
+   "item": "param base host_port",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-app-answers-on-loopback-only",
+    "observes": "the app is published and answers on 127.0.0.1:18080 (host_port 18080, not app_port 80), and ss shows nothing else listening on 18080"
+   }
+  },
+  {
+   "item": "param runopts env",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "environment-volume-and-command-reach-the-container",
+    "observes": "the running container (State.Running true) holds P8TEST_ENV=on in its environment as the Docker runtime records it for the live container"
+   }
+  },
+  {
+   "item": "param runopts volumes",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "environment-volume-and-command-reach-the-container",
+    "observes": "the live container's mounts include the named volume p8test-vol at /p8test-data and the bind /srv/p8test-bind at /p8test-bind, and no docker volume besides p8test-vol was created (the bind path filtered out of the mkvol execs)"
+   }
+  },
+  {
+   "item": "param runopts command",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "environment-volume-and-command-reach-the-container",
+    "observes": "PID 1 inside the running container runs the given command (its /proc/1/cmdline holds 'worker_rlimit_nofile 4096;'), and Config.Cmd holds it"
+   }
+  },
+  {
+   "item": "param nonet network",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "another-network-is-used",
+    "observes": "the running container (State.Running true) runs in network mode none, as the Docker runtime reports the live container (the default would be bridge), with no published port; for a running container that mode is the effect (the daemon gives it no network), so the tool's state-read-only lead is too strict here"
+   }
+  },
+  {
+   "item": "param registry image",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "registry-the-private-image-is-pulled-and-runs",
+    "observes": "the private image <peer>:5000/p8test/hello was pulled from the registry named by the image and its container runs under the active unit, serving that image's page"
+   }
+  },
+  {
+   "item": "param registry tag",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "registry-the-private-image-is-pulled-and-runs",
+    "observes": "the image at tag p8test (the only tag the registry holds) is present on the node and its container serves 'p8test private image'"
+   }
+  },
+  {
+   "item": "param registry host_port",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "registry-the-private-image-is-pulled-and-runs",
+    "observes": "curl to 127.0.0.1:18081 (host_port 18081, app_port 80) returns the private image's page: the app is published at the host port (the tool's NOT SHOWN lead misses this curl because the check cites lines 42-46 and 82-84, not 20-24)"
+   }
+  },
+  {
+   "item": "param registry username",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "registry-the-private-image-is-pulled-and-runs",
+    "observes": "the class pulled the private image, which registry-a-pull-without-the-login-is-refused shows the registry refuses without credentials, so the login with username p8test worked"
+   }
+  },
+  {
+   "item": "param registry token",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "registry-the-private-image-is-pulled-and-runs",
+    "observes": "the pull of the private image succeeded although the registry refuses an unauthenticated pull (registry-a-pull-without-the-login-is-refused), so the token was accepted as the login's password"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
