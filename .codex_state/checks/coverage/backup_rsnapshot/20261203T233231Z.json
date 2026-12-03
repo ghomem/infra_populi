@@ -1,0 +1,133 @@
+{
+ "class": "backup_rsnapshot",
+ "at": "20261203T233231Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "FAIL",
+ "commit": "b3176d6603db",
+ "check_file_sha256": "633951304c98269e7ad14802b63b1b4371fa84fb607b98471aae553970414336",
+ "content_sha256": "633951304c98269e7ad14802b63b1b4371fa84fb607b98471aae553970414336",
+ "deferred": false,
+ "items": 11,
+ "coverage": [
+  {
+   "item": "param base basedir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "daily-backup-executes",
+    "observes": "after running the cron's command, daily.0 holds a byte-identical copy of /etc/hostname, i.e. the backup point /etc (basedir) was snapshotted"
+   }
+  },
+  {
+   "item": "param base prefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "daily-plan",
+    "observes": "rsnapshot -t daily plans the rsync of /etc into <snapshot_root>/daily.0/./etc, the destination it derives from prefix 'etc' (daily-backup-executes then finds the copy under daily.0)"
+   }
+  },
+  {
+   "item": "param base backdir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "daily-backup-executes",
+    "observes": "the snapshot taken by the cron's command lands in {{LOCALDIR}}/backup/daily.0, the snapshot_root rendered from backdir"
+   }
+  },
+  {
+   "item": "param base ndays",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "daily-retention-keeps-ndays",
+    "observes": "after nine daily runs exactly daily.0..daily.6 (ndays=7) remain under the snapshot root; older ones rotated away"
+   }
+  },
+  {
+   "item": "param other basedir",
+   "tool_status": "state read only",
+   "entry": {
+    "gap": "the variant run never runs rsnapshot: its only check greps the rendered configuration and reads nobody's crontab, so the effect of basedir /etc/default (that it is snapshotted) is not shown; the lab could run the cron's command as the cron user and look for /etc/default under the snapshot"
+   }
+  },
+  {
+   "item": "param other prefix",
+   "tool_status": "state read only",
+   "entry": {
+    "gap": "the variant run never runs rsnapshot: its only check greps the rendered configuration and reads nobody's crontab, so the effect of prefix p8test-default (the snapshot's destination directory) is not shown; the lab could run the cron's command and look for daily.0/p8test-default"
+   }
+  },
+  {
+   "item": "param other backdir",
+   "tool_status": "state read only",
+   "entry": {
+    "gap": "the variant run never runs rsnapshot: its only check greps the rendered configuration and reads nobody's crontab, so the effect of backdir /var/tmp/p8test-backups (snapshots land there) is not shown; the lab could run the cron's command and inspect that directory"
+   }
+  },
+  {
+   "item": "param other ndays",
+   "tool_status": "state read only",
+   "entry": {
+    "gap": "the variant run never runs rsnapshot: its only check greps the rendered configuration and reads nobody's crontab, so the effect of ndays 3 (retention rotates to three daily snapshots) is not shown; the lab could run the command four times as the base run does with 7"
+   }
+  },
+  {
+   "item": "param other user",
+   "tool_status": "state read only",
+   "entry": {
+    "gap": "the variant run never runs rsnapshot: its only check greps the rendered configuration and reads nobody's crontab, so the effect of user nobody is not shown: no check runs rsnapshot as nobody, so whether a backup run as a non-root user works (writes the snapshot root, lockfile, log) is untested though the node can run it (runuser -u nobody), and no uncovered row states it"
+   }
+  },
+  {
+   "item": "param other hour",
+   "tool_status": "state read only",
+   "entry": {
+    "row": "cron itself firing at 23:00"
+   }
+  },
+  {
+   "item": "param other minute",
+   "tool_status": "state read only",
+   "entry": {
+    "row": "cron itself firing at 23:00"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "param other basedir",
+  "param other prefix",
+  "param other backdir",
+  "param other ndays",
+  "param other user"
+ ],
+ "gaps_routed": [
+  {
+   "item": "param other basedir",
+   "goes_to": "ruling 4 queue",
+   "production": "undeterminable",
+   "why": "the variant run never runs rsnapshot: its only check greps the rendered configuration and reads nobody's crontab, so the effect of basedir /etc/default (that it is snapshotted) is not shown; the lab could run the cron's command as the cron user and look for /etc/default under the snapshot"
+  },
+  {
+   "item": "param other prefix",
+   "goes_to": "ruling 4 queue",
+   "production": "undeterminable",
+   "why": "the variant run never runs rsnapshot: its only check greps the rendered configuration and reads nobody's crontab, so the effect of prefix p8test-default (the snapshot's destination directory) is not shown; the lab could run the cron's command and look for daily.0/p8test-default"
+  },
+  {
+   "item": "param other backdir",
+   "goes_to": "ruling 4 queue",
+   "production": "undeterminable",
+   "why": "the variant run never runs rsnapshot: its only check greps the rendered configuration and reads nobody's crontab, so the effect of backdir /var/tmp/p8test-backups (snapshots land there) is not shown; the lab could run the cron's command and inspect that directory"
+  },
+  {
+   "item": "param other ndays",
+   "goes_to": "ruling 4 queue",
+   "production": "undeterminable",
+   "why": "the variant run never runs rsnapshot: its only check greps the rendered configuration and reads nobody's crontab, so the effect of ndays 3 (retention rotates to three daily snapshots) is not shown; the lab could run the command four times as the base run does with 7"
+  },
+  {
+   "item": "param other user",
+   "goes_to": "ruling 4 queue",
+   "production": "undeterminable",
+   "why": "the variant run never runs rsnapshot: its only check greps the rendered configuration and reads nobody's crontab, so the effect of user nobody is not shown: no check runs rsnapshot as nobody, so whether a backup run as a non-root user works (writes the snapshot root, lockfile, log) is untested though the node can run it (runuser -u nobody), and no uncovered row states it"
+  }
+ ]
+}
