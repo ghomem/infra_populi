@@ -1,0 +1,49 @@
+{
+ "class": "rsyslog_client",
+ "at": "20261203T015904Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "fail",
+  "author_run": "ok",
+  "reproduced": "fail",
+  "derived_from": "ok",
+  "nodes_fresh": "fail",
+  "purpose": "fail"
+ },
+ "evidence": [
+  "options-the-peer-runs-a-tls-log-server-on-the-port @ manifests/rsyslog_client.pp:6: port is an Integer parameter (default 6514) that the template puts on every forwarding action (:20, :23, :34, :49); the options fixture sets port 10514, so a peer listener on 10514 and nothing on 6514 is the right setup to show that a received line came on the port given; the setup touches only the peer (declared in mutates) and its effect (ss listen counts) is independent of the action's output",
+  "options-a-peer-name-the-certificate-lacks-is-refused @ manifests/rsyslog_client.pp:7: check_names=true renders $ActionSendStreamDriverAuthMode x509/name and $ActionSendStreamDriverPermittedPeer <target> (template :15-17), so the server's certificate must carry the permitted name; the action changes exactly that value (the first PermittedPeer line to p8test-wrong-peer.invalid, which the peer's certificate does not carry) and the effect expects rsyslog's 'peer name not authorized' in its journal after the noted cursor and no established rsyslogd session to 10514, which is what x509/name with a wrong permitted peer must produce; mutates declares the edit, restart and logger line",
+  "options-the-server-did-not-receive-the-line-for-the-wrong-name @ manifests/rsyslog_client.pp:7: under the same check_names arm, the peer's received log must hold the line sent under the right name (1) and not the one logged while the permitted peer was wrong (0); a read-only effect on the peer after the refusal, matching what lines 15-17 of the template imply",
+  "reviewer runs 20261203T011812Z-reviewer and 20261203T013726Z-reviewer: base (11 checks), options (9) and failover (3) were valid in the clean phase and ALL_PASS applied, the mismatch control on tls-material failed as required, the node agent run after the drift rc 2 with 5 changes. Variant rhel was ENVIRONMENT_FAILED in both: 'the provider gave no fresh rhel9 node: node revert failed: ERROR: dnf makecache failed on node p8lab-rhel9'. A read-only probe between the runs showed the node resolving cdn.redhat.com and reaching mirrors.rockylinux.org (HTTP 302). The second failure was identical, so I stopped there; the six rhel checks were not run by me and are not counted as passing",
+  "purpose gap: The purpose (forward all local logs to a remote rsyslog server over TLS with the node's Puppet CA, certificate and key; target optionally pinned in /etc/hosts) matches manifest :1 and the code; no OS branches in the class's manifest or template (spot). Tested end to end: *.* forwarding over gtls with x509/certvalid using the node's Puppet identity byte for byte (mismatch with the system bundle fails), the /etc/hosts pin, a logger line and an auth.log line (imfile, tag auth) reaching the ubuntu2 peer under the node's name, rsyslogd -N1 with a clean journal under forward_auth_log (local change #22), drift restored with exactly one restart, ssldir_override taken as given, check_names and port end to end (lines arrive on 10514 under x509/name, and a wrong permitted peer is refused with nothing arriving: last round's gap is closed), and the legacy *.* failover switch with the first target dead. RHEL 9.9 is in the table but was not run in my runs (environment). The gap: the failover action inside the forward_authlog_only ruleset (template :45-61, action.execOnlyWhenPreviousIsSuspended on a linkedList-queued omfwd, with StreamDriverPermittedPeers=<failover> at :54-56) is only rendered (options: port=\"10514\" counted twice, -N1). The failover variant sets forward_auth_log false, and the options variant's failover is a dead documentation address, so the lab never shows an auth.log line reaching the failover while the first target is suspended. This is a different directive form from the legacy *.* switch that was tested, and it runs on queued actions. The lab can exercise it with the existing ubuntu2 peer as the failover (failover variant plus forward_auth_log, a line written to auth.log), and no uncovered row names it. Related and also untested: failover under check_names. Legacy $ActionSendStreamDriverPermittedPeer <target> (:17) stays in effect for the *.* failover action (:23), so a failover whose certificate names only itself may be refused; the same peer as an x509/name failover would show which. The failover outcome row cites only template :21-25 and claims nothing for these paths, but they are part of what the class renders for production parameters (forward_auth_log is set in production)."
+ ],
+ "review_s": 1298.7,
+ "check_file_sha256": "5da26941a19356562589f9d1c4bc561fafa8a55969c36f3ee7aab3b31883c4b3",
+ "content_sha256": "5da26941a19356562589f9d1c4bc561fafa8a55969c36f3ee7aab3b31883c4b3",
+ "reviewer_result": "20261203T013726Z-reviewer",
+ "author_result": "20261203T005222Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "c7c258f2-1312-4dd7-8fb4-800638de9bbd",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "c7c258f2-1312-4dd7-8fb4-800638de9bbd",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "f3a00ee5-4fbb-41d2-a079-585bb17eeacc",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "f3a00ee5-4fbb-41d2-a079-585bb17eeacc",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": []
+}
