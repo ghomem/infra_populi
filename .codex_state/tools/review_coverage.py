@@ -20,6 +20,18 @@ lists, what shows its effect or names it, and a coverage FAIL names the item:
 
   review_coverage.py template <class> [--platform <name>]   the coverage file to fill: every item, with the tool's
                                                             status and leads, each entry still empty
+  review_coverage.py verdict <class> --coverage FILE
+                                                            the static coverage review (HQ 2026-12-03 (2) ruling 4:
+                                                            the reviewer's `<class> --coverage` form): judges the
+                                                            committed set without running anything and persists the
+                                                            item list and the coverage verdict in
+                                                            .codex_state/checks/coverage/<class>/<UTC>.json; each gap
+                                                            is routed: a production-set parameter to ruling 4's queue,
+                                                            a parameter production does not set to the acceptance
+                                                            list, anything else to HQ. It does not replace a --phase3
+                                                            review.
+  review_coverage.py table                                  the latest static review of every set: verdict, items,
+                                                            gaps and where each goes
   review_coverage.py compare <class> [<review> <review>] [--platform <name>]
                                                             two reviews of the class, item by item (default: its last
                                                             two); a review from before this ruling has no items
@@ -159,6 +171,93 @@ def compare(a: dict, b: dict) -> tuple[list[str], bool]:
     return lines, same
 
 
+def route(tool: dict) -> str:
+    """Where a gap goes (HQ 2026-12-03 (2) ruling 4)."""
+    if tool["list"] == "param":
+        return "acceptance list" if str(tool["production"]) == "0" else "ruling 4 queue"
+    return "HQ"
+
+
+def coverage_dir() -> Path:
+    import os  # noqa: PLC0415
+    import phase3  # noqa: PLC0415
+    return Path(os.environ.get("P8_COVERAGE_DIR") or phase3.REPO / ".codex_state" / "checks" / "coverage")
+
+
+def static_verdict(cls: str, coverage_file: str) -> int:
+    """The static coverage review: the committed set only (a set file that differs from HEAD is refused), nothing run."""
+    import datetime as dt  # noqa: PLC0415
+    import hashlib  # noqa: PLC0415
+    import subprocess  # noqa: PLC0415
+    import phase3  # noqa: PLC0415
+    path = phase3.set_path(cls)
+    rel = path.relative_to(phase3.REPO) if path.is_relative_to(phase3.REPO) else path
+    head = subprocess.run(["git", "-C", str(phase3.REPO), "show", f"HEAD:{rel}"], capture_output=True)
+    raw = path.read_bytes()
+    if head.returncode != 0 or head.stdout != raw:
+        print(f"ERROR: {rel} is not the committed set (uncommitted or untracked): the static review judges HEAD only",
+              file=sys.stderr)
+        return 2
+    problems, data, _ = phase3.validate(cls)
+    if problems:
+        print(f"ERROR: {cls}'s set does not validate; nothing to judge", file=sys.stderr)
+        return 2
+    try:
+        entries = json.loads(Path(coverage_file).read_text())
+    except (OSError, ValueError) as e:
+        print(f"ERROR: --coverage {coverage_file}: {e}", file=sys.stderr)
+        return 2
+    listed = items(cls, data)
+    bad, record, gaps = check(cls, data, entries if isinstance(entries, dict) else {})
+    if bad or not isinstance(entries, dict):
+        print("ERROR: the coverage file does not hold:\n" + "\n".join(f"  {x}" for x in bad or ["a JSON object"]),
+              file=sys.stderr)
+        return 2
+    commit = subprocess.run(["git", "-C", str(phase3.REPO), "rev-parse", "--short=12", "HEAD"], capture_output=True,
+                            text=True).stdout.strip()
+    at = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    routed = [{"item": g, "goes_to": route(listed[g]), "production": listed[g].get("production"),
+               "why": next(x["entry"]["gap"] for x in record if x["item"] == g)} for g in gaps]
+    out = {"class": cls, "at": at, "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+           "verdict": "FAIL" if gaps else "PASS", "commit": commit, "check_file_sha256": hashlib.sha256(raw).hexdigest(),
+           "content_sha256": phase3.content_sha(raw), "deferred": "deferred" in data, "items": len(record),
+           "coverage": record, "coverage_gaps": gaps, "gaps_routed": routed}
+    d = coverage_dir() / cls
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{at}.json").write_text(json.dumps(out, indent=1) + "\n")
+    kinds: dict[str, int] = {}
+    for x in record:
+        k = next(iter(x["entry"]))
+        kinds[k] = kinds.get(k, 0) + 1
+    print(f"COVERAGE {out['verdict']}\nclass {cls}\nset {rel} at {commit}\nitems {len(record)}: "
+          + (", ".join(f"{n} {k}" for k, n in sorted(kinds.items())) or "none"))
+    for g in routed:
+        print(f"gap {g['item']} -> {g['goes_to']}: {g['why']}")
+    shown = d / f"{at}.json"
+    print(f"persisted {shown.relative_to(phase3.REPO) if shown.is_relative_to(phase3.REPO) else shown}")
+    return 0 if not gaps else 1
+
+
+def table() -> int:
+    d = coverage_dir()
+    rows = []
+    for cdir in sorted(p for p in d.glob("*") if p.is_dir()):
+        files = sorted(cdir.glob("*.json"))
+        if files:
+            rows.append(json.loads(files[-1].read_text()))
+    print("| class | verdict | items | gaps | where they go |\n|---|---|---:|---:|---|")
+    for r in rows:
+        where = "; ".join(f"{g['item']} -> {g['goes_to']}" for g in r.get("gaps_routed") or []) or "-"
+        print(f"| {r['class']} | {r['verdict']} | {r['items']} | {len(r['coverage_gaps'])} | {where} |")
+    totals: dict[str, int] = {}
+    for r in rows:
+        for g in r.get("gaps_routed") or []:
+            totals[g["goes_to"]] = totals.get(g["goes_to"], 0) + 1
+    print(f"\n{len(rows)} sets; {sum(r['verdict'] == 'PASS' for r in rows)} PASS; gaps: "
+          + (", ".join(f"{n} to {k}" for k, n in sorted(totals.items())) or "none"))
+    return 0
+
+
 def main(argv: list[str]) -> int:
     import phase3  # noqa: PLC0415
     args = list(argv)
@@ -172,6 +271,10 @@ def main(argv: list[str]) -> int:
         _, data, _ = phase3.validate(cls)
         print(json.dumps(template(cls, data, platform), indent=1))
         return 0
+    if len(args) == 4 and args[0] == "verdict" and args[2] == "--coverage":
+        return static_verdict(args[1], args[3])
+    if args == ["table"]:
+        return table()
     if len(args) in (2, 4) and args[0] == "compare":
         cls = args[1]
         d = phase3.records_dir(platform) / "reviews" / cls

@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Independent verifier (reviewer v2) for ONE migrated Puppet class. Pass ONLY the class short-name, optionally followed by --fresh right after a migration, by --node <kind> to review a done class on another lab node, by --rename after the module rename, or by --phase3 [--platform <name>] for a check set (the name a platform of .codex_state/lab/nodes.yml, nothing else). Runs the mechanical evidence tool (git, scope, two-diff provenance vs the pinned baseline, records, header module claims, syntax, fixtures, revert-first harness with coverage), judges faithfulness, persists a JSON verdict.
+description: Independent verifier (reviewer v2) for ONE migrated Puppet class. Pass ONLY the class short-name, optionally followed by --fresh right after a migration, by --node <kind> to review a done class on another lab node, by --rename after the module rename, or by --phase3 [--platform <name>] for a check set (the name a platform of .codex_state/lab/nodes.yml, nothing else), or by --coverage for a static coverage review of a committed check set (nothing run). Runs the mechanical evidence tool (git, scope, two-diff provenance vs the pinned baseline, records, header module claims, syntax, fixtures, revert-first harness with coverage), judges faithfulness, persists a JSON verdict.
 tools: Read, Grep, Glob, Bash
 model: opus
 ---
@@ -214,6 +214,25 @@ of these:
 Then record `verdict <class> --derived ok|fail --evidence "<reference: why>" --purpose covered|gap
 --purpose-evidence "<...>" --coverage <file>` (its arms' entries are `{"deferred": true}`) (for a deferral: whether the stated purpose is right and the deferral covers all of it). A set's `uncovered` notes are part of
 the file. Judge that each states honestly what the checks do not cover.
+
+## Static coverage review (`<class> --coverage`)
+HQ 2026-12-03 (2) ruling 4: given `<class> --coverage` and nothing else, you judge the coverage of the class's COMMITTED
+check set `spec/behaviour/checks/<class>.yml` without running anything: no `phase3.py run`, no harness, no lab command.
+Same independence rules as above; do not read `.codex_state/checks/results/` or `.codex_state/checks/reviews/` either
+(your judgement is your own). It does not replace a `--phase3` review. Steps, all required:
+1. Read the whole set file, the class's baseline manifest and the templates and files it uses
+   (`baseline.py show --for <class> <path>`), and `python3 .codex_state/tools/phase3.py spot <class>`, whose last
+   sections list the OS BRANCHES and the PARAMETERS each run sets, with the tools' leads.
+2. Write the coverage file outside the repo: `python3 .codex_state/tools/review_coverage.py template <class> >
+   "$(mktemp -d)/coverage.json"`, then give every item exactly one entry, as in the `--phase3` form's step 2b: a check
+   that shows its effect (`{"check": "<id>", "observes": "<what it observes of this item>"}`; read its probe and expect:
+   a file grepped, a validator run or a catalog read shows rendering, not effect), the open row that names it
+   (`{"row": "<outcome, exactly>"}`), `{"production_unset": true}`, `{"class_default": true}`, `{"deferred": true}`, or
+   `{"gap": "<why>"}`. Judge the tools' leads; never copy them. An arm or parameter that no check of a run on a node
+   kind that takes it shows in effect, and that no open row names, is a gap.
+3. Record: `python3 .codex_state/tools/review_coverage.py verdict <class> --coverage <your file>`. It refuses an
+   uncommitted set and an entry it cannot found (fix your entry; never the set). PASS = no gap.
+4. Report EXACTLY the verdict command's output and nothing else.
 
 Waiting for a long run (HQ 2026-11-30 ruling 4): a command that may outlast one tool call (a phase3 run, a harness
 run, the check tool) runs in the background, and you wait for it with `.codex_state/tools/lab_wait.sh` (every lab run

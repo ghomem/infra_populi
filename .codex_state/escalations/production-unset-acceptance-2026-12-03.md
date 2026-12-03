@@ -1,6 +1,6 @@
 # Acceptance list: parameter pairs production does not set — for Salatiel (HQ 2026-12-03 ruling 4)
 
-**Status: for Salatiel's acceptance.** These are the 41 (parameter, run) pairs of the parameter sweep
+**Status: waits for the static coverage sweep (HQ 2026-12-03 (2) rulings 3 and 4), then for Salatiel's acceptance.** These are the 41 (parameter, run) pairs of the parameter sweep
 (escalations/param-sweep-2026-12-03.md, 346 pairs at ee716774) that are not shown in effect and are not among the 65
 production-set ones. Nothing here was run; it is read from the sweep's generated table and the sets' `outcomes:` rows.
 
@@ -69,3 +69,26 @@ production-set ones. Nothing here was run; it is read from the sweep's generated
 On acceptance, each pair gets an `uncovered` row with `accepted_gap` and its fleet evidence at its set's next run (no
 dedicated runs), so the validator and the review's item-by-item coverage (ruling 5) hold it. Until then the review
 records each as `production_unset` or `class_default`, which is not a coverage gap.
+
+## The 11 default-valued pairs (HQ 2026-12-03 (2) ruling 3)
+"On the default": production node statements whose catalog declares the class (directly, through a meaningful_puppet
+class or a composite of this repository) while neither the statement nor a declaring composite passes the parameter
+(`fleet_variants.py on-default`, names and counts only). Where a composite forwards its own parameter and no statement
+sets that, the composite's own default flows; it was read from the repository's code and is the class's default in
+every case below except filesystem_sec's, which node_base reads from Hiera (not read).
+
+| class | parameter (run) | declare the class | on the default | the check that shows the default's effect | goes to |
+|---|---|---:|---:|---|---|
+| filesystem_base | customize_syslog_mode (default) | 37 | 37 (via node_base, whose own default is false and which no statement sets) | none: the-syslog-file-is-left-alone-by-default reads the catalog (no syslog File resource), a rendering | **ruling 4's gaps** |
+| filesystem_base_desktop | customize_syslog_mode (default) | 1 | 0 (the 1 statement sets it) | the base run's the-syslog-file-drifts shows a set value | acceptance list |
+| filesystem_sec | restricted_mode (base) | 37 | undeterminable (node_base passes a Hiera lookup) | only-the-sudo-group-can-run-them (another user is refused the 0750 command) | acceptance list |
+| firewall_secure_extra | ddos_limit_time_unit (base) | 37 | 37 (via node_base, default 'sec') | a-whitelisted-source-is-held-to-the-new-connection-rate (a per-second limit) | acceptance list |
+| firewall_secure_extra | ip_filter (ddosonly) | 37 | 37 (via node_base, default false) | ddosonly-any-source-is-held-to-the-connection-limit: a source on no list reaches the service (held only to the limit); it does not cite ip_filter's lines (cite at the set's next run) | acceptance list |
+| firewall_secure_extra | anti_ddos (plain) | 37 | 37 (via node_base, default false) | plain-every-icmp-is-accepted (20 of 20 echo replies, unlimited) and plain-strict-ssh-and-the-open-port-from-a-namespace; uncited (cite at the next run) | acceptance list |
+| openvpn_server | lan_iface (base) | 1 | 1 (via network_vpn, default 'lo:0') | server-listens-on-the-bound-address | acceptance list |
+| openvpn_server | lan_bridge_iface (base) | 1 | 1 (via network_vpn, default 'br0') | bridge-holds-the-lan-address-and-tap0 | acceptance list |
+| rsyslog_client | forward_auth_log (failover) | 36 | 35 | none: the base run sets it true; no check shows what false does (no auth.log ruleset) | **ruling 4's gaps** (in rsyslog_client's one ruling-4 cycle, HQ 2026-12-03 (2) ruling 1) |
+| sync | bwlimit_mbitps (other) | undeterminable | undeterminable (the passwd/ layer) | none: no-limit-another-port-and-local-user reads the script (no --bwlimit) | **ruling 4's gaps** |
+| user_kde_lock_screen | screenlock_timeout_minutes (timing) | 1 | 0 (the 1 statement sets it) | timing-the-settings-reach-the-users-kscreenlockerrc | acceptance list |
+
+So 3 join ruling 4's gaps and 8 stay on this list.

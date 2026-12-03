@@ -126,3 +126,27 @@ def test_top_level_value_reads_only_the_named_parameter():
     assert fleet_variants.top_level_value(body, "provider", ["hetzner", "hetzner-cloud"]) == "hetzner-cloud"
     assert fleet_variants.top_level_value(body, "note", ["hetzner"]) == "other"
     assert fleet_variants.top_level_value(" x => 1 ", "provider", ["hetzner"]) is None
+
+
+# HQ 2026-12-03 (2) ruling 3: how many production statements run a class on a parameter's default (declare it, directly,
+# through a company class or a composite, while nothing passes the parameter): counts and repository names only.
+def test_on_default_counts_statements_that_declare_the_class_and_pass_nothing(fleet, monkeypatch, tmp_path):
+    repo = tmp_path / "repo"
+    (repo / "manifests").mkdir(parents=True)
+    (repo / "manifests" / "node_base.pp").write_text(
+        "class infra_populi::node_base ($fw_strict = false) {\n"
+        "  class { 'infra_populi::firewall_secure': strict => $fw_strict }\n  include infra_populi::dns_client\n}\n")
+    (fleet.fleet_dir() / "services" / "c.pp").write_text("node 'c' { include infra_populi::node_base }\n")
+    (fleet.fleet_dir() / "services" / "e.pp").write_text(
+        "node 'e' { class { 'infra_populi::dns_client': nameservers => ['x'] } }\n")
+    monkeypatch.setattr(fleet, "REPO", repo)
+    # firewall_secure: a and b set strict; c reaches it through node_base, which passes strict
+    assert fleet.on_default("firewall_secure", "strict") == {
+        "declared": 3, "set_by_the_statement": 2, "passed_by_a_composite": 1, "composites": ["node_base"],
+        "on_the_default": 0}
+    got = fleet.on_default("firewall_secure", "ports")  # b sets ports; a and c run on its default
+    assert (got["declared"], got["set_by_the_statement"], got["on_the_default"]) == (3, 1, 2)
+    got = fleet.on_default("dns_client", "nameservers")  # c through node_base (passes nothing), e sets it
+    assert (got["declared"], got["set_by_the_statement"], got["on_the_default"]) == (2, 1, 1)
+    assert fleet.on_default("user_base", "shell") is None
+    assert SECRET not in repr(fleet.on_default("nginx_frontend", "domain"))

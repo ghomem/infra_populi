@@ -123,3 +123,63 @@ def test_template_lists_every_item_with_an_empty_entry():
     t = rc.template("p8test", SET)
     assert list(t) == list(ITEMS) and all(v["entry"] == {} for v in t.values())
     assert json.loads(json.dumps(t)) == t
+
+
+# HQ 2026-12-03 (2) ruling 4: the static form (`<class> --coverage`) judges the committed set without running anything,
+# persists the item list and the verdict, and routes each gap.
+@pytest.fixture
+def committed(tmp_path, monkeypatch):
+    import subprocess
+    import phase3
+    repo = tmp_path / "repo"
+    (repo / "sets").mkdir(parents=True)
+    path = repo / "sets" / "p8test.yml"
+    path.write_text("class: p8test\n")
+    for cmd in (["init", "-q"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"]):
+        subprocess.run(["git", "-C", str(repo), *cmd], check=True)
+    monkeypatch.setattr(phase3, "REPO", repo)
+    monkeypatch.setattr(phase3, "set_path", lambda cls: path)
+    monkeypatch.setattr(phase3, "validate", lambda cls: ([], SET, path.read_bytes()))
+    monkeypatch.setenv("P8_COVERAGE_DIR", str(tmp_path / "coverage"))
+    return path
+
+
+def write(tmp_path, entries):
+    f = tmp_path / "cov.json"
+    f.write_text(json.dumps(entries))
+    return str(f)
+
+
+def test_the_static_form_passes_and_persists(committed, tmp_path, capsys):
+    assert rc.static_verdict("p8test", write(tmp_path, GOOD)) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("COVERAGE PASS\nclass p8test\n") and "items 5:" in out
+    (saved,) = (tmp_path / "coverage" / "p8test").glob("*.json")
+    record = json.loads(saved.read_text())
+    assert record["verdict"] == "PASS" and record["items"] == 5 and record["coverage_gaps"] == []
+    assert record["form"].startswith("coverage (static")
+
+
+def test_the_static_form_routes_each_gap(committed, tmp_path, capsys):
+    entries = {**GOOD, "param prod www_root": {"gap": "only nginx -T reads the value"},
+               "param base port": {"gap": "only the rendered file holds the port"},
+               "branch manifests/p8test.pp:10-12": {"gap": "no check reads the RedHat key path"}}
+    assert rc.static_verdict("p8test", write(tmp_path, entries)) == 1
+    out = capsys.readouterr().out
+    assert "gap param prod www_root -> ruling 4 queue" in out
+    assert "gap param base port -> acceptance list" in out
+    assert "gap branch manifests/p8test.pp:10-12 -> HQ" in out
+    assert rc.table() == 0
+    assert "| p8test | FAIL | 5 | 3 |" in capsys.readouterr().out
+
+
+def test_the_static_form_judges_only_the_committed_set(committed, tmp_path, capsys):
+    committed.write_text("class: p8test\n# an edit\n")
+    assert rc.static_verdict("p8test", write(tmp_path, GOOD)) == 2
+    assert "is not the committed set" in capsys.readouterr().err
+    assert not (tmp_path / "coverage").exists()
+
+
+def test_the_static_form_refuses_an_unfounded_file(committed, tmp_path, capsys):
+    assert rc.static_verdict("p8test", write(tmp_path, {k: v for k, v in GOOD.items() if "port" not in k})) == 2
+    assert "param base port: needs exactly one of" in capsys.readouterr().err

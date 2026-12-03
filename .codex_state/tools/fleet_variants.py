@@ -4,6 +4,11 @@
   fleet_variants.py [--write]     print (or write .codex_state/diagnosis/fleet_variant_usage.md) the table
   fleet_variants.py count <class> <param>
                                   the production node statements that set <param> on <class>, or `undeterminable`
+  fleet_variants.py on-default <class> <param>
+                                  the production node statements whose catalog declares <class> (directly, through a
+                                  meaningful_puppet class or a composite of this repository) and how many of them run
+                                  on <param>'s default: neither the statement nor a declaring composite passes it
+                                  (HQ 2026-12-03 (2) ruling 3)
   fleet_variants.py variant <class> <param>
                                   for a parameter the class types as an Enum: the production node statements per Enum
                                   value (HQ 2026-12-01 item 4). Only the class's own Enum values are ever named: any
@@ -256,6 +261,63 @@ def count(cls: str, param: str) -> str:
     return str(len(usage().get(cls, {}).get(param, set())))
 
 
+def repo_declarations() -> dict[str, dict[str, set[str]]]:
+    """composite -> {component it declares: the component parameters it passes (a literal or a forwarded $var)}, from
+    the repository's own manifests (code, not fleet data)."""
+    out: dict[str, dict[str, set[str]]] = defaultdict(dict)
+    for path in sorted((REPO / "manifests").glob("*.pp")):
+        params, declared = declarations(path.read_text(errors="replace"))
+        for ns, comp in declared:
+            if ns in (module_name.OLD, module_name.MODULE) and comp != path.stem:
+                out[path.stem][comp] = set(params.get((ns, comp), set()))
+    return out
+
+
+def on_default(cls: str, param: str) -> dict | None:
+    """HQ 2026-12-03 (2) ruling 3: the production node statements that run `cls` on `param`'s default, i.e. whose
+    catalog declares the class (directly, through a meaningful_puppet class, or through a composite of this repository)
+    while neither the statement nor any declaring composite passes the parameter. Counts and repository class names
+    only; None for a passwd/-layer class (never read)."""
+    if cls in PASSWD_LAYER:
+        return None
+    company = {p.stem: declarations(p.read_text(errors="replace"))
+               for p in sorted((company_dir() / "manifests").glob("*.pp"))}
+    repo = repo_declarations()
+    setting = usage().get(cls, {}).get(param, set())
+    declared, by_node, by_composite, composites = set(), set(), set(), set()
+    for _group, path in node_files():
+        node = str(path.relative_to(fleet_dir()))
+        params, decl = declarations(path.read_text(errors="replace"))
+        layers = [(params, decl)] + [company[c] for ns, c in decl if ns == "meaningful_puppet" and c in company]
+        roots = {(c, frozenset(p.get((ns, c), set()))) for p, d in layers for ns, c in d
+                 if ns in (module_name.OLD, module_name.MODULE)}
+        seen, stack, reached, passed_by = set(), [c for c, _ in roots], False, set()
+        if any(c == cls for c, _ in roots):
+            reached = True
+        while stack:
+            c = stack.pop()
+            if c in seen:
+                continue
+            seen.add(c)
+            for comp, passed in repo.get(c, {}).items():
+                if comp == cls:
+                    reached = True
+                    if param in passed:
+                        passed_by.add(c)
+                stack.append(comp)
+        if not reached:
+            continue
+        declared.add(node)
+        if node in setting:
+            by_node.add(node)
+        elif passed_by:
+            by_composite.add(node)
+            composites |= passed_by
+    return {"declared": len(declared), "set_by_the_statement": len(by_node),
+            "passed_by_a_composite": len(by_composite), "composites": sorted(composites),
+            "on_the_default": len(declared - by_node - by_composite)}
+
+
 def render() -> str:
     used = usage()
     lines = [
@@ -280,6 +342,15 @@ def render() -> str:
 def main(argv: list[str]) -> int:
     if argv[:1] == ["count"] and len(argv) == 3:
         print(count(argv[1], argv[2]))
+        return 0
+    if argv[:1] == ["on-default"] and len(argv) == 3:
+        got = on_default(argv[1], argv[2])
+        if got is None:
+            print("undeterminable")
+            return 0
+        print(f"{argv[1]} {argv[2]}: {got['declared']} production node statements declare the class; "
+              f"{got['set_by_the_statement']} set the parameter, {got['passed_by_a_composite']} get it from a "
+              f"composite ({', '.join(got['composites']) or 'none'}), {got['on_the_default']} run on its default")
         return 0
     if argv[:1] == ["variant"] and len(argv) == 3:
         if argv[1] not in PASSWD_LAYER and not enum_values(argv[1], argv[2]):

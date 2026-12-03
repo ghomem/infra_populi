@@ -3578,3 +3578,34 @@ needs its own rhel variant, or whether the dependency's set covers it.
 - **The reviewer** (.claude/agents/reviewer.md, step 2b) writes the file outside the repo and passes it to the verdict.
 - Tests: test_review_coverage.py; test_phase3 (a verdict without the file refused, a gap FAILs and names the item; the
   existing verdict tests pass a file).
+
+## 2026-12-03 — HQ 2026-12-03 (2): the default-valued pairs, a static coverage review, a cutover row
+- **Ruling 1 (recorded):** rsyslog_client's ssldir_override gets one separate correction cycle under ruling 4. If that
+  review fails on anything else, the set escalates; no further cycle without HQ.
+- **Ruling 2 (recorded, applied when the lab is up):** dns_client and letsencrypt_base get no variant of their own.
+  Their rows cite the Forge module, and the citation holds only if the module's metadata on the master declares RedHat
+  9; otherwise the class gets a RHEL variant.
+- **Ruling 3, the 11 default-valued pairs** (escalations/production-unset-acceptance-2026-12-03.md):
+  - **New count:** `fleet_variants.py on-default <class> <param>`: the production node statements whose catalog
+    declares the class (directly, through a meaningful_puppet class or through a composite of this repository) while
+    neither the statement nor a declaring composite passes the parameter. Names and counts only. Where a composite
+    forwards its own parameter, its own default was read from the repository.
+  - **3 join ruling 4's gaps:** filesystem_base customize_syslog_mode (37 statements on the default, only a catalog
+    read), rsyslog_client forward_auth_log (35, nothing shows false), sync bwlimit_mbitps (undeterminable, a script read).
+    rsyslog_client's goes into its one ruling-4 cycle.
+  - **8 stay on the acceptance list:** no statement on the default, or a check that shows the default's effect.
+    firewall_secure_extra's ip_filter and anti_ddos checks show it without citing the lines: cited at the set's next
+    run.
+- **Ruling 4, the static coverage review:** a fifth reviewer form, `<class> --coverage`, with nothing else passed:
+  - The reviewer reads the committed set and the baseline, writes the item-by-item coverage file (as in the `--phase3`
+    form's step 2b) and records it with `review_coverage.py verdict <class> --coverage FILE`. Nothing is run.
+  - **The tool judges HEAD only:** a set file that differs from the committed one is refused. Records go in
+    `.codex_state/checks/coverage/<class>/<UTC>.json`.
+  - **Each gap is routed:** a parameter production sets (count above 0, or undeterminable) goes to ruling 4's queue,
+    one production does not set to the acceptance list, anything else (an arm) to HQ.
+  - `review_coverage.py table` gives the latest of each set. It does not replace a `--phase3` review: verdicts after
+    corrections still need one.
+- **Ruling 5:** cutover row 15 (rules/documentation_list.md): decide whether any node joins the new master while still on
+  22.04; if one does, the lab needs a 22.04 node first.
+- Tests: test_review_coverage (the static form passes and persists, routes each gap, judges only HEAD, refuses an
+  unfounded file), test_fleet_variants (on-default).
