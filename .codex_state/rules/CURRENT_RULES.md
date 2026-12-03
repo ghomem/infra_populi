@@ -2,7 +2,18 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-164 entries; 6 marked superseded (in whole or part); newest first.
+165 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-02 — HQ rulings on the second canary stop (HQ 2026-12-02 (2))
+- 1. **The toolchain canary is passed:** identical compiles, and all four classes' author and reviewer runs pass on
+- 2. **rsyslog_client:** option 1, correction round 3 (the last of 3): the options variant gets the ubuntu2 peer listening
+- 3. **Option 2 as well, static, no lab: the parameter sweep.**
+- 4. **The reviews that passed node_base and rsyslog_client, and the ones that failed them:** say what differed (the set,
+- 5. **The OS-branch sweep's decisions:**
+- 6. **The master, recorded changes:** reinstall python-babel-localedata; disable unattended-upgrades as on the nodes;
+- 7. **The master, a wider check:** dpkg covers package files only. List the files written in the day before the
+- 8. The bootstrap draft moves from the session scratch into `.codex_state/drafts/` (done: bootstrap2604.sh).
+- 9. **Then** the four 26.04 nodes and the 26.04 compile, and stop for HQ with the parameter table.
 
 ## 2026-12-02 — HQ's canary rulings carried out; the canary stopped again on rsyslog_client
 - (no numbered/Rule/Decision lines; read the entry)

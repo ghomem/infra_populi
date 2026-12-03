@@ -3402,3 +3402,40 @@ Carried out:
 - **Facts superseded:**
   - "nodes.yml has no platforms" now reads: ubuntu2404 is the default platform and ubuntu2604 the 26.04 one.
   - The reviewer may be given `--platform <name>`.
+
+## 2026-12-02 — HQ rulings on the second canary stop (HQ 2026-12-02 (2))
+1. **The toolchain canary is passed:** identical compiles, and all four classes' author and reviewer runs pass on
+   openvox-server 8.18.0 / agent 8.34.0. **Coverage failures are no longer canary stops.** A review FAIL on purpose
+   coverage is handled by the run rule as any other (a discovered false PASS is recorded as such).
+2. **rsyslog_client:** option 1, correction round 3 (the last of 3): the options variant gets the ubuntu2 peer listening
+   on its port, a check that a line arrives under name checking on that port, and a mismatch control with a permitted
+   peer the peer's certificate does not name.
+3. **Option 2 as well, static, no lab: the parameter sweep.**
+   - For every class, each parameter a variant sets, and whether a check shows its effect or only its rendering. The
+     parameters production sets are marked.
+   - The list becomes a standing input of the review's coverage step, like the branch list.
+   - Gaps go into the table; they are not stops. The table goes to HQ before any correction.
+4. **The reviews that passed node_base and rsyslog_client, and the ones that failed them:** say what differed (the set,
+   the tool, the instructions); if the coverage step changed at a known date, say which verdicts predate it.
+5. **The OS-branch sweep's decisions:**
+   - nginx_static_domain: the RHEL variant is added now.
+   - The five arms tested in effect without a citation (nginx_static_domain, nginx_frontend, nginx_frontend_domain,
+     ssl_base, mariadb_server): the citations are added at each set's next run. No lab run for citations alone.
+   - sysmon_base's unused `$packagename`: the Phase 5 backlog.
+   - filesystem_apt's libopenscap8 arm: fixed in the 26.04 pass under policy B. The fix leaves releases before 24.04
+     as they are: re-pointed production nodes may still be on 22.04.
+   - The two arms no lab node takes (mariadb_server's 18.04 arm, sysmon_base's neither-family default): open rows that
+     name the missing node kind.
+   - Anything else among the escalation file's five decisions comes back to HQ.
+6. **The master, recorded changes:** reinstall python-babel-localedata; disable unattended-upgrades as on the nodes;
+   record the 2026-12-02 32-package upgrade. **From now on the master's packages change only in a recorded step with a
+   snapshot.**
+7. **The master, a wider check:** dpkg covers package files only. List the files written in the day before the
+   2026-11-26 power cut and test them for zero-filled content; verify the r10k modules against their own checksums;
+   check that the CA and certificate files parse. Report before any repair.
+8. The bootstrap draft moves from the session scratch into `.codex_state/drafts/` (done: bootstrap2604.sh).
+9. **Then** the four 26.04 nodes and the 26.04 compile, and stop for HQ with the parameter table.
+
+**Not ruled, so it comes back (ruling 5's last line):** the sweep's decision 4 (Table B), whether a class whose
+RedHat behaviour comes only from a dependency (postfix_smtp_base, nginx_frontend_mail, hashman_web, rsyslog_server)
+needs its own rhel variant, or whether the dependency's set covers it.
