@@ -85,6 +85,13 @@ the tracked `.codex_state/rules/CODEX_RUNBOOK.md`.
   `.codex_state/tools/lab_exec.sh <host> '<command>'` (stdin passes through), which holds the lab lock while it runs and
   refuses while another run holds it. A PreToolUse hook (`.codex_state/tools/hooks/lab_ssh_guard.py`) refuses direct
   ssh/scp/sftp/rsync to a lab host.
+- Heavy lab work (HQ 2026-12-03 ruling 2): node builds, release upgrades and other heavy downloads never run alongside a
+  behaviour run. They hold the lab lock for their whole length: on a lab host in the foreground of `lab_exec.sh` (which
+  refuses a command that detaches: nohup, setsid, systemd-run, a trailing `&`, ...), node builds through `lab_vm.sh
+  create|clone`, laptop-side downloads through `.codex_state/tools/lab_heavy.sh <command>`.
+- Node files on the master (HQ 2026-12-03 ruling 2) are written only through `.codex_state/tools/master_node_file.sh
+  install <certname> <file>`, which validates (`puppet parser validate` on the master) before it installs; the hook
+  refuses a hand write into manifests/nodes/.
 - Lab power (HQ 2026-11-20 travel additions): when a run stops to wait for Salatiel or HQ, `lab_power.sh down`;
   `lab_power.sh up` when work resumes. The lab is never left running unattended between runs. The sleep guard runs
   `lab_power.sh down` itself when the laptop has been on battery for two minutes while lab VMs run, whatever the charge

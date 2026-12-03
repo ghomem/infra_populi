@@ -10,6 +10,11 @@
 # Lab hosts: the master's aliases (puppet8master, puppet8master-rsync), the node inventory's aliases (nodes.py list) and
 # puppet8node-rsync. Exit: the remote command's status; 1 refused (the holder on stderr); 2 usage or not a lab host.
 # A PreToolUse hook (hooks/lab_ssh_guard.py) refuses ssh/scp/sftp/rsync to a lab host that does not come through here.
+# Nothing outlives the command (HQ 2026-12-03 ruling 2: node builds, release upgrades and other heavy downloads never
+# run alongside a behaviour run): a command, or a script on stdin, that detaches on the lab host (nohup, setsid,
+# systemd-run, disown, screen, tmux, at, a trailing `&`) is refused, so lab work holds the lab lock for as long as it
+# runs and a behaviour run refuses meanwhile. Found 2026-12-03: two release upgrades started through systemd-run ran
+# on while rsyslog_client's review reverted rhel9, whose `dnf makecache` then starved.
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
@@ -43,6 +48,22 @@ if [[ "${P8_LAB_LOCKED:-}" != 1 ]]; then
   trap '"${TOOLS}/lab_lock.sh" release "$$" >/dev/null 2>&1 || true' EXIT
 fi
 
+# The script on stdin is read first (it is small), so it can be checked and then passed through unchanged.
+stdin_file=""
+if [[ ! -t 0 ]]; then
+  stdin_file="$(mktemp)"
+  trap '"${TOOLS}/lab_lock.sh" release "$$" >/dev/null 2>&1 || true; rm -f "$stdin_file"' EXIT
+  cat >"$stdin_file"
+fi
+if detached="$(python3 "${TOOLS}/hooks/lab_ssh_guard.py" --detaches "$*" ${stdin_file:+"$stdin_file"})"; then
+  echo "LAB_EXEC REFUSED: \`${detached}\` would outlive this command on ${HOST}; lab work runs in the foreground, under the lab lock (HQ 2026-12-03 ruling 2)" >&2
+  exit 1
+fi
+
 rc=0
-ssh -T "$HOST" "$@" || rc=$?
+if [[ -n "$stdin_file" ]]; then
+  ssh -T "$HOST" "$@" <"$stdin_file" || rc=$?
+else
+  ssh -T "$HOST" "$@" || rc=$?
+fi
 exit "$rc"

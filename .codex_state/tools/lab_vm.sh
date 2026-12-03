@@ -121,6 +121,18 @@ PY
 
 [[ $# -ge 1 ]] || usage
 verb="$1"; shift
+
+# Node builds hold the lab lock (HQ 2026-12-03 ruling 2: never alongside a behaviour run): create and clone copy whole
+# disks. Inside a run that holds it already, P8_LAB_LOCKED=1 counts only under an ancestor holder (lab_lock.sh).
+if [[ "$verb" == create || "$verb" == clone ]]; then
+  if [[ -n "${P8_LAB_LOCKED:-}" ]]; then
+    "${TOOLS_DIR}/lab_lock.sh" inherited || refuse "P8_LAB_LOCKED is set but no ancestor holds the lab lock"
+  else
+    lock_out="$("${TOOLS_DIR}/lab_lock.sh" take "$$" "lab_vm.sh ${verb} $*" 2>&1)" ||
+      refuse "another lab run holds the lab lock (${lock_out}); a node build never runs alongside it"
+    trap '"${TOOLS_DIR}/lab_lock.sh" release "$$" >/dev/null 2>&1 || true' EXIT
+  fi
+fi
 case "$verb" in
   create)
     [[ $# -ge 1 ]] || usage

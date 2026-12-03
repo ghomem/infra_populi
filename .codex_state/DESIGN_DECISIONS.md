@@ -3538,3 +3538,22 @@ needs its own rhel variant, or whether the dependency's set covers it.
   report's collect, took over 20 min: phase3.validate asks nodes.select for each class and variant, which parses the
   plan, which read nodes.yml again for each of its 91 rows (34 ms each, 3 s a parse). gen_migration_order.py now reads
   the inventory once per file version (path, mtime, size): collect takes 49 s. Test: test_gen_migration_order.
+
+## 2026-12-03 — Two standing rules: no heavy lab work alongside a behaviour run; node files validated before install (HQ 2026-12-03 ruling 2)
+- **Heavy lab work holds the lab lock for its whole length.** A behaviour run (author or reviewer) holds the lock from
+  start to end, so heavy work that holds it can neither start during one nor be under way when one starts:
+  - **lab_exec.sh refuses a command that would outlive it** on the lab host (nohup, setsid, systemd-run, disown,
+    screen, tmux, at, batch, start-stop-daemon, a trailing `&`), in its arguments or in the script on its stdin. The
+    2026-12-03 release upgrades were started through systemd-run, so lab_exec returned at once and the lock was free
+    while they downloaded through rsyslog_client's review. A release upgrade now runs in the foreground of lab_exec.sh
+    (a background Bash task), holding the lock.
+  - **lab_vm.sh create and clone** (node builds: whole disks copied) take the lock.
+  - **lab_heavy.sh** runs a laptop-side command for the lab (a cloud image download) under the lock.
+  - The detach patterns are a habit's guard, not a boundary; the rule is in CLAUDE.md.
+- **Node files on the master go through master_node_file.sh install <certname> <file>.** It checks the file has
+  exactly one node statement naming the certname, the CODEX MANAGED markers, and no carriage returns; on the master
+  (through lab_exec.sh) it refuses a certname another file already defines, writes a temporary file, runs `puppet parser
+  validate` on it, and only then installs it in one rename, keeping the existing file's owner and mode. The harness's
+  own CODEX-block rewrite (test_class.sh) now validates its temporary file before its rename too. The PreToolUse hook
+  refuses a hand lab_exec command that writes into manifests/nodes/ (reads pass).
+- Tests: test_heavy_and_node_files.py.

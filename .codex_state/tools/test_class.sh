@@ -512,6 +512,12 @@ awk -v blockfile="$BLOCK_FILE" '
   }
 ' "$NODE_FILE" > "${NODE_FILE}.tmp"
 
+# HQ 2026-12-03 ruling 2: validated before it is installed (a bad file stops the master's whole environment parsing)
+if ! /opt/puppetlabs/bin/puppet parser validate "${NODE_FILE}.tmp" >&2; then
+  rm -f "${NODE_FILE}.tmp" "$BLOCK_FILE"
+  echo "NODE FILE REFUSED: the rewritten ${NODE_FILE} does not validate (above); left unchanged" >&2
+  exit 1
+fi
 mv "${NODE_FILE}.tmp" "$NODE_FILE"
 rm -f "$BLOCK_FILE"
 REMOTE
