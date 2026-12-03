@@ -55,3 +55,15 @@
 # port; every run used the default): the options check counts the two *.* rules and the auth.log ruleset's two
 # actions on 10514.
 ```
+# 2026-12-03 authoring correction, round 3 of 3 (review 20261202T175157Z FAIL on purpose; HQ 2026-12-02 (2) ruling 2;
+# recorded as a false PASS of the coverage judgement: approved 2026-11-30 with check_names and port only rendered).
+# The options variant's run had no peer, so check_names (x509/name with PermittedPeer) and port 10514 were only rendered
+# and -N1-accepted. options is now in peer.runs: the peer listens on 10514 only (nothing on 6514), a logged line and an
+# auth.log line arrive there under the node's name (the rule's AuthMode x509/name and its PermittedPeer the target, the
+# established session on 10514), and a permitted peer the peer's certificate does not carry is refused: the first
+# PermittedPeer line changed to p8test-wrong-peer.invalid, rsyslog logs "peer name not authorized", holds no session on
+# 10514, and the peer never gets that line. The validator refuses a `mismatch` on a mutating check, so the wrong name is
+# its own pair of checks. Measured by hand first on puppet8node and p8lab-ubuntu2 (2026-12-03 00:15Z): "error: peer name
+# not authorized - not permitted to talk to it. Names: DNSname: p8lab-ubuntu2; CN: p8lab-ubuntu2;", 0 lines received.
+# The options outcome row's "the peer name enforced" became "the peer name required" (render level); the new row holds
+# the effect. Nothing else changed.

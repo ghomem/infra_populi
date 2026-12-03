@@ -5,10 +5,11 @@ purpose: Forwards all of the node's local logs to a remote rsyslog server over T
   and CA, with the target optionally pinned in /etc/hosts.
 peer:
   kind: ubuntu2
-  why: forwarding logs needs a remote log server on another machine that receives them; the failover and rhel variant runs
-    forward to it too
+  why: forwarding logs needs a remote log server on another machine that receives them; the options, failover and rhel variant
+    runs forward to it too (options on its port, 10514, under name checking)
   runs:
   - base
+  - options
   - failover
   - rhel
 node_agent:
@@ -53,11 +54,22 @@ outcomes:
   - a-line-is-written-to-auth-log
   - the-server-received-the-auth-log-line
 - outcome: forward_auth_log, check_names, a failover target and a port render their rules (auth.log read and forwarded on
-    its own ruleset, the peer name enforced, a failover action only while the first is suspended, every forwarding action
+    its own ruleset, the peer name required, a failover action only while the first is suspended, every forwarding action
     on the port given)
   from: manifests/rsyslog_client.pp:6-11, 31-38, 42-55; templates/rsyslog/forward_simple.conf.epp:15-25, 26-77
   checks:
   - options-render-the-forwarding-rules
+- outcome: with check_names and a port, a logged line and an auth.log line reach the remote TLS log server on that port under
+    name checking, and a server whose certificate does not carry the permitted name is refused
+  from: manifests/rsyslog_client.pp:6-7, 42-50; templates/rsyslog/forward_simple.conf.epp:15-20, 30-44
+  checks:
+  - options-the-peer-runs-a-tls-log-server-on-the-port
+  - options-a-line-arrives-under-name-checking-on-the-port
+  - options-the-server-received-the-line-on-the-port
+  - options-a-line-is-written-to-auth-log
+  - options-the-server-received-the-auth-log-line-on-the-port
+  - options-a-peer-name-the-certificate-lacks-is-refused
+  - options-the-server-did-not-receive-the-line-for-the-wrong-name
 - outcome: with ssldir_override, the class has rsyslog_base copy the node's CA, certificate and key from the directory given,
     byte for byte the node's Puppet identity
   from: manifests/rsyslog_client.pp:10, 16-18; manifests/rsyslog_base.pp:32-35 (the override arm), 49-71
@@ -74,7 +86,9 @@ variants:
   why: 'forward_auth_log (a production node sets it), ssldir_override (a production node sets it; here /etc/puppetlabs/puppet/./ssl,
     whose text differs from the default so the catalog shows the override taken), port (production nodes set it; here 10514),
     check_names (node_base_desktop passes it) and a failover target (production use undeterminable from node files: no statement
-    sets it, no composite either; tested with the others)'
+    sets it, no composite either; tested with the others); the peer listens on 10514 only, so a line it receives came on the
+    port given, and its Puppet certificate names the target, so name checking can admit it and a wrong permitted name refuse
+    it'
   params: options
 - name: failover
   why: 'the failover switch: the first target is a name pinned to a loopback address where nothing listens (so rsyslog suspends
@@ -367,6 +381,176 @@ checks:
     rc: 0
     stdout: \A/etc/rsyslog\.d/tls/NODE\.key /etc/puppetlabs/puppet/\./ssl/private_keys/NODE\.pem\n/etc/rsyslog\.d/tls/NODE\.pem
       /etc/puppetlabs/puppet/\./ssl/certs/NODE\.pem\n/etc/rsyslog\.d/tls/ca\.pem /etc/puppetlabs/puppet/\./ssl/certs/ca\.pem\nsame-as-puppet\n\Z
+- id: options-the-peer-runs-a-tls-log-server-on-the-port
+  variant: options
+  what: setup for the options variant's forwarding checks, an rsyslog TLS listener on the peer's 10514 (the port the variant
+    sets) with the peer's own Puppet certificate, and nothing on the default 6514
+  control: negative
+  host: peer
+  derived_from:
+  - &id001
+    path: manifests/rsyslog_client.pp
+    lines: '6'
+    text: Integer           $port             = 6514,
+  - &id002
+    path: templates/rsyslog/forward_simple.conf.epp
+    lines: '20'
+    text: '*.*  @@<%= $target %>:<%= $port %>'
+  mutates: 'on the peer: installs rsyslog-gnutls, copies its own Puppet CA, certificate and key to /etc/rsyslog.d/p8test-tls
+    (syslog-readable), adds /etc/rsyslog.d/10-p8test-server.conf (an imtcp gtls listener on 10514, x509/certvalid, writing
+    what it receives to /var/log/p8test-remote.log) and restarts rsyslog'
+  probe: |
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get -qq -y install rsyslog-gnutls >/dev/null 2>&1
+    s=/etc/puppetlabs/puppet/ssl; c=$(hostname); d=/etc/rsyslog.d/p8test-tls
+    install -d -m 0750 -o root -g syslog $d
+    install -m 0640 -o root -g syslog $s/certs/ca.pem $d/ca.pem
+    install -m 0640 -o root -g syslog $s/certs/$c.pem $d/cert.pem
+    install -m 0640 -o root -g syslog $s/private_keys/$c.pem $d/key.pem
+    cat > /etc/rsyslog.d/10-p8test-server.conf <<'EOF'
+    global(DefaultNetstreamDriver="gtls" DefaultNetstreamDriverCAFile="/etc/rsyslog.d/p8test-tls/ca.pem"
+           DefaultNetstreamDriverCertFile="/etc/rsyslog.d/p8test-tls/cert.pem" DefaultNetstreamDriverKeyFile="/etc/rsyslog.d/p8test-tls/key.pem")
+    module(load="imtcp" StreamDriver.Name="gtls" StreamDriver.Mode="1" StreamDriver.AuthMode="x509/certvalid")
+    template(name="p8testRemote" type="string" string="%HOSTNAME% %syslogtag%%msg%\n")
+    ruleset(name="p8test_remote") { action(type="omfile" file="/var/log/p8test-remote.log" template="p8testRemote") }
+    input(type="imtcp" port="10514" ruleset="p8test_remote")
+    EOF
+    systemctl restart rsyslog
+    sleep 2
+  effect: |
+    ss -ltnH 'sport = :10514' | wc -l
+    ss -ltnH 'sport = :6514' | wc -l
+  expect:
+    rc: 0
+    stdout: \A[1-9]\n0\n\Z
+- id: options-a-line-arrives-under-name-checking-on-the-port
+  variant: options
+  what: 'with check_names and port 10514, a line logged on the node is forwarded: the rule authenticates the server by name
+    (x509/name) and permits only the target, and rsyslog''s established TLS session is to the target on 10514'
+  control: negative
+  derived_from:
+  - &id005
+    path: manifests/rsyslog_client.pp
+    lines: '7'
+    text: Boolean           $check_names      = false,
+  - *id001
+  - &id003
+    path: templates/rsyslog/forward_simple.conf.epp
+    lines: 15-18
+    text: $ActionSendStreamDriverPermittedPeer <%= $target %>
+  - *id002
+  mutates: restarts rsyslog on the node, logs `p8test-rsyslog-name-token` with tag p8test-rsyslog through logger, then waits
+    5 s
+  probe: |
+    systemctl restart rsyslog
+    sleep 2
+    logger -t p8test-rsyslog p8test-rsyslog-name-token
+    sleep 5
+  effect: |
+    grep -E '^\$ActionSendStreamDriver(AuthMode|PermittedPeer) ' /etc/rsyslog.d/40-forward.conf | sed -E 's/ +/ /g'
+    ss -tnpH state established '( dport = :10514 )' | grep rsyslogd | awk '{print $4}' | sort -u
+  expect:
+    rc: 0
+    stdout: \A\$ActionSendStreamDriverAuthMode x509/name\n\$ActionSendStreamDriverPermittedPeer {{PEER_NAME|re}}\n{{PEER_ADDR|re}}:10514\n\Z
+- id: options-the-server-received-the-line-on-the-port
+  variant: options
+  what: 'the peer''s log server, listening on 10514 only, wrote the node''s line under the node''s host name: the line came
+    on the port given, past name checking'
+  control: negative
+  host: peer
+  derived_from:
+  - *id003
+  - *id002
+  mutates: none beyond reading the peer's received log (declared mutating so it runs after the node's line was sent)
+  probe: |
+    true
+  effect: |
+    grep -m1 'p8test-rsyslog-name-token' /var/log/p8test-remote.log
+  expect:
+    rc: 0
+    stdout: '\A{{NODE_NAME}} p8test-rsyslog: ?p8test-rsyslog-name-token\n\Z'
+- id: options-a-line-is-written-to-auth-log
+  variant: options
+  what: setup for the next check, a token line appended directly to /var/log/auth.log on the node, read by the auth.log ruleset,
+    which forwards it under name checking on 10514
+  control: negative
+  derived_from:
+  - &id004
+    path: templates/rsyslog/forward_simple.conf.epp
+    lines: 30-44
+    text: StreamDriverPermittedPeers="<%= $target %>"
+  mutates: appends one line carrying `p8test-authlog-name-token` to /var/log/auth.log on the node, then waits 5 s
+  probe: |
+    printf '%s %s p8test-authlog: p8test-authlog-name-token\n' "$(date '+%b %e %T')" "$(hostname)" >> /var/log/auth.log
+    sleep 5
+  effect: |
+    p8_count 'p8test-authlog-name-token' /var/log/auth.log
+    grep -E '^ +(port|StreamDriverAuthMode|StreamDriverPermittedPeers)=' /etc/rsyslog.d/40-forward.conf | head -3 | sed -E 's/^ +//'
+  expect:
+    rc: 0
+    stdout: \A1\nport="10514"\nStreamDriverAuthMode="x509/name"\nStreamDriverPermittedPeers="{{PEER_NAME|re}}"\n\Z
+- id: options-the-server-received-the-auth-log-line-on-the-port
+  variant: options
+  what: the peer's log server on 10514 wrote the line read from the node's auth.log, under the node's host name and the tag
+    auth
+  control: negative
+  host: peer
+  derived_from:
+  - *id004
+  mutates: none beyond reading the peer's received log (declared mutating so it runs after the node's line was written)
+  probe: |
+    true
+  effect: |
+    grep -m1 'p8test-authlog-name-token' /var/log/p8test-remote.log | sed -E 's/^(\S+) (auth)\S* .*(p8test-authlog-name-token)$/\1 \2 \3/'
+  expect:
+    rc: 0
+    stdout: \A{{NODE_NAME}} auth p8test-authlog-name-token\n\Z
+- id: options-a-peer-name-the-certificate-lacks-is-refused
+  variant: options
+  what: 'the name check refuses: with the rule''s permitted peer changed to a name the peer''s certificate does not carry
+    (p8test-wrong-peer.invalid), rsyslog logs that the peer name is not authorized and holds no session to the target''s 10514
+    after a line is logged'
+  control: negative
+  derived_from:
+  - *id005
+  - *id003
+  mutates: notes rsyslog's journal cursor, changes the first `$ActionSendStreamDriverPermittedPeer` line of /etc/rsyslog.d/40-forward.conf
+    to p8test-wrong-peer.invalid, restarts rsyslog, logs `p8test-rsyslog-wrong-name-token` with tag p8test-rsyslog through
+    logger, then waits 8 s
+  probe: |
+    install -d -m 0700 /run/p8test-rsyslog
+    journalctl -u rsyslog -n 0 --show-cursor --no-pager -q | sed -n 's/^-- cursor: //p' > /run/p8test-rsyslog/before-wrong-name
+    sed -i '0,/^\$ActionSendStreamDriverPermittedPeer .*/s//$ActionSendStreamDriverPermittedPeer p8test-wrong-peer.invalid/' /etc/rsyslog.d/40-forward.conf
+    systemctl restart rsyslog
+    sleep 2
+    logger -t p8test-rsyslog p8test-rsyslog-wrong-name-token
+    sleep 8
+  effect: |
+    p8_count '^\$ActionSendStreamDriverPermittedPeer p8test-wrong-peer\.invalid$' /etc/rsyslog.d/40-forward.conf
+    ss -tnpH state established '( dport = :10514 )' | grep -c rsyslogd
+    n=$(journalctl -u rsyslog --after-cursor "$(cat /run/p8test-rsyslog/before-wrong-name 2>/dev/null)" --no-pager -q 2>/dev/null | p8_count 'peer name not authorized')
+    [ "$n" -ge 1 ] && echo refused-by-name
+  expect:
+    rc: 0
+    stdout: \A1\n0\nrefused-by-name\n\Z
+- id: options-the-server-did-not-receive-the-line-for-the-wrong-name
+  variant: options
+  what: the peer's log server holds the line sent under the right name and not the one logged while the permitted peer was
+    wrong
+  control: negative
+  host: peer
+  derived_from:
+  - *id005
+  - *id003
+  mutates: none beyond reading the peer's received log (declared mutating so it runs after the node's refused line was logged)
+  probe: |
+    true
+  effect: |
+    p8_count 'p8test-rsyslog-name-token' /var/log/p8test-remote.log
+    p8_count 'p8test-rsyslog-wrong-name-token' /var/log/p8test-remote.log
+  expect:
+    rc: 0
+    stdout: \A1\n0\n\Z
 - id: on-redhat-rsyslog-starts-without-a-config-error
   variant: rhel
   what: on RHEL 9.9 with forward_auth_log rendered, rsyslog's validation run completes and rsyslog has logged no configuration
@@ -430,14 +614,14 @@ checks:
     and rsyslog''s only established TLS session is to the failover (the peer)'
   control: negative
   derived_from:
-  - &id001
+  - &id006
     path: templates/rsyslog/forward_simple.conf.epp
     lines: 21-25
     text: $ActionExecOnlyWhenPreviousIsSuspended on
   - path: manifests/rsyslog_client.pp
     lines: 33-38
     text: 'host { $failover:'
-  - &id002
+  - &id007
     path: templates/rsyslog/forward_simple.conf.epp
     sha256: ef43a4f10d8babd1057b4048d7398b7f81da3ff67733e50e00c78ac99ad25f73
   mutates: restarts rsyslog on the node, then logs `p8test-failover-token-1..3` with tag p8test-rsyslog-failover through logger,
@@ -463,8 +647,8 @@ checks:
   control: negative
   host: peer
   derived_from:
-  - *id001
-  - *id002
+  - *id006
+  - *id007
   mutates: none beyond reading the peer's received log (declared mutating so it runs after the node's lines were sent)
   probe: |
     true
@@ -515,7 +699,7 @@ checks:
     the target (the peer)'
   control: negative
   derived_from:
-  - *id002
+  - *id007
   mutates: restarts rsyslog on the node, logs `p8test-rsyslog-rhel-token` with tag p8test-rsyslog through logger, then waits
     5 s
   probe: |
@@ -534,7 +718,7 @@ checks:
   control: negative
   host: peer
   derived_from:
-  - *id002
+  - *id007
   - path: manifests/rsyslog_client.pp
     lines: 42-55
     text: 'file { ''/etc/rsyslog.d/40-forward.conf'':'
