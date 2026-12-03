@@ -375,3 +375,20 @@ def test_a_migrate_commit_that_changed_no_class_file_is_not_the_migration(gen, m
     monkeypatch.setattr(gen, "run_git", run_git)
     m = gen.git_migrations()
     assert m["user_lock"].commit == "aaa" and m["ssh_secure"].commit == "ccc"
+
+
+# 2026-12-03: the inventory was read again for each of the plan's 91 rows (34 ms each): every parse_plan() took 3 s, and
+# the approval report's collect (a parse per class and variant) took over 20 min. It is read once per file version.
+def test_the_node_inventory_is_read_once_per_version(gen, tmp_path, monkeypatch):
+    import yaml
+    inv = tmp_path / "nodes.yml"
+    inv.write_text("default: ubuntu\nnodes:\n  ubuntu: {os_family: Debian}\n  rhel9: {os_family: RedHat}\n")
+    monkeypatch.setenv("P8_NODES", str(inv))
+    reads = []
+    real = yaml.safe_load
+    monkeypatch.setattr(yaml, "safe_load", lambda text: reads.append(1) or real(text))
+    gen._node_families.cache_clear()
+    assert [gen.node_family(k) for k in ("", "rhel9", "ubuntu", "rhel9")] == ["Debian", "RedHat", "Debian", "RedHat"]
+    assert len(reads) == 1
+    inv.write_text("default: rhel9\nnodes:\n  ubuntu: {os_family: Debian}\n  rhel9: {os_family: RedHat}\n  x: {}\n")
+    assert gen.node_family("") == "RedHat" and len(reads) == 2, "a changed file is read again"

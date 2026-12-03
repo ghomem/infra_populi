@@ -29,6 +29,12 @@ lab_hosts() {
 hosts="$(lab_hosts)"
 grep -qxF -- "$HOST" <<<"$hosts" || { echo "LAB_EXEC: '${HOST}' is not a lab host ($(paste -sd' ' <<<"$hosts"))" >&2; exit 2; }
 
+# P8_LAB_LOCKED=1 counts only where the lock's live holder is an ancestor (HQ 2026-12-03 ruling 1): set by hand, it would
+# skip the lock and its clock check.
+if [[ -n "${P8_LAB_LOCKED:-}" ]] && ! "${TOOLS}/lab_lock.sh" inherited; then
+  echo "LAB_EXEC REFUSED: P8_LAB_LOCKED is set but no ancestor of this command holds the lab lock" >&2
+  exit 1
+fi
 if [[ "${P8_LAB_LOCKED:-}" != 1 ]]; then
   if ! out="$("${TOOLS}/lab_lock.sh" take "$$" "lab_exec.sh ${HOST}" 2>&1)"; then
     echo "LAB_EXEC REFUSED: ${out}" >&2

@@ -2,7 +2,11 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-167 entries; 6 marked superseded (in whole or part); newest first.
+168 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-03 — The clock override closed (HQ 2026-12-03 ruling 1)
+- 1. a read: uptime, timedatectl, the timesyncd and kernel journals, free memory, the clock source;
+- 2. `systemctl restart systemd-timesyncd` and the same reads, then clock_check.py from the laptop.
 
 ## 2026-12-03 — The parameter list in the review; rsyslog_client past its cap; the 26.04 nodes and compile; stopped for HQ
 - (no numbered/Rule/Decision lines; read the entry)

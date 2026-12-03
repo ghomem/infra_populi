@@ -34,9 +34,9 @@ lab_vms() { printf '%s\n' "$MASTER_VM"; python3 "${TOOLS}/nodes.py" list 2>/dev/
 service_vms() { python3 "${TOOLS}/nodes.py" services 2>/dev/null | awk '{print $2}'; }
 pause() { command -p sleep "$POLL"; }
 
-take_lock() {
+take_lock() {  # [take-for-down]: down only, no clock check (lab_lock.sh)
   local out
-  out="$("${TOOLS}/lab_lock.sh" take "$$" "lab_power.sh ${MODE}" 2>&1)" || refuse "could not take the lab lock: ${out}"
+  out="$("${TOOLS}/lab_lock.sh" "${1:-take}" "$$" "lab_power.sh ${MODE}" 2>&1)" || refuse "could not take the lab lock: ${out}"
   trap '"${TOOLS}/lab_lock.sh" release "$$" >/dev/null 2>&1 || true' EXIT
   export P8_LAB_LOCKED=1
 }
@@ -56,7 +56,7 @@ case "$MODE" in
       done
     fi
     # 2. hold the lab so nothing starts meanwhile (a master's clock is irrelevant for shutting down)
-    P8_CLOCK_HOSTS="" take_lock
+    take_lock take-for-down
     # 3. every running lab VM but the master: powered off (each is reverted before use)
     stopped=0
     while read -r vm; do

@@ -3511,3 +3511,30 @@ needs its own rhel variant, or whether the dependency's set covers it.
   - a node file written with a literal `\x27`, which left the production environment unparseable for about one minute;
   - the concurrent upgrades during a review (above).
 - **The stop:** for HQ, with the parameter table (ruling 9). The lab is down.
+
+## 2026-12-03 — The clock override closed (HQ 2026-12-03 ruling 1)
+- **Which commands ran with the clock-check list emptied** (`P8_CLOCK_HOSTS=`, read from this session's transcript;
+  no other session used it): two `lab_exec.sh puppet8master` commands, at 03:21:51Z and 03:21:59Z on 2026-12-03, while
+  the master ran on acpi_pm and its clock was behind:
+  1. a read: uptime, timedatectl, the timesyncd and kernel journals, free memory, the clock source;
+  2. `systemctl restart systemd-timesyncd` and the same reads, then clock_check.py from the laptop.
+- **No evidence came from them.** Neither was an author or reviewer run, and neither changed a set, a node or a
+  record. nginx_static_domain's author run 20261203T034133Z and its reviewer run 20261203T040131Z came after the master
+  was restarted through snapshot_master.sh (P8MASTER_BASELINE_GREEN_v15, 03:32:49Z), and each took the lab lock with
+  the clock check on. Nothing is voided or re-run.
+- **The override is gone** (lab_lock.sh):
+  - `take` checks the master's clock always, and refuses (exit 2) while P8_CLOCK_HOSTS is set at all. The test suite
+    never set it: its stub lab fakes the clocks.
+  - **`take-for-down`** is the one take without the clock check, for `lab_power.sh down` (shutting down needs no
+    clock). It refuses unless its owner is a running `lab_power.sh down` (the process's own argv) and an ancestor of the
+    call.
+  - **P8_LAB_LOCKED=1**, which tells a child that its parent holds the lock, was a second way around the check: set
+    by hand, lab_exec.sh, revert_node.sh and test_class.sh skipped the lock and its clock check. It now counts only
+    where `lab_lock.sh inherited` confirms the live holder is an ancestor; otherwise each refuses.
+- Tests: test_lab_lock (the override refused, take-for-down refused to any other caller, inherited, a forged flag
+  refused by all three tools), test_lab_power (down with the master's clock off), test_lab_exec (the engine-run case
+  now a real descendant; a forged flag refused).
+- **Found while running the suite for this:** the full suite did not finish in 3.5 h. Its first test, the approval
+  report's collect, took over 20 min: phase3.validate asks nodes.select for each class and variant, which parses the
+  plan, which read nodes.yml again for each of its 91 rows (34 ms each, 3 s a parse). gen_migration_order.py now reads
+  the inventory once per file version (path, mtime, size): collect takes 49 s. Test: test_gen_migration_order.

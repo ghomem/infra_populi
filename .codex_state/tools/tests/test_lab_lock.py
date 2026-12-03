@@ -105,3 +105,50 @@ def test_commands_run_under_the_mutex_do_not_inherit_its_descriptor(lab, tmp_pat
     proc = lab.run([LOCK, "take", str(os.getpid()), "revert"], env={"PATH": f"{shim}:{lab.bin}:{os.environ['PATH']}"})
     assert proc.returncode == 0, proc.stderr
     assert log.read_text() == "fd8-closed\n"
+
+
+# HQ 2026-12-03 ruling 1: on 2026-12-03 two commands ran on the master with P8_CLOCK_HOSTS emptied, the clock check
+# skipped while the master's clock was off. The check has no override now, and the two ways around it are closed:
+# take-for-down serves `lab_power.sh down` only, and P8_LAB_LOCKED=1 counts only under a holder that is an ancestor.
+@pytest.mark.parametrize("value", ["", "p8test-nohost"])
+def test_take_refuses_while_the_clock_override_is_set(lab, value):
+    lab.world["ssh"].insert(0, {"match": r"puppet8master date -u", "clock": 300})
+    for mode in ("take", "take-for-down"):
+        proc = lab.run([LOCK, mode, str(os.getpid()), "by hand"], env={"P8_CLOCK_HOSTS": value})
+        assert proc.returncode == 2 and "has no override" in proc.stderr
+    assert lock(lab, "holder").stdout == ""
+
+
+def test_take_for_down_refuses_any_caller_but_lab_power_down(lab):
+    lab.world["ssh"].insert(0, {"match": r"puppet8master date -u", "clock": 300})
+    # the test itself, and a shell whose command line merely mentions `lab_power.sh down`
+    proc = lock(lab, "take-for-down", str(os.getpid()), "lab_power.sh down")
+    assert proc.returncode == 2 and "for lab_power.sh down only" in proc.stderr
+    script = f'echo lab_power.sh down >/dev/null; "{LOCK}" take-for-down $$ "lab_power.sh down"'
+    proc = lab.run(["bash", "-c", script])
+    assert proc.returncode == 2 and "for lab_power.sh down only" in proc.stderr
+    assert lock(lab, "holder").stdout == ""
+
+
+def test_inherited_is_true_only_under_an_ancestor_holder(lab, held):
+    assert lock(lab, "inherited").returncode == 1  # held by a sibling, not by an ancestor
+    held.kill()
+    held.wait()
+    script = f'"{LOCK}" take $$ "engine run" && bash -c \'"{LOCK}" inherited\'; echo "rc=$?"'
+    proc = lab.run(["bash", "-c", script])
+    assert proc.stdout.strip() == "rc=0", proc.stderr
+    assert lock(lab, "inherited").returncode == 1  # no live holder
+
+
+@pytest.mark.parametrize("argv", [
+    ["lab_exec.sh", "puppet8master", "true"],
+    ["revert_node.sh"],
+    ["test_class.sh", "--compile-only", "infra_populi::dns_client"],
+])
+def test_a_forged_inherited_lock_is_refused(lab, held, argv):
+    lab.world["ssh"].insert(0, {"match": r"puppet8master date -u", "clock": 300})
+    proc = lab.run([str(TOOLS / argv[0]), *argv[1:]], env={"P8_LAB_LOCKED": "1"})
+    assert proc.returncode != 0
+    assert "no ancestor" in proc.stderr
+    assert [c for c in lab.calls("ssh")] == [], "nothing reached the lab"
+    assert [c for c in lab.calls("VBoxManage") if c[1] != "showvminfo"] == []

@@ -65,6 +65,16 @@ def test_down_powers_the_nodes_off_and_the_master_through_acpi_only(three_runnin
     assert not (lab.root / "lab.lock").exists()
 
 
+# HQ 2026-12-03 ruling 1: down holds the lab without the clock check (take-for-down), the clock override being gone
+def test_down_works_while_the_masters_clock_is_off(three_running):
+    lab = three_running
+    lab.world["ssh"].insert(0, {"match": r"puppet8master date -u", "clock": 300})
+    proc = power(lab, "down")
+    assert proc.returncode == 0, proc.stderr
+    assert {vm: s["state"] for vm, s in lab.state()["vms"].items() if vm in (MASTER, NODE, RHEL)} == \
+        dict.fromkeys((MASTER, NODE, RHEL), "poweroff")
+
+
 def test_down_never_forces_a_master_that_ignores_acpi(three_running):
     lab = three_running
     lab.world["acpi_works"] = False

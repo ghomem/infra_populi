@@ -72,12 +72,23 @@ def test_refused_while_another_run_holds_the_lab(lab, holder):
     assert (lab.root / "lab.lock").read_text().startswith(f"{run.pid} "), "the holder's lock is untouched"
 
 
-def test_inside_an_engine_run_it_runs_without_taking_the_lock(lab, holder):
-    run = holder()  # the engine run itself holds the lock; its children carry P8_LAB_LOCKED=1
-    proc = lab.run([EXEC, "puppet8master", "true"], env={"P8_LAB_LOCKED": "1"})
-    assert proc.returncode == 0, proc.stderr
+def test_inside_an_engine_run_it_runs_without_taking_the_lock(lab):
+    # the engine run itself holds the lock; its children carry P8_LAB_LOCKED=1 (and are its descendants)
+    lock = TOOLS / "lab_lock.sh"
+    script = (f'"{lock}" take $$ "phase3.py run p8test reviewer" || exit 9; '
+              f'P8_LAB_LOCKED=1 "{EXEC}" puppet8master true; echo "rc=$?"; cut -d" " -f1 "$P8_LAB_LOCK"; echo "me=$$"')
+    proc = lab.run(["bash", "-c", script])
+    out = proc.stdout.split()
+    assert out[0] == "rc=0", proc.stderr
     assert ssh_calls(lab)[-1] == ["ssh", "-T", "puppet8master", "true"]
-    assert (lab.root / "lab.lock").read_text().startswith(f"{run.pid} ")
+    assert out[2] == f"me={out[1]}", "the holder's lock is untouched"
+
+
+def test_a_forged_engine_flag_is_refused(lab, holder):
+    holder()  # a run holds the lab, but not as this command's ancestor (HQ 2026-12-03 ruling 1)
+    proc = lab.run([EXEC, "puppet8master", "true"], env={"P8_LAB_LOCKED": "1"})
+    assert proc.returncode == 1 and "no ancestor of this command holds the lab lock" in proc.stderr
+    assert not ssh_calls(lab)
 
 
 @pytest.mark.parametrize("host", ["github.com", "puppet.example.com", "192.168.56.20"])

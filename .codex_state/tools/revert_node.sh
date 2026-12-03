@@ -112,7 +112,11 @@ if [[ $state_only -eq 1 ]]; then
   exit
 fi
 
-# One lab run at a time (lab_lock.sh); a harness or phase3 run that calls this revert already holds the lock.
+# One lab run at a time (lab_lock.sh); a harness or phase3 run that calls this revert already holds the lock, which
+# `lab_lock.sh inherited` confirms (HQ 2026-12-03 ruling 1: set by hand, P8_LAB_LOCKED would skip the clock check).
+if [[ -n "${P8_LAB_LOCKED:-}" ]] && ! "${TOOLS_DIR}/lab_lock.sh" inherited; then
+  fail "P8_LAB_LOCKED is set but no ancestor of this revert holds the lab lock; not reverting."
+fi
 if [[ -z "${P8_LAB_LOCKED:-}" ]]; then
   if ! lock_holder="$("${TOOLS_DIR}/lab_lock.sh" take "$$" "revert_node.sh" 2>&1)"; then
     fail "another lab run holds the lab lock (${lock_holder}); not reverting the node under it."

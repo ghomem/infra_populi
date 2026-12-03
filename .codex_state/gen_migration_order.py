@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import json
 import os
 import re
@@ -153,8 +154,16 @@ def lab_node_families() -> tuple[dict[str, str], str]:
     path = Path(os.environ.get("P8_NODES") or SCRIPT_DIR / "lab" / "nodes.yml")
     if not path.is_file():
         return {}, ""
+    st = path.stat()
+    return _node_families(str(path), st.st_mtime_ns, st.st_size)
+
+
+@functools.lru_cache(maxsize=8)
+def _node_families(path: str, _mtime_ns: int, _size: int) -> tuple[dict[str, str], str]:
+    """Read once per version of the file (2026-12-03: read for each of the plan's 91 rows, 34 ms each, it made every
+    parse_plan() take 3 s and the approval report's collect over 20 min)."""
     import yaml  # noqa: PLC0415
-    data = yaml.safe_load(path.read_text()) or {}
+    data = yaml.safe_load(Path(path).read_text()) or {}
     return {k: v.get("os_family", "") for k, v in data.get("nodes", {}).items()}, data.get("default", "")
 
 

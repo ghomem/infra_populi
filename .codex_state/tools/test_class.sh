@@ -753,8 +753,12 @@ render_fixture_block() {
 
 # One lab run at a time (lab_lock.sh): every mode but --render-only writes the master's node file or runs the node.
 take_lab_lock() {
-  [[ -z "${P8_LAB_LOCKED:-}" ]] || return 0  # a parent (phase3 run, a caller holding the lock) already holds it
   local holder
+  if [[ -n "${P8_LAB_LOCKED:-}" ]]; then  # a parent (phase3 run, a caller holding the lock) already holds it
+    "$LAB_LOCK_TOOL" inherited ||
+      die "P8_LAB_LOCKED is set but no ancestor of this run holds the lab lock (HQ 2026-12-03 ruling 1); not running"
+    return 0
+  fi
   holder="$("$LAB_LOCK_TOOL" take "$$" "test_class.sh $*" 2>&1)" ||
     die "another lab run holds the lab lock (${holder}); refusing to run concurrently: it would rewrite the master's node file or the node under it"
   export P8_LAB_LOCKED=1
