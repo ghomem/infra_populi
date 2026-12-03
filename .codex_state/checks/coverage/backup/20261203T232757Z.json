@@ -1,0 +1,103 @@
+{
+ "class": "backup",
+ "at": "20261203T232757Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "05daf6dc55fd",
+ "check_file_sha256": "1162d240c1328ebb03d327212d1e806baa0ed94cd62ab5211f3ee97a1f703738",
+ "content_sha256": "1162d240c1328ebb03d327212d1e806baa0ed94cd62ab5211f3ee97a1f703738",
+ "deferred": false,
+ "items": 11,
+ "coverage": [
+  {
+   "item": "param base basedir",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "a-run-writes-a-restorable-gzip-tar",
+    "observes": "the archive the script writes holds etc/default, and etc/default/cron extracted from it compares byte for byte with /etc/default/cron: basedir is what tar archives"
+   }
+  },
+  {
+   "item": "param base prefix",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "a-run-deletes-only-its-own-old-archives",
+    "observes": "the new archive is named p8test-backup-<date>.tar.gz and retention removes only the p8test-backup 8-day-old file while p8test-other-old (another prefix, 30 days) stays: prefix names the archive and scopes the deletion"
+   }
+  },
+  {
+   "item": "param base backdir",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "a-run-writes-a-restorable-gzip-tar",
+    "observes": "the run's archive is found in {{LOCALDIR}}/backup/p8test, the backdir, and restores from there; the script writes into it without creating it"
+   }
+  },
+  {
+   "item": "param base ndays",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "a-run-deletes-only-its-own-old-archives",
+    "observes": "with ndays 7 (find -mtime +6) the run deletes the prefix's 8-day-old archive and keeps its 3-day-old one: the retention period ndays sets, in effect"
+   }
+  },
+  {
+   "item": "param base bindir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-run-writes-a-restorable-gzip-tar",
+    "observes": "the script is run from {{LOCALDIR}}/bin/backup-backup.sh, the path cron-runs-it-at-2300 shows in root's crontab, and exits 0 writing the archive"
+   }
+  },
+  {
+   "item": "param plain basedir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "plain-a-run-as-the-user-archives-both-directories-uncompressed",
+    "observes": "the archive lists both etc/default/ and etc/skel/ (count 2): the space-separated list reaches tar"
+   }
+  },
+  {
+   "item": "param plain user",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "plain-a-run-as-the-user-archives-both-directories-uncompressed",
+    "observes": "the script run as the backup user exits 0 and its archive is owned by backup, so the backdir declared with owner $user is writable by it; plain-script-and-the-users-cron shows the entry in backup's crontab"
+   }
+  },
+  {
+   "item": "param plain hour",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "plain-script-and-the-users-cron",
+    "observes": "the backup user's crontab entry for cron_backup_backup reads '30 2 1 * *': hour 2 is the installed schedule (the firing itself is the open clock row)"
+   }
+  },
+  {
+   "item": "param plain minute",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "plain-script-and-the-users-cron",
+    "observes": "the installed crontab entry's minute field is 30"
+   }
+  },
+  {
+   "item": "param plain monthday",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "plain-script-and-the-users-cron",
+    "observes": "the installed crontab entry's day-of-month field is 1"
+   }
+  },
+  {
+   "item": "param plain compression",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "plain-a-run-as-the-user-archives-both-directories-uncompressed",
+    "observes": "file(1) reads the run's archive as a POSIX tar archive, not gzip: compression false drops the z flag"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
