@@ -166,6 +166,16 @@ read `.codex_state/checks/results/<class>/*-author.*`: the verdict tool compares
    check of the set does test its effect after all (name that check and what it observes) or an `uncovered` row states it
    honestly. An arm inside a parameter's condition is exercised only by a run whose fixture takes that parameter's arm
    too: check the run's params. Name each NOT COVERED arm in your --purpose-evidence with your judgement of it.
+   Parameters (HQ 2026-12-02 (2) ruling 3): `spot`'s PARAMETERS section, after the OS branches, lists every parameter a
+   run's params fixture sets (the base run's and each variant's), the lines of the class that read it, how many
+   production node statements set it, and the checks of THAT run citing those lines, each marked effect, state (a
+   cron entry, the loaded ruleset, a package or a user's groups read) or rendering (the tool's reading of the probe's
+   commands: judge it). A check of another run does not count, and neither does a whole-file citation. A parameter
+   production sets (a count above 0, or undeterminable) whose effect no check of the run shows (a config file grepped,
+   a validator run, a catalog or state read) is a part of the purpose the lab can exercise:
+   it is a `gap`, unless a check does test its effect after all (name it and what it observes), an `uncovered` row
+   states it honestly, or no node kind the lab can run could show it. Name each such parameter in your
+   --purpose-evidence with your judgement of it.
    Then judge: do the checks, taken together, test that purpose (the class doing its job: a service answering, a user
    able to log in, a backup restorable, a rule blocking), or only that files and packages exist? `covered` when every
    part of the purpose the lab can exercise is tested, and every part it cannot is listed honestly under `uncovered`

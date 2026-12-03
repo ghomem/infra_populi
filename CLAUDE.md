@@ -213,7 +213,9 @@ history of each moved set is in `.codex_state/checks/notes/<class>.md`:
   <name>`, a platform of `.codex_state/lab/nodes.yml` (`nodes.py platforms`), nothing else and no free text; that
   platform's results and reviews live in `checks/platforms/<name>/`, its runs use the kinds the platform maps (a kind it
   does not map, e.g. the RHEL variants on 26.04, is "not run on this platform", never a pass), and the approval report
-  gives it a column. `spot` also hands the reviewer the class's OS branches (`os_branches.py`, ruling 3).
+  gives it a column. `spot` also hands the reviewer the class's OS branches (`os_branches.py`, ruling 3) and the
+  parameters each run sets, with whether a check of that run shows their effect or only their rendering
+  (`variant_params.py`, HQ 2026-12-02 (2) ruling 3).
 - Phase 1 metrics are not touched: harness events go to `logs/phase3-metrics`.
 - Pilots: backup_rsnapshot, ssh_secure, nginx_static_domain (run 2026-11-16, all pass).
 - Effective attributes (HQ batch-11 ruling 4): before writing an expectation about a firewall rule, take the rule's

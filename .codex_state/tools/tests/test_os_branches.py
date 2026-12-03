@@ -182,6 +182,31 @@ def test_on_a_platform_the_arms_follow_the_mapped_kinds(synthetic):
     assert status(plat, 20, "else")[0] == "exercised" and status(plat, 20, "if $major")[0] == "NOT COVERED"
 
 
+OLD_RELEASE = """class p8test_old {
+  if $facts['os']['release']['major'] == '18.04' {
+    $pkg = 'libmariadb2'
+  } else {
+    $pkg = 'libmariadb3'
+  }
+}
+"""
+
+
+def test_an_arm_no_lab_kind_takes_is_named_by_an_open_row_that_names_the_missing_kind(monkeypatch):
+    # HQ 2026-12-02 (2) ruling 5: the two arms no lab node takes get open rows naming the missing node kind
+    monkeypatch.setattr(ob, "class_files", lambda cls: (None, [("manifests/p8test_old.pp", OLD_RELEASE)]))
+    data = {"apply": {"node": "ubuntu"}, "checks": [], "outcomes": []}
+    (old,) = [r for r in ob.coverage("p8test_old", data, kinds=KINDS) if r["lines"] == "2-4"]
+    assert old["status"] == "taken on no lab node kind"
+    data["outcomes"] = [{"outcome": "on Ubuntu 18.04 the older client library", "from": "manifests/p8test_old.pp:2-4",
+                         "uncovered": {"why": "w" * 20, "lifted_by": "ubuntu1804", "evidence": "e"}}]
+    (old,) = [r for r in ob.coverage("p8test_old", data, kinds=KINDS) if r["lines"] == "2-4"]
+    assert old["status"] == "named by an open row"
+    data["outcomes"][0]["uncovered"]["lifted_by"] = "capability: an Ubuntu 18.04 node"
+    (old,) = [r for r in ob.coverage("p8test_old", data, kinds=KINDS) if r["lines"] == "2-4"]
+    assert old["status"] == "taken on no lab node kind"  # a capability names no node kind
+
+
 def test_a_deferred_set_says_so_for_every_arm(synthetic):
     rows = ob.coverage("p8test_osb", {"class": "p8test_osb", "deferred": {"needs": "rhel"}}, kinds=KINDS)
     assert rows and all(r["status"] == "deferred set (rhel)" for r in rows)

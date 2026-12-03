@@ -1629,6 +1629,7 @@ def test_a_platform_review_is_kept_apart_and_its_state_names_what_was_not_run(p3
     review = json.loads(path.read_text())
     assert review["platform"] == "ubuntu2604" and review["not_run"] == ["on-rhel"]
     assert review["os_branches"] == []  # backup_rsnapshot has no OS branch
+    assert isinstance(review["variant_params"], list)  # HQ 2026-12-02 (2) ruling 3: the parameter list is recorded too
     state = p3p.run("state", CLS, "--platform", "ubuntu2604").stdout
     assert f"| {CLS} | pass | on-rhel: not run on this platform |" in state, state
     assert f"| {CLS} | unreviewed |" in p3p.run("state", CLS).stdout  # the default platform has no runs
@@ -1654,3 +1655,11 @@ def test_spot_hands_the_reviewer_the_os_branches(p3):
     p3.write(check_set(check("conf", "probe-conf")))
     proc = p3.run("spot", CLS, "--n", "1", "--seed", "1")
     assert proc.returncode == 0 and "OS BRANCHES backup_rsnapshot: none in its manifest or templates" in proc.stdout
+
+
+def test_spot_hands_the_reviewer_the_parameters_after_the_branches(p3):
+    # HQ 2026-12-02 (2) ruling 3: the parameter list is the coverage step's second standing input
+    p3.write(check_set(check("conf", "probe-conf")))
+    out = p3.run("spot", CLS, "--n", "1", "--seed", "1").stdout
+    assert out.index("OS BRANCHES backup_rsnapshot") < out.index("PARAMETERS backup_rsnapshot") < out.index(
+        "Coverage step, parameters:")

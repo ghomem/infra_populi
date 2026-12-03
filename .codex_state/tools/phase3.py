@@ -18,7 +18,10 @@ derived from the pinned baseline, probed on the node only, with negative control
                                  reviewer: N random derived_from references (default 3), each printed with the
                                  baseline lines read fresh from the upstream pin, beside the check's probe/expect;
                                  then every OS-family and OS-release branch of the class with the row that exercises
-                                 it, or NOT COVERED (os_branches.py; HQ 2026-12-02 ruling 3: the coverage step's input).
+                                 it, or NOT COVERED (os_branches.py; HQ 2026-12-02 ruling 3: the coverage step's input);
+                                 then every parameter a run's params fixture sets, with production's count and whether
+                                 a check of that run shows its effect or only its rendering (variant_params.py; HQ
+                                 2026-12-02 (2) ruling 3: the coverage step's second input).
 
 Platforms (HQ 2026-12-02 ruling 4): `run`, `spot`, `verdict` and `state` take `--platform <name>`, a platform of
 .codex_state/lab/nodes.yml (`nodes.py platforms`) and nothing else. The default platform (no flag) keeps its results and
@@ -1110,6 +1113,22 @@ def show_branches(cls: str, data: dict, platform: str | None) -> list[dict]:
     return rows
 
 
+def show_params(cls: str) -> list[dict]:
+    """The parameters each run's params fixture sets, and whether a check of that run shows their effect or only their
+    rendering (variant_params.py, HQ 2026-12-02 (2) ruling 3): printed for the reviewer's coverage step, and returned
+    for the verdict to record."""
+    import variant_params as vparams  # noqa: PLC0415  (the module; variant_params() below is a fixture path)
+    rows = vparams.coverage(cls, raw_set(cls))
+    print()
+    vparams.show_coverage(cls, rows)
+    return rows
+
+
+def param_rows(cls: str) -> list[dict]:
+    import variant_params as vparams  # noqa: PLC0415
+    return vparams.record(vparams.coverage(cls, raw_set(cls)))
+
+
 def cmd_spot(cls: str, n: int, seed: int | None, platform: str | None = None) -> int:
     problems, data, _ = validate(cls)
     if problems:
@@ -1155,6 +1174,12 @@ def cmd_spot(cls: str, n: int, seed: int | None, platform: str | None = None) ->
     show_branches(cls, data, platform)
     print("\nCoverage step: judge every arm above. One marked NOT COVERED is a part of the purpose no row exercises; "
           "unless a check tests its effect after all (name it), or no node kind the lab can run takes it, it is a gap.")
+    show_params(cls)
+    print("\nCoverage step, parameters: judge every parameter above. One a run sets whose effect no check of that run "
+          "shows (state read only, rendering only, a whole-file citation only, or NOT SHOWN) is a part of the purpose the lab can exercise "
+          "when production sets it (a count above 0, or undeterminable): a gap, unless a check tests its effect after all "
+          "(name it and what it observes), an `uncovered` row states it honestly, or no node kind the lab can run could "
+          "show it. The effect/state/rendering mark is the tool's reading of each probe's commands; judge it.")
     return 0
 
 
@@ -1220,7 +1245,8 @@ def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", 
         record = {"class": cls, "at": now(), "verdict": verdict, "deferral": True, "checks": checks,
                   "evidence": evidence, "check_file_sha256": hashlib.sha256(raw).hexdigest(),
                   "content_sha256": content_sha(raw), "findings": [],
-                  "review_s": None, "platform": platform, "os_branches": branch_record(branch_rows(cls, data, platform))}
+                  "review_s": None, "platform": platform, "os_branches": branch_record(branch_rows(cls, data, platform)),
+                  "variant_params": param_rows(cls)}
         out = records_dir(platform) / "reviews" / cls
         out.mkdir(parents=True, exist_ok=True)
         path = out / f"{record['at']}.json"
@@ -1254,7 +1280,8 @@ def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", 
               "reviewer_result": mine and f"{mine['at']}-reviewer", "author_result": theirs and f"{theirs['at']}-author",
               "findings": all_findings(mine or {}), "nodes": ran, "platform": platform,
               "not_run": not_run_runs(mine or {}),
-              "os_branches": branch_record(branch_rows(cls, data, platform))}
+              "os_branches": branch_record(branch_rows(cls, data, platform)),
+                  "variant_params": param_rows(cls)}
     out = records_dir(platform) / "reviews" / cls
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{record['at']}.json"
@@ -1265,6 +1292,10 @@ def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", 
     uncovered = [f"{b['path']}:{b['lines']} {b['arm'][:60]}" for b in record["os_branches"] if b["status"] == "NOT COVERED"]
     if uncovered:
         print(f"os branches no row exercises (judged with --purpose {purpose}): " + "; ".join(uncovered))
+    unshown = [f"{p['param']} ({p['run']}; production {p['production']}): {p['status']}" for p in record["variant_params"]
+               if p["status"] not in ("effect shown", "accepted gap", "the class default")]
+    if unshown:
+        print(f"parameters whose effect no check shows (judged with --purpose {purpose}): " + "; ".join(unshown))
     for role_name, e in ran.items():
         print(f"{role_name} {e.get('kind')} {e.get('snapshot')} boot {str(e.get('boot_id'))[:8]} "
               f"{'fresh' if e.get('fresh') else 'NOT FRESH'}")

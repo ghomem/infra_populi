@@ -7,7 +7,9 @@ canary stop, ruling 3).
   os_branches.py coverage <class> [--platform <name>]
                                            the same, with each arm's coverage by the class's check set: exercised (a
                                            check of a row citing the arm's lines runs on a node kind that takes the
-                                           arm), named by an open row, in a deferred set, or NOT COVERED
+                                           arm), named by an open row (one naming the arm's platform, or for
+                                           an arm no lab kind takes, the missing node kind), in a deferred set,
+                                           taken on no lab node kind, or NOT COVERED
   os_branches.py table [--catalogs <debian dir> <redhat dir>] [<class>...]
                                            the sweep's table for HQ (default: every set), optionally with the
                                            difference between each class's Debian and RedHat compiled catalogs
@@ -634,6 +636,13 @@ def names_arm(row: dict, arm: Arm, kinds: dict) -> bool:
     return False
 
 
+def names_missing_kind(row: dict) -> bool:
+    """Whether an open row is lifted by a node kind (not a capability): for an arm no lab node kind takes, the row that
+    cites it and names the kind that would take it (HQ 2026-12-02 (2) ruling 5)."""
+    lifted = str((row.get("uncovered") or {}).get("lifted_by", ""))
+    return bool(lifted) and not lifted.startswith("capability:")
+
+
 def set_runs(data: dict, platform_map: dict | None = None) -> dict:
     """Run name -> node kind it runs on (the base run and each variant), with a platform's node map applied."""
     base = (data.get("apply") or {}).get("node", "ubuntu")
@@ -679,7 +688,7 @@ def coverage(cls: str, data: dict | None = None, platform_map: dict | None = Non
                                          b.path, arm.start, arm.end)
                         if (hit or cites) and k and arm.taken.get(k) is True:
                             row["by"].append(f"exercised: check {cid} ({c.get('variant', 'base')} run on {k})")
-                elif hit and names_arm(orow, arm, kinds):
+                elif hit and (names_arm(orow, arm, kinds) or (not on and not undecided and names_missing_kind(orow))):
                     row["by"].append(f"open row: {orow.get('outcome', '')[:90]}")
             if row["by"]:
                 row["status"] = row["status"] or ("exercised" if any(x.startswith("exercised") for x in row["by"])
