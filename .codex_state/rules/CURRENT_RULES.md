@@ -2,7 +2,10 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-165 entries; 6 marked superseded (in whole or part); newest first.
+166 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-03 — The master: the wider check reported, then ruling 6's recorded changes (HQ 2026-12-02 (2) rulings 6, 7)
+- (no numbered/Rule/Decision lines; read the entry)
 
 ## 2026-12-02 — HQ rulings on the second canary stop (HQ 2026-12-02 (2))
 - 1. **The toolchain canary is passed:** identical compiles, and all four classes' author and reviewer runs pass on

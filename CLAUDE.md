@@ -74,7 +74,9 @@ the tracked `.codex_state/rules/CODEX_RUNBOOK.md`.
   guard; `lab_power.sh up` starts the master, waits for health, reverts the node) and `.codex_state/tools/snapshot_master.sh
   <P8MASTER_NAME>` (HQ VM-operations ruling: take-only offline snapshot via ACPI with timeout; refuses during any
   harness/Codex/reviewer run; restarts and verifies puppetserver + 8140; records name+UUID in
-  `.codex_state/lab/master_snapshots.jsonl`). Codex may start a stopped VM only. New lab VMs (`p8lab-*` only) go
+  `.codex_state/lab/master_snapshots.jsonl`). The master's packages change only in a recorded step with a snapshot
+  (`.codex_state/lab/master_packages.md`; unattended upgrades are off there as on the nodes; HQ 2026-12-02 (2) ruling 6).
+  Codex may start a stopped VM only. New lab VMs (`p8lab-*` only) go
   through `.codex_state/tools/lab_vm.sh` (clone / modify / start / stop / snapshot take|restore; a clone's source is
   never modified; no start below 4 GB free; no delete — deleting a VM or a baseline snapshot stays Salatiel's; NIC1 NAT
   like the others, HQ NAT review G). Raw

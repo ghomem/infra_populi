@@ -3439,3 +3439,23 @@ Carried out:
 **Not ruled, so it comes back (ruling 5's last line):** the sweep's decision 4 (Table B), whether a class whose
 RedHat behaviour comes only from a dependency (postfix_smtp_base, nginx_frontend_mail, hashman_web, rsyslog_server)
 needs its own rhel variant, or whether the dependency's set covers it.
+
+## 2026-12-03 — The master: the wider check reported, then ruling 6's recorded changes (HQ 2026-12-02 (2) rulings 6, 7)
+- **Ruling 7 first, read-only, reported before any repair** (escalations/master-integrity-2026-12-03.md, commit
+  c4e89047):
+  - **Files written in the day before the cut:** 34,548. The 34,222 package files all match dpkg. The 326 others parse
+    or carry zeros by their format.
+  - **lost+found:** 5 files fsck salvaged (caches, and one unidentified 1 KB file owned by puppet).
+  - **Every file on the master** was also read: the two python-babel-localedata files are the only zeroed content.
+  - **The modules:** the 27 Forge modules are identical to their published releases (21 spec/ files absent), and the
+    deployed infra_populi equals the repository.
+  - **The certificates:** the CA, the master's certificate and the system bundle parse and verify.
+  - No repair beyond the ruled one was found.
+- **Then ruling 6:**
+  - **Snapshot:** P8MASTER_BASELINE_GREEN_v14, taken offline by snapshot_master.sh.
+  - **Changes:** python-babel-localedata reinstalled at the same version (dpkg --verify clean for it). apt-daily.timer,
+    apt-daily-upgrade.timer and unattended-upgrades.service disabled, as on puppet8node.
+  - **The record:** the 2026-12-02 32-package upgrade, read from apt's history.log, and this step are in the new
+    `.codex_state/lab/master_packages.md`.
+- **The standing rule** (ruling 6, in CLAUDE.md): from now on the master's packages change only in a recorded step with a
+  snapshot, entered there.
