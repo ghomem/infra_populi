@@ -21,3 +21,12 @@ Let's Encrypt-shaped ones, and the served certificate is the bundle's). The prob
 fixtures do not vary (servers_create, adhoc_configs, the ports and the base TLS settings were missing; the fleet usage
 shows production sets only the eight the fixtures use). The Let's Encrypt row's evidence was stale: the prod variant
 serves the Let's Encrypt-shaped files; what stays uncovered is a certificate actually issued.
+# 2026-12-03 (HQ 2026-12-02 (2) ruling 5, the OS-branch sweep's decision 1): the RedHat arm (manifests/
+# nginx_static_domain.pp:63-67, the key directory /etc/pki/tls/private) had no run and no row. New variant `rhel` on
+# rhel9 with its own params fixture: the set's fixture but www_root /usr/share/nginx/html, the directory RHEL's nginx
+# package ships with content (the define serves www_root and never creates it; Ubuntu's /var/www/html does not exist on
+# RHEL). Two checks: nginx's server takes its key from /etc/pki/tls/private/p8test.key and the certificate it serves
+# over HTTPS carries that key's public key (mismatch: a freshly generated key), and HTTPS serves the www_root files byte
+# for byte (mismatch: /etc/hostname). The RedHat catalog is nginx_base and the define, as nginx_frontend's. And the
+# default arm's citation (63-72) is added to the certificate row at this run (ruling 5: the five arms tested in effect
+# without a citation get it at the set's next run).

@@ -15,10 +15,15 @@ outcomes:
   - https-serves-www-root
   - https-no-directory-listing
 - outcome: the HTTPS server presents the domain's certificate bundle, and a client trusting its CA verifies the name
-  from: manifests/nginx_static_domain.pp:21-27, 114-116, 298-318
+  from: manifests/nginx_static_domain.pp:21-27, 63-72, 114-116, 298-318
   checks:
   - served-certificate-is-the-bundle
   - https-name-verifies
+- outcome: on RedHat the key is read from /etc/pki/tls/private, and HTTPS serves the domain's files with it
+  from: manifests/nginx_static_domain.pp:63-72, 86-92, 298-318
+  checks:
+  - on-redhat-https-is-served-with-the-key-from-pki-tls-private
+  - on-redhat-https-serves-www-root
 - outcome: the TLS policy holds (TLS 1.2 only, the server's cipher order, the 2048-bit DH group, the prime256v1 curve)
   from: manifests/nginx_static_domain.pp:44-49, 94-99, 298-318
   checks:
@@ -341,12 +346,77 @@ checks:
       own server'
     probe: |
       curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' -H 'Host: p8test-other.invalid' 'http://127.0.0.1/p8/phase3'
+- id: on-redhat-https-is-served-with-the-key-from-pki-tls-private
+  variant: rhel
+  what: on RedHat nginx's server takes its key from /etc/pki/tls/private/p8test.key, and the certificate it serves over HTTPS
+    carries that key's public key (the handshake used it)
+  control: negative
+  derived_from:
+  - &id001
+    path: manifests/nginx_static_domain.pp
+    lines: 63-72
+    text: $ssl_private_dir = '/etc/pki/tls/private'
+  - path: manifests/nginx_static_domain.pp
+    lines: 86-92
+    text: $ssl_key_path = "${ssl_private_dir}/${static_sslprefix}.key"
+  - path: manifests/nginx_static_domain.pp
+    lines: 298-318
+    text: ssl_key                   => $ssl_key_path,
+  probe: |
+    k=$(nginx -T 2>/dev/null | awk '$1 == "ssl_certificate_key" {print $2}' | tr -d ';' | sort -u)
+    echo "$k"
+    a=$(openssl s_client -connect 127.0.0.1:443 -servername p8test.example.com </dev/null 2>/dev/null | openssl x509 -noout -pubkey | sha256sum)
+    b=$(openssl pkey -in "$k" -pubout 2>/dev/null | sha256sum)
+    test -n "$k" && test "$a" = "$b" && echo served-with-that-key
+  mismatch:
+    varies: 'the key compared (a freshly generated key instead of the configured one): the public keys must differ'
+    probe: |
+      k=$(nginx -T 2>/dev/null | awk '$1 == "ssl_certificate_key" {print $2}' | tr -d ';' | sort -u)
+      echo "$k"
+      a=$(openssl s_client -connect 127.0.0.1:443 -servername p8test.example.com </dev/null 2>/dev/null | openssl x509 -noout -pubkey | sha256sum)
+      b=$(openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 2>/dev/null | openssl pkey -pubout 2>/dev/null | sha256sum)
+      test -n "$k" && test "$a" = "$b" && echo served-with-that-key
+  expect:
+    rc: 0
+    stdout: \A/etc/pki/tls/private/p8test\.key\nserved-with-that-key\n\Z
+- id: on-redhat-https-serves-www-root
+  variant: rhel
+  what: on RedHat, HTTPS for the domain serves the www_root files byte for byte
+  control: negative
+  derived_from:
+  - path: manifests/nginx_static_domain.pp
+    lines: 298-303
+    text: www_root                  => $www_root,
+  - *id001
+  probe: |
+    f=$(find /usr/share/nginx/html -maxdepth 1 -type f -printf '%f\n' 2>/dev/null | sort | head -1)
+    test -n "$f" || { echo "no file in www_root"; exit 1; }
+    a=$(curl -sk --resolve p8test.example.com:443:127.0.0.1 "https://p8test.example.com/$f" | sha256sum)
+    b=$(sha256sum < "/usr/share/nginx/html/$f")
+    test "$a" = "$b" && echo same-content
+  mismatch:
+    varies: 'the local file compared (/etc/hostname instead of the served file): the byte comparison must fail'
+    probe: |
+      f=$(find /usr/share/nginx/html -maxdepth 1 -type f -printf '%f\n' 2>/dev/null | sort | head -1)
+      test -n "$f" || { echo "no file in www_root"; exit 1; }
+      a=$(curl -sk --resolve p8test.example.com:443:127.0.0.1 "https://p8test.example.com/$f" | sha256sum)
+      b=$(sha256sum < /etc/hostname)
+      test "$a" = "$b" && echo same-content
+  expect:
+    rc: 0
+    stdout: ^same-content$
 variants:
 - name: prod
   params: prod
   why: 'a default server and Let''s Encrypt-shaped certificate files, which production sets (fleet_variant_usage.md: server_default_create
     and letsencrypt_certificate on one node statement), over the set''s own fixture; the files come from the lab master''s
     fixture tree as for ssl_base''s letsencrypt variant'
+- name: rhel
+  node: rhel9
+  params: rhel
+  why: 'the RedHat branch (the key read from /etc/pki/tls/private, manifests/nginx_static_domain.pp:63-72), on the rhel9 node,
+    with the set''s own fixture but for www_root: /usr/share/nginx/html, the directory RHEL''s nginx package ships with content
+    (the define serves www_root and never creates it; /var/www/html, Ubuntu''s, does not exist on RHEL)'
 apply:
   resource_type: define
   node: ubuntu
@@ -354,6 +424,9 @@ apply:
   catalog:
     Debian:
     - external: apt
+    - class: nginx_base
+    - class: nginx_static_domain
+    RedHat:
     - class: nginx_base
     - class: nginx_static_domain
   requires:
