@@ -1,0 +1,63 @@
+{
+ "class": "caching_nameserver",
+ "at": "20261203T234015Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "FAIL",
+ "commit": "a4f613aea464",
+ "check_file_sha256": "5d516a0d7af4e9ddf7abd84e68a91aeafdb59affedf8d46a304457868ab8dc9a",
+ "content_sha256": "5d516a0d7af4e9ddf7abd84e68a91aeafdb59affedf8d46a304457868ab8dc9a",
+ "deferred": false,
+ "items": 5,
+ "coverage": [
+  {
+   "item": "branch manifests/caching_nameserver.pp:7-14",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-bind-runs-with-the-options-as-named-conf",
+    "observes": "on rhel9 (rhel run): package bind installed (rpm -q), named active, /etc/named.conf is the class's options file (allow-query-cache present) with directory \"/var/named\" and named-checkconf accepts it; the companion check on-redhat-the-node-gets-recursive-answers-from-127-0-0-1 shows that named answers recursively on 127.0.0.1"
+   }
+  },
+  {
+   "item": "branch manifests/caching_nameserver.pp:15-21",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "named-runs-with-a-valid-configuration",
+    "observes": "on ubuntu (base run): package bind9 installed, service named active, named-checkconf accepts the configuration and /etc/bind/named.conf.options holds the class's options (allow-query-cache); the resolution checks of the same run show named answering with that configuration"
+   }
+  },
+  {
+   "item": "branch manifests/caching_nameserver.pp:51-51",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "gap": "RedHat arm of the local-change selector (file_line OPTIONS=\"-4\" in /etc/sysconfig/named, taken on rhel9 since no lab node has a global IPv6 address): the only rhel-run check touching it, on-redhat-bind-runs-with-the-options-as-named-conf, greps the line in /etc/sysconfig/named (rendering); no check of the rhel run reads named's running command line for -4 (as named-runs-ipv4-only-without-global-ipv6 does via /proc/<MainPID>/cmdline on ubuntu) or resolves a long-delegation name cold there (the-names-that-failed-resolve-cold runs only in the base run); the recursive example.com answer would not differ without -4. The rhel9 node the lab runs could show it, and no open row names it"
+   }
+  },
+  {
+   "item": "branch manifests/caching_nameserver.pp:52-52",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "named-runs-ipv4-only-without-global-ipv6",
+    "observes": "on ubuntu (base run): the node has no 2000::/3 address, named's running process (/proc/<MainPID>/cmdline) carries -4, and /etc/default/named holds OPTIONS=\"-u bind -4\"; the-names-that-failed-resolve-cold shows the consequence (www.debian.org and www.kernel.org resolve cold)"
+   }
+  },
+  {
+   "item": "param base allowed_networks",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "an-allowed-client-is-answered-and-an-outside-one-refused",
+    "observes": "from the peer, a query from its +100 address inside the fixture's 192.168.56.0/25 to the node's address is answered (NOERROR: listen-on and allow-query admit it) while one from its +150 address outside it is REFUSED (allow-query)"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "branch manifests/caching_nameserver.pp:51-51"
+ ],
+ "gaps_routed": [
+  {
+   "item": "branch manifests/caching_nameserver.pp:51-51",
+   "goes_to": "HQ",
+   "production": null,
+   "why": "RedHat arm of the local-change selector (file_line OPTIONS=\"-4\" in /etc/sysconfig/named, taken on rhel9 since no lab node has a global IPv6 address): the only rhel-run check touching it, on-redhat-bind-runs-with-the-options-as-named-conf, greps the line in /etc/sysconfig/named (rendering); no check of the rhel run reads named's running command line for -4 (as named-runs-ipv4-only-without-global-ipv6 does via /proc/<MainPID>/cmdline on ubuntu) or resolves a long-delegation name cold there (the-names-that-failed-resolve-cold runs only in the base run); the recursive example.com answer would not differ without -4. The rhel9 node the lab runs could show it, and no open row names it"
+  }
+ ]
+}
