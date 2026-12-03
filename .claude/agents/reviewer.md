@@ -176,6 +176,17 @@ read `.codex_state/checks/results/<class>/*-author.*`: the verdict tool compares
    it is a `gap`, unless a check does test its effect after all (name it and what it observes), an `uncovered` row
    states it honestly, or no node kind the lab can run could show it. Name each such parameter in your
    --purpose-evidence with your judgement of it.
+   Item by item (HQ 2026-12-03 ruling 5): record your judgement of EVERY item of both lists in a coverage file. Write
+   it outside the repo: `python3 .codex_state/tools/review_coverage.py template <class> [--platform <name>] >
+   "$(mktemp -d)/coverage.json"` prints every item (`branch <path>:<lines>`, `param <run> <name>`) with the tools'
+   status and leads and an empty entry. Give each item exactly one entry: `{"check": "<id>", "observes": "<what it
+   observes of this item>"}` (a check that shows its effect: for a parameter a check of the run that sets it, for an
+   arm a check of a run whose node kind takes it), `{"row": "<the open row's outcome, exactly>"}`, `{"production_unset":
+   true}` (a parameter production sets nowhere), `{"class_default": true}`, `{"deferred": true}` (a deferred set's
+   arm), or `{"gap": "<why>"}`. A lead is the tool's reading, not your entry: judge it. The verdict refuses an entry it
+   cannot found (an unknown check, a check of another run, a row that does not exist), and a gap FAILs the review and
+   is named in its output; a gap means --purpose gap. Two reviews of the set are then compared item by item
+   (`review_coverage.py compare <class>`).
    Then judge: do the checks, taken together, test that purpose (the class doing its job: a service answering, a user
    able to log in, a backup restorable, a rule blocking), or only that files and packages exist? `covered` when every
    part of the purpose the lab can exercise is tested, and every part it cannot is listed honestly under `uncovered`
@@ -188,7 +199,7 @@ read `.codex_state/checks/results/<class>/*-author.*`: the verdict tool compares
    until the scheduled sweep (`phase3.py sweep`).
 3. Record: `python3 .codex_state/tools/phase3.py verdict <class> --derived ok|fail --evidence "<check id: why the
    reference supports (or not) the probe>" --purpose covered|gap --purpose-evidence "<what of the purpose the checks
-   test, and what they leave out and why>"` — one --evidence per spot-checked reference, plus one per finding if the
+   test, and what they leave out and why>" --coverage <your coverage file>` — one --evidence per spot-checked reference, plus one per finding if the
    run had findings ("finding <id>: <what the probe saw vs the expectation>"). PASS = your run and the author's run
    are both valid, they agree on every check in both phases, derivation is ok and the purpose is covered; findings do
    not fail the review (they are Phase 3 results, triaged by the advisor).
@@ -201,7 +212,7 @@ of these:
 - would the named node kind (`.codex_state/lab/nodes.yml`) lift it?
 
 Then record `verdict <class> --derived ok|fail --evidence "<reference: why>" --purpose covered|gap
---purpose-evidence "<...>"` (for a deferral: whether the stated purpose is right and the deferral covers all of it). A set's `uncovered` notes are part of
+--purpose-evidence "<...>" --coverage <file>` (its arms' entries are `{"deferred": true}`) (for a deferral: whether the stated purpose is right and the deferral covers all of it). A set's `uncovered` notes are part of
 the file. Judge that each states honestly what the checks do not cover.
 
 Waiting for a long run (HQ 2026-11-30 ruling 4): a command that may outlast one tool call (a phase3 run, a harness

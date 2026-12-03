@@ -83,10 +83,34 @@ def p3(tmp_path, lab):
             """ssh answers for a probe containing `marker`: first call = clean phase, second = applied phase."""
             lab.world["ssh"].insert(0, {"match": marker, "outputs": [clean, applied]})
 
+        def env(self, **env):
+            return {"P8_PARAMS_DIR": str(params), "P8_PHASE3_DIR": str(checks), "P8_PHASE3_REVERT": str(revert),
+                    "P8_PHASE3_HARNESS": str(harness), **env}
+
+        def coverage(self, cls, judge=None, **env):
+            """A coverage file for the verdict (HQ 2026-12-03 ruling 5): the template's items, each judged by `judge`
+            (item, tool) -> entry; by default a check of the item's run that cites it, else its tool lead."""
+            proc = lab.run(["python3", str(TOOLS / "review_coverage.py"), "template", cls], env=self.env(**env))
+            assert proc.returncode == 0, proc.stderr
+            items = json.loads(proc.stdout)
+            data = yaml.safe_load((checks / f"{cls}.yml").read_text())
+
+            def default(key, tool):  # a check of the item's run (for an arm: of the run its leads name)
+                run = tool.get("run") or next((lead.split("(")[1].split(" ")[0] for lead in tool["leads"]
+                                                if lead.startswith("exercised")), "base")
+                cid = next((c["id"] for c in data.get("checks") or [] if c.get("variant", "base") == run), None)
+                if tool.get("status") == "the class default":
+                    return {"class_default": True}
+                return {"check": cid, "observes": "the stub run shows this item"} if cid else {"gap": "no check of its run"}
+            path = tmp_path / f"coverage-{len(list(tmp_path.glob('coverage-*.json')))}.json"
+            path.write_text(json.dumps({k: (judge or default)(k, v["tool"]) for k, v in items.items()}))
+            return path
+
         def run(self, *args, **env):
-            return lab.run(["python3", SCRIPT, *args], env={"P8_PARAMS_DIR": str(params), "P8_PHASE3_DIR": str(checks),
-                                                            "P8_PHASE3_REVERT": str(revert),
-                                                            "P8_PHASE3_HARNESS": str(harness), **env})
+            if args[:1] == ("verdict",) and "--coverage" not in args and "--no-coverage" not in args:
+                args = (*args, "--coverage", str(self.coverage(args[1], **env)))
+            args = tuple(a for a in args if a != "--no-coverage")
+            return lab.run(["python3", SCRIPT, *args], env=self.env(**env))
 
         def result(self, role="author"):
             (path,) = sorted((checks / "results" / CLS).glob(f"*-{role}.json"))[-1:]
@@ -292,7 +316,7 @@ def test_verdict_passes_when_the_reviewer_reproduces_the_author_run(p3):
     (path,) = (p3.dir / "reviews" / CLS).glob("*.json")
     verdict = json.loads(path.read_text())
     assert verdict["checks"] == {"reviewer_run": "ok", "author_run": "ok", "reproduced": "ok", "derived_from": "ok",
-                                 "nodes_fresh": "ok", "purpose": "ok"}
+                                 "nodes_fresh": "ok", "purpose": "ok", "coverage": "ok"}
     assert verdict["nodes"]["node"]["boot_id"] == "boot-ubuntu" and verdict["nodes"]["node"]["fresh"] is True
 
 
@@ -1663,3 +1687,31 @@ def test_spot_hands_the_reviewer_the_parameters_after_the_branches(p3):
     out = p3.run("spot", CLS, "--n", "1", "--seed", "1").stdout
     assert out.index("OS BRANCHES backup_rsnapshot") < out.index("PARAMETERS backup_rsnapshot") < out.index(
         "Coverage step, parameters:")
+
+
+# HQ 2026-12-03 ruling 5: the review records every item of the branch and parameter lists; a coverage FAIL names it.
+def test_verdict_needs_the_coverage_file(p3):
+    run_both(p3)
+    proc = p3.run("verdict", CLS, *COVERED, "--derived", "ok", "--evidence", "e", "--no-coverage")
+    assert proc.returncode != 0 and "verdict needs --coverage FILE" in proc.stderr
+    assert not list((p3.dir / "reviews").glob(f"{CLS}/*.json"))
+
+
+def test_a_coverage_gap_fails_the_review_and_names_the_item(p3, tmp_path):
+    run_both(p3)
+    (tmp_path / "home" / ".config" / "infra_populi" / "params" / f"infra_populi::{CLS}.json").write_text(
+        '{"ndays": 3}\n')
+    gap = lambda k, t: {"gap": "only the rendered config holds the value"}  # noqa: E731
+    path = p3.coverage(CLS, judge=gap)
+    items = list(json.loads(path.read_text()))
+    assert "param base ndays" in items
+    proc = p3.run("verdict", CLS, *COVERED, "--derived", "ok", "--evidence", "e", "--coverage", str(path))
+    assert proc.returncode != 0 and "--purpose gap" in proc.stderr, "a gap is not judged covered"
+    proc = p3.run("verdict", CLS, "--purpose", "gap", "--purpose-evidence", "ndays reaches the config only",
+                  "--derived", "ok", "--evidence", "e", "--coverage", str(path))
+    assert proc.returncode == 1 and "VERDICT FAIL" in proc.stdout
+    assert "coverage FAIL: " in proc.stdout and "param base ndays" in proc.stdout
+    (review,) = (p3.dir / "reviews" / CLS).glob("*.json")
+    record = json.loads(review.read_text())
+    assert record["checks"]["coverage"] == "fail" and "param base ndays" in record["coverage_gaps"]
+    assert {x["item"] for x in record["coverage"]} == set(items)

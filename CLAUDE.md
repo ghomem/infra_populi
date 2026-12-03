@@ -222,7 +222,9 @@ history of each moved set is in `.codex_state/checks/notes/<class>.md`:
   does not map, e.g. the RHEL variants on 26.04, is "not run on this platform", never a pass), and the approval report
   gives it a column. `spot` also hands the reviewer the class's OS branches (`os_branches.py`, ruling 3) and the
   parameters each run sets, with whether a check of that run shows their effect or only their rendering
-  (`variant_params.py`, HQ 2026-12-02 (2) ruling 3).
+  (`variant_params.py`, HQ 2026-12-02 (2) ruling 3). The verdict records an entry for every item of both lists
+  (`--coverage FILE`, `review_coverage.py template|compare`, HQ 2026-12-03 ruling 5): a check showing its effect, the
+  open row naming it, or a gap, which FAILs and names the item.
 - Phase 1 metrics are not touched: harness events go to `logs/phase3-metrics`.
 - Pilots: backup_rsnapshot, ssh_secure, nginx_static_domain (run 2026-11-16, all pass).
 - Effective attributes (HQ batch-11 ruling 4): before writing an expectation about a firewall rule, take the rule's

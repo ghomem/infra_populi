@@ -3557,3 +3557,24 @@ needs its own rhel variant, or whether the dependency's set covers it.
   own CODEX-block rewrite (test_class.sh) now validates its temporary file before its rename too. The PreToolUse hook
   refuses a hand lab_exec command that writes into manifests/nodes/ (reads pass).
 - Tests: test_heavy_and_node_files.py.
+
+## 2026-12-03 — Coverage verdicts item by item (HQ 2026-12-03 ruling 5)
+- **Why:** node_base's review passed on 2026-11-30 and failed on 2026-12-02 with the same set, tool, instructions and
+  spawn line (the 2026-12-03 sweep, ruling 4), and neither verdict said which item the two judged differently: the
+  coverage step was judged as a whole, in prose.
+- **Now every review records every item** of the two lists the engine hands it: the OS-branch arms
+  (`branch <path>:<lines>`, os_branches.py) and the parameters each run sets (`param <run> <name>`, variant_params.py).
+  Each item has exactly one entry: the check that shows its effect (with what it observes: for a parameter a check of
+  the run that sets it, for an arm a check of a run whose node kind takes it), the open row that names it (its outcome,
+  exactly), `production_unset` (count 0), `class_default`, `deferred` (a deferred set's arm), or a `gap` with its reason.
+- **`phase3.py verdict` takes `--coverage FILE`** and refuses a missing file, an item left out or unknown, and an entry
+  it cannot found (an unknown check, a check of another run, a check on a kind that does not take the arm, a row that
+  does not exist, production_unset where production sets it). A gap FAILs the review (`checks.coverage`), is named in
+  the output (`coverage FAIL: <items>`) and in the record (`coverage_gaps`), and requires `--purpose gap`.
+- **`review_coverage.py template <class>`** prints the file to fill (every item, the tools' status and leads, an empty
+  entry); **`review_coverage.py compare <class> [<review> <review>]`** compares two reviews item by item: `DIFFERS`
+  where one judged a gap and the other not, `OTHER EVIDENCE` where both covered it differently. A review from before
+  this ruling has no items (all 90 latest reviews today).
+- **The reviewer** (.claude/agents/reviewer.md, step 2b) writes the file outside the repo and passes it to the verdict.
+- Tests: test_review_coverage.py; test_phase3 (a verdict without the file refused, a gap FAILs and names the item; the
+  existing verdict tests pass a file).

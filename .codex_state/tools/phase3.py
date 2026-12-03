@@ -37,7 +37,10 @@ a run (base or variant) whose kind it does not map is NOT_RUN, "not run on this 
                                  with the author-run / reviewer-run / review times. A finding
                                  without .codex_state/escalations/<class>.behaviour.md is flagged.
   phase3.py verdict <class> --derived ok|fail --evidence TEXT [--evidence ...] --purpose covered|gap
-                     --purpose-evidence TEXT
+                     --purpose-evidence TEXT --coverage FILE
+                                 (FILE: every item of the branch and parameter lists with the check that shows its
+                                 effect or the open row that names it, or a gap, which FAILs and names the item:
+                                 review_coverage.py, HQ 2026-12-03 ruling 5)
                                  reviewer: compares its latest run with the latest author run (same validity, same
                                  per-check outcome on both phases) and persists .codex_state/checks/reviews/<class>/
                                  <UTC>.json. PASS = both runs valid + reproduced + derived ok + every node of the
@@ -150,6 +153,7 @@ import datetime as dt
 import functools
 import hashlib
 import json
+from collections import Counter
 import os
 import random
 import re
@@ -1146,6 +1150,8 @@ def cmd_spot(cls: str, n: int, seed: int | None, platform: str | None = None) ->
         print("\nJudge: do these baseline lines make the behaviour impossible to observe on this lab's node, as stated,"
               " and would the named node kind lift it?")
         show_branches(cls, data, platform)
+        print(f"\nRecord every item (HQ 2026-12-03 ruling 5): `review_coverage.py template {cls}` prints the coverage "
+              "file to fill; pass it to `verdict --coverage`.")
         return 0
     refs = [(c, r) for c in data["checks"] for r in c["derived_from"]]
     seed = seed if seed is not None else random.SystemRandom().randrange(1 << 30)
@@ -1180,6 +1186,9 @@ def cmd_spot(cls: str, n: int, seed: int | None, platform: str | None = None) ->
           "when production sets it (a count above 0, or undeterminable): a gap, unless a check tests its effect after all "
           "(name it and what it observes), an `uncovered` row states it honestly, or no node kind the lab can run could "
           "show it. The effect/state/rendering mark is the tool's reading of each probe's commands; judge it.")
+    print(f"\nRecord every item of both lists (HQ 2026-12-03 ruling 5): `review_coverage.py template {cls}"
+          + (f" --platform {platform}" if platform else "") + "` prints the coverage file to fill (write it outside "
+          "the repo); give each item exactly one entry and pass the file to `verdict --coverage`.")
     return 0
 
 
@@ -1229,8 +1238,31 @@ def branch_record(rows: list[dict]) -> list[dict]:
     return [{k: r[k] for k in ("path", "lines", "arm", "taken_on", "status", "by")} for r in rows]
 
 
+def coverage_entries(cls: str, data: dict, coverage_file: str | None, purpose: str,
+                     platform: str | None) -> tuple[list[dict], list[str]]:
+    """HQ 2026-12-03 ruling 5: every item of the branch and parameter lists, with the check that shows its effect or the
+    open row that names it (review_coverage.py). Returns the record's coverage list and the gap items; refuses a missing,
+    malformed or unfounded file, and a gap judged with --purpose covered."""
+    import review_coverage  # noqa: PLC0415
+    if not coverage_file:
+        raise SystemExit("ERROR: verdict needs --coverage FILE: every item of the branch and parameter lists, judged "
+                         f"(start from `review_coverage.py template {cls}`; HQ 2026-12-03 ruling 5)")
+    try:
+        entries = json.loads(Path(coverage_file).read_text())
+    except (OSError, ValueError) as e:
+        raise SystemExit(f"ERROR: --coverage {coverage_file}: {e}") from None
+    if not isinstance(entries, dict):
+        raise SystemExit(f"ERROR: --coverage {coverage_file}: a JSON object keyed by item")
+    problems, record, gaps = review_coverage.check(cls, data, entries, platform)
+    if problems:
+        raise SystemExit("ERROR: the coverage file does not hold:\n" + "\n".join(f"  {x}" for x in problems))
+    if gaps and purpose == "covered":
+        raise SystemExit(f"ERROR: the coverage file names {len(gaps)} gap(s) ({'; '.join(gaps)}): --purpose gap")
+    return record, gaps
+
+
 def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", purpose_evidence: str = "",
-                platform: str | None = None) -> int:
+                platform: str | None = None, coverage_file: str | None = None) -> int:
     if derived not in ("ok", "fail") or not evidence:
         raise SystemExit("ERROR: verdict needs --derived ok|fail and at least one --evidence")
     # HQ 2026-11-18 ruling C1: the reviewer also judges whether the checks test the class's stated purpose
@@ -1238,21 +1270,25 @@ def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", 
         raise SystemExit("ERROR: verdict needs --purpose covered|gap and --purpose-evidence TEXT (>= 20 characters)")
     evidence = evidence + [f"purpose {purpose}: {purpose_evidence.strip()}"]
     problems, data, raw = validate(cls)
+    coverage, coverage_gaps = coverage_entries(cls, data, coverage_file, purpose, platform)
     if "deferred" in data:  # no runs to reproduce: the reviewer judges the stated reason against the cited lines
         checks = {"deferral_valid": "fail" if problems else "ok", "derived_from": derived,
-                  "purpose": "ok" if purpose == "covered" else "fail"}
+                  "purpose": "ok" if purpose == "covered" else "fail",
+                  "coverage": "fail" if coverage_gaps else "ok"}
         verdict = "PASS" if all(v == "ok" for v in checks.values()) else "FAIL"
         record = {"class": cls, "at": now(), "verdict": verdict, "deferral": True, "checks": checks,
                   "evidence": evidence, "check_file_sha256": hashlib.sha256(raw).hexdigest(),
                   "content_sha256": content_sha(raw), "findings": [],
                   "review_s": None, "platform": platform, "os_branches": branch_record(branch_rows(cls, data, platform)),
-                  "variant_params": param_rows(cls)}
+                  "variant_params": param_rows(cls), "coverage": coverage, "coverage_gaps": coverage_gaps}
         out = records_dir(platform) / "reviews" / cls
         out.mkdir(parents=True, exist_ok=True)
         path = out / f"{record['at']}.json"
         path.write_text(json.dumps(record, indent=1) + "\n")
         print(f"VERDICT {verdict}\nclass {cls}\ndeferral {data['deferred']['needs']} (lifted by "
               f"{data['deferred']['lifted_by']})\nchecks {json.dumps(checks)}")
+        if coverage_gaps:
+            print("coverage FAIL: " + "; ".join(coverage_gaps))
         for e in evidence:
             print(f"evidence {e}")
         print(f"persisted {path.relative_to(REPO) if path.is_relative_to(REPO) else path}")
@@ -1271,6 +1307,7 @@ def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", 
     ran = (mine or {}).get("nodes") or {}
     checks["nodes_fresh"] = "ok" if runs_fresh(data, mine) else "fail"
     checks["purpose"] = "ok" if purpose == "covered" else "fail"
+    checks["coverage"] = "fail" if coverage_gaps else "ok"
     verdict = "PASS" if all(v == "ok" for v in checks.values()) else "FAIL"
     started = dt.datetime.strptime(mine["at"], "%Y%m%dT%H%M%SZ").replace(tzinfo=dt.timezone.utc) if mine else None
     review_s = round((dt.datetime.now(dt.timezone.utc) - started).total_seconds(), 1) if started else None
@@ -1281,7 +1318,7 @@ def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", 
               "findings": all_findings(mine or {}), "nodes": ran, "platform": platform,
               "not_run": not_run_runs(mine or {}),
               "os_branches": branch_record(branch_rows(cls, data, platform)),
-                  "variant_params": param_rows(cls)}
+              "variant_params": param_rows(cls), "coverage": coverage, "coverage_gaps": coverage_gaps}
     out = records_dir(platform) / "reviews" / cls
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{record['at']}.json"
@@ -1296,6 +1333,10 @@ def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", 
                if p["status"] not in ("effect shown", "accepted gap", "the class default")]
     if unshown:
         print(f"parameters whose effect no check shows (judged with --purpose {purpose}): " + "; ".join(unshown))
+    if coverage_gaps:
+        print("coverage FAIL: " + "; ".join(coverage_gaps))
+    print(f"coverage {len(coverage)} items: " + ", ".join(
+        f"{n} {k}" for k, n in sorted(Counter(next(iter(x['entry'])) for x in coverage).items())))
     for role_name, e in ran.items():
         print(f"{role_name} {e.get('kind')} {e.get('snapshot')} boot {str(e.get('boot_id'))[:8]} "
               f"{'fresh' if e.get('fresh') else 'NOT FRESH'}")
@@ -1509,7 +1550,7 @@ def main(argv: list[str]) -> int:
     if len(argv) >= 2 and argv[0] == "verdict":
         evidence = [argv[i + 1] for i, a in enumerate(argv[:-1]) if a == "--evidence"]
         return cmd_verdict(short(argv[1]), opt("--derived", ""), evidence, opt("--purpose", ""),
-                           opt("--purpose-evidence", ""), platform)
+                           opt("--purpose-evidence", ""), platform, opt("--coverage") or None)
     print(__doc__.strip(), file=sys.stderr)
     return 2
 
