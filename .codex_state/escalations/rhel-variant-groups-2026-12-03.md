@@ -28,17 +28,23 @@ observed.
 | network_vpn | no resource of its own: class declarations only | caching_nameserver, openvpn_server |
 | node_base_desktop, node_base_domain_desktop | `service { 'puppet': }` (the same name on both), otherwise class declarations | the node_base closure's sets |
 
-## For HQ: a dependency that is a Forge module, with no set to carry it
-The rule's second branch assumes the dependency has a set. Two classes' RedHat difference comes only from a Forge
-module, which has none:
-- **dns_client:** `class { 'resolv_conf': }` only (the module adds Package[resolvconf] on Debian).
-- **letsencrypt_base:** its own resources use names the module's RedHat arm does not change (`/etc/letsencrypt/live`,
-  the plugin package with `provider => apt` on Debian-only names); the module adds EPEL on RedHat.
-Options: (a) the class's row cites the module and its RedHat arm, with no variant; (b) treat the module as the class's
-own dependency and give the class a variant. Recommended: (a) for both, since neither class's own resources use a name
-the module's arm changes.
+## A dependency that is a Forge module (HQ 2026-12-03 (2) ruling 2)
+No variant of their own; their rows cite the Forge module, and the citation holds only if the module's metadata on the
+master declares RedHat 9. Read on the master (environments/production/modules/*/metadata.json, 2026-12-03):
+| class | module on the master | its operatingsystem_support for RedHat | result |
+|---|---|---|---|
+| letsencrypt_base | puppet-letsencrypt 13.4.0 | RedHat 8, 9, 10 | holds: the row cites the module |
+| dns_client | saz-resolv_conf 8.0.1 | RedHat, with no release list (no entry names any release) | does not name RedHat 9, so read conservatively: **dns_client gets a RHEL variant** (queued with the first group). If HQ counts a release-less entry as declaring every release, the row cites the module instead |
 
-## Not yet decided: openvpn_server
-Its own resources notify `Service['openvpn-server@infra_populi']` and use `/etc/openvpn/keys`. Whether the openvpn
-module's RedHat arm changes that service name or path must be read from the module on the master (the lab is down: the
-laptop is on battery). It goes in the first group if the module names them differently on RedHat.
+## openvpn_server: second group (read on the master)
+puppet-openvpn 12.0.0's family data (data/family/RedHat.yaml and Debian.yaml) gives both families the same
+`server_service_name` (`openvpn-server`) and `server_directory` (`/etc/openvpn/server`). The class's own resources use
+`Service['openvpn-server@infra_populi']` and its own `/etc/openvpn/keys`, which the RedHat arm does not change. What
+the arm does change (the group `nobody` for `nogroup`, the PAM plugin path, no openvpn-auth-ldap) the class leaves to
+the module: it passes `user => 'nobody'` and `pam => true`, not a group or a plugin path. So its row cites the module,
+whose metadata declares RedHat 8 and 9. Noted, outside the rule: the class's own `service { 'networking': }` and
+ifupdown/bridge-utils packages are Debian's; the class has no RedHat production use to show (ubuntu-only set).
+
+## The first group, as it stands
+postfix_smtp_base, nginx_frontend_mail, mysql_server, sysmon_puppet_cert_status, and dns_client (above). Their
+variants queue after the ruling 4 corrections.
