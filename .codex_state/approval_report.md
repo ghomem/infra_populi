@@ -143,7 +143,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | nginx_frontend_domain | 35 | ubuntu | pass | unreviewed | 7 | 1 |  |  |  |
 | nginx_frontend_mail | 0 | ubuntu + ubuntu2 | pass | unreviewed | 7 | 1 |  |  |  |
 | nginx_static | 0 | ubuntu | pass | unreviewed | 3 | 1 |  |  |  |
-| nginx_static_domain | 1 | ubuntu | pass | unreviewed | 5 | 2 |  |  |  |
+| nginx_static_domain | 1 | ubuntu | pass | unreviewed | 6 | 2 |  |  |  |
 | node_base | 58 | ubuntu | pass | unreviewed | 12 | 1 |  |  |  |
 | node_base_desktop | 0 | gnome | pass | unreviewed | 11 | 1 |  |  |  |
 | node_base_domain_desktop | 0 | ubuntu | pass | unreviewed | 7 | 0 |  |  |  |
@@ -160,7 +160,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | puppet_reports_cleanup | 1 | ubuntu | pass | unreviewed | 2 | 1 |  |  |  |
 | rsyslog_apparmor_exception | 1 | ubuntu | pass | unreviewed | 3 | 0 |  |  |  |
 | rsyslog_base | 77 | ubuntu | pass | unreviewed | 8 | 1 |  |  | #1, #23 |
-| rsyslog_client | 76 | ubuntu + ubuntu2 | review-failed | unreviewed | 9 | 0 |  |  | #22 |
+| rsyslog_client | 76 | ubuntu + ubuntu2 | review-failed | unreviewed | 10 | 0 |  |  | #22 |
 | rsyslog_server | 1 | ubuntu | pass | unreviewed | 6 | 1 |  |  |  |
 | sftp_only | 0 | ubuntu | pass | unreviewed | 4 | 0 |  |  |  |
 | ssh_secure | 58 | ubuntu | pass | unreviewed | 8 | 3 |  |  | #8 |
@@ -887,12 +887,13 @@ What remains untested, and why: each open row (an outcome no check probes) under
 
 - **Purpose:** Sets up nginx servers (vhosts) that serve a domain's static content from a local directory, with the class's redirect and TLS options, so requests for the domain get that content.
 - **Behaviour:** pass; node ubuntu; production machines: 1.
-- **Behaviour on 26.04:** unreviewed — not run
+- **Behaviour on 26.04:** unreviewed — not run; rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - nginx accepts the configuration, and plain HTTP for the domain is redirected to HTTPS keeping the path and query (`nginx-config-valid`, `http-redirects-to-https-same-host`)
   - HTTPS for the domain serves the www_root files byte for byte and never lists a directory (`https-serves-www-root`, `https-no-directory-listing`)
   - the HTTPS server presents the domain's certificate bundle, and a client trusting its CA verifies the name (`served-certificate-is-the-bundle`, `https-name-verifies`)
+  - on RedHat the key is read from /etc/pki/tls/private, and HTTPS serves the domain's files with it (`on-redhat-https-is-served-with-the-key-from-pki-tls-private`, `on-redhat-https-serves-www-root`)
   - the TLS policy holds (TLS 1.2 only, the server's cipher order, the 2048-bit DH group, the prime256v1 curve) (`tls12-only`, `server-cipher-order-and-dh-group`, `ecdh-curve-prime256v1`)
   - a default server for other hosts (server_default_create) and Let's Encrypt-shaped certificate files (letsencrypt_certificate), as production sets them (`prod-an-unknown-host-gets-404-from-the-default-server`, `prod-serves-the-letsencrypt-shaped-files`, `prod-the-domain-still-redirects-to-https`)
 - **Open rows:**
@@ -1169,7 +1170,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### rsyslog_client
 
 - **Purpose:** Forwards all of the node's local logs to a remote rsyslog server over TLS, authenticated with the node's Puppet certificate and CA, with the target optionally pinned in /etc/hosts.
-- **Behaviour:** review-failed — purpose; node ubuntu, peer ubuntu2; production machines: 76.
+- **Behaviour:** review-failed — reviewer_run, reproduced, nodes_fresh, purpose; node ubuntu, peer ubuntu2; production machines: 76.
 - **Behaviour on 26.04:** unreviewed — not run; rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
@@ -1179,7 +1180,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
   - a changed forwarding rule is restored by the next agent run, which restarts rsyslog once (`the-forwarding-rule-drifts`, `the-agent-run-restores-the-rule-and-restarts-rsyslog-once`)
   - with forward_auth_log, rsyslog accepts the configuration and starts with no configuration error, on Ubuntu 24.04 and on RHEL 9.9 with the rsyslog the class installs there (local change #22) (`rsyslog-starts-without-a-config-error`, `on-redhat-rsyslog-starts-without-a-config-error`)
   - with forward_auth_log, a line written to /var/log/auth.log reaches the remote TLS log server through the auth.log input (`a-line-is-written-to-auth-log`, `the-server-received-the-auth-log-line`)
-  - forward_auth_log, check_names, a failover target and a port render their rules (auth.log read and forwarded on its own ruleset, the peer name enforced, a failover action only while the first is suspended, every forwarding action on the port given) (`options-render-the-forwarding-rules`)
+  - forward_auth_log, check_names, a failover target and a port render their rules (auth.log read and forwarded on its own ruleset, the peer name required, a failover action only while the first is suspended, every forwarding action on the port given) (`options-render-the-forwarding-rules`)
+  - with check_names and a port, a logged line and an auth.log line reach the remote TLS log server on that port under name checking, and a server whose certificate does not carry the permitted name is refused (`options-the-peer-runs-a-tls-log-server-on-the-port`, `options-a-line-arrives-under-name-checking-on-the-port`, `options-the-server-received-the-line-on-the-port`, `options-a-line-is-written-to-auth-log`, `options-the-server-received-the-auth-log-line-on-the-port`, `options-a-peer-name-the-certificate-lacks-is-refused`, `options-the-server-did-not-receive-the-line-for-the-wrong-name`)
   - with ssldir_override, the class has rsyslog_base copy the node's CA, certificate and key from the directory given, byte for byte the node's Puppet identity (`options-copy-the-tls-files-from-the-ssldir-override`)
   - forwarding switches to the failover target while the first target is suspended (`failover-the-peer-runs-a-tls-log-server`, `with-the-first-target-down-lines-go-to-the-failover`, `the-failover-server-received-the-line-from-the-node`)
 - **Local changes:** #22: templates/rsyslog/forward_simple.conf.epp:74 (baseline :75): the line `deleteStateOnFileMove="on"` is removed from the imfile input that forward_auth_log renders for /var/log/auth.log;

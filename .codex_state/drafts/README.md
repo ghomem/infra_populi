@@ -9,3 +9,10 @@ Work in progress worth keeping, committed as drafts: nothing here is applied by 
   /etc/hosts, OpenVox's 26.04 apt repository, openvox-agent 8.34.0, puppet.conf as on puppet8node, the agent service
   and apt's daily timers disabled, the facts printed. Used for ubuntu2604 and puppetserver2604 (2026-12-03), corrected
   on the way: it waits for a first-boot apt run, holds the agent, and survives `systemctl is-enabled`'s exit code.
+- The 26.04 desktop clones (2026-12-03, HQ 2026-12-01 ruling 4), as used, kept for the next clone:
+  - `reidentify.sh <old> <new> <old ip> <new ip>`: new host keys, hostname, machine-id, certname and host-only
+    address, run over the session verified at the source's address (first_contact.py --static);
+  - `upgrade2604.sh` and `upgrade2604_leg2.sh`: the 24.04 updates, then do-release-upgrade, detached and measured;
+  - `finish_desktop2604.sh <certname>`: OpenVox's 26.04 repository and agent 8.34.0 held, and the services off.
+  - Lessons, also in escalations/ubuntu-2604-build-2026-12-03.md: set GRUB's install device to the clone's own disk
+    before the upgrade, and pass dpkg `--force-confdef --force-confold`.

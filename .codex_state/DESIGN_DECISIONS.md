@@ -3459,3 +3459,55 @@ needs its own rhel variant, or whether the dependency's set covers it.
     `.codex_state/lab/master_packages.md`.
 - **The standing rule** (ruling 6, in CLAUDE.md): from now on the master's packages change only in a recorded step with a
   snapshot, entered there.
+
+## 2026-12-03 — The parameter list in the review; rsyslog_client past its cap; the 26.04 nodes and compile; stopped for HQ
+- **The parameter sweep (HQ 2026-12-02 (2) ruling 3):**
+  - **`variant_params.py`** lists every parameter a run's params fixture sets (base and variants; a variant only where
+    its value differs from the base run's), with the lines of the class that read it and production's count.
+  - **It marks the checks of that run** citing those lines as effect, state or rendering (the probe's commands).
+    Whole-file citations are shown apart, and a fixture value equal to the class's literal default is marked as such.
+  - **The standing input:** `phase3.py spot` prints it after the OS branches, `verdict` records it (`variant_params`),
+    and agents/reviewer.md's coverage step judges every parameter production sets whose effect no check of its run
+    shows.
+  - **Tests:** test_variant_params (26), including the regression. On rsyslog_client's set as approved on 2026-11-30,
+    port and check_names in the options run are "rendering only".
+  - **The table and the hand reading:** escalations/param-sweep-2026-12-03.md. 346 pairs: 240 effect shown, 36 state
+    read only, 38 rendering only, 3 whole-file citation only, 17 NOT SHOWN, 11 the class default, 1 accepted gap. Of
+    the 65 production-set pairs not shown in effect: 11 are citation gaps, 27 gaps the lab could test, 7 ruled stand-ins
+    and 20 where the state is the effect. Not stops; corrections wait for HQ.
+- **os_branches.py:** an arm no lab node kind takes is "named by an open row" when an open row cites it and is lifted
+  by a node kind (HQ 2026-12-02 (2) ruling 5, the two untaken arms). Those rows, like the five arms' citations, are
+  added at each set's next run: editing a set makes its review stale, and HQ ruled out lab runs for citations alone.
+- **Ruling 4 answered** (in the sweep file):
+  - **node_base** passed (2026-11-30) and failed (2026-12-02) on the same set file, tool, instructions and spawn line.
+  - **rsyslog_client**'s passing and failing reviews also had the same set. Between them the coverage step gained the
+    OS-branch list and the sentence on a run's params (a3ff2bac).
+  - **86 of the 90 latest reviews predate that change.**
+- **rsyslog_client, round 3 of 3:**
+  - The options run now proves name checking and the port end to end. Author run 20261203T005222Z: ALL_PASS. Both
+    reviewer runs passed base, options and failover.
+  - **The review FAILed (20261203T015904Z)** on two counts:
+    - The rhel variant could not be reverted. rhel9's `dnf makecache` failed while my two desktop release upgrades
+      saturated the uplink: my concurrent load, an operator error.
+    - A new purpose gap: the auth.log ruleset's failover action and failover under check_names are only rendered.
+      No production statement sets failover.
+  - Past its cap, it is escalated (escalations/rsyslog_client.cap-2026-12-03.md).
+  - **Lesson, now a working rule:** no bandwidth-heavy lab work (release upgrades, large downloads) while a phase3 or
+    reviewer run may revert rhel9. Pause or finish it first.
+- **The 26.04 nodes and compile** (escalations/ubuntu-2604-build-2026-12-03.md):
+  - **The server kinds** are built from the cloud image and active: P8LAB_UBUNTU2604_BASELINE_v1 and
+    P8LAB_PUPPETSERVER2604_BASELINE_v1.
+  - **The desktop kinds** are upgrade clones: P8LAB_KUBUNTU2604_BASELINE_v1 and P8LAB_GNOME2604_BASELINE_v1. 24.04
+    updates first (about 1.33 GB each), then do-release-upgrade (3,035 and 2,175 MB).
+  - **Cloning broke GRUB's recorded install device on both** (the source disk's id). It was fixed per clone. Kubuntu's
+    conffile prompt was stopped and finished with the default.
+  - **The compile:** 85 of 90 compile on 26.04 facts. The 5 failures are one missing node-keyed Hiera fixture. The real
+    differences are filesystem_apt's libopenscap8 arm (ruled) and puppetlabs-ntp's missing 26.04 data (ntp instead of
+    ntpsec; new, for HQ).
+- **nginx_static_domain's RHEL variant (ruling 5):** author run 20261203T034133Z ALL_PASS; review 20261203T041338Z PASS.
+  - The first attempt was refused by the lab lock: the master's clock had fallen behind after its kernel left the TSC
+    under host load. The master was restarted through snapshot_master.sh (v15).
+- **Operator errors, recorded:**
+  - a node file written with a literal `\x27`, which left the production environment unparseable for about one minute;
+  - the concurrent upgrades during a review (above).
+- **The stop:** for HQ, with the parameter table (ruling 9). The lab is down.
