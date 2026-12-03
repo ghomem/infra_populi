@@ -1,0 +1,31 @@
+{
+ "class": "dns_client",
+ "at": "20261203T234359Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "006c6f202f75",
+ "check_file_sha256": "3280f22d0bb7974398bf6306898d6238f77633b07f0a468b936a263326e525d2",
+ "content_sha256": "3280f22d0bb7974398bf6306898d6238f77633b07f0a468b936a263326e525d2",
+ "deferred": false,
+ "items": 2,
+ "coverage": [
+  {
+   "item": "param base nameservers",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "names-resolve-through-the-given-server",
+    "observes": "a dig through the system resolver configuration (no @server) is answered NOERROR by 10.0.2.3, the first of the fixture's nameservers [10.0.2.3, 1.1.1.1]: the list's effect on name resolution, not just the file's text (a-nameserver-is-added-by-hand / the-next-agent-run-keeps-only-the-given-servers also show the list being enforced against drift)"
+   }
+  },
+  {
+   "item": "param empty nameservers",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "an-empty-list-leaves-the-resolver-alone",
+    "observes": "in the cached catalog of the run that applied the class with nameservers [], Infra_populi::Dns_client is present and no resolv_conf resource is, and /etc/resolv.conf on the node is older than that catalog: the empty list's effect (the if at dns_client.pp:8 skips resolv_conf, so the resolver file is left as the node had it)"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
