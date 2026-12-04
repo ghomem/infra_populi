@@ -37,10 +37,13 @@ outcomes:
   from: '{{SITE:class-rulings}} (nginx_base, ruling A1); manifests/nginx_base.pp:91-105'
   checks:
   - with-stream-enabled-the-stream-block-logs-nothing
+  - stream-a-stream-server-in-the-block-proxies-tcp
 - outcome: ad-hoc configuration and my_configs overrides
   from: manifests/nginx_base.pp:91-94, 112-127
   checks:
   - my-configs-and-ad-hoc-lines-reach-nginx
+  - custom-a-body-over-the-ad-hoc-limit-is-refused
+  - custom-more-connections-than-the-default-allows-are-held
 - outcome: additional log formats and another DH size
   from: manifests/nginx_base.pp:36-40, 72-75
   uncovered:
@@ -221,6 +224,58 @@ checks:
   expect:
     rc: 0
     stdout: \Aclient_max_body_size 21m;\nclient_max_body_size 21m;\nworker_connections 2048;\n\Z
+- id: custom-a-body-over-the-ad-hoc-limit-is-refused
+  variant: custom
+  what: 'the ad-hoc line client_max_body_size 21m (ad_hoc_configs) is in force: a 22 MB request body is refused with 413,
+    a 20 MB one is not (nginx''s default, 1m, refuses both)'
+  control: negative
+  derived_from:
+  - path: manifests/nginx_base.pp
+    lines: 112-118
+    text: $ad_hoc_content = join($ad_hoc_configs, "\n")
+  probe: |
+    for m in 22 20; do
+      code=$(head -c $((m * 1048576)) /dev/zero | curl -s -o /dev/null --max-time 60 -w '%{http_code}' --data-binary @- http://127.0.0.1/)
+      [ "$code" = 413 ] && echo "${m}m: 413" || echo "${m}m: not 413"
+    done
+  expect:
+    rc: 0
+    stdout: '\A22m: 413\n20m: not 413\n\Z'
+- id: custom-more-connections-than-the-default-allows-are-held
+  variant: custom
+  what: 'my_configs worker_connections 2048 is in force: with 768 x workers + 64 connections held open to port 80 (more than
+    the default 768 per worker allows in all, whatever the spread), nginx never logs that its worker connections are not
+    enough, and it still serves'
+  control: negative
+  timeout: 120
+  derived_from:
+  - path: manifests/nginx_base.pp
+    lines: 90-93
+    text: $my_configs,
+  mutates: 'holds 768 x (nginx worker processes) + 64 idle TCP connections to 127.0.0.1:80 for 3 s (python3, the probe''s own
+    open-file limit raised to 8192), then closes them; the count connected in /run/p8test-nginx/held.txt'
+  probe: |
+    install -d -m 0700 /run/p8test-nginx
+    w=$(pgrep -c -f 'nginx: worker process')
+    python3 - "$((w * 768 + 64))" > /run/p8test-nginx/held.txt <<'PY'
+    import resource, socket, sys, time
+    resource.setrlimit(resource.RLIMIT_NOFILE, (8192, 8192))
+    n, held = int(sys.argv[1]), []
+    for _ in range(n):
+        try:
+            held.append(socket.create_connection(('127.0.0.1', 80), timeout=2))
+        except OSError:
+            pass
+    time.sleep(3)
+    print(len(held) == n and 'all held' or 'held %d of %d' % (len(held), n))
+    PY
+  effect: |
+    cat /run/p8test-nginx/held.txt
+    echo "not enough: $(grep -c 'worker_connections are not enough' /var/log/nginx/error.log 2>/dev/null)"
+    curl -s -o /dev/null --max-time 5 -w 'serving %{http_code}\n' http://127.0.0.1/
+  expect:
+    rc: 0
+    stdout: '\Aall held\nnot enough: 0\nserving [1-5][0-9][0-9]\n\Z'
 - id: on-redhat-nginx-comes-from-the-distribution
   variant: rhel
   what: on RedHat no repository file names nginx.org, and the installed nginx package is Red Hat's
@@ -330,6 +385,35 @@ checks:
   expect:
     rc: 0
     stdout: \Aaccess_log off;\n1\nactive\n\Z
+- id: stream-a-stream-server-in-the-block-proxies-tcp
+  variant: stream
+  what: 'my_configs stream true gives nginx a working stream block: a stream server dropped into the directory the block
+    includes (conf.stream.d) and loaded with a reload proxies TCP to a local echo service'
+  control: negative
+  derived_from:
+  - path: manifests/nginx_base.pp
+    lines: 90-93
+    text: $my_configs,
+  mutates: 'starts a transient unit p8test-stream-echo (python3 TCP echo on 127.0.0.1:9998), writes
+    /etc/nginx/conf.stream.d/p8test.conf (a server on 127.0.0.1:9999 proxying to it) and reloads nginx'
+  probe: |
+    cat > /run/p8test-stream-echo.py <<'PY'
+    import socketserver
+    class H(socketserver.StreamRequestHandler):
+        def handle(self):
+            self.wfile.write(self.rfile.readline())
+    socketserver.ThreadingTCPServer(('127.0.0.1', 9998), H).serve_forever()
+    PY
+    systemd-run --unit p8test-stream-echo -q python3 /run/p8test-stream-echo.py
+    install -d /etc/nginx/conf.stream.d
+    printf 'server {\n  listen 127.0.0.1:9999;\n  proxy_pass 127.0.0.1:9998;\n}\n' > /etc/nginx/conf.stream.d/p8test.conf
+    nginx -s reload
+    sleep 2
+  effect: |
+    python3 -c 'import socket; s = socket.create_connection(("127.0.0.1", 9999), timeout=5); s.sendall(b"p8test-stream\n"); print(s.recv(100).decode().strip())' 2>/dev/null || echo "no stream server"
+  expect:
+    rc: 0
+    stdout: \Ap8test-stream\n\Z
 apply:
   resource_type: class
   node: ubuntu

@@ -22,3 +22,10 @@
   # Correction round 1 (2026-11-19, review 20261119T032919Z): nginx from the distribution (manage_repo false) got a row
   # and a check.
 ```
+
+# 2026-12-04, HQ 2026-12-03 ruling 4 (static review 20261204T020126Z and the hand reading): my_configs and
+# ad_hoc_configs were shown only in `nginx -T`. Now in effect:
+# - custom: a 22 MB body is refused with 413 and a 20 MB one is not (client_max_body_size 21m; nginx's 1m refuses both);
+#   768 x workers + 64 connections are held with no "worker_connections are not enough" (worker_connections 2048; the
+#   default 768 per worker cannot hold that many in all, whatever the spread across workers), and nginx still serves;
+# - stream: a stream server dropped into conf.stream.d (which the stream block includes) proxies TCP after a reload.
