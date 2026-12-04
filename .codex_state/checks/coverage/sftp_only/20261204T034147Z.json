@@ -1,0 +1,69 @@
+{
+ "class": "sftp_only",
+ "at": "20261204T034147Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "FAIL",
+ "commit": "1edd34256918",
+ "check_file_sha256": "4b3b9f8770340729f735c93db75d1100efd50b34d064f035f7c10df943b74dc3",
+ "content_sha256": "4b3b9f8770340729f735c93db75d1100efd50b34d064f035f7c10df943b74dc3",
+ "deferred": false,
+ "items": 5,
+ "coverage": [
+  {
+   "item": "param base user_name",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "sftp-works-in-the-jail-and-nothing-else",
+    "observes": "p8testuser (the user_name) logs in with its key from 127.0.0.1 and is held to internal-sftp in the jail: upload lands in /srv/p8test-jail/upload, root lists only /upload, an ssh command gets 'allows sftp connections only'; the same user from ::1 is refused"
+   }
+  },
+  {
+   "item": "param base ip_whitelist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "sftp-works-in-the-jail-and-nothing-else",
+    "observes": "the whitelist [127.0.0.1] in effect: a real SFTP session from 127.0.0.1 succeeds (upload done) while a login from ::1, outside the whitelist, is refused by the deny block"
+   }
+  },
+  {
+   "item": "param base directory",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "sftp-works-in-the-jail-and-nothing-else",
+    "observes": "the chroot derived from directory (dirname /srv/p8test-jail) in effect: the SFTP root lists only /upload and a file put to /upload/ lands in /srv/p8test-jail/upload as p8testuser 0640; the -d start directory (basename) is only shown by sshd -T in allow-block-from-the-whitelist, not by a session"
+   }
+  },
+  {
+   "item": "param open ip_whitelist",
+   "tool_status": "rendering only",
+   "entry": {
+    "gap": "the open run (ip_whitelist []) shows the empty whitelist only through sshd -T -C (open-the-jail-from-any-address-with-passwords-and-no-deny-block), sshd's evaluation of its config, i.e. rendering; no session shows a previously denied address (e.g. ::1, which the base run proves refused) now getting the SFTP jail, although the node can do exactly that with the base run's key-based sftp/ssh probe from ::1; no uncovered row states it"
+   }
+  },
+  {
+   "item": "param open password_authentication",
+   "tool_status": "rendering only",
+   "entry": {
+    "gap": "password_authentication 'yes' is shown only as 'passwordauthentication yes' in sshd -T output (rendering); no check logs the user in with a password into the jail, which the node can exercise (set a throwaway password on p8testuser, ssh/sftp from ::1 with pubkey off via SSH_ASKPASS), and the effective config probe does not grep other settings (authenticationmethods, kbdinteractive/usepam) that could still block a password login; no uncovered row states it"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "param open ip_whitelist",
+  "param open password_authentication"
+ ],
+ "gaps_routed": [
+  {
+   "item": "param open ip_whitelist",
+   "goes_to": "ruling 4 queue",
+   "production": "undeterminable",
+   "why": "the open run (ip_whitelist []) shows the empty whitelist only through sshd -T -C (open-the-jail-from-any-address-with-passwords-and-no-deny-block), sshd's evaluation of its config, i.e. rendering; no session shows a previously denied address (e.g. ::1, which the base run proves refused) now getting the SFTP jail, although the node can do exactly that with the base run's key-based sftp/ssh probe from ::1; no uncovered row states it"
+  },
+  {
+   "item": "param open password_authentication",
+   "goes_to": "ruling 4 queue",
+   "production": "undeterminable",
+   "why": "password_authentication 'yes' is shown only as 'passwordauthentication yes' in sshd -T output (rendering); no check logs the user in with a password into the jail, which the node can exercise (set a throwaway password on p8testuser, ssh/sftp from ::1 with pubkey off via SSH_ASKPASS), and the effective config probe does not grep other settings (authenticationmethods, kbdinteractive/usepam) that could still block a password login; no uncovered row states it"
+  }
+ ]
+}
