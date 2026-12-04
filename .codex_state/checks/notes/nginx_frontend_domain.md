@@ -43,3 +43,8 @@
 # the proxy, not the certificate (nginx_frontend's first run read the base run's .crt and failed on it).
 # 2026-12-04, authoring error (nginx_frontend's run 20261204T103436Z): Python's http.server collapses a leading // in
 # self.path; the echo backend now reports the request line's raw target, which is what nginx sent.
+# 2026-12-04, review 20261204T111051Z (nginx_frontend) FAILed on www_fix_redirect's www-catcher location, exercised by
+# no check. With the prod fixture's suffix /p8test-suffix the class built proxy_pass .../ /p8test-suffix and the regex
+# ~ //p8test-suffix, which nginx's slash merging never lets a request match: the class adds the slash itself
+# (nginx_frontend_domain.pp:470, 568), so the fixture's suffix is now p8test-suffix. The root requests' expected paths lose
+# the doubled slash, and prod-a-suffixed-request-is-passed-without-the-suffix-again shows the catcher.

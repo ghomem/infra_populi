@@ -70,6 +70,7 @@ outcomes:
   checks:
   - prod-an-echoing-backend-answers
   - prod-www-proxies-with-the-suffix-and-the-headers
+  - prod-a-suffixed-request-is-passed-without-the-suffix-again
   - prod-a-backend-http-redirect-comes-back-as-https
   - prod-the-other-location-adds-its-header
   - prod-a-slow-backend-is-waited-for-past-the-default
@@ -333,7 +334,7 @@ checks:
 - id: prod-www-proxies-with-the-suffix-and-the-headers
   variant: prod
   what: 'an HTTPS request to the www server reaches the backend under domain_backend_pass_suffix (proxy_pass ends in
-    //p8test-suffix, so /abc arrives as //p8test-suffixabc) with the header domain_backend_set_headers sets, and the response
+    /p8test-suffix, so /abc arrives as /p8test-suffixabc) with the header domain_backend_set_headers sets, and the response
     carries the proxy_locations_adhoc_config header and, with security_headers, X-Frame-Options DENY (x_frame_options_value)'
   control: negative
   derived_from:
@@ -361,7 +362,7 @@ checks:
     w -D - -o /dev/null https://www.p8test.example.com/abc | tr -d '\r' | grep -iE '^(x-p8test-adhoc|x-frame-options):' | awk '{print tolower($0)}' | sort
   expect:
     rc: 0
-    stdout: '\Apath=//p8test-suffixabc set=p8test\nx-frame-options: deny\nx-p8test-adhoc: on\n\Z'
+    stdout: '\Apath=/p8test-suffixabc set=p8test\nx-frame-options: deny\nx-p8test-adhoc: on\n\Z'
 - id: prod-a-backend-http-redirect-comes-back-as-https
   variant: prod
   what: with www_fix_redirect the root location rewrites a backend's plain-http redirect to its own host into https (proxy_redirect
@@ -380,6 +381,25 @@ checks:
   expect:
     rc: 0
     stdout: \A302 https://www\.p8test\.example\.com/p8test-landing\n\Z
+- id: prod-a-suffixed-request-is-passed-without-the-suffix-again
+  variant: prod
+  what: 'with www_fix_redirect the www-catcher location (regex ~ /p8test-suffix) takes a request that already carries the
+    suffix and proxies it to the backend as it is, without the root location''s suffix added again: /p8test-suffix/page
+    arrives as /p8test-suffix/page, with the set header'
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: 461-476
+    text: location              => "~ /${domain_backend_pass_suffix}",
+  mutates: none beyond a local HTTPS request (declared mutating so it runs after the backend starts)
+  probe: |
+    true
+  effect: |
+    w() { curl -s -k --max-time "${T:-10}" --resolve www.p8test.example.com:443:127.0.0.1 "$@"; }
+    w https://www.p8test.example.com/p8test-suffix/page
+  expect:
+    rc: 0
+    stdout: \Apath=/p8test-suffix/page set=p8test\n\Z
 - id: prod-the-other-location-adds-its-header
   variant: prod
   what: proxy_locations_others_config's location /p8test-other/ proxies like the root location (the suffix, the set header)
@@ -398,7 +418,7 @@ checks:
     w -D - -o /dev/null https://www.p8test.example.com/p8test-other/x | tr -d '\r' | grep -iE '^x-p8test-other:' | awk '{print tolower($0)}'
   expect:
     rc: 0
-    stdout: '\Apath=//p8test-suffixx set=p8test\nx-p8test-other: on\n\Z'
+    stdout: '\Apath=/p8test-suffixx set=p8test\nx-p8test-other: on\n\Z'
 - id: prod-a-slow-backend-is-waited-for-past-the-default
   variant: prod
   what: 'with proxy_read_timeout 121s a backend that answers after 100 s is waited for: the request gets the page, where the
@@ -420,7 +440,7 @@ checks:
     T=150 w https://www.p8test.example.com/p8test-slow
   expect:
     rc: 0
-    stdout: '\Apath=//p8test-suffixp8test-slow set=p8test\n\Z'
+    stdout: '\Apath=/p8test-suffixp8test-slow set=p8test\n\Z'
 - id: prod-an-unreachable-backend-ends-at-the-connect-timeout
   variant: prod
   what: 'with proxy_connect_timeout 31s, while new connections to the backend are dropped (an nftables rule on the node),
