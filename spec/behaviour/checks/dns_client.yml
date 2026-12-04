@@ -24,12 +24,21 @@ outcomes:
   from: manifests/dns_client.pp:8
   checks:
   - an-empty-list-leaves-the-resolver-alone
+- outcome: on RedHat the resolver names exactly the given servers, and names resolve
+  from: manifests/dns_client.pp:2, 8-12
+  checks:
+  - on-redhat-resolv-conf-names-exactly-the-given-servers
+  - on-redhat-names-resolve-through-the-system-resolver
 variants:
 - name: empty
   why: the empty list, which node_base passes to this class by default on every server (node_base.pp:49, 171), so production
     uses it although no node file sets it
   params: empty
   no_resources: true
+- name: rhel
+  why: 'ruling 6 (HQ 2026-12-03 (2) ruling 2): saz-resolv_conf 8.0.1 names RedHat with no release, read conservatively, so the
+    class gets a RedHat run; on the rhel9 node with the set''s own params fixture'
+  node: rhel9
 checks:
 - id: resolv-conf-names-exactly-the-given-servers
   what: /etc/resolv.conf names the given nameservers, in order, and no other
@@ -113,11 +122,49 @@ checks:
   expect:
     rc: 0
     stdout: '\Adns_client applied: True\nresolv_conf resources: 0\nresolv\.conf last written before the applied catalog\n\Z'
+- id: on-redhat-resolv-conf-names-exactly-the-given-servers
+  variant: rhel
+  what: on RedHat (saz-resolv_conf's RedHat arm) /etc/resolv.conf names the given nameservers, in order, and no other
+  control: negative
+  derived_from:
+  - path: manifests/dns_client.pp
+    lines: 8-12
+    text: nameservers => $nameservers
+  probe: |
+    grep -E '^nameserver ' /etc/resolv.conf
+  expect:
+    rc: 0
+    stdout: \Anameserver 10\.0\.2\.3\nnameserver 1\.1\.1\.1\n\Z
+- id: on-redhat-names-resolve-through-the-system-resolver
+  variant: rhel
+  what: on RedHat, with exactly the given servers configured, a lookup through the system resolver (getent, which reads
+    /etc/resolv.conf through NSS) is answered
+  control: negative
+  derived_from:
+  - path: manifests/dns_client.pp
+    lines: 1-2
+    text: '# This class configures the DNS servers for the client'
+  - path: manifests/dns_client.pp
+    lines: 8-12
+    text: 'class { ''resolv_conf'':'
+  probe: |
+    grep -E '^nameserver ' /etc/resolv.conf | tr '\n' ' '; echo
+    getent ahostsv4 deb.debian.org >/dev/null && echo "deb.debian.org resolves"
+  mismatch:
+    varies: the name (p8test.invalid, a reserved name that never exists), so the lookup must fail
+    probe: |
+      grep -E '^nameserver ' /etc/resolv.conf | tr '\n' ' '; echo
+      getent ahostsv4 p8test.invalid >/dev/null && echo "deb.debian.org resolves"
+  expect:
+    rc: 0
+    stdout: \Anameserver 10\.0\.2\.3 nameserver 1\.1\.1\.1 \ndeb\.debian\.org resolves\n\Z
 apply:
   resource_type: class
   node: ubuntu
   catalog:
     Debian:
+    - class: dns_client
+    RedHat:
     - class: dns_client
   requires:
   - server

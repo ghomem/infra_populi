@@ -13,3 +13,7 @@
 # reverted node's resolv.conf holds static servers; the check now shows the file was not written by the run.
 # Outcomes table added 2026-11-19 (backfill batch 3, HQ batch-10 ruling 2); the set-level uncovered entry moved into it.
 ```
+
+# 2026-12-04, HQ 2026-12-03 ruling 6 and (2) ruling 2: a rhel run (rhel9). saz-resolv_conf 8.0.1's metadata names RedHat
+# without a release, read conservatively, so the class gets its own RedHat run: the resolver names exactly the given
+# servers, and a lookup through NSS (getent; rhel9 has no dig) is answered, with p8test.invalid as the mismatch.
