@@ -9,6 +9,7 @@ peer:
   runs:
   - base
   - nocomp
+  - other
 purpose: 'An OpenVPN server that bridges its clients onto a LAN bridge: clients authenticate with a local account (PAM, no
   client certificate), get an address from the bridge''s pool and the pushed routes and DNS, reach the server''s LAN side,
   cannot reach each other (client isolation), and the bridge and the server are configured to come back at boot. The data
@@ -63,6 +64,7 @@ outcomes:
 - outcome: another DNS server pushed to clients, another cipher, and client isolation off (proxy_arp_pvlan on the bridge)
   from: manifests/openvpn_server.pp:18-25, 45, 172-177, 211
   checks:
+  - other-a-client-receives-the-pushed-dns-server
   - another-dns-cipher-and-isolation-off
 - outcome: 'compression none: no compression directive, a client without compression connects, and the data channel is uncompressed
     both ways'
@@ -488,6 +490,33 @@ checks:
   expect:
     rc: 0
     stdout: \Apush "dhcp-option DNS 9\.9\.9\.9"\ncipher AES-128-CBC\n1\n\Z
+- id: other-a-client-receives-the-pushed-dns-server
+  variant: other
+  what: with push_dns_server 9.9.9.9 (a production node sets it) a client on the peer that connects (with the run's cipher,
+    AES-128-CBC) receives dhcp-option DNS 9.9.9.9 in its PUSH_REPLY, gets a pool address and reaches the server side
+  control: negative
+  host: peer
+  derived_from:
+  - path: manifests/openvpn_server.pp
+    lines: '172'
+    text: push                     => ['redirect-gateway bypass-dhcp bypass-dns', "dhcp-option DNS ${push_dns_server}"],
+  mutates: 'on the peer: installs the openvpn package, adds the host route 203.0.113.50 via the node''s host-only address, writes a client config and credentials under /run/p8vpn and starts an openvpn client daemon'
+  probe: |
+    DEBIAN_FRONTEND=noninteractive apt-get -qq -y install openvpn >/dev/null
+    ip route replace 203.0.113.50/32 via {{NODE_ADDR}}
+    mkdir -p /run/p8vpn
+    printf 'p8vpnuser\np8test-vpn-not-a-secret\n' > /run/p8vpn/auth
+    printf 'client\ndev tap\nproto udp\nremote 203.0.113.50 1194\nca /run/p8test-from-node/ca.crt\nauth-user-pass /run/p8vpn/auth\ncipher AES-128-CBC\ndata-ciphers AES-256-GCM:AES-128-CBC\ncomp-lzo\nallow-compression yes\npull-filter ignore "redirect-gateway"\nverb 3\n' > /run/p8vpn/client.conf
+    openvpn --config /run/p8vpn/client.conf --daemon --log /run/p8vpn/client.log --writepid /run/p8vpn/pid
+    for i in $(seq 40); do grep -q 'Initialization Sequence Completed' /run/p8vpn/client.log && break; sleep 1; done
+  effect: |
+    grep -c 'Initialization Sequence Completed' /run/p8vpn/client.log
+    grep -o 'PUSH_REPLY,[^]]*' /run/p8vpn/client.log | head -1 | grep -o 'dhcp-option DNS [0-9.]*'
+    ip -4 -br addr show "$(ip -br link | awk '$1 ~ /^tap/ {print $1; exit}')" | awk '{print $3}'
+    ping -c 2 -W 2 192.0.2.1 >/dev/null && echo reaches-server-side
+  expect:
+    rc: 0
+    stdout: \A1\ndhcp-option DNS 9\.9\.9\.9\n192\.0\.2\.(1[0-4][0-9]|150)/24\nreaches-server-side\n\Z
 - id: nocomp-the-server-carries-no-compression
   control: negative
   what: with compression none the server's configuration carries no compression directive, and the server runs

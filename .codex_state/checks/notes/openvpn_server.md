@@ -32,3 +32,7 @@
 # 2026-11-23 (the sweep, HQ 2026-11-23 ruling 1): another DNS server, cipher and isolation off are a check in the
 # variant run `other`; force_ifupdown and compression none are an accepted gap.
 ```
+
+# 2026-12-04, HQ 2026-12-03 ruling 4 (static review 20261204T025205Z: push_dns_server, 1 production statement, shown only in
+# the rendered config): the peer joins the other run and other-a-client-receives-the-pushed-dns-server connects a client
+# (the run's AES-128-CBC) that receives dhcp-option DNS 9.9.9.9.
