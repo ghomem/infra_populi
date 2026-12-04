@@ -72,3 +72,6 @@
 # run, whose fixture was then the base's, is removed with its suite fixture. The outcome row maps the moved check.
 # Ruling (2) 3's citations at this run: ddosonly-any-source-is-held-to-the-connection-limit cites ip_filter's arm
 # (:192), plain-every-icmp-is-accepted anti_ddos's (:157). No other check changed.
+# 2026-12-04, authoring error (author run 20261204T062316Z): policies-and-ssh-rules counts the '100 SSH whitelist' rules,
+# one per address of Hiera's firewall::whitelist and the acl; with 192.0.2.3 added to the base acl there are 3, not 2. The
+# expectation follows the fixture; the failed run's results stay.
