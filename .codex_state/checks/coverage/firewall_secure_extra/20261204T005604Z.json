@@ -1,0 +1,134 @@
+{
+ "class": "firewall_secure_extra",
+ "at": "20261204T005604Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "FAIL",
+ "commit": "ec700d0f4c18",
+ "check_file_sha256": "1b2346bc066304d6aef76e4b126a7d760eab573eadd7eafafe60c65af6ff707a",
+ "content_sha256": "1b2346bc066304d6aef76e4b126a7d760eab573eadd7eafafe60c65af6ff707a",
+ "deferred": false,
+ "items": 14,
+ "coverage": [
+  {
+   "item": "param base acl",
+   "tool_status": "state read only",
+   "entry": {
+    "gap": "the base run sets acl to the harness's own SSH source (192.168.56.1, the laptop), which no check of the base run sends from; its only base-run check, policies-and-ssh-rules, counts the '100 SSH whitelist' rules (state read), so no check of this run shows an acl source bypassing the SSH limits. The listed run shows that effect in the same default mode (listed-a-listed-source-bypasses-the-ssh-limits), but a check of another run does not count for this run's item; folding 192.0.2.3 into the base acl and that check into the base run would close it"
+   }
+  },
+  {
+   "item": "param base anti_ddos",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "icmp-echo-is-rate-limited",
+    "observes": "the anti_ddos branch's ICMP rules (000 ICMP limit 2/sec, then 000 icmp drop) in effect: a 20-request ping flood from the peer gets at least 2 and at most burst 5 plus 2 a second of replies, where the non-anti_ddos branch would accept all"
+   }
+  },
+  {
+   "item": "param base service_list",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-whitelisted-source-is-held-to-the-connection-limit",
+    "observes": "the per-service side-chain rule 521 built from service_list's [8888, tcp] entry in effect: of 5 held connections from the whitelisted address to port 8888, only 3 stay established"
+   }
+  },
+  {
+   "item": "param base ddos_limit",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-whitelisted-source-is-held-to-the-connection-limit",
+    "observes": "ddos_limit 3 as rule 521's connlimit_above in effect: exactly 3 of 5 held connections from the whitelisted address to the service are established"
+   }
+  },
+  {
+   "item": "param base ddos_limit_per_time_unit",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-whitelisted-source-is-held-to-the-new-connection-rate",
+    "observes": "the 2/sec limit of rule 522 in effect: of 20 new connections 0.1 s apart from the whitelisted address, at least the burst of 5 and at most 5 plus 2 a second of the measured duration plus 1 get in, the rest dropped by 523"
+   }
+  },
+  {
+   "item": "param base ddos_limit_time_unit",
+   "tool_status": "the class default",
+   "entry": {
+    "class_default": true
+   }
+  },
+  {
+   "item": "param base ip_filter",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-service-is-reached-only-from-the-whitelist",
+    "observes": "the ip_filter branch (marking plus WHITELIST_SIDE_CHAIN) in effect: the service port answers the peer's whitelisted +100 address and drops its unlisted primary address, while SSH from the primary still gets in"
+   }
+  },
+  {
+   "item": "param base ip_whitelist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-service-is-reached-only-from-the-whitelist",
+    "observes": "the ip_whitelist entry (peer +100 address) marked into the side chain in effect: that address reaches port 8888 while the peer's primary address, not in ip_whitelist, is dropped"
+   }
+  },
+  {
+   "item": "param base ip_blacklist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-blacklisted-source-gets-nothing",
+    "observes": "the ip_blacklist entry (peer +150 address) dropped by rule 666 in effect: ping and SSH from it get nothing while the same from the peer's primary address get in"
+   }
+  },
+  {
+   "item": "param ddosonly ip_filter",
+   "tool_status": "the class default",
+   "entry": {
+    "check": "ddosonly-any-source-is-held-to-the-connection-limit",
+    "observes": "ip_filter false selects the INPUT-chain branch (269-303): a source on no whitelist (192.0.2.2 in a namespace) reaches the service and is held to 3 of 5 connections by INPUT rule 521, with no side chain in the way"
+   }
+  },
+  {
+   "item": "param plain acl",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "plain-strict-ssh-and-the-open-port-from-a-namespace",
+    "observes": "in strict mode the plain run's acl entry 192.0.2.3 gets an SSH whitelist accept in effect: from the namespace, 192.0.2.3 reaches port 22 while unlisted 192.0.2.2 is dropped"
+   }
+  },
+  {
+   "item": "param plain anti_ddos",
+   "tool_status": "the class default",
+   "entry": {
+    "check": "plain-every-icmp-is-accepted",
+    "observes": "anti_ddos false selects the accept-all-ICMP branch in effect: all 20 echo requests 0.05 s apart from the namespace are answered, where the anti_ddos branch would limit them to 2 a second"
+   }
+  },
+  {
+   "item": "param plain strict",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "plain-strict-ssh-and-the-open-port-from-a-namespace",
+    "observes": "strict true leaves only 117 SSH DROP after the whitelist in effect: unlisted 192.0.2.2 is dropped at SSH (no rate-limited path) while listed 192.0.2.3 gets in"
+   }
+  },
+  {
+   "item": "param listed acl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "listed-a-listed-source-bypasses-the-ssh-limits",
+    "observes": "the acl entry 192.0.2.3 bypassing the SSH limits in effect: 20 simultaneous SSH connects from it all get in while 20 from unlisted 192.0.2.2 are cut to the overall limit's burst of 5"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "param base acl"
+ ],
+ "gaps_routed": [
+  {
+   "item": "param base acl",
+   "goes_to": "ruling 4 queue",
+   "production": "37",
+   "why": "the base run sets acl to the harness's own SSH source (192.168.56.1, the laptop), which no check of the base run sends from; its only base-run check, policies-and-ssh-rules, counts the '100 SSH whitelist' rules (state read), so no check of this run shows an acl source bypassing the SSH limits. The listed run shows that effect in the same default mode (listed-a-listed-source-bypasses-the-ssh-limits), but a check of another run does not count for this run's item; folding 192.0.2.3 into the base acl and that check into the base run would close it"
+  }
+ ]
+}
