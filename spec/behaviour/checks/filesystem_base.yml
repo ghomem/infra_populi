@@ -26,6 +26,8 @@ outcomes:
   from: manifests/filesystem_base.pp:6, 56
   checks:
   - the-syslog-file-is-left-alone-by-default
+  - default-the-syslog-mode-drifts
+  - default-the-next-agent-run-leaves-the-syslog-mode-alone
 - outcome: the RedHat paths (/var/log/messages owned root:root)
   from: manifests/filesystem_base.pp:36-41
   checks:
@@ -39,8 +41,11 @@ variants:
   why: the RedHat branch (/var/log/messages owned root:root), on the rhel9 node with the set's own params fixture
   node: rhel9
 node_agent:
-  after: the-syslog-mode-drifts
-  why: the class keeps the syslog file's mode, which only its next agent run after a change can show
+  after:
+  - the-syslog-mode-drifts
+  - default-the-syslog-mode-drifts
+  why: the class keeps the syslog file's mode when asked, and leaves it alone by default, which only its next agent run
+    after a change can show
 checks:
 - id: the-local-tree-exists
   what: the local, bin, etc, backup and pkgsdir directories exist, root-owned, searchable (0644 plus Puppet's x for directories)
@@ -142,6 +147,46 @@ checks:
   expect:
     rc: 0
     stdout: '\A/usr/bin/python3\nsyslog file resources: 0\n\Z'
+- id: default-the-syslog-mode-drifts
+  variant: default
+  what: setup for the next check, in the default run (customize_syslog_mode false), the syslog file made world-readable by
+    hand
+  control: negative
+  derived_from:
+  - path: manifests/filesystem_base.pp
+    lines: '6'
+    text: Boolean $customize_syslog_mode = false,
+  mutates: chmod 0644 /var/log/syslog on the node
+  probe: |
+    chmod 0644 /var/log/syslog
+  effect: |
+    stat -c '%a' /var/log/syslog
+    test -L {{LOCALDIR}}/bin/mypython && echo class-applied
+  expect:
+    rc: 0
+    stdout: \A644\nclass-applied\n\Z
+- id: default-the-next-agent-run-leaves-the-syslog-mode-alone
+  variant: default
+  what: by default the class leaves the syslog file alone (HQ 2026-12-03 (2) ruling 3; node_base's 37 production
+    statements run on this default), so after the node's agent run /var/log/syslog keeps the mode set by hand (0644),
+    where the base run's customize_syslog_mode true restores 0640
+  control: negative
+  derived_from:
+  - path: manifests/filesystem_base.pp
+    lines: '6'
+    text: Boolean $customize_syslog_mode = false,
+  - path: manifests/filesystem_base.pp
+    lines: 56-63
+    text: if ($customize_syslog_mode) {
+  mutates: none beyond reading the file's mode (declared mutating so it runs after the node's agent run)
+  probe: |
+    true
+  effect: |
+    stat -c '%a' /var/log/syslog
+    test -L {{LOCALDIR}}/bin/mypython && echo class-applied
+  expect:
+    rc: 0
+    stdout: \A644\nclass-applied\n\Z
 - id: on-redhat-the-messages-file-is-managed
   variant: rhel
   what: on RedHat, with customize_syslog_mode true, /var/log/messages is root:root with the u=rw,g=r,o= mode (0640), and bin/mypython

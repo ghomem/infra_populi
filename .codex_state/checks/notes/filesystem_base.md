@@ -10,3 +10,9 @@
 # default) and the RedHat branch on rhel9 are now checks in the variant runs `default` and `rhel`.
 # Outcomes table added 2026-11-19 (backfill batch 3, HQ batch-10 ruling 2); the set-level uncovered list moved into it.
 ```
+
+# 2026-12-04, HQ 2026-12-03 rulings 4 and (2) 3: the default run (customize_syslog_mode false; node_base's 37 production
+# statements run on this default) showed the default only in the catalog (no syslog File resource). Two checks of the
+# default run now show its effect: the syslog file is made 0644 by hand, and the node's next agent run leaves it 0644
+# (the base run, customize_syslog_mode true, restores 0640). node_agent.after is a list of both drift checks. The
+# outcome row "by default ... left alone" maps them too. Nothing else changed.
