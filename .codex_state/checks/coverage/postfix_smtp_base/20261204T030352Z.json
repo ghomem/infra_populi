@@ -1,0 +1,79 @@
+{
+ "class": "postfix_smtp_base",
+ "at": "20261204T030352Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "58535251893c",
+ "check_file_sha256": "2e81b9dfd304c06be39052fc03602f572a3c5b9e047fb47b787b535eb786a3e6",
+ "content_sha256": "2e81b9dfd304c06be39052fc03602f572a3c5b9e047fb47b787b535eb786a3e6",
+ "deferred": false,
+ "items": 8,
+ "coverage": [
+  {
+   "item": "param base smtp_hostname",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "smtpd-on-the-configured-port-with-the-hostname",
+    "observes": "the live smtpd on 127.0.0.1:587 greets '220 smtp.p8test.example.com ESMTP Postfix (Ubuntu)': myhostname = smtp_hostname in effect in the running server's banner"
+   }
+  },
+  {
+   "item": "param base smtp_sslprefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "starttls-presents-the-sslprefix-bundle",
+    "observes": "the certificate served over STARTTLS on 587 has the same SHA-256 fingerprint as /etc/ssl/certs/p8test.postfix.bundle.crt (the sslprefix-derived path); the mismatch with the system CA bundle must differ"
+   }
+  },
+  {
+   "item": "param base postfix_port",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "smtpd-on-the-configured-port-with-the-hostname",
+    "observes": "a TCP connection to port 587 (postfix_port; the stock Ubuntu master.cf has no 587 listener) gets postfix's 220 greeting: the master.cf inet service on that port is live, not just rendered"
+   }
+  },
+  {
+   "item": "param base smtp_users",
+   "tool_status": "whole-file citation only",
+   "entry": {
+    "check": "sasl-user-authenticates-through-dovecot",
+    "observes": "doveadm auth test p8testuser with the fixture's password gives 'passdb: p8testuser auth succeeded' (wrong password must fail): the smtp_users entry in /etc/dovecot/users authenticates; smtp-restrictions-exercised also logs both users in (235) over SMTP AUTH"
+   }
+  },
+  {
+   "item": "param base allowed_client_ips",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "smtp-restrictions-exercised",
+    "observes": "a logged-in session from 127.0.0.1 (listed) is accepted at RCPT while the same session from ::1 (not listed) gets '554 5.7.1 <ip6-localhost[::1]>: Client host rejected: Access denied'"
+   }
+  },
+  {
+   "item": "param base allowed_mail_from_addresses",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "smtp-restrictions-exercised",
+    "observes": "MAIL FROM p8test@ and p8test-other@ (listed) are accepted for their owners, while p8test-unlisted@ gets '554 5.7.1 Sender address rejected: Access denied' at RCPT"
+   }
+  },
+  {
+   "item": "param base allowed_users_per_mail_from_address",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "smtp-restrictions-exercised",
+    "observes": "p8testuser2 may send from p8test-other@ (its own, 250) while p8testuser sending from p8test-other@ gets '553 5.7.1 Sender address rejected: not owned by user p8testuser' (reject_sender_login_mismatch via controlled_envelope_senders)"
+   }
+  },
+  {
+   "item": "param base do_not_warn_from_addresses_regexes",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "relayed-to-another-domain",
+    "observes": "of two relayed messages, the header-check WARN is logged exactly once, for From p8test-other@ (matches no regex), not for p8test@ (matches the fixture's regex); both still status=sent"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
