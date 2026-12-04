@@ -1,0 +1,116 @@
+{
+ "class": "rsyslog_client",
+ "at": "20261204T033337Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "8febaa632c0b",
+ "check_file_sha256": "59e33ff4f9e251b1dea91695cb1eb0919d7568d1ec267f85fbd5aa1ea9fe329b",
+ "content_sha256": "59e33ff4f9e251b1dea91695cb1eb0919d7568d1ec267f85fbd5aa1ea9fe329b",
+ "deferred": false,
+ "items": 13,
+ "coverage": [
+  {
+   "item": "param base target",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-server-received-the-line-from-the-node",
+    "observes": "the peer's TLS log server, the target p8lab-ubuntu2, wrote the line logged on the node under the node's name: forwarding reaches the target given"
+   }
+  },
+  {
+   "item": "param base target_ip",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-target-is-pinned-in-hosts",
+    "observes": "getent hosts resolves the target's name to the target_ip given (192.168.56.24) through the single /etc/hosts entry the class adds"
+   }
+  },
+  {
+   "item": "param base forward_auth_log",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-server-received-the-auth-log-line",
+    "observes": "a line written straight into the node's /var/log/auth.log (not through syslog) reaches the peer's log server with the tag auth: the imfile input and forward_authlog_only ruleset that forward_auth_log adds work"
+   }
+  },
+  {
+   "item": "param options ssldir_override",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "options-copy-the-tls-files-from-the-ssldir-override",
+    "observes": "the applied catalog takes the three TLS files from /etc/puppetlabs/puppet/./ssl as given (a text distinct from the default) and the copies on disk equal that directory's CA, certificate and key byte for byte; the parameter's only effect is that source path, and the same directory is the node's real ssldir, so no other lab directory could hold the node's identity"
+   }
+  },
+  {
+   "item": "param options check_names",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "options-a-peer-name-the-certificate-lacks-is-refused",
+    "observes": "with x509/name, a permitted peer the peer's certificate does not carry is refused (journal 'peer name not authorized', no session), while with the target permitted the line arrives (options-the-server-received-the-line-on-the-port)"
+   }
+  },
+  {
+   "item": "param options failover",
+   "tool_status": "effect shown",
+   "entry": {
+    "row": "the auth.log ruleset's own failover action takes over while the first target is suspended, and the failover is reached under check_names"
+   }
+  },
+  {
+   "item": "param options failover_ip",
+   "tool_status": "rendering only",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param options port",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "options-the-server-received-the-line-on-the-port",
+    "observes": "the peer listens on 10514 only (6514 count 0 in its setup check) and its log server wrote the node's line: the forwarding action uses the port given"
+   }
+  },
+  {
+   "item": "param failover target",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "with-the-first-target-down-lines-go-to-the-failover",
+    "observes": "the first forwarding action goes to the target p8test-dead.invalid (127.0.0.2, nothing listening on 6514), rsyslog suspends it and its only established session is to the failover: the target is tried first"
+   }
+  },
+  {
+   "item": "param failover target_ip",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "with-the-first-target-down-lines-go-to-the-failover",
+    "observes": "its effect lines run getent hosts p8test-dead.invalid and expect 127.0.0.2: the target's name resolves to the target_ip given through the pinned entry (the tool's NOT SHOWN missed this line)"
+   }
+  },
+  {
+   "item": "param failover failover",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-failover-server-received-the-line-from-the-node",
+    "observes": "with the first target suspended, the failover target's log server (the peer) wrote the node's line under the node's name"
+   }
+  },
+  {
+   "item": "param failover failover_ip",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "with-the-first-target-down-lines-go-to-the-failover",
+    "observes": "rsyslog's established session to the failover name goes to the failover_ip given (192.168.56.24) that the class pins in /etc/hosts"
+   }
+  },
+  {
+   "item": "param failover forward_auth_log",
+   "tool_status": "the class default",
+   "entry": {
+    "class_default": true
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
