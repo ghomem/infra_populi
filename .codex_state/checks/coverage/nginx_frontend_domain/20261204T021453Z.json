@@ -1,0 +1,245 @@
+{
+ "class": "nginx_frontend_domain",
+ "at": "20261204T021453Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "FAIL",
+ "commit": "9741bedc99ca",
+ "check_file_sha256": "924a19524cbe67a8e7bddee990bef0919a887abf8ba1db0cfd7cb76d856231d4",
+ "content_sha256": "924a19524cbe67a8e7bddee990bef0919a887abf8ba1db0cfd7cb76d856231d4",
+ "deferred": false,
+ "items": 21,
+ "coverage": [
+  {
+   "item": "branch manifests/nginx_frontend_domain.pp:272-278",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-key-is-read-from-pki-tls-private",
+    "observes": "on rhel9 nginx -T shows ssl_certificate_key under /etc/pki/tls/private/p8test and nginx -t (which loads the key) succeeds: nginx reads the key from the RedHat arm's ssl_private_dir"
+   }
+  },
+  {
+   "item": "branch manifests/nginx_frontend_domain.pp:278-283",
+   "tool_status": "NOT COVERED",
+   "entry": {
+    "check": "https-proxies-to-the-backend",
+    "observes": "on ubuntu nginx completes TLS handshakes for www and the domain with a certificate verified against the issuer read from /etc/ssl/certs/p8test.nginx.bundle.crt (the arm's ssl_certs_dir); the handshake needs the matching key, which the arm places at /etc/ssl/private/p8test.key, so nginx serves with the default arm's cert and key paths"
+   }
+  },
+  {
+   "item": "param base domain",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "http-redirects-to-https",
+    "observes": "HTTP requests to p8test.example.com and www.p8test.example.com are answered by the domain's servers with 301 to https://p8test.example.com and https://www.p8test.example.com"
+   }
+  },
+  {
+   "item": "param base frontend_sslprefix",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "https-proxies-to-the-backend",
+    "observes": "the certificate nginx serves verifies against the issuer in /etc/ssl/certs/p8test.nginx.bundle.crt, the file named by the sslprefix p8test, under both names"
+   }
+  },
+  {
+   "item": "param base backend_hosts_and_ports",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "https-proxies-to-the-backend",
+    "observes": "HTTPS to www and to the domain returns p8test-backend, the page of the backend listening on 127.0.0.1:8080, the fixture's only upstream member"
+   }
+  },
+  {
+   "item": "param base backend_protocol",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "https-proxies-to-the-backend",
+    "observes": "the frontend reaches the plain-HTTP backend on 127.0.0.1:8080 (proxy http://backend_<domain>) and returns its page"
+   }
+  },
+  {
+   "item": "param base manage_ssl",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "https-proxies-to-the-backend",
+    "observes": "the certificate and key that ssl_nginx_domain (declared only because manage_ssl is true) deploys are in place and served: the TLS handshakes verify against the p8test bundle's issuer"
+   }
+  },
+  {
+   "item": "param prod letsencrypt_certificate",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-naked-domain-redirects-to-www",
+    "observes": "in the prod run an HTTPS request to the naked domain completes (301 to www), so nginx runs TLS with the certificate and key at the Let's Encrypt paths (p8test.nginx.bundle.pem / p8test-key.pem) that this run configures"
+   }
+  },
+  {
+   "item": "param prod proxy_read_timeout",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "gap": "only grepped in nginx -T (production-parameters-render: rendering); no check of the prod run shows the timeout acting (e.g. a backend slower than it giving 504), which the lab can do; production sets it on 7 statements and no open row names it"
+   }
+  },
+  {
+   "item": "param prod proxy_connect_timeout",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "gap": "only grepped in nginx -T (rendering); no check of the prod run shows a connect to the backend being cut at the timeout; the lab node can exercise it; production sets it (7) and no open row names it"
+   }
+  },
+  {
+   "item": "param prod proxy_send_timeout",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "gap": "only grepped in nginx -T (rendering); no check of the prod run shows the send timeout acting on a backend that stops reading; the lab can exercise it; production sets it (7) and no open row names it"
+   }
+  },
+  {
+   "item": "param prod proxy_locations_adhoc_config",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "gap": "only the line add_header X-P8test-Adhoc on is grepped in nginx -T (rendering); no check of the prod run requests the www root location and reads the X-P8test-Adhoc response header, which the lab can do; production sets it (7), no open row"
+   }
+  },
+  {
+   "item": "param prod domain_backend_set_headers",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "only proxy_set_header X-P8test-Set grepped in nginx -T (rendering); the tool's lead the-naked-domain-redirects-to-www is a 301 from the naked servers and never reaches the backend, so no check shows the backend receiving the header; lab can show it; production sets it (11), no open row"
+   }
+  },
+  {
+   "item": "param prod base_ssl_protocols_prefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "under-tls-1-2-only-the-class-ciphers-are-accepted",
+    "observes": "in the prod run a TLSv1.2 handshake on www with ECDHE-RSA-AES128-GCM-SHA256 succeeds, whereas the base run (default TLSv1.3 only) refuses TLS 1.2: TLSv1.2 from the prefix is in effect"
+   }
+  },
+  {
+   "item": "param prod decorate_naked",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-naked-domain-redirects-to-www",
+    "observes": "HTTP and HTTPS requests to the naked domain get 301 to https://www.p8test.example.com with the path and query kept"
+   }
+  },
+  {
+   "item": "param prod www_fix_redirect",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "only proxy_redirect http://$host/ https://$host/ grepped in nginx -T (rendering); no check of the prod run shows a backend's plain-http redirect rewritten to https (nor the www-catcher location answering); lab can show it with a backend redirect; production sets it (1), no open row"
+   }
+  },
+  {
+   "item": "param prod domain_backend_pass_suffix",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "only proxy_pass .*/p8test-suffix grepped in nginx -T (rendering); no check of the prod run requests www and observes the backend being asked for the suffixed path; lab can show it; production sets it (1), no open row"
+   }
+  },
+  {
+   "item": "param prod security_headers",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "only X-Frame-Options grepped in nginx -T (rendering); no check of the prod run reads the security headers on an HTTPS response from the www root location (the naked-domain 301s come from servers without them); lab can do it with curl; production sets it (3), no open row"
+   }
+  },
+  {
+   "item": "param prod x_frame_options_value",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "only X-Frame-Options.*DENY grepped in nginx -T (rendering); no check of the prod run reads X-Frame-Options: DENY on a response; lab can; production sets it (3), no open row"
+   }
+  },
+  {
+   "item": "param prod proxy_locations_others_config",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "gap": "only location /p8test-other/ and add_header X-P8test-Other grepped in nginx -T (rendering); no check of the prod run requests /p8test-other/ and observes the location's proxying or header; lab can; production sets it (3), no open row"
+   }
+  },
+  {
+   "item": "param dyn dynamic_dns_resolution",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "dynamic-dns-proxies-through-the-variable",
+    "observes": "in the dyn run (no upstream declared) HTTPS to www returns the backend's page through proxy_pass $proxy_backend set to http://127.0.0.1:8080 with the resolver, and nginx -t succeeds"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "param prod proxy_read_timeout",
+  "param prod proxy_connect_timeout",
+  "param prod proxy_send_timeout",
+  "param prod proxy_locations_adhoc_config",
+  "param prod domain_backend_set_headers",
+  "param prod www_fix_redirect",
+  "param prod domain_backend_pass_suffix",
+  "param prod security_headers",
+  "param prod x_frame_options_value",
+  "param prod proxy_locations_others_config"
+ ],
+ "gaps_routed": [
+  {
+   "item": "param prod proxy_read_timeout",
+   "goes_to": "ruling 4 queue",
+   "production": "7",
+   "why": "only grepped in nginx -T (production-parameters-render: rendering); no check of the prod run shows the timeout acting (e.g. a backend slower than it giving 504), which the lab can do; production sets it on 7 statements and no open row names it"
+  },
+  {
+   "item": "param prod proxy_connect_timeout",
+   "goes_to": "ruling 4 queue",
+   "production": "7",
+   "why": "only grepped in nginx -T (rendering); no check of the prod run shows a connect to the backend being cut at the timeout; the lab node can exercise it; production sets it (7) and no open row names it"
+  },
+  {
+   "item": "param prod proxy_send_timeout",
+   "goes_to": "ruling 4 queue",
+   "production": "7",
+   "why": "only grepped in nginx -T (rendering); no check of the prod run shows the send timeout acting on a backend that stops reading; the lab can exercise it; production sets it (7) and no open row names it"
+  },
+  {
+   "item": "param prod proxy_locations_adhoc_config",
+   "goes_to": "ruling 4 queue",
+   "production": "7",
+   "why": "only the line add_header X-P8test-Adhoc on is grepped in nginx -T (rendering); no check of the prod run requests the www root location and reads the X-P8test-Adhoc response header, which the lab can do; production sets it (7), no open row"
+  },
+  {
+   "item": "param prod domain_backend_set_headers",
+   "goes_to": "ruling 4 queue",
+   "production": "11",
+   "why": "only proxy_set_header X-P8test-Set grepped in nginx -T (rendering); the tool's lead the-naked-domain-redirects-to-www is a 301 from the naked servers and never reaches the backend, so no check shows the backend receiving the header; lab can show it; production sets it (11), no open row"
+  },
+  {
+   "item": "param prod www_fix_redirect",
+   "goes_to": "ruling 4 queue",
+   "production": "1",
+   "why": "only proxy_redirect http://$host/ https://$host/ grepped in nginx -T (rendering); no check of the prod run shows a backend's plain-http redirect rewritten to https (nor the www-catcher location answering); lab can show it with a backend redirect; production sets it (1), no open row"
+  },
+  {
+   "item": "param prod domain_backend_pass_suffix",
+   "goes_to": "ruling 4 queue",
+   "production": "1",
+   "why": "only proxy_pass .*/p8test-suffix grepped in nginx -T (rendering); no check of the prod run requests www and observes the backend being asked for the suffixed path; lab can show it; production sets it (1), no open row"
+  },
+  {
+   "item": "param prod security_headers",
+   "goes_to": "ruling 4 queue",
+   "production": "3",
+   "why": "only X-Frame-Options grepped in nginx -T (rendering); no check of the prod run reads the security headers on an HTTPS response from the www root location (the naked-domain 301s come from servers without them); lab can do it with curl; production sets it (3), no open row"
+  },
+  {
+   "item": "param prod x_frame_options_value",
+   "goes_to": "ruling 4 queue",
+   "production": "3",
+   "why": "only X-Frame-Options.*DENY grepped in nginx -T (rendering); no check of the prod run reads X-Frame-Options: DENY on a response; lab can; production sets it (3), no open row"
+  },
+  {
+   "item": "param prod proxy_locations_others_config",
+   "goes_to": "ruling 4 queue",
+   "production": "3",
+   "why": "only location /p8test-other/ and add_header X-P8test-Other grepped in nginx -T (rendering); no check of the prod run requests /p8test-other/ and observes the location's proxying or header; lab can; production sets it (3), no open row"
+  }
+ ]
+}
