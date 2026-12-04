@@ -1,0 +1,69 @@
+{
+ "class": "nginx_base",
+ "at": "20261204T020126Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "FAIL",
+ "commit": "3325e7016f9b",
+ "check_file_sha256": "9d8546bf528df561e7353997835e1e172bbc4062fcb9b887e5733173cc0cbe5e",
+ "content_sha256": "9d8546bf528df561e7353997835e1e172bbc4062fcb9b887e5733173cc0cbe5e",
+ "deferred": false,
+ "items": 5,
+ "coverage": [
+  {
+   "item": "branch manifests/nginx_base.pp:101-106",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-server-header-names-no-version",
+    "observes": "on the ubuntu base run (Ubuntu arm: class nginx with require Exec['apt_update']) nginx is installed and answers an HTTP request on 127.0.0.1 with 'Server: nginx' and no version; a mismatch control appends nginx -v's version and must fail"
+   }
+  },
+  {
+   "item": "branch manifests/nginx_base.pp:106-110",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-server-header-names-no-version",
+    "observes": "on the rhel9 run (else arm: class nginx without the apt_update require) nginx is installed, reloads with an added test server on 127.0.0.1:81 and answers a request with 'Server: nginx' and no version"
+   }
+  },
+  {
+   "item": "param stream my_configs",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "with-stream-enabled-the-stream-block-logs-nothing",
+    "observes": "with my_configs {stream: true, package_name: nginx-core} nginx.conf carries a stream block (access_log off), nginx -t accepts it (the stream module is loaded, else the stream directive is unknown) and the nginx service is active on it; nginx_base declares no stream server, so nothing beyond the running nginx accepting the stream context is observable from this class"
+   }
+  },
+  {
+   "item": "param custom my_configs",
+   "tool_status": "rendering only",
+   "entry": {
+    "gap": "the custom run's only check (my-configs-and-ad-hoc-lines-reach-nginx) shows worker_connections 2048 only in `nginx -T`, which re-parses the files on disk (a validator/dump, rendering); no check of the run shows the running nginx using a my_configs value, not even that the service is active after the nginx module's restart. Production sets my_configs (7 statements) and the lab can show a my_configs key in effect with a request (e.g. a key whose effect a curl to 127.0.0.1 observes, such as client_max_body_size or the class's usage example proxy_connect_timeout), and no uncovered row names it"
+   }
+  },
+  {
+   "item": "param custom ad_hoc_configs",
+   "tool_status": "rendering only",
+   "entry": {
+    "gap": "the custom run's check only cats /etc/nginx/conf.d/infra_populi.conf and greps `nginx -T` (file read + config dump, rendering); it does not show the running nginx applying the ad-hoc line after the file's notify => Service['nginx'], although the lab can: a request body above the 1m default and below 21m posted to 127.0.0.1 is refused with 413 without the line and not refused with it. Production sets ad_hoc_configs (1 statement) and no uncovered row names it"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "param custom my_configs",
+  "param custom ad_hoc_configs"
+ ],
+ "gaps_routed": [
+  {
+   "item": "param custom my_configs",
+   "goes_to": "ruling 4 queue",
+   "production": "7",
+   "why": "the custom run's only check (my-configs-and-ad-hoc-lines-reach-nginx) shows worker_connections 2048 only in `nginx -T`, which re-parses the files on disk (a validator/dump, rendering); no check of the run shows the running nginx using a my_configs value, not even that the service is active after the nginx module's restart. Production sets my_configs (7 statements) and the lab can show a my_configs key in effect with a request (e.g. a key whose effect a curl to 127.0.0.1 observes, such as client_max_body_size or the class's usage example proxy_connect_timeout), and no uncovered row names it"
+  },
+  {
+   "item": "param custom ad_hoc_configs",
+   "goes_to": "ruling 4 queue",
+   "production": "1",
+   "why": "the custom run's check only cats /etc/nginx/conf.d/infra_populi.conf and greps `nginx -T` (file read + config dump, rendering); it does not show the running nginx applying the ad-hoc line after the file's notify => Service['nginx'], although the lab can: a request body above the 1m default and below 21m posted to 127.0.0.1 is refused with 413 without the line and not refused with it. Production sets ad_hoc_configs (1 statement) and no uncovered row names it"
+  }
+ ]
+}
