@@ -21,4 +21,8 @@
 ```
 
 # 2026-12-04, HQ 2026-12-03 ruling 4 (the hand reading: owner and group, 1 production statement each, shown only by stat):
-# owners-www-data-reads-the-key-and-another-user-cannot reads the key as www-data and is refused as nobody.
+# owners-www-data-reads-the-key-and-another-user-cannot reads the key as www-data and is refused as nobody.# 2026-12-04, authoring error (author run 20261204T150203Z): www-data could not read its own key because
+# /etc/ssl/private (root:ssl-cert 0710; the class does not manage it, as its comment says) stops it at the directory. The
+# check now makes the directory traversable for the test only and restores it, so it shows the file's owner and 0600.
+# Observation for the report: on a stock node an owner other than root (or a member of ssl-cert) cannot reach a key the
+# class puts in /etc/ssl/private; nginx reads keys as root, so the frontend classes are unaffected.

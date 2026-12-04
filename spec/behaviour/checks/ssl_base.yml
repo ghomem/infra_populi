@@ -241,24 +241,30 @@ checks:
     stdout: \Awww-data:www-data 600\nwww-data:www-data 644\n\Z
 - id: owners-www-data-reads-the-key-and-another-user-cannot
   variant: owners
-  what: with owner and group www-data the key is readable by that account (a web server dropping to it can load it) and by
-    no other non-root account (nobody is refused)
+  what: 'with owner and group www-data the key file itself admits that account and refuses others: with /etc/ssl/private made
+    traversable for the test (it is root:ssl-cert 0710 and the class leaves it alone, so on a stock node only root and
+    ssl-cert reach any key there), www-data reads the key and nobody is refused by the file''s 0600'
   control: negative
   derived_from:
   - path: manifests/ssl_base.pp
     lines: 86-93
     text: owner  => $owner,
+  mutates: adds o+x to /etc/ssl/private for the test, reads the key as www-data and as nobody, then restores the directory's
+    mode; the result in /run/p8test-ssl-owners.txt
   probe: |
-    runuser -u www-data -- head -c 27 /etc/ssl/private/p8test.key >/dev/null 2>&1 && echo "www-data reads" || echo "www-data refused"
-    runuser -u nobody -- head -c 27 /etc/ssl/private/p8test.key >/dev/null 2>&1 && echo "nobody reads" || echo "nobody refused"
-  mismatch:
-    varies: the first account (the syslog account, neither the owner nor in the group, in place of www-data)
-    probe: |
-      runuser -u syslog -- head -c 27 /etc/ssl/private/p8test.key >/dev/null 2>&1 && echo "www-data reads" || echo "www-data refused"
+    m=$(stat -c %a /etc/ssl/private)
+    chmod o+x /etc/ssl/private
+    {
+      runuser -u www-data -- head -c 27 /etc/ssl/private/p8test.key >/dev/null 2>&1 && echo "www-data reads" || echo "www-data refused"
       runuser -u nobody -- head -c 27 /etc/ssl/private/p8test.key >/dev/null 2>&1 && echo "nobody reads" || echo "nobody refused"
+    } > /run/p8test-ssl-owners.txt
+    chmod "$m" /etc/ssl/private
+  effect: |
+    cat /run/p8test-ssl-owners.txt
+    stat -c '%a' /etc/ssl/private
   expect:
     rc: 0
-    stdout: \Awww-data reads\nnobody refused\n\Z
+    stdout: \Awww-data reads\nnobody refused\n710\n\Z
 - id: on-redhat-the-key-is-in-pki-tls-private
   variant: rhel
   what: on RedHat the key is /etc/pki/tls/private/p8test.key, root:root 0600, and the bundle is in /etc/ssl/certs
