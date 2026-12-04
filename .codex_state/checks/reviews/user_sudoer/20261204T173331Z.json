@@ -1,0 +1,338 @@
+{
+ "class": "user_sudoer",
+ "at": "20261204T173331Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail",
+  "coverage": "fail"
+ },
+ "evidence": [
+  "ecryptfs-the-login-password-unwraps-the-mount-passphrase: user_base.pp:129 decodes the forwarded .b64 into .ecryptfs/wrapped-passphrase; the probe unwraps that file with the login password and gets the mount passphrase, and the given signature matches Private.sig; the mismatch changes only the password and fails; the node fixture's own bootstrap file is overwritten by user_base's exec (ordered before the .b64 file), and ecryptfs-the-forwarded-passphrase-is-pushed shows the file is the given value",
+  "the-pushed-key-logs-in: user_base.pp:96-100 pushes ssh_authorized_key p8testuser@puppet with key $sshkey = the given mykey (unlocked hash, non-empty key); the action logs in to 127.0.0.1 with the throwaway private half (rc 0, id -un p8testuser) and a fresh ed25519 key is refused; the effect reads the recorded results, not the action's output",
+  "the-user-becomes-root-with-sudo: user_sudoer.pp:2 states the purpose (a sudoer user) and lines 10-11 append sudo; the action runs sudo -S -k as p8testuser with the test password (uid 0), a wrong password (refused) and nobody (refused); mutates declares the log lines, the .sudo_as_admin_successful marker and /run/p8test-sudoer; note the nobody line is refused also because nobody's password is locked, so it does not by itself prove the group dimension, which sudo-grants-all's mismatch (sudo -l -U nobody) does",
+  "purpose gap: Purpose (header 'This class defines a sudoer user'; the manifest appends sudo or wheel to the given list and forwards everything to user_base) is tested in the base run: the account with its own primary group, the given key logging in (another refused), sudo's ALL rule and the user becoming root with its password (wrong one refused); the RedHat arm on rhel9 (wheel, sudo -l (ALL) ALL); the ecryptfs run (ignorekey writes no key into the stub, the forwarded wrapped passphrase unwraps with the login password). Both OS arms are exercised, none NOT COVERED. GAP: the forwarded run (mygrouplist [users], myhome, myhomemode 0700, user_shell /bin/sh, all production-undeterminable) is observed only by state reads (getent, id -gn/-Gn, stat); no check of that run shows their effect, though the ubuntu node can: the user still becoming root with sudo when its list comes first (the class's own composition at line 11 and its purpose), a file it creates getting group users, a login landing in /srv/p8testhome running /bin/sh, the 0700 mode refusing another member of users. No uncovered row names them. ignorekey/mykey in that run are shown (no authorized_keys written)."
+ ],
+ "review_s": 281.5,
+ "check_file_sha256": "eb7335e34f1866852c4ca0126d2f5849566afcd2a4236d8bd9d06f7e04ef9602",
+ "content_sha256": "eb7335e34f1866852c4ca0126d2f5849566afcd2a4236d8bd9d06f7e04ef9602",
+ "reviewer_result": "20261204T172850Z-reviewer",
+ "author_result": "20261204T172124Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "204e69a7-eaed-46b1-8ddc-bede2a796095",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "204e69a7-eaed-46b1-8ddc-bede2a796095",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/user_sudoer.pp",
+   "lines": "8-10",
+   "arm": "if $facts['os']['family'] == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-member-of-wheel-and-sudo-grants-all (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/user_sudoer.pp",
+   "lines": "10-12",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check member-of-sudo (base run on ubuntu)",
+    "exercised: check sudo-grants-all (base run on ubuntu)",
+    "exercised: check the-user-becomes-root-with-sudo (base run on ubuntu)",
+    "exercised: check forwarded-the-group-list-home-and-shell (forwarded run on ubuntu)",
+    "exercised: check forwarded-the-group-list-home-and-shell (forwarded run on ubuntu)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "myname",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: user-with-own-primary-group",
+    "rendering: the-given-key-is-pushed",
+    "effect: the-pushed-key-logs-in",
+    "effect: the-user-becomes-root-with-sudo"
+   ]
+  },
+  {
+   "param": "myhash",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: user-with-own-primary-group",
+    "rendering: the-given-key-is-pushed",
+    "effect: the-pushed-key-logs-in",
+    "effect: the-user-becomes-root-with-sudo"
+   ]
+  },
+  {
+   "param": "mykey",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: user-with-own-primary-group",
+    "rendering: the-given-key-is-pushed",
+    "effect: the-pushed-key-logs-in",
+    "effect: the-user-becomes-root-with-sudo"
+   ]
+  },
+  {
+   "param": "mykey",
+   "run": "forwarded",
+   "production": "undeterminable",
+   "status": "state read only",
+   "by": [
+    "state: forwarded-the-group-list-home-and-shell"
+   ]
+  },
+  {
+   "param": "mygrouplist",
+   "run": "forwarded",
+   "production": "undeterminable",
+   "status": "state read only",
+   "by": [
+    "state: forwarded-the-group-list-home-and-shell"
+   ]
+  },
+  {
+   "param": "ignorekey",
+   "run": "forwarded",
+   "production": "undeterminable",
+   "status": "state read only",
+   "by": [
+    "state: forwarded-the-group-list-home-and-shell"
+   ]
+  },
+  {
+   "param": "myhome",
+   "run": "forwarded",
+   "production": "undeterminable",
+   "status": "state read only",
+   "by": [
+    "state: forwarded-the-group-list-home-and-shell"
+   ]
+  },
+  {
+   "param": "myhomemode",
+   "run": "forwarded",
+   "production": "undeterminable",
+   "status": "state read only",
+   "by": [
+    "state: forwarded-the-group-list-home-and-shell"
+   ]
+  },
+  {
+   "param": "user_shell",
+   "run": "forwarded",
+   "production": "undeterminable",
+   "status": "state read only",
+   "by": [
+    "state: forwarded-the-group-list-home-and-shell"
+   ]
+  },
+  {
+   "param": "mykey",
+   "run": "ecryptfs",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: ecryptfs-the-forwarded-passphrase-is-pushed",
+    "state: ecryptfs-with-ignorekey-no-key-is-written-into-the-home",
+    "effect: ecryptfs-the-login-password-unwraps-the-mount-passphrase"
+   ]
+  },
+  {
+   "param": "ignorekey",
+   "run": "ecryptfs",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: ecryptfs-the-forwarded-passphrase-is-pushed",
+    "state: ecryptfs-with-ignorekey-no-key-is-written-into-the-home",
+    "effect: ecryptfs-the-login-password-unwraps-the-mount-passphrase"
+   ]
+  },
+  {
+   "param": "myppsigs",
+   "run": "ecryptfs",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: ecryptfs-the-forwarded-passphrase-is-pushed",
+    "state: ecryptfs-with-ignorekey-no-key-is-written-into-the-home",
+    "effect: ecryptfs-the-login-password-unwraps-the-mount-passphrase"
+   ]
+  },
+  {
+   "param": "myppwrapped",
+   "run": "ecryptfs",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: ecryptfs-the-forwarded-passphrase-is-pushed",
+    "state: ecryptfs-with-ignorekey-no-key-is-written-into-the-home",
+    "effect: ecryptfs-the-login-password-unwraps-the-mount-passphrase"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/user_sudoer.pp:8-10",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-member-of-wheel-and-sudo-grants-all",
+    "observes": "on rhel9 (rhel run) the user's groups are its own and wheel, and sudo's own listing (sudo -l -U) grants it (ALL) ALL through the %wheel rule: the RedHat arm's admin group in effect"
+   }
+  },
+  {
+   "item": "branch manifests/user_sudoer.pp:10-12",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-user-becomes-root-with-sudo",
+    "observes": "on ubuntu (base run) the user, in sudo through this arm, runs sudo -S -k with its password and gets uid 0; a wrong password is refused (member-of-sudo and sudo-grants-all show the membership and sudo's ALL rule)"
+   }
+  },
+  {
+   "item": "param base myname",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "user-with-own-primary-group",
+    "observes": "the passwd entry's comment field is 'P8 Test User', the given name (a comment field has no behaviour beyond the entry itself)"
+   }
+  },
+  {
+   "item": "param base myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-user-becomes-root-with-sudo",
+    "observes": "sudo authenticates the user with the password whose hash was given (answers 0) and refuses a wrong one"
+   }
+  },
+  {
+   "item": "param base mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-pushed-key-logs-in",
+    "observes": "the private half of the given key logs p8testuser in over ssh to 127.0.0.1 (id -un p8testuser), a fresh key is refused"
+   }
+  },
+  {
+   "item": "param forwarded mykey",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "forwarded-the-group-list-home-and-shell",
+    "observes": "with ignorekey true the given key has no effect by design: the given home holds no authorized_keys file, so the key is not pushed"
+   }
+  },
+  {
+   "item": "param forwarded mygrouplist",
+   "tool_status": "state read only",
+   "entry": {
+    "gap": "state read only: the forwarded run reads id -gn / id -Gn (users primary, users and sudo memberships) but shows no effect of the composed list in that run, e.g. the user still becoming root with sudo (the purpose) or a file it creates getting group users; the lab can run both on the ubuntu node and no uncovered row names it; production use undeterminable"
+   }
+  },
+  {
+   "item": "param forwarded ignorekey",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "forwarded-the-group-list-home-and-shell",
+    "observes": "no authorized_keys file in /srv/p8testhome: ignorekey's effect is exactly that no key is written into the home"
+   }
+  },
+  {
+   "item": "param forwarded myhome",
+   "tool_status": "state read only",
+   "entry": {
+    "gap": "state read only: getent passwd's home field and stat of /srv/p8testhome; no check shows a login of the user landing in /srv/p8testhome (e.g. su - p8testuser -c pwd), which the ubuntu node can run; no uncovered row names it; production use undeterminable"
+   }
+  },
+  {
+   "item": "param forwarded myhomemode",
+   "tool_status": "state read only",
+   "entry": {
+    "gap": "state read only: stat shows mode 700 owned p8testuser:users, but no check shows the mode's effect (another account, e.g. a member of users which 0700 excludes unlike the node's default 0750, refused entry), which the ubuntu node can run; no uncovered row names it; production use undeterminable"
+   }
+  },
+  {
+   "item": "param forwarded user_shell",
+   "tool_status": "state read only",
+   "entry": {
+    "gap": "state read only: getent passwd's shell field reads /bin/sh, but no check shows a login of the user running /bin/sh, which the ubuntu node can run; no uncovered row names it; production use undeterminable"
+   }
+  },
+  {
+   "item": "param ecryptfs mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "ecryptfs-with-ignorekey-no-key-is-written-into-the-home",
+    "observes": "with ignorekey true the given key is not written: no authorized_keys in the encrypted home's stub and 0 pushed p8testuser@puppet keys"
+   }
+  },
+  {
+   "item": "param ecryptfs ignorekey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "ecryptfs-with-ignorekey-no-key-is-written-into-the-home",
+    "observes": "no key file written into the unmounted encrypted home's stub (the upstream reason for ignorekey) and the apply is green"
+   }
+  },
+  {
+   "item": "param ecryptfs myppsigs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "ecryptfs-the-login-password-unwraps-the-mount-passphrase",
+    "observes": "myppsigs (with myppwrapped) enables user_base's ecryptfs branch; the written passphrase unwraps with the login password to the mount passphrase and the given signature equals the private directory's Private.sig; a wrong password does not unwrap (mismatch)"
+   }
+  },
+  {
+   "item": "param ecryptfs myppwrapped",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "ecryptfs-the-login-password-unwraps-the-mount-passphrase",
+    "observes": "the forwarded wrapped passphrase, decoded into .ecryptfs/wrapped-passphrase, opens with the user's login password and yields the mount passphrase p8test-mount-not-a-secret (ecryptfs-the-forwarded-passphrase-is-pushed shows the file is the given value)"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "param forwarded mygrouplist",
+  "param forwarded myhome",
+  "param forwarded myhomemode",
+  "param forwarded user_shell"
+ ]
+}
