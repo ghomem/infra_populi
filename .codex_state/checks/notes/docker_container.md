@@ -32,3 +32,6 @@
   # 2026-11-18 authoring correction (run 1, 20261118T221532Z): nginx's welcome page names nginx in its title and its
   # heading, so the count was 2; the heading alone is counted now (here and in the restart check).
 ```
+
+# 2026-12-04, HQ 2026-12-03 ruling 4 (the hand reading: network none, 2 production statements, shown only by docker
+# inspect): nonet-the-container-has-no-network-but-loopback reads, inside the container, only lo and an empty routing table.
