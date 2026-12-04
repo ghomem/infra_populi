@@ -1,0 +1,55 @@
+{
+ "class": "hello_world_flask",
+ "at": "20261204T011047Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "b76a42959b3c",
+ "check_file_sha256": "517acb5442364279e7ba11b9df0e350c6cc33d3701341f210865f5b3c9700542",
+ "content_sha256": "517acb5442364279e7ba11b9df0e350c6cc33d3701341f210865f5b3c9700542",
+ "deferred": false,
+ "items": 5,
+ "coverage": [
+  {
+   "item": "branch templates/hello_world_flask/hello-world-flask.service.erb:7-8",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-app-serves-the-welcome-message",
+    "observes": "on rhel9 the service whose unit starts gunicorn directly (ExecStart=gunicorn, read by on-redhat-the-unit-starts-gunicorn-directly) answers HTTP on 127.0.0.1:8080 with the fixture's welcome heading: the RedHat ExecStart works"
+   }
+  },
+  {
+   "item": "branch templates/hello_world_flask/hello-world-flask.service.erb:9-10",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "app-serves-the-welcome-message",
+    "observes": "on the ubuntu node the service started by ExecStart=python3 -m gunicorn (line read by unit-runs-gunicorn-in-the-app-dir) answers an HTTP GET on 127.0.0.1:8080 with the fixture's heading: the else-arm unit runs the app"
+   }
+  },
+  {
+   "item": "param base ip_address",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "app-serves-the-welcome-message",
+    "observes": "the app answers on the fixture's address 127.0.0.1 (curl http://127.0.0.1:8080/ returns the page); not-served-on-another-address adds that the node's other address does not answer on 8080 (default would be 0.0.0.0)"
+   }
+  },
+  {
+   "item": "param base port",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "app-serves-the-welcome-message",
+    "observes": "the app answers on the fixture's port 8080 (curl http://127.0.0.1:8080/ returns the page with the configured heading)"
+   }
+  },
+  {
+   "item": "param base welcome_msg",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "app-serves-the-welcome-message",
+    "observes": "the served page's h1 is exactly the fixture's message 'P8 test flask hello' (differs from the default 'Hello World!')"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
