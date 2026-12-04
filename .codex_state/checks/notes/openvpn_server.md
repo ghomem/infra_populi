@@ -36,3 +36,5 @@
 # 2026-12-04, HQ 2026-12-03 ruling 4 (static review 20261204T025205Z: push_dns_server, 1 production statement, shown only in
 # the rendered config): the peer joins the other run and other-a-client-receives-the-pushed-dns-server connects a client
 # (the run's AES-128-CBC) that receives dhcp-option DNS 9.9.9.9.
+# 2026-12-04, authoring correction: the other run's client needs the PAM account the base run creates in a check of its
+# own; other-vpn-account-on-the-server creates it before the client connects.

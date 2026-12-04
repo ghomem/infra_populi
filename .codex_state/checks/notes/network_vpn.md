@@ -33,3 +33,5 @@
 # 2026-12-04, HQ 2026-12-03 ruling 4 (static review 20261204T015643Z: openvpn_client_dns, 1 production statement, shown only
 # in the rendered config): the peer joins the clientdns run and clientdns-a-client-receives-the-given-dns-server connects a
 # client that receives dhcp-option DNS 9.9.9.9 in place of the VPN's own nameserver.
+# 2026-12-04, authoring correction: the clientdns run's client needs the PAM account the base run creates in a check of its
+# own; clientdns-vpn-account-on-the-server creates it before the client connects.

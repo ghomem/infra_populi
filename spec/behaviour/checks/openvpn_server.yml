@@ -490,6 +490,22 @@ checks:
   expect:
     rc: 0
     stdout: \Apush "dhcp-option DNS 9\.9\.9\.9"\ncipher AES-128-CBC\n1\n\Z
+- id: other-vpn-account-on-the-server
+  variant: other
+  what: a local account exists on the server for PAM authentication (setup for the client checks)
+  control: negative
+  derived_from:
+  - path: manifests/openvpn_server.pp
+    lines: '169'
+    text: pam                      => true,
+  mutates: creates the local account p8vpnuser on the server node with the fake password p8test-vpn-not-a-secret
+  probe: |
+    useradd -M -s /usr/sbin/nologin p8vpnuser && echo 'p8vpnuser:p8test-vpn-not-a-secret' | chpasswd
+  effect: |
+    getent passwd p8vpnuser | cut -d: -f1
+  expect:
+    rc: 0
+    stdout: \Ap8vpnuser\n\Z
 - id: other-a-client-receives-the-pushed-dns-server
   variant: other
   what: with push_dns_server 9.9.9.9 (a production node sets it) a client on the peer that connects (with the run's cipher,

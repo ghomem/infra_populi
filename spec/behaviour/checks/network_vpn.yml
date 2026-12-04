@@ -457,6 +457,22 @@ checks:
   expect:
     rc: 0
     stdout: \Apush "dhcp-option DNS 9\.9\.9\.9"\n\Z
+- id: clientdns-vpn-account-on-the-server
+  variant: clientdns
+  what: a local account exists on the server for PAM authentication (setup for the client check)
+  control: negative
+  derived_from:
+  - path: manifests/network_vpn.pp
+    lines: '47'
+    text: 'class { ''puppet_infrastructure::openvpn_server'':'
+  mutates: creates the local account p8vpnuser on the server node with the fake password p8test-vpn-not-a-secret
+  probe: |
+    useradd -M -s /usr/sbin/nologin p8vpnuser && echo 'p8vpnuser:p8test-vpn-not-a-secret' | chpasswd
+  effect: |
+    getent passwd p8vpnuser | cut -d: -f1
+  expect:
+    rc: 0
+    stdout: \Ap8vpnuser\n\Z
 - id: clientdns-a-client-receives-the-given-dns-server
   variant: clientdns
   what: with openvpn_client_dns 9.9.9.9 (a production node sets it) a client on the peer that connects receives dhcp-option
