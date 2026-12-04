@@ -1,0 +1,71 @@
+{
+ "class": "openvpn_domain",
+ "at": "20261204T024353Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "a3d5b39e25b2",
+ "check_file_sha256": "cb79a907edc91902f9ff6e2cdc5141a5e7a25038feb73fd9c0734b70fc62af7a",
+ "content_sha256": "cb79a907edc91902f9ff6e2cdc5141a5e7a25038feb73fd9c0734b70fc62af7a",
+ "deferred": false,
+ "items": 7,
+ "coverage": [
+  {
+   "item": "param base join_user",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-node-is-joined-to-the-domain",
+    "observes": "net rpc testjoin reports Join to 'P8TEST' is OK after apply and fails on the clean node: join-domain.sh's net join -Up8testuser (join_user, line 2) created the machine account; the DC listing PUPPET8NODE$ (the-dc-holds-the-node-machine-account) confirms it"
+   }
+  },
+  {
+   "item": "param base join_password",
+   "tool_status": "whole-file citation only",
+   "entry": {
+    "check": "the-node-is-joined-to-the-domain",
+    "observes": "the join that net rpc testjoin confirms (failing on the clean node) was made by net join -U<join_user>%<join_password>; a wrong join_password makes net join fail and leaves no machine account, so the working join shows the password's effect"
+   }
+  },
+  {
+   "item": "param base domain_hostname",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-dc-name-resolves-through-wins",
+    "observes": "takes the wins server smb.conf renders from domain_hostname (p8lab-dc.P8TEST.example), resolves its first label p8lab-dc through nsswitch's wins source and gets the same address DNS gives the FQDN; the mismatch p8nohost must not resolve"
+   }
+  },
+  {
+   "item": "param base domain_netbios_name",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-node-is-joined-to-the-domain",
+    "observes": "the node is joined to the workgroup smb.conf renders from domain_netbios_name: net rpc testjoin prints Join to 'P8TEST' is OK, and the mismatch workgroup P8NOPE fails"
+   }
+  },
+  {
+   "item": "param base domain_tld",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "kerberos-realms-against-the-dc",
+    "observes": "default_realm built from domain_netbios_name and the lowercase domain_tld (example, upper-cased by local change #17) is P8TEST.EXAMPLE, and kinit p8testvpnin without naming a realm gets a ticket with principal p8testvpnin@P8TEST.EXAMPLE from the DC's KDC"
+   }
+  },
+  {
+   "item": "param base winbind_separator",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "pam-logins-through-winbind",
+    "observes": "the login names P8TEST+p8testvpnin / P8TEST+p8testvpnout use the + separator smb.conf sets; winbind parses them, the member logs in (rc 0) and the outsider is refused by require_membership_of = P8TEST+p8testgroup, built with the same separator"
+   }
+  },
+  {
+   "item": "param base groups",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "pam-logins-through-winbind",
+    "observes": "groups [p8testgroup] becomes require_membership_of: p8testvpnin (in p8testgroup) logs in through the login PAM stack with the domain prefix and bare, while p8testvpnout, whose password the DC accepts (wbinfo -a succeeded), is refused: the refusal is the group restriction"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
