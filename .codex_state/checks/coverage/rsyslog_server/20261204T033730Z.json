@@ -1,0 +1,93 @@
+{
+ "class": "rsyslog_server",
+ "at": "20261204T033730Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "FAIL",
+ "commit": "522959683806",
+ "check_file_sha256": "c961b8272598bddc49dd23cd23f0ada7609c4bff25f40d90cbdf5cdd8fbdd9e1",
+ "content_sha256": "c961b8272598bddc49dd23cd23f0ada7609c4bff25f40d90cbdf5cdd8fbdd9e1",
+ "deferred": false,
+ "items": 8,
+ "coverage": [
+  {
+   "item": "param custom port",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-tls-listener-on-the-port",
+    "observes": "rsyslogd completes a CA-verified TLS handshake on 127.0.0.1:16514, the fixture's port (custom-remote-message-lands-under-the-root also delivers a message through it)"
+   }
+  },
+  {
+   "item": "param custom log_root",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-remote-message-lands-under-the-root",
+    "observes": "a message sent over TLS is written by rsyslogd to /var/log/p8test-remote/hosts/p8testremote/p8test.log, under the fixture's log root"
+   }
+  },
+  {
+   "item": "param custom active_days",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "only custom-retention-values-and-cron reads it, and that greps ACTIVE_DAYS=3 in the rendered script (rendering); no check of the custom run executes the retention script to show that a rotated log 3+ days old is compressed and a newer one is not, which the lab can do (the base run's the-retention-script-compresses-and-deletes does so for 7 only)"
+   }
+  },
+  {
+   "item": "param custom retention_days",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "only custom-retention-values-and-cron reads it, and that greps RETENTION_DAYS=30 in the rendered script (rendering); no check of the custom run executes the script to show a .gz older than 30 days deleted and one between 7 and 30 days kept, which the lab can do (the base run's check exercises 7 only)"
+   }
+  },
+  {
+   "item": "param custom rotation_hour",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-rotation-time-and-rule",
+    "observes": "systemd's loaded logrotate.timer reports TimersCalendar OnCalendar=*-*-* 01:15:00: the timer is scheduled at the fixture's hour"
+   }
+  },
+  {
+   "item": "param custom rotation_minute",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-rotation-time-and-rule",
+    "observes": "systemd's loaded logrotate.timer reports OnCalendar=*-*-* 01:15:00: the timer is scheduled at the fixture's minute"
+   }
+  },
+  {
+   "item": "param custom retention_hour",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-retention-values-and-cron",
+    "observes": "root's crontab (crontab -l -u root) holds the rsyslog_hosts_retention_cleanup entry at 45 4 * * *: cron runs the script at the fixture's hour"
+   }
+  },
+  {
+   "item": "param custom retention_minute",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-retention-values-and-cron",
+    "observes": "root's crontab holds the rsyslog_hosts_retention_cleanup entry at minute 45, the fixture's minute"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "param custom active_days",
+  "param custom retention_days"
+ ],
+ "gaps_routed": [
+  {
+   "item": "param custom active_days",
+   "goes_to": "ruling 4 queue",
+   "production": "1",
+   "why": "only custom-retention-values-and-cron reads it, and that greps ACTIVE_DAYS=3 in the rendered script (rendering); no check of the custom run executes the retention script to show that a rotated log 3+ days old is compressed and a newer one is not, which the lab can do (the base run's the-retention-script-compresses-and-deletes does so for 7 only)"
+  },
+  {
+   "item": "param custom retention_days",
+   "goes_to": "ruling 4 queue",
+   "production": "1",
+   "why": "only custom-retention-values-and-cron reads it, and that greps RETENTION_DAYS=30 in the rendered script (rendering); no check of the custom run executes the script to show a .gz older than 30 days deleted and one between 7 and 30 days kept, which the lab can do (the base run's check exercises 7 only)"
+  }
+ ]
+}
