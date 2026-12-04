@@ -1,0 +1,259 @@
+{
+ "class": "backup_rsnapshot",
+ "at": "20261204T155924Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "other-the-cron-users-runs-snapshot-the-basedir-and-keep-ndays @ manifests/backup_rsnapshot.pp:11-17: the lines declare the cron entry's command (rsnapshot -c <conf> daily), user, hour and minute; the action takes that exact command from nobody's crontab and runs it as nobody (the other fixture's user), and the read-only effect lists the snapshot root, daily.0's owner and a cmp of the copy, i.e. the command's result, not its output",
+  "daily-plan @ manifests/backup_rsnapshot.pp:14: the cron runs rsnapshot -c <conf> daily; the probe asks rsnapshot for that same run's plan (-t daily) and expects /usr/bin/rsync of /etc into {{LOCALDIR}}/backup/daily.0/./etc, which is what the template's backup line (basedir /etc, prefix etc) and snapshot_root (backdir) under the base params produce",
+  "other-the-cron-users-runs-snapshot-the-basedir-and-keep-ndays @ templates/backup/rsnapshot.conf.erb:4: snapshot_root <%= @backdir %>; with backdir /var/tmp/p8test-backups the effect expects daily.0..daily.2 to appear there, which the rendered snapshot_root makes rsnapshot create; my run passed it",
+  "purpose covered: Purpose matches the header (simple rsnapshot generic backups) and the baseline define: per-title config (file 0644 root:root from the template) and a cron running rsnapshot daily. Checks test the config's mode, rendered values and rsnapshot configtest, root's crontab entry at 0 23, rsnapshot's daily plan, an actual run of the cron's command producing a byte-identical copy of /etc in daily.0 (restorable), and retention rotating to exactly ndays=7; the other variant renders different basedir/prefix/backdir/ndays/user/time and runs nobody's own cron command as nobody four times, keeping 3 snapshots owned by nobody holding /etc/default under the prefix. No OS branches. All 11 parameter items are shown in effect (hour/minute by the loaded crontab). The only uncovered row, cron itself firing at 23:00, is honest: the lab clocks must agree with the laptop and the runner has no time-of-day wait; lifted by that capability. Both runs (base, other) ALL_PASS in my run, clean-phase negatives all failed as required."
+ ],
+ "review_s": 163.9,
+ "check_file_sha256": "ba59d53b994507f44ca596dca51b9bf5e147045f8e4b333c760fd30a1eec3b10",
+ "content_sha256": "ba59d53b994507f44ca596dca51b9bf5e147045f8e4b333c760fd30a1eec3b10",
+ "reviewer_result": "20261204T155641Z-reviewer",
+ "author_result": "20261204T155115Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "19806ea8-dc2a-424c-8003-0050ffb009f0",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "19806ea8-dc2a-424c-8003-0050ffb009f0",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "basedir",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: conf-file-mode",
+    "rendering: conf-rendered-values",
+    "effect: conf-syntax",
+    "effect: daily-plan",
+    "state: cron-daily-2300",
+    "effect: daily-backup-executes"
+   ]
+  },
+  {
+   "param": "prefix",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: conf-file-mode",
+    "rendering: conf-rendered-values",
+    "effect: conf-syntax",
+    "effect: daily-plan",
+    "state: cron-daily-2300",
+    "effect: daily-backup-executes"
+   ]
+  },
+  {
+   "param": "backdir",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: conf-file-mode",
+    "rendering: conf-rendered-values",
+    "effect: conf-syntax",
+    "effect: daily-plan",
+    "state: cron-daily-2300",
+    "effect: daily-backup-executes"
+   ]
+  },
+  {
+   "param": "ndays",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: conf-file-mode",
+    "rendering: conf-rendered-values",
+    "effect: conf-syntax",
+    "effect: daily-plan",
+    "state: cron-daily-2300",
+    "effect: daily-retention-keeps-ndays"
+   ]
+  },
+  {
+   "param": "basedir",
+   "run": "other",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: other-parameters-render-the-config-and-the-cron-entry",
+    "effect: other-the-cron-users-runs-snapshot-the-basedir-and-keep-ndays"
+   ]
+  },
+  {
+   "param": "prefix",
+   "run": "other",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: other-parameters-render-the-config-and-the-cron-entry",
+    "effect: other-the-cron-users-runs-snapshot-the-basedir-and-keep-ndays"
+   ]
+  },
+  {
+   "param": "backdir",
+   "run": "other",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: other-parameters-render-the-config-and-the-cron-entry",
+    "effect: other-the-cron-users-runs-snapshot-the-basedir-and-keep-ndays"
+   ]
+  },
+  {
+   "param": "ndays",
+   "run": "other",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: other-parameters-render-the-config-and-the-cron-entry",
+    "effect: other-the-cron-users-runs-snapshot-the-basedir-and-keep-ndays"
+   ]
+  },
+  {
+   "param": "user",
+   "run": "other",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: other-parameters-render-the-config-and-the-cron-entry",
+    "effect: other-the-cron-users-runs-snapshot-the-basedir-and-keep-ndays"
+   ]
+  },
+  {
+   "param": "hour",
+   "run": "other",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: other-parameters-render-the-config-and-the-cron-entry",
+    "effect: other-the-cron-users-runs-snapshot-the-basedir-and-keep-ndays"
+   ]
+  },
+  {
+   "param": "minute",
+   "run": "other",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: other-parameters-render-the-config-and-the-cron-entry",
+    "effect: other-the-cron-users-runs-snapshot-the-basedir-and-keep-ndays"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base basedir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "daily-backup-executes",
+    "observes": "the cron's command run once leaves under daily.0 a byte-identical copy (cmp) of /etc/hostname: the backup point /etc was snapshotted"
+   }
+  },
+  {
+   "item": "param base prefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "daily-plan",
+    "observes": "rsnapshot's own plan for `daily` (-t) rsyncs /etc into <snapshot_root>/daily.0/./etc: the destination subdirectory is the prefix etc"
+   }
+  },
+  {
+   "item": "param base backdir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "daily-backup-executes",
+    "observes": "the snapshot with the copy of /etc/hostname lands under {{LOCALDIR}}/backup/daily.0, the backdir, after the cron's command runs"
+   }
+  },
+  {
+   "item": "param base ndays",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "daily-retention-keeps-ndays",
+    "observes": "after nine runs of the cron's command exactly daily.0..daily.6 (7 = ndays) remain: rsnapshot rotated the older ones away"
+   }
+  },
+  {
+   "item": "param other basedir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "other-the-cron-users-runs-snapshot-the-basedir-and-keep-ndays",
+    "observes": "daily.0 holds a byte-identical copy of /etc/default/useradd: /etc/default was snapshotted"
+   }
+  },
+  {
+   "item": "param other prefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "other-the-cron-users-runs-snapshot-the-basedir-and-keep-ndays",
+    "observes": "the copy is found under daily.0/p8test-default, the prefix"
+   }
+  },
+  {
+   "item": "param other backdir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "other-the-cron-users-runs-snapshot-the-basedir-and-keep-ndays",
+    "observes": "the snapshots daily.0..2 are created under /var/tmp/p8test-backups, the backdir"
+   }
+  },
+  {
+   "item": "param other ndays",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "other-the-cron-users-runs-snapshot-the-basedir-and-keep-ndays",
+    "observes": "after four runs exactly daily.0 daily.1 daily.2 remain (ndays 3)"
+   }
+  },
+  {
+   "item": "param other user",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "other-the-cron-users-runs-snapshot-the-basedir-and-keep-ndays",
+    "observes": "the command is taken from nobody's crontab, run as nobody, and daily.0 is owned by nobody"
+   }
+  },
+  {
+   "item": "param other hour",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "other-parameters-render-the-config-and-the-cron-entry",
+    "observes": "nobody's loaded crontab holds the entry at hour 4 (`17 4 * * *`), the schedule cron acts on; the firing itself is the open row on cron firing"
+   }
+  },
+  {
+   "item": "param other minute",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "other-parameters-render-the-config-and-the-cron-entry",
+    "observes": "nobody's loaded crontab holds the entry at minute 17 (`17 4 * * *`), the schedule cron acts on"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
