@@ -1,0 +1,237 @@
+{
+ "class": "nginx_frontend",
+ "at": "20261204T020957Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "FAIL",
+ "commit": "46aef2deab14",
+ "check_file_sha256": "b869060715b3a857826bedea63802de91952b8e3232fd5e62b72421ecde82732",
+ "content_sha256": "b869060715b3a857826bedea63802de91952b8e3232fd5e62b72421ecde82732",
+ "deferred": false,
+ "items": 20,
+ "coverage": [
+  {
+   "item": "branch manifests/nginx_frontend.pp:87-93",
+   "tool_status": "exercised",
+   "entry": {
+    "gap": "the rhel check on-redhat-the-key-is-read-from-pki-tls-private only greps nginx -T for ssl_certificate_key and runs nginx -t (a config dump and a validator: rendering); no check of the rhel run makes a TLS request to nginx on rhel9 to show it serving with the key read from /etc/pki/tls/private, and rhel9 is a node kind the lab runs"
+   }
+  },
+  {
+   "item": "branch manifests/nginx_frontend.pp:93-98",
+   "tool_status": "NOT COVERED",
+   "entry": {
+    "check": "the-default-server-answers-404",
+    "observes": "on the ubuntu base run the default server (whose ssl_cert/ssl_key this arm places under /etc/ssl/certs and /etc/ssl/private) completes a TLS handshake for unknown.invalid and answers 404 over HTTPS, so nginx serves TLS with the key and certificate read from the Debian-family directories"
+   }
+  },
+  {
+   "item": "param base domain",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "http-redirects-to-https",
+    "observes": "plain HTTP to p8test.example.com and www.p8test.example.com answers 301 to https on the same name: the servers the domain names exist and redirect"
+   }
+  },
+  {
+   "item": "param base frontend_sslprefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "https-proxies-to-the-backend",
+    "observes": "the certificate nginx serves for www and the domain verifies against the issuer taken from /etc/ssl/certs/p8test.nginx.bundle.crt (the prefix-named bundle) and fails for a name it does not hold"
+   }
+  },
+  {
+   "item": "param base backend_hosts_and_ports",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "https-proxies-to-the-backend",
+    "observes": "HTTPS to www and the domain returns p8test-backend, the page of the backend started on 127.0.0.1:8080, the fixture's backend host and port"
+   }
+  },
+  {
+   "item": "param base backend_protocol",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "https-proxies-to-the-backend",
+    "observes": "the backend on 127.0.0.1:8080 speaks plain http and the frontend's proxied response is its page, so the proxy uses the http protocol"
+   }
+  },
+  {
+   "item": "param base server_monitoring_create",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-monitoring-server-answers",
+    "observes": "with server_monitoring_create true the monitoring name resolves to 127.0.0.1 via /etc/hosts, its server answers 200 Hello World! as text/plain, and /nginx_status returns nginx's status"
+   }
+  },
+  {
+   "item": "param prod letsencrypt_certificate",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "unknown-names-and-the-naked-domain-redirect-to-www",
+    "observes": "in the prod run the default server and the naked-domain HTTPS server, whose only certificate and key are the Let's Encrypt-named p8test.nginx.bundle.pem and p8test-key.pem the class selects at lines 140-142, complete TLS handshakes and answer 301 (nginx serves TLS from those files)"
+   }
+  },
+  {
+   "item": "param prod proxy_read_timeout",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "the timeout applies to the www server's proxied root location; no check of the prod run requests the www HTTPS server (no prod check starts a backend; the only HTTPS-to-www request is the mismatch probe, not a check); production-parameters-render only greps nginx -T, which shows rendering, not effect; a backend that answers slower than the timeout (504) would show it on the ubuntu node"
+   }
+  },
+  {
+   "item": "param prod proxy_connect_timeout",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "the timeout applies to the www server's proxied root location; no check of the prod run requests the www HTTPS server (no prod check starts a backend; the only HTTPS-to-www request is the mismatch probe, not a check); production-parameters-render only greps nginx -T, which shows rendering, not effect; a backend that does not accept the connection within the timeout (e.g. a dropped port in a mutating check) would show it on the ubuntu node"
+   }
+  },
+  {
+   "item": "param prod proxy_send_timeout",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "the timeout applies to the www server's proxied root location; no check of the prod run requests the www HTTPS server (no prod check starts a backend; the only HTTPS-to-www request is the mismatch probe, not a check); production-parameters-render only greps nginx -T, which shows rendering, not effect; a backend that stops reading the request would show it on the ubuntu node"
+   }
+  },
+  {
+   "item": "param prod proxy_locations_adhoc_config",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "the ad-hoc line (add_header X-P8test-Adhoc on) goes into the www server's root location; no check of the prod run requests the www HTTPS server (no prod check starts a backend; the only HTTPS-to-www request is the mismatch probe, not a check); production-parameters-render only greps nginx -T, which shows rendering, not effect; a header read on an HTTPS response from www would show it"
+   }
+  },
+  {
+   "item": "param prod domain_backend_set_headers",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "the header (X-P8test-Set) is set on requests proxied to the backend from the www server; no check of the prod run requests the www HTTPS server (no prod check starts a backend; the only HTTPS-to-www request is the mismatch probe, not a check); production-parameters-render only greps nginx -T, which shows rendering, not effect; a backend that records or echoes request headers would show it"
+   }
+  },
+  {
+   "item": "param prod base_ssl_protocols_prefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "the prod value [TLSv1.2, TLSv1.3] should make a TLS 1.2 handshake succeed; no check of the prod run makes a TLS handshake by version (only-tls-1-3-is-accepted is a base-run check of the default), and production-parameters-render only greps ssl_protocols in nginx -T"
+   }
+  },
+  {
+   "item": "param prod decorate_naked",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "unknown-names-and-the-naked-domain-redirect-to-www",
+    "observes": "the naked domain gets 301 to https://www.p8test.example.com/p8test/path?q=1 over HTTP and over HTTPS"
+   }
+  },
+  {
+   "item": "param prod www_fix_redirect",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "the www-catcher location rewrites a backend's http://$host/ redirect to https; no check of the prod run requests the www HTTPS server (no prod check starts a backend; the only HTTPS-to-www request is the mismatch probe, not a check); production-parameters-render only greps nginx -T, which shows rendering, not effect; a backend answering a plain-http redirect, fetched through www over HTTPS, would show the rewritten Location"
+   }
+  },
+  {
+   "item": "param prod domain_backend_pass_suffix",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "the suffix (/p8test-suffix) is appended to the backend path the www server proxies to; no check of the prod run requests the www HTTPS server (no prod check starts a backend; the only HTTPS-to-www request is the mismatch probe, not a check); production-parameters-render only greps nginx -T, which shows rendering, not effect; a backend reporting the requested path would show it"
+   }
+  },
+  {
+   "item": "param prod redirect_default",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "unknown-names-and-the-naked-domain-redirect-to-www",
+    "observes": "a request for unknown.invalid, which only the default server takes, gets 301 to https://www.p8test.example.com/p8test/path?q=1 over HTTP and over HTTPS instead of 404"
+   }
+  },
+  {
+   "item": "param prod proxy_locations_others_config",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "the other location /p8test-other/ (with add_header X-P8test-Other on) is a location of the www server; no check of the prod run requests the www HTTPS server (no prod check starts a backend; the only HTTPS-to-www request is the mismatch probe, not a check); production-parameters-render only greps nginx -T, which shows rendering, not effect; an HTTPS request to www for /p8test-other/ reading the header would show it"
+   }
+  },
+  {
+   "item": "param dyn dynamic_dns_resolution",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "dynamic-dns-proxies-through-the-variable",
+    "observes": "in the dyn run, with a backend on 127.0.0.1:8080, HTTPS to www returns p8test-backend through the $proxy_backend variable set in the server, with the resolver present"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "branch manifests/nginx_frontend.pp:87-93",
+  "param prod proxy_read_timeout",
+  "param prod proxy_connect_timeout",
+  "param prod proxy_send_timeout",
+  "param prod proxy_locations_adhoc_config",
+  "param prod domain_backend_set_headers",
+  "param prod base_ssl_protocols_prefix",
+  "param prod www_fix_redirect",
+  "param prod domain_backend_pass_suffix",
+  "param prod proxy_locations_others_config"
+ ],
+ "gaps_routed": [
+  {
+   "item": "branch manifests/nginx_frontend.pp:87-93",
+   "goes_to": "HQ",
+   "production": null,
+   "why": "the rhel check on-redhat-the-key-is-read-from-pki-tls-private only greps nginx -T for ssl_certificate_key and runs nginx -t (a config dump and a validator: rendering); no check of the rhel run makes a TLS request to nginx on rhel9 to show it serving with the key read from /etc/pki/tls/private, and rhel9 is a node kind the lab runs"
+  },
+  {
+   "item": "param prod proxy_read_timeout",
+   "goes_to": "ruling 4 queue",
+   "production": "4",
+   "why": "the timeout applies to the www server's proxied root location; no check of the prod run requests the www HTTPS server (no prod check starts a backend; the only HTTPS-to-www request is the mismatch probe, not a check); production-parameters-render only greps nginx -T, which shows rendering, not effect; a backend that answers slower than the timeout (504) would show it on the ubuntu node"
+  },
+  {
+   "item": "param prod proxy_connect_timeout",
+   "goes_to": "ruling 4 queue",
+   "production": "4",
+   "why": "the timeout applies to the www server's proxied root location; no check of the prod run requests the www HTTPS server (no prod check starts a backend; the only HTTPS-to-www request is the mismatch probe, not a check); production-parameters-render only greps nginx -T, which shows rendering, not effect; a backend that does not accept the connection within the timeout (e.g. a dropped port in a mutating check) would show it on the ubuntu node"
+  },
+  {
+   "item": "param prod proxy_send_timeout",
+   "goes_to": "ruling 4 queue",
+   "production": "4",
+   "why": "the timeout applies to the www server's proxied root location; no check of the prod run requests the www HTTPS server (no prod check starts a backend; the only HTTPS-to-www request is the mismatch probe, not a check); production-parameters-render only greps nginx -T, which shows rendering, not effect; a backend that stops reading the request would show it on the ubuntu node"
+  },
+  {
+   "item": "param prod proxy_locations_adhoc_config",
+   "goes_to": "ruling 4 queue",
+   "production": "4",
+   "why": "the ad-hoc line (add_header X-P8test-Adhoc on) goes into the www server's root location; no check of the prod run requests the www HTTPS server (no prod check starts a backend; the only HTTPS-to-www request is the mismatch probe, not a check); production-parameters-render only greps nginx -T, which shows rendering, not effect; a header read on an HTTPS response from www would show it"
+  },
+  {
+   "item": "param prod domain_backend_set_headers",
+   "goes_to": "ruling 4 queue",
+   "production": "11",
+   "why": "the header (X-P8test-Set) is set on requests proxied to the backend from the www server; no check of the prod run requests the www HTTPS server (no prod check starts a backend; the only HTTPS-to-www request is the mismatch probe, not a check); production-parameters-render only greps nginx -T, which shows rendering, not effect; a backend that records or echoes request headers would show it"
+  },
+  {
+   "item": "param prod base_ssl_protocols_prefix",
+   "goes_to": "ruling 4 queue",
+   "production": "2",
+   "why": "the prod value [TLSv1.2, TLSv1.3] should make a TLS 1.2 handshake succeed; no check of the prod run makes a TLS handshake by version (only-tls-1-3-is-accepted is a base-run check of the default), and production-parameters-render only greps ssl_protocols in nginx -T"
+  },
+  {
+   "item": "param prod www_fix_redirect",
+   "goes_to": "ruling 4 queue",
+   "production": "1",
+   "why": "the www-catcher location rewrites a backend's http://$host/ redirect to https; no check of the prod run requests the www HTTPS server (no prod check starts a backend; the only HTTPS-to-www request is the mismatch probe, not a check); production-parameters-render only greps nginx -T, which shows rendering, not effect; a backend answering a plain-http redirect, fetched through www over HTTPS, would show the rewritten Location"
+  },
+  {
+   "item": "param prod domain_backend_pass_suffix",
+   "goes_to": "ruling 4 queue",
+   "production": "1",
+   "why": "the suffix (/p8test-suffix) is appended to the backend path the www server proxies to; no check of the prod run requests the www HTTPS server (no prod check starts a backend; the only HTTPS-to-www request is the mismatch probe, not a check); production-parameters-render only greps nginx -T, which shows rendering, not effect; a backend reporting the requested path would show it"
+  },
+  {
+   "item": "param prod proxy_locations_others_config",
+   "goes_to": "ruling 4 queue",
+   "production": "3",
+   "why": "the other location /p8test-other/ (with add_header X-P8test-Other on) is a location of the www server; no check of the prod run requests the www HTTPS server (no prod check starts a backend; the only HTTPS-to-www request is the mismatch probe, not a check); production-parameters-render only greps nginx -T, which shows rendering, not effect; an HTTPS request to www for /p8test-other/ reading the header would show it"
+  }
+ ]
+}
