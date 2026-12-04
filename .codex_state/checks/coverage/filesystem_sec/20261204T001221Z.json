@@ -1,0 +1,62 @@
+{
+ "class": "filesystem_sec",
+ "at": "20261204T001221Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "2c354cd69b24",
+ "check_file_sha256": "9cfd6e6da399473153d77ec6a9375d1c5361c7db8f1664c8845b37d6f3c04a18",
+ "content_sha256": "9cfd6e6da399473153d77ec6a9375d1c5361c7db8f1664c8845b37d6f3c04a18",
+ "deferred": false,
+ "items": 6,
+ "coverage": [
+  {
+   "item": "branch manifests/filesystem_sec.pp:8-10",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-commands-belong-to-wheel",
+    "observes": "rhel run on rhel9 with the base fixture (no restricted_group, so the empty default takes the RedHat arm): /usr/bin/curl and /usr/bin/ssh are root:wheel 0750 on disk after apply"
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_sec.pp:10-12",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "only-the-sudo-group-can-run-them",
+    "observes": "base run on ubuntu with no restricted_group (else arm, group sudo): an account in sudo can run wget/curl/sftp/scp/ssh and an ordinary account gets Permission denied, so the arm's group is the one access is granted to; restricted-commands-belong-to-the-sudo-group shows root:sudo 750"
+   }
+  },
+  {
+   "item": "param base restricted_cmds",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "only-the-sudo-group-can-run-them",
+    "observes": "the listed regular files wget, curl, sftp, scp, ssh are executed as p8testuser (denied) and p8testsudo (runs); the-linked-commands-are-restricted-too covers the listed links nc/telnet/ftp, uninstalled-commands-are-left-alone the listed absent paths"
+   }
+  },
+  {
+   "item": "param base restricted_mode",
+   "tool_status": "the class default",
+   "entry": {
+    "class_default": true
+   }
+  },
+  {
+   "item": "param custom restricted_mode",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "a-custom-group-and-mode-are-applied",
+    "observes": "custom run (0710): the managed files wget, curl, ssh carry mode 710 on disk after apply, i.e. the actual permission bits the kernel enforces (a stat of the real file, not a rendered config); the access consequence of the same mode attribute is shown in the base run"
+   }
+  },
+  {
+   "item": "param custom restricted_group",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "a-custom-group-and-mode-are-applied",
+    "observes": "custom run (adm): the managed files wget, curl, ssh are group adm on disk after apply (the empty-group default branch is skipped), the real ownership that grants execute to adm members"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
