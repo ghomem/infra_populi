@@ -75,3 +75,7 @@
 # 2026-12-04, authoring error (author run 20261204T062316Z): policies-and-ssh-rules counts the '100 SSH whitelist' rules,
 # one per address of Hiera's firewall::whitelist and the acl; with 192.0.2.3 added to the base acl there are 3, not 2. The
 # expectation follows the fixture; the failed run's results stay.
+# 2026-12-04, review 20261204T070537Z FAILed on a gap this correction made: with 192.0.2.3 in the base acl only, the
+# ddosonly run's acl differed from the base's and became an item of its own that no ddosonly check shows. The ddosonly
+# fixture's acl now equals the base's (the harness's source and 192.0.2.3), so the base run's bypass check covers it,
+# as before the correction. The plain run's acl already held 192.0.2.3 (its strict-SSH check shows it).
