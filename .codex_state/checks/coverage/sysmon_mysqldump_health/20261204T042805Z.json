@@ -1,0 +1,39 @@
+{
+ "class": "sysmon_mysqldump_health",
+ "at": "20261204T042805Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "1c9c46349720",
+ "check_file_sha256": "49cfa87e9d98fb1212e75b9e07313a0158ce74581d5e0450e18b846333bf0ea3",
+ "content_sha256": "49cfa87e9d98fb1212e75b9e07313a0158ce74581d5e0450e18b846333bf0ea3",
+ "deferred": false,
+ "items": 3,
+ "coverage": [
+  {
+   "item": "param base mysqluser",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-failed-create-is-critical-and-drops-nothing",
+    "observes": "the script authenticates as the rendered user p8test_check: revoking CREATE from exactly that MySQL user makes the check report CRITICAL 'Create database p8testsrc' with exit 2"
+   }
+  },
+  {
+   "item": "param base mysqlpassword",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "restores-are-checked",
+    "observes": "the script logs in with the rendered password: with p8test_check identified by p8test-not-a-secret, the good dump's CREATE/load/DROP succeed and the check reports OK exit 0 (a wrong password would fail the CREATE and report CRITICAL)"
+   }
+  },
+  {
+   "item": "param base dirs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "restores-are-checked",
+    "observes": "both rendered directories are walked: the good dump in /var/tmp/p8test-dumps is restored (OK) and a broken dump in a dated subdirectory of the second directory /var/tmp/p8test-dumps2 is reported CRITICAL 'Load database dump ./2026-11-21/broken.sql' exit 2"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
