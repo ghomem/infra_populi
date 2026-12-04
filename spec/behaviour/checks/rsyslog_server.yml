@@ -43,6 +43,7 @@ outcomes:
   - custom-listener-config
   - custom-tls-listener-on-the-port
   - custom-rotation-time-and-rule
+  - custom-the-retention-script-keeps-to-the-custom-days
   - custom-retention-values-and-cron
   - custom-remote-message-lands-under-the-root
 - outcome: another session limit or connection-close notices (max_sessions, notify_on_connection_close)
@@ -378,6 +379,34 @@ checks:
     rc: 0
     stdout: \AROOT_DIR="/var/log/p8test-remote/hosts"\nACTIVE_DAYS=3\nRETENTION_DAYS=30\n45 4 \* \* \* {{LOCALDIR}}/bin/rsyslog-hosts-retention\.sh\n\Z
   variant: custom
+- id: custom-the-retention-script-keeps-to-the-custom-days
+  variant: custom
+  what: 'run as cron would, the retention script with active_days 3 and retention_days 30 compresses a rotated log dated 5
+    days ago, leaves one dated 1 day ago, deletes a compressed log 40 days old and keeps one 20 days old (the defaults, 7 and
+    7, would leave the 5-day log plain and delete the 20-day one)'
+  control: negative
+  derived_from:
+  - path: templates/rsyslog/rsyslog-hosts-retention.sh.epp
+    lines: 10-28
+    text: OLDEST_ALLOWED_DATE_FOR_PLAIN_TEXT=$(date -d "$((ACTIVE_DAYS - 1)) days ago" +%Y%m%d)
+  - path: templates/rsyslog/rsyslog-hosts-retention.sh.epp
+    lines: 30-34
+    text: '! -newermt "${RETENTION_DAYS} days ago" \'
+  mutates: creates /var/log/p8test-remote/hosts/p8testold with p8test.log-<5 days ago> and p8test.log-<1 day ago> (clear
+    text) and older.log-20200101.gz (mtime 40 days ago) and newer.log-20200102.gz (mtime 20 days ago); runs the retention
+    script once as root
+  probe: |
+    d=/var/log/p8test-remote/hosts/p8testold; install -d "$d"
+    old=$(date -d '5 days ago' +%Y%m%d); new=$(date -d '1 day ago' +%Y%m%d)
+    echo p8test > "$d/p8test.log-$old"; echo p8test > "$d/p8test.log-$new"
+    echo p8test | gzip > "$d/older.log-20200101.gz"; touch -d '40 days ago' "$d/older.log-20200101.gz"
+    echo p8test | gzip > "$d/newer.log-20200102.gz"; touch -d '20 days ago' "$d/newer.log-20200102.gz"
+    {{LOCALDIR}}/bin/rsyslog-hosts-retention.sh
+  effect: |
+    cd /var/log/p8test-remote/hosts/p8testold && ls -1 | sed -e "s/$(date -d '5 days ago' +%Y%m%d)/OLD/" -e "s/$(date -d '1 day ago' +%Y%m%d)/NEW/" | LC_ALL=C sort | tr '\n' ' '; echo
+  expect:
+    rc: 0
+    stdout: \Anewer\.log-20200102\.gz p8test\.log-NEW p8test\.log-OLD\.gz \n\Z
 - id: custom-remote-message-lands-under-the-root
   control: negative
   what: a message sent over TLS to the fixture's port lands under the fixture's log root

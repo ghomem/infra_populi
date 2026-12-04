@@ -12,3 +12,7 @@
 # Correction round 1, 2026-11-20 (review 20261120T232205Z, purpose): the server's own logs in its host directory, the
 # unknown-program branch, and rsyslogd's own refusal entry as the self-signed check's evidence (prototyped on the node).
 ```
+
+# 2026-12-04, HQ 2026-12-03 ruling 4 (static review: active_days and retention_days of the custom run shown only in
+# the rendered script): custom-the-retention-script-keeps-to-the-custom-days runs the script with files on both sides of
+# 3 and 30 days (5 and 1 day for compression, 40 and 20 days for deletion), where the defaults (7, 7) would differ.
