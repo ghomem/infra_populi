@@ -30,3 +30,14 @@
   # a refused TLS 1.2 handshake and no Protocol line for TLS 1.3 (measured on the node: nginx answered TLS 1.2 with a
   # protocol-version alert and completed TLS 1.3); the handshake's "New, <version>" line is read instead.
 ```
+
+# 2026-12-04, HQ 2026-12-03 ruling 4 (the static coverage review: the prod run's proxied-location parameters shown only in
+# `nginx -T`): the prod run gains an echoing backend on the fixture's 127.0.0.1:8080 (path, X-P8test-Set, a plain-http
+# redirect, a 100 s answer) and requests to the www server through it: the pass suffix and the set header reach the backend,
+# the ad-hoc header (and, in the domain set, the security headers with X-Frame-Options DENY) come back, a backend redirect
+# comes back as https (www_fix_redirect), the other location adds its header, a 100 s backend is waited for (read timeout
+# 121s against the class's 90s), and with SYNs to the backend dropped (an nftables rule) the request ends with 504 after
+# about 31 s (connect timeout). proxy_send_timeout gets an honest uncovered row: with the class's 1m body limit a request
+# body fits the loopback buffers, so nginx never waits to write.
+# The prod requests use curl -k: the prod run takes the Let's Encrypt-shaped bundle (.pem), and these checks are about
+# the proxy, not the certificate (nginx_frontend's first run read the base run's .crt and failed on it).
