@@ -16,3 +16,7 @@
   # 0666 with --new-file-perms, which this curl does not have (the upload never started). The expectation is now 640
   # from curl's 0644. The behaviour was as expected in run 1.
 ```
+
+# 2026-12-04, HQ 2026-12-03 ruling 4 (static review 20261204T034147Z: the open run's ip_whitelist and
+# password_authentication shown only by sshd -T): the open run creates the user with a throwaway password and logs in by
+# password over SFTP from ::1, which the base run's whitelist refuses: it lands in the jail and gets no shell.

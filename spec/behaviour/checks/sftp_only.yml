@@ -24,6 +24,8 @@ outcomes:
 - outcome: an empty whitelist (any address allowed, no deny block) and password authentication for the jail
   from: manifests/sftp_only.pp:24-30
   checks:
+  - open-an-sftp-user-with-a-password
+  - open-a-password-login-from-an-unlisted-address-reaches-the-jail
   - open-the-jail-from-any-address-with-passwords-and-no-deny-block
 checks:
 - id: allow-block-from-the-whitelist
@@ -141,6 +143,56 @@ checks:
       yes\nfrom 203\.0\.113\.9\nchrootdirectory /srv/p8test-jail\nforcecommand internal-sftp -d upload -u 007\npasswordauthentication
       yes\n\Z
   variant: open
+- id: open-an-sftp-user-with-a-password
+  variant: open
+  what: setup for the next check, in the open run, the user (in the Hiera SSH group) with a throwaway password and no key,
+    and the jail
+  control: negative
+  derived_from:
+  - path: manifests/sftp_only.pp
+    lines: '6'
+    text: '##   We do not manage the user here, neither the directory, and neither the parent (root jail) directories.'
+  mutates: creates the group p8testgroup if absent and the user p8testuser in it (home /home/p8testuser) with the throwaway
+    password p8test-sftp-not-a-secret, /srv/p8test-jail (root 0755) and /srv/p8test-jail/upload (p8testuser 0770), and an
+    askpass helper /run/p8test-jail/pass that prints the password
+  probe: |
+    install -d -m 0700 /run/p8test-jail
+    getent group p8testgroup >/dev/null || groupadd p8testgroup
+    id p8testuser >/dev/null 2>&1 || useradd -m -s /bin/bash -G p8testgroup p8testuser
+    echo 'p8testuser:p8test-sftp-not-a-secret' | chpasswd
+    install -d -m 0755 -o root -g root /srv/p8test-jail
+    install -d -m 0770 -o p8testuser -g p8testuser /srv/p8test-jail/upload
+    printf '#!/bin/sh\necho p8test-sftp-not-a-secret\n' > /run/p8test-jail/pass; chmod 0700 /run/p8test-jail/pass
+  effect: |
+    stat -c '%U %a %n' /srv/p8test-jail /srv/p8test-jail/upload
+    id -nG p8testuser | tr ' ' '\n' | p8_count '^p8testgroup$'
+  expect:
+    rc: 0
+    stdout: \Aroot 755 /srv/p8test-jail\np8testuser 770 /srv/p8test-jail/upload\n1\n\Z
+- id: open-a-password-login-from-an-unlisted-address-reaches-the-jail
+  variant: open
+  what: 'with ip_whitelist [] and password_authentication yes, an SFTP login with the password from ::1 (an address the base
+    run''s whitelist refuses) gets in, lands in the jail (it sees only upload) and gets no shell'
+  control: negative
+  derived_from:
+  - path: manifests/sftp_only.pp
+    lines: 38-45
+    text: if ($ip_whitelist == []) {
+  - path: manifests/sftp_only.pp
+    lines: '55'
+    text: '''PasswordAuthentication'' => $password_authentication,'
+  mutates: none beyond an SFTP and an SSH login as p8testuser from ::1 with the password; the result in /run/p8test-jail/open.txt
+  probe: |
+    O='-o PreferredAuthentications=password -o PubkeyAuthentication=no -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5'
+    {
+      curl -s --insecure --max-time 20 -u 'p8testuser:p8test-sftp-not-a-secret' --list-only 'sftp://[::1]/' | grep -v -E '^\.{1,2}$' | sed 's/^/listing: \//'
+      SSH_ASKPASS=/run/p8test-jail/pass SSH_ASKPASS_REQUIRE=force DISPLAY=:0 setsid -w ssh -n $O p8testuser@::1 'echo shell-for-$(id -un)' 2>&1 | grep -o -e 'shell-for-[a-z0-9]*' -e 'allows .ftp connections only' | head -1 | sed 's/^/command: /'
+    } > /run/p8test-jail/open.txt
+  effect: |
+    cat /run/p8test-jail/open.txt
+  expect:
+    rc: 0
+    stdout: '\Alisting: /upload\ncommand: allows sftp connections only\n\Z'
 variants:
 - name: open
   params: open
