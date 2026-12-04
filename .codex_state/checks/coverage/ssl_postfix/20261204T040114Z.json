@@ -1,0 +1,39 @@
+{
+ "class": "ssl_postfix",
+ "at": "20261204T040114Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "ba70b09e953b",
+ "check_file_sha256": "cb011986451f887c1f6d430ae8bbf6b44d497f4d7ecf2530be16825b5feef469",
+ "content_sha256": "cb011986451f887c1f6d430ae8bbf6b44d497f4d7ecf2530be16825b5feef469",
+ "deferred": false,
+ "items": 3,
+ "coverage": [
+  {
+   "item": "param base sslprefix",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "bundle-certificate-matches-the-key",
+    "observes": "sslprefix p8test as myprefix: the key ssl_base installs at /etc/ssl/private/p8test.key from the prefix's source and the certificate bundled into /etc/ssl/certs/p8test.postfix.bundle.crt exist and are a pair (same public key), the prefix-named files in effect, not their rendering"
+   }
+  },
+  {
+   "item": "param base letsencrypt_certificate",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "postfix-bundle-cert-then-intermediate",
+    "observes": "letsencrypt_certificate false takes ssl_base's else arm (lines 76-82): the bundle is the .bundle.crt name, root 0644, holding two certificates built from <prefix>.crt then <prefix>.intermediate.crt, the first with subject CN=p8test.invalid"
+   }
+  },
+  {
+   "item": "param letsencrypt letsencrypt_certificate",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "letsencrypt-key-and-bundle",
+    "observes": "letsencrypt run (fixture letsencrypt_certificate true) takes ssl_base lines 70-75: the key is /etc/ssl/private/p8test-key.pem root:root 0600, the bundle /etc/ssl/certs/p8test.postfix.bundle.pem holds two or more certificates and its first certificate pairs with that key"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
