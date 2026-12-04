@@ -3620,3 +3620,12 @@ needs its own rhel variant, or whether the dependency's set covers it.
   measured on p8lab-ubuntu2604: new file rc 0, overwrite rc 1, from a regular file rc 0). The revert's writes on the
   node go through a temporary file (node_write). The same pattern in check probes is a lead for the 26.04 pass:
   sysmon_integrity_node overwrites a file with `install /dev/stdin` (its tamper step).
+
+## 2026-12-04 — P8LAB_RHEL9_BASELINE_v5: current repository metadata, no package change
+- **Why:** filesystem_base's author run 20261204T053058Z could not run its rhel variant: the revert's `dnf makecache`
+  (600 s limit) failed. BaseOS metadata had changed upstream, so every revert from v4 downloaded it again, and the
+  uplink measured 90-120 kB/s (an Ubuntu Packages.gz, from the laptop and from rhel9). A full makecache took 624 s.
+- **The baseline:** after that makecache on a freshly restored v4, rhel9 was stopped through ACPI and snapshotted as
+  P8LAB_RHEL9_BASELINE_v5 (lab_vm.sh); nodes.yml points at it. No package changed: v5 holds the metadata every revert
+  fetches anyway, so a revert reaches the same state, sooner. A revert from v5 took 45.7 s.
+- No other run was in progress (the heavy-download rule, HQ 2026-12-03 ruling 2). v4 stays; deleting it is Salatiel's.
