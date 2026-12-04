@@ -34,3 +34,9 @@ sets it). The helo name's other values stay in that row.
 2026-11-28, correction round 2 (review 20261128T182731Z, purpose gap): the HTTPS interface's certificate was not checked
 (the 443 check uses curl -k). The certificate check now covers 443 with SNI (nginx_frontend_domain gets the frontend's
 sslprefix, lines 45-52), with 465 and 993 as before; its mismatch control likewise.
+
+# 2026-12-04, HQ 2026-12-03 ruling 6 (first group): a rhel run (rhel9, the set's own params fixture). The class names the
+# mailhosts' key /etc/ssl/private/p8test-key.pem (letsencrypt shape), while ssl_base's RedHat arm (through
+# ssl_nginx_domain) writes it under /etc/pki/tls/private. The check expects the class's purpose on RedHat, a valid
+# configuration and the frontend certificate on 443, 465 and 993; that the key is missing there is a lead, not observed.
+# rhel9's AppStream has nginx 1.20.1 and nginx-mod-mail (dnf repoquery on its cached metadata, 2026-12-04).
