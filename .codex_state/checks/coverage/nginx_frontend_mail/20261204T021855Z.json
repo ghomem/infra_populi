@@ -1,0 +1,47 @@
+{
+ "class": "nginx_frontend_mail",
+ "at": "20261204T021855Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "4fe5d8d4c73c",
+ "check_file_sha256": "68c1b71ee438312efcc3ca87038fb7ec86387784443794cc359086c762a4e363",
+ "content_sha256": "68c1b71ee438312efcc3ca87038fb7ec86387784443794cc359086c762a4e363",
+ "deferred": false,
+ "items": 4,
+ "coverage": [
+  {
+   "item": "param base domain",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "smtp-25-greets-with-the-helo-name",
+    "observes": "the SMTP proxy on the node's port 25 greets '220 p8test.example.com ESMTP ready': the fixture's domain, reaching the mailhost title through smtp_helo's default (lines 17, 83)"
+   }
+  },
+  {
+   "item": "param base mail_backend",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-backend-received-the-sessions-from-the-proxy",
+    "observes": "on the peer at the fixture's mail_backend address (192.168.56.24, ubuntu2), both tokens sent through the node's 25 and 465 sit in p8testuser's mailbox and postfix/dovecot logged the SASL login and the refused logins from the node's address: the streams carry the sessions to mail_backend (lines 98, 108, 118)"
+   }
+  },
+  {
+   "item": "param base frontend_sslprefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "smtps-and-imaps-serve-the-frontend-certificate",
+    "observes": "TLS handshakes on 443, 465 and 993 present the certificate whose SHA-256 fingerprint equals /etc/ssl/certs/p8test.nginx.bundle.pem, the file named by the fixture's sslprefix p8test (lines 26, 32, 47)"
+   }
+  },
+  {
+   "item": "param base letsencrypt_certificate",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "smtps-and-imaps-serve-the-frontend-certificate",
+    "observes": "with letsencrypt_certificate true, 465 and 993 serve the .nginx.bundle.pem certificate (the true arm's path, line 32), not the .nginx.bundle.crt of the false arm; the false arm is the open row's accepted_gap"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
