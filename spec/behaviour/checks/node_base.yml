@@ -52,6 +52,7 @@ outcomes:
     scripts
   from: manifests/node_base.pp:61-76, 110-111, 135-147
   checks:
+  - on-redhat-chrony-keeps-the-time
   - on-redhat-firewalld-masked-chrony-and-the-yum-scripts
 - outcome: strict SSH, firewall purge off with ignore patterns, and the boot run, when their parameters are set
   from: manifests/node_base.pp:4, 27, 101, 164
@@ -350,6 +351,27 @@ checks:
   expect:
     rc: 0
     stdout: \Amasked\ninactive\nactive\nyum scripts present\n0\n\Z
+- id: on-redhat-chrony-keeps-the-time
+  variant: rhel
+  what: 'on RedHat node_base''s NTP arm declares the chrony class (no custom servers): chronyd runs from the module''s managed
+    /etc/chrony.conf (its header, the module''s default servers 0-3.pool.ntp.org, in place of RHEL''s own pool line), has
+    selected a time source within 60 s, and the system clock reports synchronised'
+  control: negative
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: 135-148
+    text: include ::chrony
+  probe: |
+    systemctl is-active chronyd
+    head -n1 /etc/chrony.conf
+    grep -E '^(server|pool) ' /etc/chrony.conf
+    for i in $(seq 12); do chronyc -n sources 2>/dev/null | grep -q '^\^\*' && break; sleep 5; done
+    chronyc -n sources 2>/dev/null | grep -c '^\^\*'
+    timedatectl show -p NTPSynchronized --value
+  expect:
+    rc: 0
+    stdout: \Aactive\n# This file is being maintained by Puppet\. Do not edit\.\nserver 0\.pool\.ntp\.org iburst\nserver 1\.pool\.ntp\.org
+      iburst\nserver 2\.pool\.ntp\.org iburst\nserver 3\.pool\.ntp\.org iburst\n1\nyes\n\Z
 - id: on-redhat-the-tools-are-restricted-to-the-rhel-group
   variant: rhel
   what: on RedHat the restricted commands belong to the group the lab Hiera names for RedHat (wheel), mode 750, and the

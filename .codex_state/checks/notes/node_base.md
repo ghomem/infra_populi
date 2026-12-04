@@ -51,3 +51,8 @@
 # The RedHat chrony arm the review also named goes to HQ (not changed here).
 # 2026-12-04, authoring error (author run 20261204T074953Z): the-firewall-is-firewall-secure-with-the-acl counts one
 # '100 SSH whitelist' rule per address of Hiera's whitelist and the acl; with 192.0.2.3 in the base acl that is 3.
+# 2026-12-04, review 20261204T084038Z FAILed on the RedHat NTP arm (:135-148, include ::chrony): its only reading was
+# `systemctl is-active chronyd`, already active on a clean RHEL 9. One clear fix: on-redhat-chrony-keeps-the-time reads the
+# module's managed /etc/chrony.conf (its header and default servers, read from puppet-chrony on the master: 0-3.pool.ntp.org
+# iburst, where RHEL ships `pool 2.rhel.pool.ntp.org iburst`), a selected source and the synchronised clock, as
+# ntp-keeps-the-time does on Ubuntu. The static sweep had routed this arm to HQ; it is fixed here as round 2 and reported.
