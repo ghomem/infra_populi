@@ -1,0 +1,46 @@
+{
+ "class": "filesystem_base",
+ "at": "20261204T000102Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "57333fc05b6e",
+ "check_file_sha256": "3b36b673f99a813c5f8ad1e75e5c95ffe67d7905f39a02a74c44cb97d358ee22",
+ "content_sha256": "3b36b673f99a813c5f8ad1e75e5c95ffe67d7905f39a02a74c44cb97d358ee22",
+ "deferred": false,
+ "items": 4,
+ "coverage": [
+  {
+   "item": "branch manifests/filesystem_base.pp:34-41",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-messages-file-is-managed",
+    "observes": "rhel run on rhel9 with the params fixture's customize_syslog_mode true: /var/log/messages read as root:root 640 (the RedHat path/owner/group with the 0640 mode; rhel9's default is 0600) and bin/mypython linking /usr/bin/python3, the arm's mypython_target"
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_base.pp:41-47",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-next-agent-run-restores-the-syslog-mode",
+    "observes": "base run on ubuntu: after the syslog file is chmodded 0644, the node's agent run puts /var/log/syslog back to syslog:adm 640, the default arm's path, owner and group (mypython-runs-python-3 also runs the arm's /usr/bin/python3 target)"
+   }
+  },
+  {
+   "item": "param base customize_syslog_mode",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-next-agent-run-restores-the-syslog-mode",
+    "observes": "base run (fixture customize_syslog_mode true): the drift to 0644 made by the-syslog-mode-drifts is reverted by the agent run to syslog:adm 640, the managed syslog file resource the parameter enables"
+   }
+  },
+  {
+   "item": "param default customize_syslog_mode",
+   "tool_status": "the class default",
+   "entry": {
+    "class_default": true
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
