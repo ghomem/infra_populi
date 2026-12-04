@@ -38,3 +38,6 @@ goes to "a throwaway session keyring", but ecryptfs-add-passphrase adds the moun
 keyring (libecryptfs's add_key with KEY_SPEC_USER_KEYRING; the probe's `keyctl link @u @s` relies on it), where they
 stayed after the run, and the /run/p8test-ecr files were not named. The action now unlinks both keys from root's user
 keyring after the umount, the effect shows none is left, and the mutates names what the action leaves.
+
+# 2026-12-04, HQ 2026-12-03 ruling 4 (static review 20261204T044105Z: the ecryptfs run's ignorekey, the case it exists for,
+# shown by no check of that run): ecryptfs-with-ignorekey-no-key-is-written-into-the-home reads the home's unmounted stub.

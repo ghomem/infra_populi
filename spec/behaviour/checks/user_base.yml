@@ -59,6 +59,7 @@ outcomes:
   from: manifests/user_base.pp:72, 93-102
   checks:
   - with-ignorekey-no-key-is-pushed
+  - ecryptfs-with-ignorekey-no-key-is-written-into-the-home
 - outcome: the ecryptfs branch (wrapped passphrase written from the .b64 file, with the HQ-ruled exec guard)
   from: manifests/user_base.pp:104-135
   checks:
@@ -358,6 +359,22 @@ checks:
     rc: 0
     stdout: \Ap8testuser 600 /home/\.ecryptfs/p8testuser/\.ecryptfs/wrapped-passphrase\.b64\np8testuser [0-7]+ /home/\.ecryptfs/p8testuser/\.ecryptfs/wrapped-passphrase\nb64-is-the-given-value\ndecoded-beside-it\n\Z
   variant: ecryptfs
+- id: ecryptfs-with-ignorekey-no-key-is-written-into-the-home
+  variant: ecryptfs
+  what: with ignorekey true (the encrypted-home case it exists for) the class writes no key into the encrypted home's
+    unmounted stub, so no Puppet run writes under a home it cannot see while it is locked
+  control: negative
+  derived_from:
+  - path: manifests/user_base.pp
+    lines: '94'
+    text: if ( $ignorekey == false ) {
+  probe: |
+    id -un p8testuser
+    test -e /home/p8testuser/.ssh/authorized_keys && echo "a key file in the home" || echo "no key file in the home"
+    grep -c 'p8testuser@puppet' /home/p8testuser/.ssh/authorized_keys 2>/dev/null || echo "0 pushed keys"
+  expect:
+    rc: 0
+    stdout: \Ap8testuser\nno key file in the home\n0 pushed keys\n\Z
 - id: ecryptfs-the-login-password-unwraps-the-mount-passphrase
   control: negative
   what: the pushed wrapped passphrase opens with the user's login password and yields the mount passphrase whose signature
