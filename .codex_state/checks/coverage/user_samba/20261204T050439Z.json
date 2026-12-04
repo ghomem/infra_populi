@@ -1,0 +1,31 @@
+{
+ "class": "user_samba",
+ "at": "20261204T050439Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "08ff54325697",
+ "check_file_sha256": "43fcd51f4f98a3dbc6ed12197db15cb4777ebccbb5d50c0233c9a381bba47593",
+ "content_sha256": "43fcd51f4f98a3dbc6ed12197db15cb4777ebccbb5d50c0233c9a381bba47593",
+ "deferred": false,
+ "items": 2,
+ "coverage": [
+  {
+   "item": "param base myname",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "user-created-with-split-name",
+    "observes": "after apply, the stand-in store written by the executed create-user.pl holds exactly 'p8testuser P8 Testuser': the command ran with myname 'P8 Testuser' split into first 'P8' and last 'Testuser' (manifest lines 6-8, 11); not a file Puppet rendered but the arguments the exec actually passed. The real domain account is the open row's outcome (no Zentyal in the lab)."
+   }
+  },
+  {
+   "item": "param base mysmbhash",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "samba-hash-set-for-the-user",
+    "observes": "after apply, hash.p8testuser in the stand-in store holds exactly the params hash, written by the executed set-user-samba-hash.sh, which finds the user by the split names, so it ran after create-user.pl with names and mysmbhash (line 18); the same store answers the exec's ldbsearch unless-guard (line 21). Authentication with the hash is the open row's outcome."
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
