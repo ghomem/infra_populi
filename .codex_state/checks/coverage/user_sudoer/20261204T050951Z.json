@@ -1,0 +1,139 @@
+{
+ "class": "user_sudoer",
+ "at": "20261204T050951Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "FAIL",
+ "commit": "3950dc96dff4",
+ "check_file_sha256": "a2f35aa1d3fd00984099f891d94e10421525c4dfd4d550a0091323325b51ef81",
+ "content_sha256": "a2f35aa1d3fd00984099f891d94e10421525c4dfd4d550a0091323325b51ef81",
+ "deferred": false,
+ "items": 13,
+ "coverage": [
+  {
+   "item": "branch manifests/user_sudoer.pp:8-10",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-member-of-wheel-and-sudo-grants-all",
+    "observes": "on the rhel9 run the user's groups are its own and wheel (the RedHat arm's admin group), and sudo -l grants it (ALL) ALL through the %wheel rule"
+   }
+  },
+  {
+   "item": "branch manifests/user_sudoer.pp:10-12",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-user-becomes-root-with-sudo",
+    "observes": "on the ubuntu base run the user, through the sudo group this arm appends, gets uid 0 from sudo with its password, while a wrong password and nobody (outside the group) are refused"
+   }
+  },
+  {
+   "item": "param base myname",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "user-with-own-primary-group",
+    "observes": "getent passwd gives the account's GECOS 'P8 Test User', the value the user resource's comment sets"
+   }
+  },
+  {
+   "item": "param base myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-user-becomes-root-with-sudo",
+    "observes": "sudo authenticates p8testuser with the test password the fixture hash encodes and refuses a wrong one, so the hash is the account's working password"
+   }
+  },
+  {
+   "item": "param base mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "the only check is the-given-key-is-pushed, which greps authorized_keys for an ssh-rsa line of the right shape (not even the given key byte for byte): a file grepped, rendering. The key's effect, an SSH login with its private half, is exercisable on the lab (the suite's throwaway keypair; user_base's set logs in with it over 127.0.0.1), but this set's fixture pushes a key with no private half and no check logs in; no open row names it"
+   }
+  },
+  {
+   "item": "param forwarded mygrouplist",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "forwarded-the-group-list-home-and-shell",
+    "observes": "id -gn gives users as the primary group and id -Gn (getgrouplist, what login and sudo compute) users and sudo as the memberships: the given list placed before sudo, its first group primary"
+   }
+  },
+  {
+   "item": "param forwarded ignorekey",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "forwarded-the-group-list-home-and-shell",
+    "observes": "with a key still given in the fixture, the user's home holds no authorized_keys file, so no key was pushed and sshd has nothing to authorize"
+   }
+  },
+  {
+   "item": "param forwarded myhome",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "forwarded-the-group-list-home-and-shell",
+    "observes": "the account's home is /srv/p8testhome in the user database and the directory exists there owned by the user"
+   }
+  },
+  {
+   "item": "param forwarded myhomemode",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "forwarded-the-group-list-home-and-shell",
+    "observes": "stat shows /srv/p8testhome at mode 700 owned by p8testuser:users, the permissions the kernel enforces on the home"
+   }
+  },
+  {
+   "item": "param forwarded user_shell",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "forwarded-the-group-list-home-and-shell",
+    "observes": "the account's login shell in the user database is /bin/sh, the shell login starts"
+   }
+  },
+  {
+   "item": "param ecryptfs ignorekey",
+   "tool_status": "rendering only",
+   "entry": {
+    "gap": "the ecryptfs run sets ignorekey true (upstream's encrypted-home case, user_base.pp:93-94) but its only check, ecryptfs-the-forwarded-passphrase-is-pushed, observes nothing about keys; the forwarded run's check does not count for this run, and no open row names it"
+   }
+  },
+  {
+   "item": "param ecryptfs myppsigs",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "ecryptfs-the-forwarded-passphrase-is-pushed",
+    "observes": "the wrapped passphrase is pushed and decoded beside it, which user_base does only when myppsigs is non-empty (its only use besides a notice, user_base.pp:108)"
+   }
+  },
+  {
+   "item": "param ecryptfs myppwrapped",
+   "tool_status": "rendering only",
+   "entry": {
+    "gap": "ecryptfs-the-forwarded-passphrase-is-pushed only compares the pushed file's bytes with the given value and its base64 decoding: rendering. The effect, the user's login password unwrapping the mount passphrase that opens the encrypted home, is exercisable on the lab (node fixture p8test_ecryptfs_home and the throwaway passphrases; user_base's set checks it with ecryptfs-unwrap-passphrase), and no check of this run or open row does it"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "param base mykey",
+  "param ecryptfs ignorekey",
+  "param ecryptfs myppwrapped"
+ ],
+ "gaps_routed": [
+  {
+   "item": "param base mykey",
+   "goes_to": "ruling 4 queue",
+   "production": "undeterminable",
+   "why": "the only check is the-given-key-is-pushed, which greps authorized_keys for an ssh-rsa line of the right shape (not even the given key byte for byte): a file grepped, rendering. The key's effect, an SSH login with its private half, is exercisable on the lab (the suite's throwaway keypair; user_base's set logs in with it over 127.0.0.1), but this set's fixture pushes a key with no private half and no check logs in; no open row names it"
+  },
+  {
+   "item": "param ecryptfs ignorekey",
+   "goes_to": "ruling 4 queue",
+   "production": "undeterminable",
+   "why": "the ecryptfs run sets ignorekey true (upstream's encrypted-home case, user_base.pp:93-94) but its only check, ecryptfs-the-forwarded-passphrase-is-pushed, observes nothing about keys; the forwarded run's check does not count for this run, and no open row names it"
+  },
+  {
+   "item": "param ecryptfs myppwrapped",
+   "goes_to": "ruling 4 queue",
+   "production": "undeterminable",
+   "why": "ecryptfs-the-forwarded-passphrase-is-pushed only compares the pushed file's bytes with the given value and its base64 decoding: rendering. The effect, the user's login password unwrapping the mount passphrase that opens the encrypted home, is exercisable on the lab (node fixture p8test_ecryptfs_home and the throwaway passphrases; user_base's set checks it with ecryptfs-unwrap-passphrase), and no check of this run or open row does it"
+  }
+ ]
+}
