@@ -1,0 +1,95 @@
+{
+ "class": "packages_base",
+ "at": "20261204T030001Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "735145dd4f66",
+ "check_file_sha256": "67fa03006eaab63b81c66a74cc188ce01950c8acdcc771cb80af873cd00afe5a",
+ "content_sha256": "67fa03006eaab63b81c66a74cc188ce01950c8acdcc771cb80af873cd00afe5a",
+ "deferred": false,
+ "items": 10,
+ "coverage": [
+  {
+   "item": "branch manifests/packages_base.pp:12-18",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-package-list-and-dnf-automatic-absent",
+    "observes": "on rhel9 the last agent run's report shows Exec[dnf-makecache] changed (ran) in run 2, i.e. dnf makecache runs on every agent run as the non-refreshonly exec declares"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:18-20",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "package-lists-refresh-on-every-agent-run",
+    "observes": "on ubuntu the last agent run's report shows Exec[apt_update] changed in run 2 with nothing else to change: class apt with update frequency always refreshed the lists on that run"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:24-28",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-tools-work",
+    "observes": "on ubuntu the Debian list's tools run: check_disk from monitoring-plugins-standard reports DISK OK on /, getfacl reads an ACL, ecryptfs-setup-private and aptitude are on the path (the-package-list-is-installed confirms all seven packages incl. iptables-persistent, vim, wget installed)"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:28-33",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-package-list-and-dnf-automatic-absent",
+    "observes": "on rhel9 rpm reports the RedHat list installed: iptables-services, nagios-plugins-all, yum-utils, wget, acl and vim provided by vim-enhanced"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:54-56",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "unattended-upgrades-installed-when-asked",
+    "observes": "on ubuntu with unattended_upgrades true (unattended fixture) dpkg reports unattended-upgrades install ok installed, with the class applied (iptables-persistent installed, supervisor not)"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:56-58",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-dnf-automatic-installed-when-asked",
+    "observes": "on rhel9 with unattended_upgrades true (rhel-unattended fixture) rpm reports dnf-automatic installed beside iptables-services; the lead's other check (rhel run, parameter false) takes the else arm, not this one"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:60-62",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "supervisor-cloud-init-and-unattended-upgrades-are-removed",
+    "observes": "on ubuntu with defaults (unattended_upgrades false) dpkg shows unattended-upgrades not installed, together with supervisor and cloud-init"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:62-64",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-package-list-and-dnf-automatic-absent",
+    "observes": "on rhel9 with defaults (unattended_upgrades false) rpm -q reports dnf-automatic absent (and cloud-init absent)"
+   }
+  },
+  {
+   "item": "param unattended unattended_upgrades",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "unattended-upgrades-installed-when-asked",
+    "observes": "the parameter's only effect in the class (lines 53-62) is the ensure of Package['unattended-upgrades']: installed when true, absent when false; this run's dpkg-query shows it installed, against absent in the base run, so the package state read is the parameter's whole effect, nothing else is configured by the class"
+   }
+  },
+  {
+   "item": "param rhel-unattended unattended_upgrades",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "on-redhat-dnf-automatic-installed-when-asked",
+    "observes": "the parameter's only effect on RedHat (lines 56-57/62-63) is the ensure of Package['dnf-automatic']; the class enables no timer or config, so rpm showing dnf-automatic installed in this run (absent in the rhel run) is the parameter's whole effect"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
