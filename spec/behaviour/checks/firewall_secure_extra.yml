@@ -18,7 +18,7 @@ outcomes:
   from: manifests/firewall_secure_extra.pp:72-84, 134-137
   checks:
   - policies-and-ssh-rules
-  - listed-a-listed-source-bypasses-the-ssh-limits
+  - a-listed-source-bypasses-the-ssh-limits
 - outcome: loopback traffic is accepted (rule 001)
   from: manifests/firewall_secure_extra.pp:108-112
   checks:
@@ -137,10 +137,6 @@ variants:
 - name: plain
   why: without anti_ddos and in strict mode; production sets strict (37 node statements) and node_base passes anti_ddos
   params: plain
-- name: listed
-  params: listed
-  why: the default mode with a source in the acl that the lab can send from (192.0.2.3 in a namespace on the node), to show
-    the whitelist bypassing the SSH limits; production sets acl on 37 node statements
 checks:
 - id: policies-and-ssh-rules
   what: INPUT and FORWARD drop, OUTPUT accepts, the two whitelist entries (lab Hiera's and the acl's) accept SSH and the SSH
@@ -630,6 +626,49 @@ checks:
   expect:
     rc: 0
     stdout: \Ain 14\ndropped 4\n\Z
+- id: a-listed-source-bypasses-the-ssh-limits
+  what: 'in the base run (anti_ddos and ip_filter on, acl the harness''s source and 192.0.2.3), from a network namespace on the node: 20 simultaneous new SSH connections
+    from a source in the acl (192.0.2.3) all get in, while 20 from an unlisted source (192.0.2.2) are cut to the overall limit''s
+    burst of 5'
+  control: negative
+  timeout: 150
+  derived_from:
+  - path: manifests/firewall_secure_extra.pp
+    lines: '72'
+    text: '# white list of hosts that can login (strict mode) or bypass protections (default mode)'
+  - path: manifests/firewall_secure_extra.pp
+    lines: 134-137
+    text: 'firewall { "100 SSH whitelist ${ip}": chain => ''INPUT'', proto  => ''tcp'', dport  => $ssh_port, source => $ip,  action
+      => ''accept'', }'
+  - path: manifests/firewall_secure_extra.pp
+    lines: '132'
+    text: '$overlim_minute=''20''   # overall limit for new connections per minute'
+  mutates: 'on the node: creates the network namespace p8fwx and the veth pair p8fwx0 (node side, 192.0.2.1/24) and p8fwx1
+    (in the namespace, 192.0.2.2/24 and 192.0.2.3/24); after 61 s, 20 parallel TCP connects to port 22 from each source (nc
+    -z, 2 s timeout); counts in /run/p8test-fwx/listed.txt'
+  probe: |
+    ip netns add p8fwx
+    ip link add p8fwx0 type veth peer name p8fwx1
+    ip link set p8fwx1 netns p8fwx
+    ip addr add 192.0.2.1/24 dev p8fwx0
+    ip link set p8fwx0 up
+    ip netns exec p8fwx ip addr add 192.0.2.2/24 dev p8fwx1
+    ip netns exec p8fwx ip addr add 192.0.2.3/24 dev p8fwx1
+    ip netns exec p8fwx ip link set lo up
+    ip netns exec p8fwx ip link set p8fwx1 up
+    sleep 2
+    install -d -m 0700 /run/p8test-fwx
+    sleep 61
+    b() { for i in $(seq 20); do (ip netns exec p8fwx nc -z -w2 -s "$1" 192.0.2.1 22 >/dev/null 2>&1 && echo in || echo dropped) & done; wait; }
+    {
+      echo "listed: $(b 192.0.2.3 | grep -c '^in$') of 20 in"
+      echo "unlisted: $(b 192.0.2.2 | grep -c '^in$') of 20 in"
+    } > /run/p8test-fwx/listed.txt
+  effect: |
+    cat /run/p8test-fwx/listed.txt
+  expect:
+    rc: 0
+    stdout: '\Alisted: 20 of 20 in\nunlisted: 5 of 20 in\n\Z'
 - id: an-unmanaged-rule-is-added
   what: setup for the purge check, a rule Puppet does not manage added to INPUT by hand
   control: negative
@@ -747,6 +786,9 @@ checks:
   timeout: 150
   derived_from:
   - path: manifests/firewall_secure_extra.pp
+    lines: '192'
+    text: 'if ($ip_filter){'
+  - path: manifests/firewall_secure_extra.pp
     lines: 269-303
     text: 'firewall { "521 limit connections per source IP ${service}":'
   mutates: 'on the node: starts a transient unit p8test-listener (python3 -m http.server 8888 on 0.0.0.0); creates the network
@@ -856,6 +898,9 @@ checks:
   control: negative
   derived_from:
   - path: manifests/firewall_secure_extra.pp
+    lines: '157'
+    text: 'if ( $anti_ddos ) {'
+  - path: manifests/firewall_secure_extra.pp
     lines: 100-105
     text: 'firewall { ''000 accept all icmp'':'
   mutates: 20 ICMP echo requests from the namespace p8fwx (made by plain-strict-ssh-and-the-open-port-from-a-namespace) to
@@ -868,50 +913,6 @@ checks:
   expect:
     rc: 0
     stdout: '\Areplies: 20\n\Z'
-- id: listed-a-listed-source-bypasses-the-ssh-limits
-  variant: listed
-  what: 'in the default mode (anti_ddos and ip_filter on), from a network namespace on the node: 20 simultaneous new SSH connections
-    from a source in the acl (192.0.2.3) all get in, while 20 from an unlisted source (192.0.2.2) are cut to the overall limit''s
-    burst of 5'
-  control: negative
-  timeout: 150
-  derived_from:
-  - path: manifests/firewall_secure_extra.pp
-    lines: '72'
-    text: '# white list of hosts that can login (strict mode) or bypass protections (default mode)'
-  - path: manifests/firewall_secure_extra.pp
-    lines: 134-137
-    text: 'firewall { "100 SSH whitelist ${ip}": chain => ''INPUT'', proto  => ''tcp'', dport  => $ssh_port, source => $ip,  action
-      => ''accept'', }'
-  - path: manifests/firewall_secure_extra.pp
-    lines: '132'
-    text: '$overlim_minute=''20''   # overall limit for new connections per minute'
-  mutates: 'on the node: creates the network namespace p8fwx and the veth pair p8fwx0 (node side, 192.0.2.1/24) and p8fwx1
-    (in the namespace, 192.0.2.2/24 and 192.0.2.3/24); after 61 s, 20 parallel TCP connects to port 22 from each source (nc
-    -z, 2 s timeout); counts in /run/p8test-fwx/listed.txt'
-  probe: |
-    ip netns add p8fwx
-    ip link add p8fwx0 type veth peer name p8fwx1
-    ip link set p8fwx1 netns p8fwx
-    ip addr add 192.0.2.1/24 dev p8fwx0
-    ip link set p8fwx0 up
-    ip netns exec p8fwx ip addr add 192.0.2.2/24 dev p8fwx1
-    ip netns exec p8fwx ip addr add 192.0.2.3/24 dev p8fwx1
-    ip netns exec p8fwx ip link set lo up
-    ip netns exec p8fwx ip link set p8fwx1 up
-    sleep 2
-    install -d -m 0700 /run/p8test-fwx
-    sleep 61
-    b() { for i in $(seq 20); do (ip netns exec p8fwx nc -z -w2 -s "$1" 192.0.2.1 22 >/dev/null 2>&1 && echo in || echo dropped) & done; wait; }
-    {
-      echo "listed: $(b 192.0.2.3 | grep -c '^in$') of 20 in"
-      echo "unlisted: $(b 192.0.2.2 | grep -c '^in$') of 20 in"
-    } > /run/p8test-fwx/listed.txt
-  effect: |
-    cat /run/p8test-fwx/listed.txt
-  expect:
-    rc: 0
-    stdout: '\Alisted: 20 of 20 in\nunlisted: 5 of 20 in\n\Z'
 apply:
   resource_type: class
   node: ubuntu

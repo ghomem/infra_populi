@@ -64,3 +64,11 @@
   # are cut to the overall burst of 5. The plain branch's '000 accept all icmp' (baseline :100-105) had no row: new
   # outcome and check, 20 pings 0.05 s apart from the namespace all answered.
 ```
+
+# 2026-12-04, HQ 2026-12-03 ruling 4 (the static coverage review 20261204T005604Z: base acl, 37 production statements,
+# shown only as a state read in the base run): the base fixture's acl gains 192.0.2.3 (the namespace source) beside the
+# harness's own, and the listed run's check moves into the base run as a-listed-source-bypasses-the-ssh-limits (placed
+# after the base's SSH-limit checks, before the purge checks; its sleep 61 clears the overall limit's minute). The listed
+# run, whose fixture was then the base's, is removed with its suite fixture. The outcome row maps the moved check.
+# Ruling (2) 3's citations at this run: ddosonly-any-source-is-held-to-the-connection-limit cites ip_filter's arm
+# (:192), plain-every-icmp-is-accepted anti_ddos's (:157). No other check changed.
