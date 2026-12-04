@@ -49,3 +49,5 @@
 # - prod (run_puppet_on_boot true): the set gains `reboot:`, and prod-after-a-reboot-the-boot-ran-the-agent reads, after a
 #   reboot of the prod run's node, puppet_boot_run's unit, its log and the agent's last run (puppet_boot_run's own probe).
 # The RedHat chrony arm the review also named goes to HQ (not changed here).
+# 2026-12-04, authoring error (author run 20261204T074953Z): the-firewall-is-firewall-secure-with-the-acl counts one
+# '100 SSH whitelist' rule per address of Hiera's whitelist and the acl; with 192.0.2.3 in the base acl that is 3.
