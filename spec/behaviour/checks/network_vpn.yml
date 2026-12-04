@@ -6,6 +6,9 @@ peer:
   why: the VPN client must be a second machine that connects over UDP and resolves through the VPN's nameserver
   files:
   - /etc/openvpn/keys/ca.crt
+  runs:
+  - base
+  - clientdns
 purpose: 'A VPN gateway: an OpenVPN server whose clients resolve names through the VPN''s own caching nameserver on the VPN
   bridge (allowed through the firewall on the bridge), and reach the WAN through the server, forwarded and masqueraded.'
 outcomes:
@@ -57,6 +60,7 @@ outcomes:
 - outcome: another client DNS server pushed to VPN clients (openvpn_client_dns)
   from: manifests/network_vpn.pp:26, 56
   checks:
+  - clientdns-a-client-receives-the-given-dns-server
   - another-client-dns-is-pushed
 - outcome: another VPN network size, cipher, renegotiation interval or client isolation off
   from: manifests/network_vpn.pp:14-26
@@ -453,6 +457,31 @@ checks:
   expect:
     rc: 0
     stdout: \Apush "dhcp-option DNS 9\.9\.9\.9"\n\Z
+- id: clientdns-a-client-receives-the-given-dns-server
+  variant: clientdns
+  what: with openvpn_client_dns 9.9.9.9 (a production node sets it) a client on the peer that connects receives dhcp-option
+    DNS 9.9.9.9 in its PUSH_REPLY, in place of the VPN's own nameserver, and gets a pool address
+  control: negative
+  host: peer
+  derived_from:
+  - path: manifests/network_vpn.pp
+    lines: 49-58
+    text: push_dns_server  => $openvpn_client_dns,
+  mutates: 'on the peer: installs the openvpn package, adds the host route 203.0.113.50 via the node''s host-only address, writes a client config and credentials under /run/p8vpn and starts an openvpn client daemon'
+  probe: |
+    DEBIAN_FRONTEND=noninteractive apt-get -qq -y install openvpn >/dev/null
+    ip route replace 203.0.113.50/32 via {{NODE_ADDR}}
+    mkdir -p /run/p8vpn
+    printf 'p8vpnuser\np8test-vpn-not-a-secret\n' > /run/p8vpn/auth
+    printf 'client\ndev tap\nproto udp\nremote 203.0.113.50 1194\nca /run/p8test-from-node/ca.crt\nauth-user-pass /run/p8vpn/auth\ncipher AES-256-CBC\ndata-ciphers AES-256-GCM:AES-256-CBC\ncomp-lzo\nallow-compression yes\npull-filter ignore "redirect-gateway"\nverb 3\n' > /run/p8vpn/client.conf
+    openvpn --config /run/p8vpn/client.conf --daemon --log /run/p8vpn/client.log --writepid /run/p8vpn/pid
+    for i in $(seq 40); do grep -q 'Initialization Sequence Completed' /run/p8vpn/client.log && break; sleep 1; done
+  effect: |
+    ip -4 -br addr show "$(ip -br link | awk '$1 ~ /^tap/ {print $1; exit}')" | awk '{print $3}'
+    grep -o 'PUSH_REPLY,[^]]*' /run/p8vpn/client.log | head -1 | grep -o 'dhcp-option DNS [0-9.]*'
+  expect:
+    rc: 0
+    stdout: \A198\.51\.100\.(1\d\d|200)/24\ndhcp-option DNS 9\.9\.9\.9\n\Z
 apply:
   resource_type: class
   node: ubuntu
