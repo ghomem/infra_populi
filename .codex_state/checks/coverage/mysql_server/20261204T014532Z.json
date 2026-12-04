@@ -1,0 +1,63 @@
+{
+ "class": "mysql_server",
+ "at": "20261204T014532Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "46c2f30032e9",
+ "check_file_sha256": "02c79933ee7ad79d203c46b0475e75b24c296be5b18edf00b7828eb6f99bfc87",
+ "content_sha256": "02c79933ee7ad79d203c46b0475e75b24c296be5b18edf00b7828eb6f99bfc87",
+ "deferred": false,
+ "items": 6,
+ "coverage": [
+  {
+   "item": "param base root_pw",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "root-needs-the-password-and-defaults-are-gone",
+    "observes": "a root login without client options is refused (ERROR 1045) while root's /root/.my.cnf (written by puppetlabs-mysql from root_password) logs in as root@localhost with mysql_native_password: the given password is in effect"
+   }
+  },
+  {
+   "item": "param base ssl_chain",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-client-needs-tls-and-verifies-the-server",
+    "observes": "a TLS client verifies the server's certificate against /etc/mysql/ssl/p8test-chain.pem (VERIFY_CA succeeds) while an unrelated CA fails (ERROR 2026): the chain file named by ssl_chain is the one that verifies the server"
+   }
+  },
+  {
+   "item": "param base ssl_key",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-client-needs-tls-and-verifies-the-server",
+    "observes": "TLS logins to 127.0.0.1:3306 complete and verify, which needs the server to hold the private key of its certificate; the same set's server-reports check reads @@ssl_key = /etc/mysql/ssl/p8test-key.pem from the running server"
+   }
+  },
+  {
+   "item": "param base ssl_cert",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-client-needs-tls-and-verifies-the-server",
+    "observes": "the certificate the server presents verifies against the installed chain (VERIFY_CA) and fails against another CA; server-reports reads @@ssl_cert = /etc/mysql/ssl/p8test.pem from the running server"
+   }
+  },
+  {
+   "item": "param base version",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "server-reports-mysql-from-the-managed-config",
+    "observes": "the running server answers @@version 8.0.x-0ubuntu with comment (Ubuntu), i.e. the mysql-server-8.0 package the version parameter names is what runs (mysql-not-mariadb-installed-and-running also reads the package installed and the service active)"
+   }
+  },
+  {
+   "item": "param base base_dir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "server-reports-mysql-from-the-managed-config",
+    "observes": "the running server reports @@datadir = /srv/mysql/, base_dir/mysql; apparmor-allows-datadir-and-tls shows mysqld confined in enforce mode with /srv/mysql allowed"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
