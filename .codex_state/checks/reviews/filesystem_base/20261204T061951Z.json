@@ -1,0 +1,133 @@
+{
+ "class": "filesystem_base",
+ "at": "20261204T061951Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-next-agent-run-restores-the-syslog-mode: filesystem_base.pp:56-63 manage $syslog_filepath with owner/group/mode when customize_syslog_mode; the params fixture sets it true and the Debian default arm (41-47) gives /var/log/syslog, syslog:adm, and the default u=rw,g=r,o= is 0640, which the effect stat reads after the agent run that follows the hand chmod 0644",
+  "the-local-tree-exists: filesystem_base.pp:10-16 look up localdir/bindir/etcdir/backdir/pkgsdir (master Hiera: /opt/puppet-infrastructure and its bin, etc, backup, pkgsdir) and 19-24 declare them root:root 0644 directories, which Puppet makes 755; the probe stats exactly those five paths",
+  "default-the-syslog-mode-drifts: filesystem_base.pp:6 makes customize_syslog_mode default false; the check is the setup action (chmod 0644, declared in mutates) whose effect reads the file's mode and that the class is applied, so the following check can show the default leaves the mode alone",
+  "purpose covered: Purpose matches the header (basic filesystem for non-desktop machines) and the whole manifest: the five local dirs (state and ownership), the locale file (content digest and a shell sourcing it gets LANG/LC_ALL en_US.UTF-8 with no locale error), mypython (link to /usr/bin/python3 that runs Python 3), customize_syslog_mode true (agent run restores syslog:adm 0640 after drift) and its default false (agent run leaves the drifted 0644 alone, 0 changes, no syslog File in the catalog), and the RedHat arm on rhel9 (/var/log/messages root:root 0640). Both OS arms exercised on node kinds that take them; the only run-set parameter, customize_syslog_mode, is shown in effect in both base and default runs. Not tested: the mypython link's mode attribute (meaningless on a symlink) and syslog_mode at a non-default value (no run or production statement sets it); no uncovered rows needed. My run: ALL_PASS in base, default and rhel, all negative controls failed clean"
+ ],
+ "review_s": 231.6,
+ "check_file_sha256": "d5a5353644846cc77cc7be30c9c8071dedd7391090ee295cb0ec46f67a90e8da",
+ "content_sha256": "d5a5353644846cc77cc7be30c9c8071dedd7391090ee295cb0ec46f67a90e8da",
+ "reviewer_result": "20261204T061600Z-reviewer",
+ "author_result": "20261204T060908Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "329e770b-13d8-412b-b346-8b3d5bea1e74",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "329e770b-13d8-412b-b346-8b3d5bea1e74",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/filesystem_base.pp",
+   "lines": "34-41",
+   "arm": "case $facts['os']['family']: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-the-messages-file-is-managed (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/filesystem_base.pp",
+   "lines": "41-47",
+   "arm": "case $facts['os']['family']: default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check mypython-runs-python-3 (base run on ubuntu)",
+    "exercised: check the-next-agent-run-restores-the-syslog-mode (base run on ubuntu)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "customize_syslog_mode",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-syslog-mode-drifts",
+    "effect: the-next-agent-run-restores-the-syslog-mode"
+   ]
+  },
+  {
+   "param": "customize_syslog_mode",
+   "run": "default",
+   "production": "0",
+   "status": "the class default",
+   "by": [
+    "rendering: the-syslog-file-is-left-alone-by-default",
+    "effect: default-the-syslog-mode-drifts",
+    "effect: default-the-next-agent-run-leaves-the-syslog-mode-alone"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/filesystem_base.pp:34-41",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-messages-file-is-managed",
+    "observes": "rhel run on rhel9 with customize_syslog_mode true: /var/log/messages (the RedHat arm's path) is root:root 640 after apply, against a clean node where it is not, and bin/mypython links to /usr/bin/python3"
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_base.pp:41-47",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-next-agent-run-restores-the-syslog-mode",
+    "observes": "base run on ubuntu: after a hand chmod 0644 the agent run puts /var/log/syslog (the default arm's path) back to syslog:adm 640, the arm's owner and group; mypython-runs-python-3 shows the arm's /usr/bin/python3 target running"
+   }
+  },
+  {
+   "item": "param base customize_syslog_mode",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-next-agent-run-restores-the-syslog-mode",
+    "observes": "with true, the agent run after the hand chmod 0644 restores /var/log/syslog to syslog:adm 640 (agent run reported 1 change)"
+   }
+  },
+  {
+   "item": "param default customize_syslog_mode",
+   "tool_status": "the class default",
+   "entry": {
+    "check": "default-the-next-agent-run-leaves-the-syslog-mode-alone",
+    "observes": "with the class default false, the agent run after the hand chmod 0644 leaves /var/log/syslog at 644 (agent run 0 changes), the contrast to the base run's restore"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
