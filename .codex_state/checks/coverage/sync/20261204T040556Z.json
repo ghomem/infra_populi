@@ -1,0 +1,114 @@
+{
+ "class": "sync",
+ "at": "20261204T040556Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "FAIL",
+ "commit": "30e6feabcbd7",
+ "check_file_sha256": "cf3a49991c9c4a9e215e363476457005c9bed57617335ee8f08398b68b9b190c",
+ "content_sha256": "cf3a49991c9c4a9e215e363476457005c9bed57617335ee8f08398b68b9b190c",
+ "deferred": false,
+ "items": 12,
+ "coverage": [
+  {
+   "item": "param base localdir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-script-mirrors-the-remote-dir",
+    "observes": "the run by hand creates exactly /var/tmp/p8test-sync/p8test.example.invalid-p8test and p8test2.example.invalid-p8test (ls of localdir) holding the mirrored files: the script writes under localdir"
+   }
+  },
+  {
+   "item": "param base remotedir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-script-mirrors-the-remote-dir",
+    "observes": "both local mirrors hold the peer's /srv/p8test files (a.txt, sub/b.txt, gone.txt, 6 MiB big.bin) with their content: rsync pulled remotedir"
+   }
+  },
+  {
+   "item": "param base localuser",
+   "tool_status": "state read only",
+   "entry": {
+    "row": "cron itself firing at 03:17"
+   }
+  },
+  {
+   "item": "param base remoteuser",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-script-mirrors-the-remote-dir",
+    "observes": "rsync over ssh succeeds (rc 0) against the peer where only p8testuser trusts root's key and owns /srv/p8test: the script logs in as remoteuser"
+   }
+  },
+  {
+   "item": "param base hour",
+   "tool_status": "state read only",
+   "entry": {
+    "row": "cron itself firing at 03:17"
+   }
+  },
+  {
+   "item": "param base minute",
+   "tool_status": "state read only",
+   "entry": {
+    "row": "cron itself firing at 03:17"
+   }
+  },
+  {
+   "item": "param base hostlist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-script-mirrors-the-remote-dir",
+    "observes": "one mirror per listed host, each reached on its listed port: p8test2 resolves to the peer alias whose port 22 is REJECTed, so its mirror only completes over 2222"
+   }
+  },
+  {
+   "item": "param base suffix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-script-mirrors-the-remote-dir",
+    "observes": "the mirror directories are named <host>-p8test: suffix appended to each target dir"
+   }
+  },
+  {
+   "item": "param base bwlimit_mbitps",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-script-mirrors-the-remote-dir",
+    "observes": "2 x 6 MiB over the host-only network takes at least 9 s (`limited`), as the 10 Mbit/s -> 1.19m --bwlimit requires"
+   }
+  },
+  {
+   "item": "param other localuser",
+   "tool_status": "state read only",
+   "entry": {
+    "row": "cron itself firing at 03:17"
+   }
+  },
+  {
+   "item": "param other hostlist",
+   "tool_status": "state read only",
+   "entry": {
+    "gap": "the other run sets hostlist to `p8test.example.invalid:2222`, but its only check (no-limit-another-port-and-local-user) greps the rendered HOSTS= line: rendering, not effect; no check of that run syncs from the host on 2222, and no open row names it. The lab can show it (the peer and its 2222 sshd exist; the base run shows a per-host port taking effect, which does not count for this run): add a sync of the variant's host on 2222 in the other run, or align the variant's hostlist with what its check shows"
+   }
+  },
+  {
+   "item": "param other bwlimit_mbitps",
+   "tool_status": "the class default",
+   "entry": {
+    "class_default": true
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "param other hostlist"
+ ],
+ "gaps_routed": [
+  {
+   "item": "param other hostlist",
+   "goes_to": "ruling 4 queue",
+   "production": "undeterminable",
+   "why": "the other run sets hostlist to `p8test.example.invalid:2222`, but its only check (no-limit-another-port-and-local-user) greps the rendered HOSTS= line: rendering, not effect; no check of that run syncs from the host on 2222, and no open row names it. The lab can show it (the peer and its 2222 sshd exist; the base run shows a per-host port taking effect, which does not count for this run): add a sync of the variant's host on 2222 in the other run, or align the variant's hostlist with what its check shows"
+  }
+ ]
+}
