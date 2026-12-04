@@ -1,0 +1,31 @@
+{
+ "class": "users_sudoers",
+ "at": "20261204T051721Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "646bf8af6dac",
+ "check_file_sha256": "6ad72369194bd38095e346c8ec2a05b2cc23c574c09ca86160a7dfe8bb52ef0e",
+ "content_sha256": "6ad72369194bd38095e346c8ec2a05b2cc23c574c09ca86160a7dfe8bb52ef0e",
+ "deferred": false,
+ "items": 2,
+ "coverage": [
+  {
+   "item": "param base configs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-managed-user-becomes-root-with-sudo",
+    "observes": "the configs entry p8testuser (not in unmanaged_users) is made a user that, with the password whose SHA-512 hash the fixture's myhash is (openssl passwd -6 -salt p8testsalt reproduces it), gets uid 0 from sudo, while a wrong password and the account nobody are refused: the hash entry's effect as a working sudoer"
+   }
+  },
+  {
+   "item": "param base unmanaged_users",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-agent-run-leaves-the-unmanaged-account-alone",
+    "observes": "after the node agent run (node_agent after an-unmanaged-account-made-by-hand), the hand-made p8testuser2 named in unmanaged_users keeps its passwd line, its shadow hash digest (the hand-set password differs from the configs entry's myhash, so management would change it) and its groups, is not in sudo and gets no authorized_keys: the exclusion takes effect"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
