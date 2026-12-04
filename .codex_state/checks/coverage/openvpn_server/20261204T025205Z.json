@@ -1,0 +1,128 @@
+{
+ "class": "openvpn_server",
+ "at": "20261204T025205Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "FAIL",
+ "commit": "7b88f73935a8",
+ "check_file_sha256": "e334e0885fd222a9622f548aa3f89bf186c27bef9d16d3fcf689b830b4a27759",
+ "content_sha256": "e334e0885fd222a9622f548aa3f89bf186c27bef9d16d3fcf689b830b4a27759",
+ "deferred": false,
+ "items": 14,
+ "coverage": [
+  {
+   "item": "param base lan_static_ip",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "bridge-holds-the-lan-address-and-tap0",
+    "observes": "br0 carries 192.0.2.1/24 in the kernel (ip addr), the address the fixture's lan_static_ip gives the bridge through ifupdown; client-connects-... also pings 192.0.2.1 through the tunnel"
+   }
+  },
+  {
+   "item": "param base lan_netmask",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "bridge-holds-the-lan-address-and-tap0",
+    "observes": "the bridge's kernel address carries the /24 prefix from lan_netmask 255.255.255.0 (ip -4 -br addr show br0 = 192.0.2.1/24)"
+   }
+  },
+  {
+   "item": "param base lan_network",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base lan_broadcast",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base vpn_pool_start",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "client-connects-gets-a-pool-address-and-reaches-the-server-side",
+    "observes": "the peer's client gets a tap address inside 192.0.2.100-192.0.2.150 (the server-bridge pool start) and reaches 192.0.2.1"
+   }
+  },
+  {
+   "item": "param base vpn_pool_end",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "client-connects-gets-a-pool-address-and-reaches-the-server-side",
+    "observes": "the peer's client gets a tap address inside 192.0.2.100-192.0.2.150 (the pool end bounds the expected range) from the running server"
+   }
+  },
+  {
+   "item": "param base lan_iface",
+   "tool_status": "the class default",
+   "entry": {
+    "class_default": true
+   }
+  },
+  {
+   "item": "param base lan_bridge_iface",
+   "tool_status": "the class default",
+   "entry": {
+    "class_default": true
+   }
+  },
+  {
+   "item": "param base local",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "server-listens-on-the-bound-address",
+    "observes": "the running server's UDP socket is bound to 203.0.113.50:1194 (ss), the fixture's local address"
+   }
+  },
+  {
+   "item": "param base local_interface",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param other push_dns_server",
+   "tool_status": "state read only",
+   "entry": {
+    "gap": "production sets it (1 node statement); the other run's only check greps 'push \"dhcp-option DNS 9.9.9.9\"' from the rendered server config (rendering), no client of the other run receives the pushed DNS 9.9.9.9 (the peer runs only in base and nocomp, where the PUSH_REPLY shows the default 8.8.8.8), and no open row names it; the lab's ubuntu2 peer could show it"
+   }
+  },
+  {
+   "item": "param other cipher",
+   "tool_status": "state read only",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param other client_isolation",
+   "tool_status": "state read only",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param nocomp compression",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "nocomp-the-data-channel-is-uncompressed-both-ways",
+    "observes": "with compression none, 1228-byte zero-filled pings to the client cross UDP 1194 at full size in both directions (iptables counters: uncompressed), and nocomp-a-client-without-compression-connects shows a client offering no compression connects"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "param other push_dns_server"
+ ],
+ "gaps_routed": [
+  {
+   "item": "param other push_dns_server",
+   "goes_to": "ruling 4 queue",
+   "production": "1",
+   "why": "production sets it (1 node statement); the other run's only check greps 'push \"dhcp-option DNS 9.9.9.9\"' from the rendered server config (rendering), no client of the other run receives the pushed DNS 9.9.9.9 (the peer runs only in base and nocomp, where the PUSH_REPLY shows the default 8.8.8.8), and no open row names it; the lab's ubuntu2 peer could show it"
+  }
+ ]
+}
