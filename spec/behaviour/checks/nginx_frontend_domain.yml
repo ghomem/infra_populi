@@ -313,7 +313,8 @@ checks:
                 return
             if 'p8test-slow' in self.path:
                 time.sleep(100)
-            body = ('path=%s set=%s\n' % (self.path, self.headers.get('X-P8test-Set', '-'))).encode()
+            raw = self.requestline.split(' ')[1]  # self.path collapses a leading // (Python 3.12+)
+            body = ('path=%s set=%s\n' % (raw, self.headers.get('X-P8test-Set', '-'))).encode()
             self.send_response(200)
             self.send_header('Content-Length', str(len(body)))
             self.end_headers()

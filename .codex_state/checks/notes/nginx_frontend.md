@@ -39,3 +39,5 @@
 # The same run adds prod-tls-1-2-is-accepted-too (base_ssl_protocols_prefix; the domain set already shows it), and the rhel
 # run on-redhat-https-is-served-with-the-key-from-pki-tls-private: a TLS handshake on rhel9 serves the deployed certificate,
 # which needs its key from /etc/pki/tls/private (the static sweep's arm gap, routed to HQ, fixed here in the same cycle).
+# 2026-12-04, authoring error (nginx_frontend's run 20261204T103436Z): Python's http.server collapses a leading // in
+# self.path; the echo backend now reports the request line's raw target, which is what nginx sent.

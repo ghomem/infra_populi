@@ -41,3 +41,5 @@
 # body fits the loopback buffers, so nginx never waits to write.
 # The prod requests use curl -k: the prod run takes the Let's Encrypt-shaped bundle (.pem), and these checks are about
 # the proxy, not the certificate (nginx_frontend's first run read the base run's .crt and failed on it).
+# 2026-12-04, authoring error (nginx_frontend's run 20261204T103436Z): Python's http.server collapses a leading // in
+# self.path; the echo backend now reports the request line's raw target, which is what nginx sent.
