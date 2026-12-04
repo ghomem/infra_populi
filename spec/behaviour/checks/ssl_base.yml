@@ -40,6 +40,7 @@ outcomes:
   from: manifests/ssl_base.pp:85-92
   checks:
   - other-owners-and-groups
+  - owners-www-data-reads-the-key-and-another-user-cannot
 - outcome: a warning notify for services other than nginx and postfix
   from: manifests/ssl_base.pp:94-97
   uncovered:
@@ -238,6 +239,26 @@ checks:
   expect:
     rc: 0
     stdout: \Awww-data:www-data 600\nwww-data:www-data 644\n\Z
+- id: owners-www-data-reads-the-key-and-another-user-cannot
+  variant: owners
+  what: with owner and group www-data the key is readable by that account (a web server dropping to it can load it) and by
+    no other non-root account (nobody is refused)
+  control: negative
+  derived_from:
+  - path: manifests/ssl_base.pp
+    lines: 86-93
+    text: owner  => $owner,
+  probe: |
+    runuser -u www-data -- head -c 27 /etc/ssl/private/p8test.key >/dev/null 2>&1 && echo "www-data reads" || echo "www-data refused"
+    runuser -u nobody -- head -c 27 /etc/ssl/private/p8test.key >/dev/null 2>&1 && echo "nobody reads" || echo "nobody refused"
+  mismatch:
+    varies: the first account (the syslog account, neither the owner nor in the group, in place of www-data)
+    probe: |
+      runuser -u syslog -- head -c 27 /etc/ssl/private/p8test.key >/dev/null 2>&1 && echo "www-data reads" || echo "www-data refused"
+      runuser -u nobody -- head -c 27 /etc/ssl/private/p8test.key >/dev/null 2>&1 && echo "nobody reads" || echo "nobody refused"
+  expect:
+    rc: 0
+    stdout: \Awww-data reads\nnobody refused\n\Z
 - id: on-redhat-the-key-is-in-pki-tls-private
   variant: rhel
   what: on RedHat the key is /etc/pki/tls/private/p8test.key, root:root 0600, and the bundle is in /etc/ssl/certs

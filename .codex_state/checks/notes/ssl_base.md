@@ -19,3 +19,6 @@
 # lists both): the key alone drifts, then the run restores it and restarts nginx once; the bundle alone drifts, then the
 # same. The combined pair is gone; each restart probe reads its own noted PID and journal cursor.
 ```
+
+# 2026-12-04, HQ 2026-12-03 ruling 4 (the hand reading: owner and group, 1 production statement each, shown only by stat):
+# owners-www-data-reads-the-key-and-another-user-cannot reads the key as www-data and is refused as nobody.
