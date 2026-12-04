@@ -40,3 +40,12 @@
 # (rc 1), runuser -u nobody -G sudo ran it (rc 0), runuser -u nobody -G nogroup was refused (rc 1). The check now uses
 # runuser; refused is rc 1 (runuser's own exit when the exec is denied). The failed run's results stay.
 ```
+
+# 2026-12-04, HQ 2026-12-03 ruling 4 (static coverage review 20261204T023223Z): three production-set parameters were shown
+# only as state (ssh_acl 37 statements, ssh_strict 37, run_puppet_on_boot 2). Now in effect:
+# - base: 192.0.2.3 joins ssh_acl (suite and local fixtures); a-listed-source-bypasses-the-ssh-limits sends 20 SSH connects
+#   from it and 20 from 192.0.2.2 in a namespace on the node (p8nb): 20 of 20 in, 5 of 20 (firewall_secure's overall burst);
+# - prod (ssh_strict true, acl with 192.0.2.3): prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one;
+# - prod (run_puppet_on_boot true): the set gains `reboot:`, and prod-after-a-reboot-the-boot-ran-the-agent reads, after a
+#   reboot of the prod run's node, puppet_boot_run's unit, its log and the agent's last run (puppet_boot_run's own probe).
+# The RedHat chrony arm the review also named goes to HQ (not changed here).

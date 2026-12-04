@@ -17,6 +17,7 @@ outcomes:
 - outcome: the firewall is firewall_secure (not the extra variant) with the node's ACL whitelisted for SSH, and IPv6 is dropped
   from: manifests/node_base.pp:5, 8, 79-104
   checks:
+  - a-listed-source-bypasses-the-ssh-limits
   - the-firewall-is-firewall-secure-with-the-acl
 - outcome: unattended upgrades are not installed (node_base passes unattended_upgrades false)
   from: manifests/node_base.pp:52-54
@@ -55,6 +56,8 @@ outcomes:
 - outcome: strict SSH, firewall purge off with ignore patterns, and the boot run, when their parameters are set
   from: manifests/node_base.pp:4, 27, 101, 164
   checks:
+  - prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one
+  - prod-after-a-reboot-the-boot-ran-the-agent
   - production-parameters-strict-keep-and-boot-run
   - prod-two-unmanaged-rules-are-planted
   - prod-the-agent-run-keeps-the-matching-rule
@@ -110,6 +113,9 @@ variants:
   why: 'the parameters production sets on node_base (ssh_strict, firewall_strict_purge false with firewall_ignore_patterns:
     37, 11 and 11 node statements; run_puppet_on_boot: 2)'
   params: prod
+reboot:
+  why: run_puppet_on_boot's effect is an agent run at the next boot, which only a real boot of the prod run's node shows
+    (HQ 2026-12-03 ruling 4)
 checks:
 - id: the-base-components-are-all-applied
   what: one sentinel per component node_base applies on Ubuntu, each from that component's code
@@ -273,6 +279,53 @@ checks:
   expect:
     rc: 0
     stdout: \Ano-unit\nno-script\n\Z
+- id: a-listed-source-bypasses-the-ssh-limits
+  what: 'the base run''s ssh_acl (the harness''s source and 192.0.2.3) reaches firewall_secure, whose rule 100 accepts a listed
+    source before any SSH limit: from a network namespace on the node, 20 simultaneous new SSH connections from 192.0.2.3 all get
+    in, while 20 from an unlisted source (192.0.2.2) are cut to the overall limit''s burst of 5'
+  control: negative
+  timeout: 150
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: '101'
+    text: 'class { ''puppet_infrastructure::firewall_secure'': strict => $ssh_strict, acl => $ssh_acl, strict_purge => $firewall_strict_purge,
+      ignore_patterns => $firewall_ignore_patterns, ssh_port => $ssh_port }'
+  - path: manifests/firewall_secure.pp
+    lines: '34'
+    text: '$mylist = unique ( flatten( [ $whitelist, $acl ] ) )'
+  - path: manifests/firewall_secure.pp
+    lines: '83'
+    text: 'firewall { "100 SSH whitelist ${ip}":  chain => ''INPUT'', proto  => ''tcp'', dport  => $ssh_port, source => $ip,  action
+      => ''accept'', }'
+  - path: manifests/node_base.pp
+    lines: '5'
+    text: Array $ssh_acl                                    = [],
+  mutates: 'on the node: creates the network namespace p8nb and the veth pair p8nb0 (node side, 192.0.2.1/24) and p8nb1 (in
+    the namespace, 192.0.2.2/24 and 192.0.2.3/24); after 61 s, 20 parallel TCP connects to port 22 from each source (nc -z, 2 s
+    timeout); counts in /run/p8test-nb/listed.txt'
+  probe: |
+    ip netns add p8nb
+    ip link add p8nb0 type veth peer name p8nb1
+    ip link set p8nb1 netns p8nb
+    ip addr add 192.0.2.1/24 dev p8nb0
+    ip link set p8nb0 up
+    ip netns exec p8nb ip addr add 192.0.2.2/24 dev p8nb1
+    ip netns exec p8nb ip addr add 192.0.2.3/24 dev p8nb1
+    ip netns exec p8nb ip link set lo up
+    ip netns exec p8nb ip link set p8nb1 up
+    sleep 2
+    install -d -m 0700 /run/p8test-nb
+    sleep 61
+    b() { for i in $(seq 20); do (ip netns exec p8nb nc -z -w2 -s "$1" 192.0.2.1 22 >/dev/null 2>&1 && echo in || echo dropped) & done; wait; }
+    {
+      echo "listed: $(b 192.0.2.3 | grep -c '^in$') of 20 in"
+      echo "unlisted: $(b 192.0.2.2 | grep -c '^in$') of 20 in"
+    } > /run/p8test-nb/listed.txt
+  effect: |
+    cat /run/p8test-nb/listed.txt
+  expect:
+    rc: 0
+    stdout: '\Alisted: 20 of 20 in\nunlisted: 5 of 20 in\n\Z'
 - id: on-redhat-firewalld-masked-chrony-and-the-yum-scripts
   variant: rhel
   what: on RedHat firewalld is masked and stopped, chronyd keeps the time, and the local bin holds filesystem_yum's scripts
@@ -347,6 +400,81 @@ checks:
   expect:
     rc: 0
     stdout: '\A-P INPUT DROP\nrate-limit rules: 0\nenabled\nroot:root 750\n\Z'
+- id: prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one
+  variant: prod
+  what: with ssh_strict true (37 production statements) only the ssh_acl reaches SSH; from a network namespace on the node a
+    TCP connection from a listed source (192.0.2.3) gets in and one from an unlisted source (192.0.2.2) is dropped
+  control: negative
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: '101'
+    text: 'class { ''puppet_infrastructure::firewall_secure'': strict => $ssh_strict, acl => $ssh_acl, strict_purge => $firewall_strict_purge,
+      ignore_patterns => $firewall_ignore_patterns, ssh_port => $ssh_port }'
+  - path: manifests/firewall_secure.pp
+    lines: '34'
+    text: '$mylist = unique ( flatten( [ $whitelist, $acl ] ) )'
+  - path: manifests/firewall_secure.pp
+    lines: '83'
+    text: 'firewall { "100 SSH whitelist ${ip}":  chain => ''INPUT'', proto  => ''tcp'', dport  => $ssh_port, source => $ip,  action
+      => ''accept'', }'
+  - path: manifests/firewall_secure.pp
+    lines: '87'
+    text: if ( $strict == true ) {
+  - path: manifests/node_base.pp
+    lines: '4'
+    text: Boolean $ssh_strict                               = false,
+  mutates: 'on the node: creates the network namespace p8nb and the veth pair p8nb0 (node side, 192.0.2.1/24) and p8nb1 (in
+    the namespace, 192.0.2.2/24 and 192.0.2.3/24); one TCP connection attempt to 192.0.2.1:22 from each source address (nc -z,
+    5 s timeout); outcomes in /run/p8test-nb/strict.txt'
+  probe: |
+    ip netns add p8nb
+    ip link add p8nb0 type veth peer name p8nb1
+    ip link set p8nb1 netns p8nb
+    ip addr add 192.0.2.1/24 dev p8nb0
+    ip link set p8nb0 up
+    ip netns exec p8nb ip addr add 192.0.2.2/24 dev p8nb1
+    ip netns exec p8nb ip addr add 192.0.2.3/24 dev p8nb1
+    ip netns exec p8nb ip link set lo up
+    ip netns exec p8nb ip link set p8nb1 up
+    sleep 2
+    install -d -m 0700 /run/p8test-nb
+    for src in 192.0.2.3 192.0.2.2; do
+      if ip netns exec p8nb nc -z -w 5 -s "$src" 192.0.2.1 22 2>/dev/null; then echo "$src in"; else echo "$src dropped"; fi
+    done > /run/p8test-nb/strict.txt
+  effect: |
+    cat /run/p8test-nb/strict.txt
+  expect:
+    rc: 0
+    stdout: \A192\.0\.2\.3 in\n192\.0\.2\.2 dropped\n\Z
+- id: prod-after-a-reboot-the-boot-ran-the-agent
+  variant: prod
+  what: 'with run_puppet_on_boot true (2 production statements) the node''s next boot runs the agent: after a reboot,
+    puppet_boot_run.service ran during this boot and succeeded, its log is this boot''s, it ran the agent once and the agent
+    applied its catalog, and the agent''s last run is from this boot'
+  control: negative
+  after_reboot: true
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: 163-165
+    text: if ($run_puppet_on_boot){
+  - path: files/etc/puppet_boot_run.sh
+    lines: 33-36
+    text: timeout "$PUPPET_TIMEOUT" /opt/puppetlabs/bin/puppet agent -t >> "$LOG" 2>&1
+  probe: |
+    boot=$(date -d "$(uptime -s)" +%s)
+    ran=$(systemctl show -p ExecMainStartTimestampMonotonic --value puppet_boot_run.service 2>/dev/null)
+    [ "${ran:-0}" -gt 0 ] 2>/dev/null && echo "the unit ran during this boot"
+    systemctl show -p Result --value puppet_boot_run.service
+    systemctl show -p ExecMainStatus --value puppet_boot_run.service
+    s=$(sed -n 's/^Puppet boot-run started at: //p' /tmp/puppet_boot_run.log 2>/dev/null)
+    [ -n "$s" ] && [ "$(date -d "$s" +%s)" -ge "$boot" ] && echo "its log is this boot's"
+    p8_count '^Running puppet.agent at' /tmp/puppet_boot_run.log
+    p8_count 'Notice: Applied catalog in ' /tmp/puppet_boot_run.log
+    last=$(sed -n 's/^ *last_run: *//p' /opt/puppetlabs/puppet/public/last_run_summary.yaml)
+    [ "${last:-0}" -ge "$boot" ] && echo "the agent's last run is from this boot"
+  expect:
+    rc: 0
+    stdout: \Athe unit ran during this boot\nsuccess\n0\nits log is this boot's\n1\n1\nthe agent's last run is from this boot\n\Z
 - id: prod-two-unmanaged-rules-are-planted
   variant: prod
   what: setup for the next check, two rules Puppet does not manage added to INPUT by hand, one matching the ignore pattern
