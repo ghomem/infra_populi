@@ -11,3 +11,8 @@
 # 2026-11-23 (the sweep, HQ 2026-11-23 ruling 1): other parameters (undeterminable production use: the passwd/ layer)
 # are a check in the variant run `other`; the 23:00 firing names what is missing.
 ```
+
+# 2026-12-04, HQ 2026-12-03 ruling 4 (static review 20261203T233231Z: the other run's basedir, prefix, backdir, ndays and
+# user shown only in the config and the crontab): other-the-cron-users-runs-snapshot-the-basedir-and-keep-ndays runs the
+# cron's own command as its user (nobody) four times and reads the snapshot root, the retention (3), the owner and
+# /etc/default under the prefix in daily.0.

@@ -34,6 +34,7 @@ outcomes:
 - outcome: other users, times, backup points, prefixes or retention counts
   from: manifests/backup_rsnapshot.pp:3
   checks:
+  - other-the-cron-users-runs-snapshot-the-basedir-and-keep-ndays
   - other-parameters-render-the-config-and-the-cron-entry
 variants:
 - name: other
@@ -186,6 +187,40 @@ checks:
     rc: 0
     stdout: \Asnapshot_root /var/tmp/p8test-backups\nretain daily 3\nbackup /etc/default \./p8test-default\n17 4 \* \* \*
       /usr/bin/rsnapshot -c /etc/rsnapshot\.d/rsnapshot-backup_rsnapshot\.conf daily\n\Z
+- id: other-the-cron-users-runs-snapshot-the-basedir-and-keep-ndays
+  variant: other
+  what: 'run as cron would, as the cron''s user (nobody), the cron''s own command four times: the snapshot root is the other
+    backdir (/var/tmp/p8test-backups), it keeps ndays (3) daily snapshots, owned by nobody, and daily.0 holds the other
+    basedir (/etc/default) under the prefix p8test-default'
+  control: negative
+  timeout: 300
+  derived_from:
+  - path: manifests/backup_rsnapshot.pp
+    lines: 11-17
+    text: command => "/usr/bin/rsnapshot -c ${myconffile} daily",
+  - path: templates/backup/rsnapshot.conf.erb
+    lines: '4'
+    text: "snapshot_root\t<%= @backdir %>"
+  - path: templates/backup/rsnapshot.conf.erb
+    lines: '7'
+    text: "retain\tdaily\t<%= @ndays %>"
+  - path: templates/backup/rsnapshot.conf.erb
+    lines: '12'
+    text: "backup\t<%= @basedir %>\t./<%= @prefix %>"
+  mutates: runs, as nobody, the command of nobody's rsnapshot cron entry four times (rsnapshot creates the snapshot root
+    /var/tmp/p8test-backups and its daily.N snapshots, a lockfile under /tmp and log lines through logger)
+  probe: |
+    cmd=$(crontab -l -u nobody | grep -v '^#' | grep rsnapshot | sed -E 's/^([^ ]+ +){5}//')
+    for i in 1 2 3 4; do runuser -u nobody -- sh -c "$cmd" >/dev/null 2>&1 || echo "run $i failed"; done
+  effect: |
+    b=/var/tmp/p8test-backups
+    ls -1 "$b" 2>/dev/null | sort -V | tr '\n' ' '; echo
+    stat -c '%U' "$b/daily.0" 2>/dev/null
+    f=$(find "$b/daily.0/p8test-default" -path '*/default/useradd' -type f 2>/dev/null | head -1)
+    [ -n "$f" ] && cmp -s "$f" /etc/default/useradd && echo "daily.0 holds /etc/default under p8test-default"
+  expect:
+    rc: 0
+    stdout: \Adaily\.0 daily\.1 daily\.2 \nnobody\ndaily\.0 holds /etc/default under p8test-default\n\Z
 apply:
   resource_type: define
   node: ubuntu
