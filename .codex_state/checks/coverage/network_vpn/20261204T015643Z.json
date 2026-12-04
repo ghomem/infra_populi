@@ -1,0 +1,78 @@
+{
+ "class": "network_vpn",
+ "at": "20261204T015643Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "FAIL",
+ "commit": "bb6ec1c50816",
+ "check_file_sha256": "5e5e6ff3c6ee136e8ee82c5f590e4341c8566d9a8ca9b2c2e18e52d0b5f317d7",
+ "content_sha256": "5e5e6ff3c6ee136e8ee82c5f590e4341c8566d9a8ca9b2c2e18e52d0b5f317d7",
+ "deferred": false,
+ "items": 7,
+ "coverage": [
+  {
+   "item": "param base wan_iface",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-client-resolves-and-reaches-the-wan-through-the-server",
+    "observes": "a VPN client's TCP connection leaves through the WAN interface p8test0 and the WAN-side server sees the server's WAN address 203.0.113.50 (forwarding and masquerade on wan_iface in effect)"
+   }
+  },
+  {
+   "item": "param base openvpn_static_ip",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "client-connects-and-resolves-through-the-vpn-nameserver",
+    "observes": "the connected client receives DNS 198.51.100.1 (the static IP, the default of openvpn_client_dns) in PUSH_REPLY and the nameserver at 198.51.100.1 answers it through the tunnel"
+   }
+  },
+  {
+   "item": "param base openvpn_network",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "client-connects-and-resolves-through-the-vpn-nameserver",
+    "observes": "bind answers a query from the client's tunnel address in 198.51.100.0/24, which only the allow-query entry built from openvpn_network admits"
+   }
+  },
+  {
+   "item": "param base openvpn_broadcast",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base openvpn_pool_start",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "client-connects-and-resolves-through-the-vpn-nameserver",
+    "observes": "the client's tap interface gets an address from the bridged pool 198.51.100.1xx/24"
+   }
+  },
+  {
+   "item": "param base openvpn_pool_end",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "client-connects-and-resolves-through-the-vpn-nameserver",
+    "observes": "the client's tap interface gets an address inside the pool bounded by 198.51.100.200"
+   }
+  },
+  {
+   "item": "param clientdns openvpn_client_dns",
+   "tool_status": "rendering only",
+   "entry": {
+    "gap": "production sets it (1 node statement), but the clientdns run's only check, another-client-dns-is-pushed, greps the server's config for the push line (rendering); no check of that run connects a client and reads DNS 9.9.9.9 in its PUSH_REPLY, although the runner can give the variant the ubuntu2 peer (peer.runs) as the base run's client-connects check does; no open row names it (its outcomes row maps the rendering check)"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "param clientdns openvpn_client_dns"
+ ],
+ "gaps_routed": [
+  {
+   "item": "param clientdns openvpn_client_dns",
+   "goes_to": "ruling 4 queue",
+   "production": "1",
+   "why": "production sets it (1 node statement), but the clientdns run's only check, another-client-dns-is-pushed, greps the server's config for the push line (rendering); no check of that run connects a client and reads DNS 9.9.9.9 in its PUSH_REPLY, although the runner can give the variant the ubuntu2 peer (peer.runs) as the base run's client-connects check does; no open row names it (its outcomes row maps the rendering check)"
+  }
+ ]
+}
