@@ -1,0 +1,103 @@
+{
+ "class": "nginx_static_domain",
+ "at": "20261204T022634Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "14ebe36eb018",
+ "check_file_sha256": "836be3240993cf7211ed01804d4bae72e1b563b20824e1c2c2446b5f227e9ce3",
+ "content_sha256": "836be3240993cf7211ed01804d4bae72e1b563b20824e1c2c2446b5f227e9ce3",
+ "deferred": false,
+ "items": 11,
+ "coverage": [
+  {
+   "item": "branch manifests/nginx_static_domain.pp:63-67",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-https-is-served-with-the-key-from-pki-tls-private",
+    "observes": "on rhel9 nginx -T names ssl_certificate_key /etc/pki/tls/private/p8test.key (the RedHat ssl_private_dir) and the certificate served over HTTPS carries that key's public key, so the handshake used the key from the RedHat arm's directory"
+   }
+  },
+  {
+   "item": "branch manifests/nginx_static_domain.pp:67-71",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "prod-serves-the-letsencrypt-shaped-files",
+    "observes": "on ubuntu nginx -T names ssl_certificate_key /etc/ssl/private/p8test-key.pem (the default arm's ssl_private_dir) and ssl_certificate /etc/ssl/certs/p8test.nginx.bundle.pem, and the certificate served over HTTPS is that bundle's, so nginx serves TLS with the key from the default arm's directory"
+   }
+  },
+  {
+   "item": "param base domain",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "http-redirects-to-https-same-host",
+    "observes": "plain HTTP with Host p8test.example.com answers 301 to https://p8test.example.com/<same path and query>, the domain in the redirect string and the redirector's server_name"
+   }
+  },
+  {
+   "item": "param base www_root",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "https-serves-www-root",
+    "observes": "a file of /var/www/html fetched over HTTPS for the domain is byte-identical to the file on disk (sha256), so the server's root is www_root"
+   }
+  },
+  {
+   "item": "param base static_sslprefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "served-certificate-is-the-bundle",
+    "observes": "the certificate presented on 443 for the domain has the same sha256 fingerprint as /etc/ssl/certs/p8test.nginx.bundle.crt, the path built from static_sslprefix"
+   }
+  },
+  {
+   "item": "param base ssl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "https-serves-www-root",
+    "observes": "with ssl true the HTTPS server (https_ensure present) answers for the domain and serves www_root content over TLS on 443"
+   }
+  },
+  {
+   "item": "param base manage_ssl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "https-name-verifies",
+    "observes": "the certificate bundle that ssl_nginx_domain (declared only when manage_ssl is true) deploys is served and verifies against its CA with hostname p8test.example.com (Verification: OK); on the clean node the control fails"
+   }
+  },
+  {
+   "item": "param base redirect_to_https",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "http-redirects-to-https-same-host",
+    "observes": "plain HTTP for the domain is answered by the main redirector with 301 to https://p8test.example.com keeping path and query, the redirect_to_https-without-www arm"
+   }
+  },
+  {
+   "item": "param prod letsencrypt_certificate",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-serves-the-letsencrypt-shaped-files",
+    "observes": "nginx -T uses /etc/ssl/certs/p8test.nginx.bundle.pem and /etc/ssl/private/p8test-key.pem (the letsencrypt arm's paths) and the certificate served for the domain has the fingerprint of that .pem bundle, not the Puppet CA's (mismatch)"
+   }
+  },
+  {
+   "item": "param prod server_default_create",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-an-unknown-host-gets-404-from-the-default-server",
+    "observes": "a request for an unknown Host gets 404 over HTTP and HTTPS, which only the default server (server_default_create true, return 404) gives: without it the redirector would 301 and the HTTPS server would serve the page, as the mismatch for the domain shows"
+   }
+  },
+  {
+   "item": "param rhel www_root",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "on-redhat-https-serves-www-root",
+    "observes": "on rhel9 a file of /usr/share/nginx/html fetched over HTTPS for the domain is byte-identical to the file on disk, so the server's root is the rhel run's www_root"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
