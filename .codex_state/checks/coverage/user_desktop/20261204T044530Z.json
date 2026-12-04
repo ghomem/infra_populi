@@ -1,0 +1,76 @@
+{
+ "class": "user_desktop",
+ "at": "20261204T044530Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "0a00d6a6b936",
+ "check_file_sha256": "3d4b37259fac9534681382faeebc1529e57698711d0a10a073043ffbae77607e",
+ "content_sha256": "3d4b37259fac9534681382faeebc1529e57698711d0a10a073043ffbae77607e",
+ "deferred": false,
+ "items": 8,
+ "coverage": [
+  {
+   "item": "param base myname",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "user-with-own-primary-group",
+    "observes": "getent passwd p8testuser returns the GECOS field 'P8 Test User', the given myname as the account's comment that every NSS consumer reads (Hashman writes myname for production desktop users, so not production-unset)"
+   }
+  },
+  {
+   "item": "param base myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-given-password-logs-in",
+    "observes": "su to p8testuser from an unprivileged account in a pty succeeds with the test password the fixture hash encodes and is refused (Authentication failure) with a wrong one: the given hash authenticates"
+   }
+  },
+  {
+   "item": "param base mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base mygrouplist",
+   "tool_status": "state read only",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param sudofirst mygrouplist",
+   "tool_status": "state read only",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param hashman ignorekey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "hashman-the-account-as-hashman-declares-it",
+    "observes": "with ignorekey true the applied catalog holds 0 Ssh_authorized_key resources and the home at rest has no .ssh/authorized_keys: no key is managed for the Hashman-declared user"
+   }
+  },
+  {
+   "item": "param hashman myppsigs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "hashman-the-wrapped-passphrase-is-pushed",
+    "observes": "myppsigs is read only in user_base:108's gate (and a notice); with it and myppwrapped non-empty the branch runs: wrapped-passphrase.b64 (p8testuser 0600) equals the given value and the decoded wrapped-passphrase beside it matches, replacing the one the node fixture's ecryptfs-setup-private bootstrap wrote; hashman-the-login-password-unwraps-the-mount-passphrase then shows that file unwraps with the login password"
+   }
+  },
+  {
+   "item": "param hashman myppwrapped",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "hashman-the-login-password-unwraps-the-mount-passphrase",
+    "observes": "the wrapped-passphrase file (which hashman-the-wrapped-passphrase-is-pushed shows is the decoded given myppwrapped, not the fixture's bootstrap one) unwraps with the login password to the mount passphrase p8test-mount-not-a-secret whose signature Private.sig carries; a wrong password does not (mismatch); hashman-the-pushed-passphrase-opens-the-home mounts the home with it"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
