@@ -94,15 +94,22 @@ outcomes:
     - failover
     evidence: '{SITE:fleet-usage} (2026-12-03, fleet_variants.py count): no production node statement sets failover on
       rsyslog_client (failover_ip, check_names and target_ip read 0 too), and no class of the repository sets it'
+- outcome: without forward_auth_log (the default; 35 production statements run on it) a line written to /var/log/auth.log is
+    not forwarded, while syslog lines are
+  from: manifests/rsyslog_client.pp:11; templates/rsyslog/forward_simple.conf.epp:26
+  checks:
+  - failover-a-line-is-written-to-auth-log
+  - failover-the-auth-log-line-is-not-forwarded-by-default
 variants:
 - name: options
   why: 'forward_auth_log (a production node sets it), ssldir_override (a production node sets it; here /etc/puppetlabs/puppet/./ssl,
-    whose text differs from the default so the catalog shows the override taken), port (production nodes set it; here 10514),
+    a copy of the node''s ssldir whose CA file carries a marker line, so the deployed files show their source), port (production nodes set it; here 10514),
     check_names (node_base_desktop passes it) and a failover target (production use undeterminable from node files: no statement
     sets it, no composite either; tested with the others); the peer listens on 10514 only, so a line it receives came on the
     port given, and its Puppet certificate names the target, so name checking can admit it and a wrong permitted name refuse
     it'
   params: options
+  node_fixture: p8test_ssldir_copy
 - name: failover
   why: 'the failover switch: the first target is a name pinned to a loopback address where nothing listens (so rsyslog suspends
     that action at once, touching no other host), the failover target is the peer'
@@ -373,8 +380,10 @@ checks:
     stdout: \A1\n1\n1\n2\n2\n1\np8test-failover\.invalid\n1\n\Z
 - id: options-copy-the-tls-files-from-the-ssldir-override
   variant: options
-  what: with ssldir_override /etc/puppetlabs/puppet/./ssl, the catalog takes the three TLS files from that path as given,
-    and the copies are the node's Puppet CA, certificate and key byte for byte
+  what: 'with ssldir_override /var/tmp/p8test-ssldir (a copy of the node''s ssldir whose CA file ends with a marker line, from
+    the node fixture), the catalog takes the three TLS files from that directory, and the files rsyslog reads are that
+    directory''s: the deployed CA file ends with the marker, and the certificate and key are the copy''s, byte for byte. The
+    run''s TLS sessions (options-a-line-arrives-under-name-checking-on-the-port) are made with these files'
   control: negative
   derived_from:
   - path: manifests/rsyslog_client.pp
@@ -387,13 +396,14 @@ checks:
     lines: 49-71
     text: source  => "${ssldir}/private_keys/${certname}.pem",
   probe: |
-    c=$(hostname); s=/etc/puppetlabs/puppet/ssl; t=/etc/rsyslog.d/tls
+    c=$(hostname); o=/var/tmp/p8test-ssldir; t=/etc/rsyslog.d/tls
     python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); [print(r["title"], r["parameters"].get("source")) for r in d["resources"] if r["type"] == "File" and r["title"].startswith("/etc/rsyslog.d/tls/")]' /opt/puppetlabs/puppet/cache/client_data/catalog/$c.json | sed "s/$c/NODE/g" | sort
-    cmp -s $s/certs/ca.pem $t/ca.pem && cmp -s $s/certs/$c.pem $t/$c.pem && cmp -s $s/private_keys/$c.pem $t/$c.key && echo same-as-puppet
+    tail -n1 $t/ca.pem
+    cmp -s $o/certs/ca.pem $t/ca.pem && cmp -s $o/certs/$c.pem $t/$c.pem && cmp -s $o/private_keys/$c.pem $t/$c.key && echo same-as-the-override
   expect:
     rc: 0
-    stdout: \A/etc/rsyslog\.d/tls/NODE\.key /etc/puppetlabs/puppet/\./ssl/private_keys/NODE\.pem\n/etc/rsyslog\.d/tls/NODE\.pem
-      /etc/puppetlabs/puppet/\./ssl/certs/NODE\.pem\n/etc/rsyslog\.d/tls/ca\.pem /etc/puppetlabs/puppet/\./ssl/certs/ca\.pem\nsame-as-puppet\n\Z
+    stdout: \A/etc/rsyslog\.d/tls/NODE\.key /var/tmp/p8test-ssldir/private_keys/NODE\.pem\n/etc/rsyslog\.d/tls/NODE\.pem
+      /var/tmp/p8test-ssldir/certs/NODE\.pem\n/etc/rsyslog\.d/tls/ca\.pem /var/tmp/p8test-ssldir/certs/ca\.pem\n# p8test ssldir_override copy\nsame-as-the-override\n\Z
 - id: options-the-peer-runs-a-tls-log-server-on-the-port
   variant: options
   what: setup for the options variant's forwarding checks, an rsyslog TLS listener on the peer's 10514 (the port the variant
@@ -670,6 +680,51 @@ checks:
   expect:
     rc: 0
     stdout: '\A{{NODE_NAME}} p8test-rsyslog-failover: ?p8test-failover-token\n\Z'
+- id: failover-a-line-is-written-to-auth-log
+  variant: failover
+  what: 'setup for the next check, in the failover run (forward_auth_log false, its default: 35 production statements run
+    on it): a token line is appended to /var/log/auth.log directly, then a line is logged through syslog'
+  control: negative
+  derived_from:
+  - path: manifests/rsyslog_client.pp
+    lines: '11'
+    text: Boolean           $forward_auth_log = false,
+  - path: templates/rsyslog/forward_simple.conf.epp
+    lines: '26'
+    text: <% if $forward_auth_log { -%>
+  mutates: appends one line holding p8test-failover-authlog-token to /var/log/auth.log, logs p8test-failover-after-authlog
+    through logger, and waits 5 s
+  probe: |
+    echo "$(date '+%b %e %T') $(hostname) p8test-authlog: p8test-failover-authlog-token" >> /var/log/auth.log
+    logger -t p8test-rsyslog-failover p8test-failover-after-authlog
+    sleep 5
+  effect: |
+    grep -c p8test-failover-authlog-token /var/log/auth.log
+  expect:
+    rc: 0
+    stdout: \A1\n\Z
+- id: failover-the-auth-log-line-is-not-forwarded-by-default
+  variant: failover
+  what: with forward_auth_log false (the default) nothing reads /var/log/auth.log for forwarding, so the log server (the peer,
+    the failover target) received the syslog line logged after it and not the line written to auth.log
+  control: negative
+  host: peer
+  derived_from:
+  - path: manifests/rsyslog_client.pp
+    lines: '11'
+    text: Boolean           $forward_auth_log = false,
+  - path: templates/rsyslog/forward_simple.conf.epp
+    lines: '26'
+    text: <% if $forward_auth_log { -%>
+  mutates: none beyond reading the peer's received log (declared mutating so it runs after the node's lines were sent)
+  probe: |
+    true
+  effect: |
+    echo "syslog line: $(grep -c p8test-failover-after-authlog /var/log/p8test-remote.log)"
+    echo "auth.log line: $(grep -c p8test-failover-authlog-token /var/log/p8test-remote.log)"
+  expect:
+    rc: 0
+    stdout: '\Asyslog line: 1\nauth\.log line: 0\n\Z'
 - id: on-redhat-the-peer-runs-a-tls-log-server
   variant: rhel
   what: setup for the rhel variant's forwarding checks, an rsyslog TLS listener on the peer's 6514 with the peer's own Puppet

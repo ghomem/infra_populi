@@ -77,3 +77,12 @@
 # The same edit cites the failover row's first-target line (forward_simple.conf.epp:20, `*.* @@<target>:<port>`): its
 # checks show the dead first target and the session to the failover, so the failover run's `target` was shown in effect
 # but uncited (HQ 2026-12-03 ruling 4, group A: cited at the set's next run).
+# 2026-12-04, HQ 2026-12-03 rulings 4 and (2) 1 and 3, rsyslog_client's one ruling-4 cycle:
+# - forward_auth_log's default (35 production statements run on it; no check showed it): the failover run (which keeps
+#   the default) appends a token line to /var/log/auth.log and logs a syslog line after it; the peer, its log server,
+#   received the syslog line and not the auth.log line (failover-a-line-is-written-to-auth-log,
+#   failover-the-auth-log-line-is-not-forwarded-by-default; a new outcome row).
+# - ssldir_override: the options run passed the default directory spelled differently, so the copy could not show its
+#   source. It now passes /var/tmp/p8test-ssldir, a copy of the node's ssldir whose CA file ends with a marker comment
+#   (node fixture p8test_ssldir_copy, in the suite and the engine); the deployed CA file ends with the marker and the
+#   cert and key are the copy's, and the run's TLS sessions use them.
