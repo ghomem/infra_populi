@@ -1,0 +1,143 @@
+{
+ "class": "user_base",
+ "at": "20261204T044105Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "FAIL",
+ "commit": "587e81ba05d3",
+ "check_file_sha256": "cdff91d7623d4ffa7579e617f391a50d86a2ea3ba797b775fd4d0985e6a9613a",
+ "content_sha256": "cdff91d7623d4ffa7579e617f391a50d86a2ea3ba797b775fd4d0985e6a9613a",
+ "deferred": false,
+ "items": 15,
+ "coverage": [
+  {
+   "item": "param base myname",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "user-and-own-primary-group",
+    "observes": "getent passwd shows the GECOS comment 'P8 Test User', the fixture's myname, on the account"
+   }
+  },
+  {
+   "item": "param base myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-password-logs-in-and-a-wrong-one-is-refused",
+    "observes": "su as nobody to p8testuser succeeds with the password whose hash is the fixture's myhash and is refused with a wrong one"
+   }
+  },
+  {
+   "item": "param base ignorekey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-pushed-key-logs-in",
+    "observes": "with ignorekey false the ssh_authorized_key is declared: the private half of the pushed key logs in to 127.0.0.1 as p8testuser"
+   }
+  },
+  {
+   "item": "param base mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-pushed-key-logs-in",
+    "observes": "the private half of the fixture's mykey logs p8testuser in over SSH (and the-pushed-key-is-the-only-authorized-key shows its fingerprint as the only key)"
+   }
+  },
+  {
+   "item": "param locked myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-locked-hash-with-other-home-shell-and-groups",
+    "observes": "with the '!'-prefixed hash passwd -S reports L (locked) and the only authorized key begins with userlocked, the unusable dummy key of the locked branch"
+   }
+  },
+  {
+   "item": "param locked mygrouplist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-locked-hash-with-other-home-shell-and-groups",
+    "observes": "with mygrouplist [users] id -gn reports users as the primary group and the home is group-owned by users"
+   }
+  },
+  {
+   "item": "param locked myhome",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-locked-hash-with-other-home-shell-and-groups",
+    "observes": "getent passwd shows home /srv/p8testhome, the directory exists owned by p8testuser, and the key is written to /srv/p8testhome/.ssh/authorized_keys"
+   }
+  },
+  {
+   "item": "param locked myhomemode",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-locked-hash-with-other-home-shell-and-groups",
+    "observes": "stat of /srv/p8testhome shows mode 700, the fixture's myhomemode 0700, owner p8testuser group users"
+   }
+  },
+  {
+   "item": "param locked user_shell",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-locked-hash-with-other-home-shell-and-groups",
+    "observes": "getent passwd shows the login shell /bin/sh, the fixture's user_shell"
+   }
+  },
+  {
+   "item": "param emptykey mykey",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "an-empty-key-pushes-an-unusable-key",
+    "observes": "with mykey '' the single entry of the authorized_keys file sshd consults is the emptykey<random> dummy, which is no valid key blob and has no private half, so no key can log in"
+   }
+  },
+  {
+   "item": "param ignorekey ignorekey",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "with-ignorekey-no-key-is-pushed",
+    "observes": "with ignorekey true the account exists but /home/p8testuser/.ssh/authorized_keys holds no key (absent), where the base run with the same key has one"
+   }
+  },
+  {
+   "item": "param ecryptfs ignorekey",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "gap": "the ecryptfs run sets ignorekey true, the encrypted-home case the parameter exists for (manifest line 93: 'needed to avoid puppet errors on encrypted homedir scenarios'), but no check of that run observes its effect: none reads /home/p8testuser/.ssh (the unmounted home's stub, where a pushed key would land) to show no key/.ssh is written for the encrypted-home user; the ignorekey run shows it only for an unencrypted home on ubuntu, and a check of another run does not count; the kubuntu run could show it, and no uncovered row names it"
+   }
+  },
+  {
+   "item": "param ecryptfs myppsigs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "ecryptfs-the-login-password-unwraps-the-mount-passphrase",
+    "observes": "myppsigs non-empty (with myppwrapped) enables the passphrase branch (line 108): the pushed wrapped passphrase unwraps with the login password to the mount passphrase whose signature the private directory carries"
+   }
+  },
+  {
+   "item": "param ecryptfs myppwrapped",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "ecryptfs-the-pushed-passphrase-opens-the-home",
+    "observes": "the wrapped passphrase written from myppwrapped (b64 file decoded by the exec) unwraps with the login password and the resulting mount passphrase mounts the encrypted home, whose .profile is readable"
+   }
+  },
+  {
+   "item": "param sudogroup mygrouplist",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "sudogroup-a-list-beginning-with-sudo-keeps-the-own-group",
+    "observes": "with mygrouplist [sudo, users] id -gn reports p8testuser (the own group stays primary, the sudo/wheel arm of line 25) and id -Gn lists the memberships p8testuser, sudo, users"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "param ecryptfs ignorekey"
+ ],
+ "gaps_routed": [
+  {
+   "item": "param ecryptfs ignorekey",
+   "goes_to": "ruling 4 queue",
+   "production": "undeterminable",
+   "why": "the ecryptfs run sets ignorekey true, the encrypted-home case the parameter exists for (manifest line 93: 'needed to avoid puppet errors on encrypted homedir scenarios'), but no check of that run observes its effect: none reads /home/p8testuser/.ssh (the unmounted home's stub, where a pushed key would land) to show no key/.ssh is written for the encrypted-home user; the ignorekey run shows it only for an unencrypted home on ubuntu, and a check of another run does not count; the kubuntu run could show it, and no uncovered row names it"
+  }
+ ]
+}
