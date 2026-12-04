@@ -1,0 +1,39 @@
+{
+ "class": "sysmon_fs_health",
+ "at": "20261204T041721Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "48e43b365e14",
+ "check_file_sha256": "5e63ee9bd405c0d31cb5ee4fe78931a938914cb276b6bc855624c24380da2b74",
+ "content_sha256": "5e63ee9bd405c0d31cb5ee4fe78931a938914cb276b6bc855624c24380da2b74",
+ "deferred": false,
+ "items": 3,
+ "coverage": [
+  {
+   "item": "param base basedir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "check-reports-critical-on-read-errors",
+    "observes": "the rendered script checks the tree at the basedir /var/tmp/p8test-fs-health: with a block of the file f1 under that path failing it names /var/tmp/p8test-fs-health/f1 in CRITICAL 'error checking md5sum' with exit 2, so the script reads exactly the configured directory (the empty-tree and healthy-tree checks likewise change only that directory and flip the verdict)"
+   }
+  },
+  {
+   "item": "param base size_threshold",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "check-reports-critical-on-an-empty-tree",
+    "observes": "the empty basedir (du 4 KB, not above the threshold 8) is reported CRITICAL 'storage space is empty' exit 2, while check-reports-ok-on-a-healthy-tree's 20 KB tree (above 8) passes the size check and reports OK exit 0: the threshold comparison as rendered decides the verdict"
+   }
+  },
+  {
+   "item": "param base nfiles",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "check-reports-critical-on-read-errors",
+    "observes": "with NFILES 3 and exactly three files (f1, f2, sub/f3) every file is read, so the failing f1 is always md5summed and reported CRITICAL 'error checking md5sum for .../f1' exit 2; a smaller sample would miss it in some runs, so the deterministic result shows the configured sample size in effect"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
