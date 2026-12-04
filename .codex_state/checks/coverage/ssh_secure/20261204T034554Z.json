@@ -1,0 +1,47 @@
+{
+ "class": "ssh_secure",
+ "at": "20261204T034554Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "34d7942c2cfa",
+ "check_file_sha256": "ef1f5be3bbadb3c5630fd29dc0ec8220421dd21aff2e59be6722ecbe2f823527",
+ "content_sha256": "ef1f5be3bbadb3c5630fd29dc0ec8220421dd21aff2e59be6722ecbe2f823527",
+ "deferred": false,
+ "items": 4,
+ "coverage": [
+  {
+   "item": "branch manifests/ssh_secure.pp:15-19",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-service-and-the-admin-group",
+    "observes": "on the rhel9 run, the arm's service name: the unit sshd is active after apply; and its admin group: sshd's effective AllowGroups (sshd -T) begins wheel naemon. The same run's on-redhat-an-idle-session-is-ended-after-the-interval logs p8testin (ssh_in) in through that sshd, so the AllowGroups list it carries is enforced there"
+   }
+  },
+  {
+   "item": "branch manifests/ssh_secure.pp:19-23",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "allow-groups",
+    "observes": "on the ubuntu base run, sshd's effective AllowGroups is sudo naemon p8testgroup ssh_in (the default arm's admin group sudo); the same run's login checks (a-key-login-in-an-allowed-group-works, a-key-login-outside-the-allowed-groups-is-refused) show that list enforced by the running service ssh, and password-and-root-logins-are-refused reads the refusal from ssh.service's journal, the arm's service name"
+   }
+  },
+  {
+   "item": "param base client_alive_interval",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "an-idle-session-is-ended-after-the-interval",
+    "observes": "with client_alive_interval 30 (base fixture), an idle loopback session as p8testin is ended by the server within 29-45 s, so its 'sleep 60; echo still-connected' never prints"
+   }
+  },
+  {
+   "item": "param password password_authentication",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "with-password-authentication-a-password-logs-in",
+    "observes": "with password_authentication true (password fixture), p8testpw (ssh_in) logs in to 127.0.0.1 with its password alone (publickey off) and id -un prints p8testpw, while a wrong password gets Permission denied"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
