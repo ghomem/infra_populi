@@ -1,0 +1,78 @@
+{
+ "class": "user_desktop_sudoer",
+ "at": "20261204T044955Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "e849b7408569",
+ "check_file_sha256": "4894f95a572f2bb090e00bc00629c597ae2951cc5f9e1a2d88be961cf2c0bf98",
+ "content_sha256": "4894f95a572f2bb090e00bc00629c597ae2951cc5f9e1a2d88be961cf2c0bf98",
+ "deferred": false,
+ "items": 8,
+ "coverage": [
+  {
+   "item": "param base myname",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "user-with-own-primary-group",
+    "observes": "the account's passwd GECOS field read with getent is 'P8 Test User', the myname the run passes through to user_base's user comment"
+   }
+  },
+  {
+   "item": "param base myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-given-password-logs-in",
+    "observes": "su to p8testuser from an unprivileged account succeeds with the test password whose hash the run passes as myhash, and a wrong password gets Authentication failure: the hash is the account's working login password"
+   }
+  },
+  {
+   "item": "param base mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base mygrouplist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "user-with-own-primary-group",
+    "observes": "the account's primary group (passwd gid resolved with getent) is users, the first group of mygrouplist ['users'] prepended to the built list; desktop-and-admin-groups also reads users among the account's groups"
+   }
+  },
+  {
+   "item": "param sudofirst mygrouplist",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "sudofirst-the-own-group-stays-primary",
+    "observes": "with mygrouplist ['sudo'] the account's primary group (id -gn) is its own group p8testuser, user_base.pp:25-26's sudo arm, and the account is a member of sudo"
+   }
+  },
+  {
+   "item": "param hashman ignorekey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "hashman-the-account-as-hashman-declares-it",
+    "observes": "with ignorekey true the applied catalog holds no Ssh_authorized_key and no authorized_keys file exists in the home (with ignorekey false user_base.pp:94-100 would push the default 'dummykey' and create that file)"
+   }
+  },
+  {
+   "item": "param hashman myppsigs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "hashman-the-pushed-passphrase-opens-the-home",
+    "observes": "myppsigs's only effect in user_base is gating, with myppwrapped, the branch at user_base.pp:108 (otherwise it is decoded for a notice only); the check shows that branch's result: the pushed wrapped passphrase, unwrapped with the login password, mounts the encrypted home and its files are readable"
+   }
+  },
+  {
+   "item": "param hashman myppwrapped",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "hashman-the-pushed-passphrase-opens-the-home",
+    "observes": "the wrapped passphrase the run passes as myppwrapped, written as .b64 and decoded by user_base's exec, unwraps with the login password to the mount passphrase that mounts the encrypted home read-only, with .profile readable"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
