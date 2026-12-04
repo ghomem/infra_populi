@@ -1,0 +1,47 @@
+{
+ "class": "gnome_lock_screen",
+ "at": "20261204T005951Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "9d4d26f8aca7",
+ "check_file_sha256": "3fc2e40c0e63204824fc99ccfdac75a3cfc78d9fefd4057f57dd6aea9bfce825",
+ "content_sha256": "3fc2e40c0e63204824fc99ccfdac75a3cfc78d9fefd4057f57dd6aea9bfce825",
+ "deferred": false,
+ "items": 4,
+ "coverage": [
+  {
+   "item": "param timing screenlock_timeout_minutes",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "another-timeout-and-grace-period-are-served",
+    "observes": "with screenlock_timeout_minutes=10 (timing fixture) dconf, reading through the user profile from the system database compiled by the class's dconf update, serves idle-delay uint32 600 (10*60, manifest line 9), not the default 300; the mismatch profile shows the value comes from the compiled db"
+   }
+  },
+  {
+   "item": "param timing screenlock_grace_seconds",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "another-timeout-and-grace-period-are-served",
+    "observes": "with screenlock_grace_seconds=30 (timing fixture) the compiled system database serves lock-delay uint32 30 to a reader of the user profile, not the default 0"
+   }
+  },
+  {
+   "item": "param gnome screenlock_timeout_minutes",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-gnome-session-locks-after-the-idle-time",
+    "observes": "on the gnome node with screenlock_timeout_minutes=1 an idle autologin GNOME session of p8testuser is locked (logind LockedHint yes) while under 300 s old, i.e. by the class's 60 s idle-delay rather than stock GNOME's 300 s, and GSettings in the session serves idle-delay uint32 60, not writable"
+   }
+  },
+  {
+   "item": "param gnome screenlock_grace_seconds",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-gnome-session-locks-after-the-idle-time",
+    "observes": "on the gnome node with screenlock_grace_seconds=10 the session locks within 300 s (60 s idle + 10 s grace) and GSettings inside the live session serves lock-delay uint32 10, not writable, so the grace GNOME applies is the class's value"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
