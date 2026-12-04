@@ -27,3 +27,15 @@
   # 2026-11-18 authoring correction (run 1, 20261118T220129Z): nginx's return turns the \n of 'Hello World!\n' into a
   # newline, so the body ends with one; the expectation allowed only a literal backslash-n.
 ```
+
+# 2026-12-04, HQ 2026-12-03 ruling 4 (the static coverage review: the prod run's proxied-location parameters shown only in
+# `nginx -T`): the prod run gains an echoing backend on the fixture's 127.0.0.1:8080 (path, X-P8test-Set, a plain-http
+# redirect, a 100 s answer) and requests to the www server through it: the pass suffix and the set header reach the backend,
+# the ad-hoc header (and, in the domain set, the security headers with X-Frame-Options DENY) come back, a backend redirect
+# comes back as https (www_fix_redirect), the other location adds its header, a 100 s backend is waited for (read timeout
+# 121s against the class's 90s), and with SYNs to the backend dropped (an nftables rule) the request ends with 504 after
+# about 31 s (connect timeout). proxy_send_timeout gets an honest uncovered row: with the class's 1m body limit a request
+# body fits the loopback buffers, so nginx never waits to write.
+# The same run adds prod-tls-1-2-is-accepted-too (base_ssl_protocols_prefix; the domain set already shows it), and the rhel
+# run on-redhat-https-is-served-with-the-key-from-pki-tls-private: a TLS handshake on rhel9 serves the deployed certificate,
+# which needs its key from /etc/pki/tls/private (the static sweep's arm gap, routed to HQ, fixed here in the same cycle).
