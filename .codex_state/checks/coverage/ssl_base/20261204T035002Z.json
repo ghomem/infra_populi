@@ -1,0 +1,79 @@
+{
+ "class": "ssl_base",
+ "at": "20261204T035002Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "ac72126df3ee",
+ "check_file_sha256": "dbb4b608459903efd760e60019108580542e31bc070d4c100cb9c26b1f8d6295",
+ "content_sha256": "dbb4b608459903efd760e60019108580542e31bc070d4c100cb9c26b1f8d6295",
+ "deferred": false,
+ "items": 8,
+ "coverage": [
+  {
+   "item": "branch manifests/ssl_base.pp:57-62",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-key-is-in-pki-tls-private",
+    "observes": "on the rhel9 run the key is deployed at /etc/pki/tls/private/p8test.key root:root 0600 (the RedHat ssl_private_dir) while the bundle stays in /etc/ssl/certs (the arm's ssl_certs_dir)"
+   }
+  },
+  {
+   "item": "branch manifests/ssl_base.pp:62-67",
+   "tool_status": "NOT COVERED",
+   "entry": {
+    "check": "the-key-is-private-and-matches-the-certificate",
+    "observes": "on the ubuntu base run the key sits in the default arm's /etc/ssl/private (p8test.key, root:root 0600) and its public key equals that of the first certificate of the bundle in the default arm's /etc/ssl/certs; the tool missed it because the check cites lines 77-92, not 62-67"
+   }
+  },
+  {
+   "item": "param base myprefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-bundle-is-the-leaf-then-its-issuer",
+    "observes": "the prefix p8test selects both the sources (p8test.crt, p8test.intermediate.crt) and the target name: /etc/ssl/certs/p8test.nginx.bundle.crt holds the server certificate (CN p8test.invalid) then its issuer, and openssl verify of the first against the second returns OK"
+   }
+  },
+  {
+   "item": "param base myservice",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-bundle-is-the-leaf-then-its-issuer",
+    "observes": "myservice nginx names the bundle p8test.nginx.bundle.crt, which exists 0644 with the leaf then the issuer and verifies; nginx is a known service so no warning notify is declared (the apply passes the run-2 gate)"
+   }
+  },
+  {
+   "item": "param base myservicename",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-agent-run-restores-the-key-and-restarts-the-service-once",
+    "observes": "myservicename nginx is the notify target: after the key alone drifts, the agent run restores it and nginx gets a new main PID with exactly one 'Started nginx.service' in its journal since the noted cursor (the bundle counterpart shows the same)"
+   }
+  },
+  {
+   "item": "param letsencrypt letsencrypt_certificate",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "letsencrypt-key-and-bundle",
+    "observes": "the parameter's whole effect within the define is the switch of paths and sources: on the letsencrypt run the key is deployed at /etc/ssl/private/p8test-key.pem root:root 0600 and the bundle at /etc/ssl/certs/p8test.nginx.bundle.pem holds two or more certificates whose first has the deployed key's public key, i.e. a usable key/leaf pair under the Let's Encrypt names; read from the live files, not a grep of rendered text (the mismatch on the second certificate fails)"
+   }
+  },
+  {
+   "item": "param owners owner",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "other-owners-and-groups",
+    "observes": "on the owners run stat of the live files shows /etc/ssl/private/p8test.key www-data:www-data 0600 and the bundle www-data:www-data 0644; file ownership is the parameter's only effect in the define (owner of the key file and of the concat target), so www-data, not root, owns the key it may read"
+   }
+  },
+  {
+   "item": "param owners group",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "other-owners-and-groups",
+    "observes": "on the owners run stat of the live files shows group www-data on both the key (0600) and the bundle (0644); file group is the parameter's only effect in the define (group of the key file and of the concat target)"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
