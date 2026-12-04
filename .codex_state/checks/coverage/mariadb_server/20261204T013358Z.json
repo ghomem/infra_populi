@@ -1,0 +1,79 @@
+{
+ "class": "mariadb_server",
+ "at": "20261204T013358Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "FAIL",
+ "commit": "b9e59c39c2ac",
+ "check_file_sha256": "07e949f1873b2bab0d5b4b30215a7317fccc40a2234377a7a3a133aeef49b2fb",
+ "content_sha256": "07e949f1873b2bab0d5b4b30215a7317fccc40a2234377a7a3a133aeef49b2fb",
+ "deferred": false,
+ "items": 7,
+ "coverage": [
+  {
+   "item": "branch manifests/mariadb_server.pp:69-71",
+   "tool_status": "taken on no lab node kind",
+   "entry": {
+    "gap": "the Ubuntu 18.04 arm (client package libmariadbclient18) is taken by no lab node kind, and no open (uncovered) row of the committed set names it or the missing node kind; HQ 2026-12-02 (2) ruling 5 ordered such a row, it is not in the set yet"
+   }
+  },
+  {
+   "item": "branch manifests/mariadb_server.pp:72-75",
+   "tool_status": "NOT COVERED",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "base run on ubuntu (takes the else arm, client package libmariadb3, 'needed for ed25519 auth client side'): the node's own mysql client authenticates the ed25519 users p8test_mrw and p8test_mro over TCP+TLS (CURRENT_USER p8test_mrw@% / p8test_mro@%), i.e. client-side ed25519 auth works; the check does not cite lines 72-75 (citation pending per HQ 2026-12-02 (2) ruling 5)"
+   }
+  },
+  {
+   "item": "param base root_pw",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "insecure-transport-refused",
+    "observes": "root logs in over TCP to 127.0.0.1 with TLS (tls=connected), which authenticates root@localhost by password (unix_socket does not apply over TCP) with the root password the module set from root_pw and wrote to /root/.my.cnf; root-is-local-only shows root@localhost is the only root account"
+   }
+  },
+  {
+   "item": "param base rw_user",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "the rw user named by rw_user (p8test_mrw) logs in over TLS as p8test_mrw@% and creates and drops a database (ALL on *.*); the-users-are-ed25519-and-require-tls shows it exists at % with ed25519 and ssl_type ANY"
+   }
+  },
+  {
+   "item": "param base rw_hash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "p8test_mrw logs in with the password whose ed25519 hash is rw_hash (CURRENT_USER p8test_mrw@%) and a wrong password is refused with ERROR 1045, so the stored hash is rw_hash's"
+   }
+  },
+  {
+   "item": "param base ro_user",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "the ro user named by ro_user (p8test_mro) logs in over TLS as p8test_mro@% and its CREATE DATABASE is refused with ERROR 1044 (SELECT, SHOW VIEW only)"
+   }
+  },
+  {
+   "item": "param base ro_hash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "p8test_mro logs in with the password whose ed25519 hash is ro_hash (CURRENT_USER p8test_mro@%), so the stored ed25519 hash is ro_hash's"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "branch manifests/mariadb_server.pp:69-71"
+ ],
+ "gaps_routed": [
+  {
+   "item": "branch manifests/mariadb_server.pp:69-71",
+   "goes_to": "HQ",
+   "production": null,
+   "why": "the Ubuntu 18.04 arm (client package libmariadbclient18) is taken by no lab node kind, and no open (uncovered) row of the committed set names it or the missing node kind; HQ 2026-12-02 (2) ruling 5 ordered such a row, it is not in the set yet"
+  }
+ ]
+}
