@@ -1,0 +1,278 @@
+{
+ "class": "docker_container",
+ "at": "20261204T131352Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "without-host-port-the-app-port-is-published-on-loopback: lines 20-24 set myhost_port = app_port when host_port is ''; the appport fixture sets app_port 80 without host_port, and the probe sees 80/tcp published at 127.0.0.1:80 with nginx answering; the mismatch asks the node's host-only address 192.168.56.20 (enp0s8 exists, checked), where a loopback-only publish must not answer",
+  "nonet-the-container-has-no-network-but-loopback: line 91 net => $network; the nonet fixture sets network none, and the probe sees only lo inside the container and a routing table with only its header line, which is what docker's none network gives (bridge would add eth0 and a default route)",
+  "environment-volume-and-command-reach-the-container: lines 62-66 keep only volume sources not starting with / or . as named volumes; with the runopts volumes (/srv/p8test-bind and p8test-vol) the probe sees the bind mount at /p8test-bind, the named volume p8test-vol at /p8test-data and no other docker volume, i.e. no volume created for the host path; env and command checked in the same running container",
+  "purpose covered: Purpose matches the baseline define: pull image at tag (or digest), optional registry login, run it via docker::run under systemd with ports published on 127.0.0.1 only, env/volumes/command/net passed through, remove_container_on_stop false, subscribed to the image. The checks test it in effect: the container runs the image under its unit; the app answers on 127.0.0.1:18080 and not on the host-only address; a killed container is restarted by the service; a stopped service leaves the container exited; removing the image tag makes the next agent run pull it and recreate the container (subscribe); app_port without host_port publishes 127.0.0.1:80; env, a named volume, a bind path (no volume made for it) and a command reach the container; network none leaves only lo; a private registry login is stored for exactly the image's registry, the private image is pulled and serves its page, and the same pull without the login is refused. Left out honestly: ensure other than present (puppetlabs-docker 10.4.1 image.pp, read on the master: latest runs a noop=>false notify and the pull exec every run, absent removes the image; capability-lifted row), digest (accepted_gap, 0 production statements per fleet_variant_usage.md). restart_service_on_docker_refresh => true is not an outcome: run.pp 700-710 only acts when docker_service is set, which the class never sets. myorigin is never read. OS branches: none. Parameters: all 13 items shown in effect by a check of their own run; registry host_port (tool: NOT SHOWN, only because no check cites lines 4/20/23) is shown by registry-the-private-image-is-pulled-and-runs curling 127.0.0.1:18081. Reviewer run 20261204T125319Z: ALL_PASS, base and the 4 variants, every negative failed clean, both mismatches failed as required."
+ ],
+ "review_s": 1233.4,
+ "check_file_sha256": "fe5da71d0e078a6e933e95f6ba446a4a9c85c09d1639471fcaf320df2a3559fa",
+ "content_sha256": "fe5da71d0e078a6e933e95f6ba446a4a9c85c09d1639471fcaf320df2a3559fa",
+ "reviewer_result": "20261204T125319Z-reviewer",
+ "author_result": "20261204T122935Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "f6f5cf1f-7f64-43a0-a1f6-478c0fd7e5b7",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "f6f5cf1f-7f64-43a0-a1f6-478c0fd7e5b7",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "image",
+   "run": "base",
+   "production": "7",
+   "status": "effect shown",
+   "by": [
+    "state: the-container-runs-the-image-under-systemd",
+    "effect: the-container-is-killed",
+    "effect: the-service-starts-it-again",
+    "effect: the-image-tag-is-removed",
+    "effect: the-agent-run-pulls-the-image-and-restarts-the-container",
+    "effect: stopping-the-service-keeps-the-container"
+   ]
+  },
+  {
+   "param": "tag",
+   "run": "base",
+   "production": "7",
+   "status": "effect shown",
+   "by": [
+    "state: the-container-runs-the-image-under-systemd",
+    "effect: the-image-tag-is-removed",
+    "effect: the-agent-run-pulls-the-image-and-restarts-the-container"
+   ]
+  },
+  {
+   "param": "app_port",
+   "run": "base",
+   "production": "7",
+   "status": "effect shown",
+   "by": [
+    "effect: the-app-answers-on-loopback-only"
+   ]
+  },
+  {
+   "param": "host_port",
+   "run": "base",
+   "production": "3",
+   "status": "effect shown",
+   "by": [
+    "effect: the-app-answers-on-loopback-only"
+   ]
+  },
+  {
+   "param": "env",
+   "run": "runopts",
+   "production": "7",
+   "status": "effect shown",
+   "by": [
+    "effect: environment-volume-and-command-reach-the-container"
+   ]
+  },
+  {
+   "param": "volumes",
+   "run": "runopts",
+   "production": "5",
+   "status": "effect shown",
+   "by": [
+    "effect: environment-volume-and-command-reach-the-container"
+   ]
+  },
+  {
+   "param": "command",
+   "run": "runopts",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: environment-volume-and-command-reach-the-container"
+   ]
+  },
+  {
+   "param": "network",
+   "run": "nonet",
+   "production": "2",
+   "status": "effect shown",
+   "by": [
+    "state: another-network-is-used",
+    "effect: nonet-the-container-has-no-network-but-loopback"
+   ]
+  },
+  {
+   "param": "image",
+   "run": "registry",
+   "production": "7",
+   "status": "effect shown",
+   "by": [
+    "rendering: registry-the-login-is-stored",
+    "effect: registry-the-private-image-is-pulled-and-runs",
+    "effect: registry-a-pull-without-the-login-is-refused"
+   ]
+  },
+  {
+   "param": "tag",
+   "run": "registry",
+   "production": "7",
+   "status": "effect shown",
+   "by": [
+    "effect: registry-the-private-image-is-pulled-and-runs"
+   ]
+  },
+  {
+   "param": "host_port",
+   "run": "registry",
+   "production": "3",
+   "status": "NOT SHOWN",
+   "by": []
+  },
+  {
+   "param": "username",
+   "run": "registry",
+   "production": "5",
+   "status": "effect shown",
+   "by": [
+    "rendering: registry-the-login-is-stored",
+    "effect: registry-the-private-image-is-pulled-and-runs",
+    "effect: registry-a-pull-without-the-login-is-refused"
+   ]
+  },
+  {
+   "param": "token",
+   "run": "registry",
+   "production": "5",
+   "status": "effect shown",
+   "by": [
+    "rendering: registry-the-login-is-stored",
+    "effect: registry-the-private-image-is-pulled-and-runs",
+    "effect: registry-a-pull-without-the-login-is-refused"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base image",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-container-runs-the-image-under-systemd",
+    "observes": "docker ps shows the running container docker_container using image nginx:alpine (image + tag) under the active unit docker-docker_container"
+   }
+  },
+  {
+   "item": "param base tag",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-agent-run-pulls-the-image-and-restarts-the-container",
+    "observes": "after the nginx:alpine tag is removed, the agent run pulls nginx:alpine again (image inspect of that tag succeeds) and recreates the container from it"
+   }
+  },
+  {
+   "item": "param base app_port",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-app-answers-on-loopback-only",
+    "observes": "docker port maps the container's 80/tcp (app_port 80) to 127.0.0.1:18080 and the container's nginx answers there"
+   }
+  },
+  {
+   "item": "param base host_port",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-app-answers-on-loopback-only",
+    "observes": "the listener is 127.0.0.1:18080 (host_port 18080, not app_port 80) and curl to 127.0.0.1:18080 gets the nginx welcome page; the mismatch on the host-only address fails"
+   }
+  },
+  {
+   "item": "param runopts env",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "environment-volume-and-command-reach-the-container",
+    "observes": "the running container's Config.Env contains P8TEST_ENV=on"
+   }
+  },
+  {
+   "item": "param runopts volumes",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "environment-volume-and-command-reach-the-container",
+    "observes": "named volume p8test-vol mounted at /p8test-data, host path /srv/p8test-bind bind-mounted at /p8test-bind, and no docker volume other than p8test-vol (the bind path is filtered out of the mkvol execs)"
+   }
+  },
+  {
+   "item": "param runopts command",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "environment-volume-and-command-reach-the-container",
+    "observes": "Config.Cmd and the container's PID 1 cmdline carry 'worker_rlimit_nofile 4096;' from the command parameter"
+   }
+  },
+  {
+   "item": "param nonet network",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "nonet-the-container-has-no-network-but-loopback",
+    "observes": "inside the running container the only interface is lo and /proc/net/route has only its header line (network none)"
+   }
+  },
+  {
+   "item": "param registry image",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "registry-the-private-image-is-pulled-and-runs",
+    "observes": "the image <peer>:5000/p8test/hello:p8test is present on the node, the unit is active, and the container serves the image's own page 'p8test private image'"
+   }
+  },
+  {
+   "item": "param registry tag",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "registry-the-private-image-is-pulled-and-runs",
+    "observes": "the image is present at tag p8test (docker image inspect <peer>:5000/p8test/hello:p8test) and its container runs and answers"
+   }
+  },
+  {
+   "item": "param registry host_port",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "registry-the-private-image-is-pulled-and-runs",
+    "observes": "curl to 127.0.0.1:18081 (host_port 18081, app_port 80) returns the private image's page, so the container's port 80 is published at host_port"
+   }
+  },
+  {
+   "item": "param registry username",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "registry-the-private-image-is-pulled-and-runs",
+    "observes": "the private image was pulled from the htpasswd-protected peer registry, which registry-a-pull-without-the-login-is-refused shows refuses a pull without the stored login (username p8test)"
+   }
+  },
+  {
+   "item": "param registry token",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "registry-the-private-image-is-pulled-and-runs",
+    "observes": "the private image was pulled from the protected registry using the stored login whose password is the token; the same pull without that login is refused (registry-a-pull-without-the-login-is-refused)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
