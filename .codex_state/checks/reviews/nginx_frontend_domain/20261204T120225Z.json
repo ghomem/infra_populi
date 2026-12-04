@@ -1,0 +1,463 @@
+{
+ "class": "nginx_frontend_domain",
+ "at": "20261204T120225Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "http-redirects-to-https: line 420 (decorate_naked false in the base fixture) sets the naked server's return to 301 https://${domain}$request_uri and line 453 the www server's to 301 https://www.${domain}$request_uri; the probe requests /p8test/path?q=1 over HTTP on both names and expects exactly those two 301 targets with path and query kept",
+  "prod-a-slow-backend-is-waited-for-past-the-default: line 227 is the 90s default proxy_read_timeout, passed to the root location at line 592; the prod fixture sets 121s, so a /p8test-slow request (root location, not the ~ /p8test-suffix catcher) to a backend sleeping 100 s must return its page (path /p8test-suffixp8test-slow under the prod suffix), which the 90s default would cut with 504",
+  "prod-www-proxies-with-the-suffix-and-the-headers: line 549 makes the root location's raw_append the (empty, redirects_external_prevented false) prevent config plus proxy_locations_adhoc_config, i.e. 'add_header X-P8test-Adhoc on;' from the prod fixture; the probe expects x-p8test-adhoc: on in the www server's response, plus the suffix path, the set header and X-Frame-Options DENY the other cited lines produce",
+  "purpose covered: Purpose (TLS frontend for one domain: HTTP on domain and www 301 to HTTPS, HTTPS on domain and www proxied to the upstream with the domain's certificate and modern TLS) matches the header comments and the baseline define. Base run: both HTTP redirects with path kept, HTTPS proxying under both names with the certificate verified against the bundle's issuer (and refused for another name), TLS 1.3 only. Prod run: every production parameter shown in effect through requests (LE bundle served, read/connect timeouts timed, ad-hoc and other-location headers, set header and pass suffix seen by an echoing backend, www_fix_redirect both by the https rewrite of a backend redirect and by the www-catcher passing a suffixed request unchanged, X-Frame-Options DENY, decorate_naked over HTTP and HTTPS, TLSv1.2 with the class's cipher list and a non-listed cipher refused). Dyn run: proxying through $proxy_backend with the resolver. RedHat arm on rhel9: nginx -T names the pki key and nginx -t loads it; default arm exercised by the base run's handshakes. OS branches: the default arm the tool marks NOT COVERED is exercised by https-proxies-to-the-backend on ubuntu (TLS served with the key from /etc/ssl/private). Parameters NOT SHOWN by the tool (frontend_sslprefix, backend_hosts_and_ports, manage_ssl) are all shown in effect by https-proxies-to-the-backend (the p8test bundle deployed by manage_ssl verifies the served certificate; the 127.0.0.1:8080 member answers). Uncovered rows honest: proxy_send_timeout cannot elapse with nginx's 1m body limit inside loopback socket buffers; the accepted_gap row lists only parameters production never sets. Left out, not a gap: the fixed ssl_dhparam/ecdh_curve (only DHE/ECDHE groups detail) and the included nginx_default_removal (its own class). Reviewer run 20261204T115342Z ALL_PASS on base, prod, dyn and rhel."
+ ],
+ "review_s": 523.7,
+ "check_file_sha256": "7ee517aac426b8886a40256466bb06b330f9fff0264829fb980f1b62a859df11",
+ "content_sha256": "7ee517aac426b8886a40256466bb06b330f9fff0264829fb980f1b62a859df11",
+ "reviewer_result": "20261204T115342Z-reviewer",
+ "author_result": "20261204T114209Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "fe37b057-0596-4124-ae95-beeacc63af59",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "fe37b057-0596-4124-ae95-beeacc63af59",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/nginx_frontend_domain.pp",
+   "lines": "272-278",
+   "arm": "case $::facts['os']['family']: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-the-key-is-read-from-pki-tls-private (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/nginx_frontend_domain.pp",
+   "lines": "278-283",
+   "arm": "case $::facts['os']['family']: default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "NOT COVERED",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "domain",
+   "run": "base",
+   "production": "16",
+   "status": "effect shown",
+   "by": [
+    "effect: a-backend-answers",
+    "effect: http-redirects-to-https",
+    "effect: https-proxies-to-the-backend"
+   ]
+  },
+  {
+   "param": "frontend_sslprefix",
+   "run": "base",
+   "production": "16",
+   "status": "NOT SHOWN",
+   "by": []
+  },
+  {
+   "param": "backend_hosts_and_ports",
+   "run": "base",
+   "production": "16",
+   "status": "NOT SHOWN",
+   "by": []
+  },
+  {
+   "param": "backend_protocol",
+   "run": "base",
+   "production": "16",
+   "status": "effect shown",
+   "by": [
+    "effect: https-proxies-to-the-backend"
+   ]
+  },
+  {
+   "param": "manage_ssl",
+   "run": "base",
+   "production": "3",
+   "status": "NOT SHOWN",
+   "by": []
+  },
+  {
+   "param": "letsencrypt_certificate",
+   "run": "prod",
+   "production": "17",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: the-naked-domain-redirects-to-www"
+   ]
+  },
+  {
+   "param": "proxy_read_timeout",
+   "run": "prod",
+   "production": "7",
+   "status": "effect shown",
+   "by": [
+    "effect: prod-an-echoing-backend-answers",
+    "effect: prod-www-proxies-with-the-suffix-and-the-headers",
+    "effect: prod-a-backend-http-redirect-comes-back-as-https",
+    "effect: prod-a-suffixed-request-is-passed-without-the-suffix-again",
+    "effect: prod-the-other-location-adds-its-header",
+    "effect: prod-a-slow-backend-is-waited-for-past-the-default",
+    "effect: prod-an-unreachable-backend-ends-at-the-connect-timeout"
+   ]
+  },
+  {
+   "param": "proxy_connect_timeout",
+   "run": "prod",
+   "production": "7",
+   "status": "effect shown",
+   "by": [
+    "effect: prod-an-echoing-backend-answers",
+    "effect: prod-www-proxies-with-the-suffix-and-the-headers",
+    "effect: prod-a-backend-http-redirect-comes-back-as-https",
+    "effect: prod-a-suffixed-request-is-passed-without-the-suffix-again",
+    "effect: prod-the-other-location-adds-its-header",
+    "effect: prod-a-slow-backend-is-waited-for-past-the-default",
+    "effect: prod-an-unreachable-backend-ends-at-the-connect-timeout"
+   ]
+  },
+  {
+   "param": "proxy_send_timeout",
+   "run": "prod",
+   "production": "7",
+   "status": "named by an open row",
+   "by": []
+  },
+  {
+   "param": "proxy_locations_adhoc_config",
+   "run": "prod",
+   "production": "7",
+   "status": "effect shown",
+   "by": [
+    "effect: prod-an-echoing-backend-answers",
+    "effect: prod-www-proxies-with-the-suffix-and-the-headers",
+    "effect: prod-a-backend-http-redirect-comes-back-as-https",
+    "effect: prod-a-suffixed-request-is-passed-without-the-suffix-again",
+    "effect: prod-the-other-location-adds-its-header",
+    "effect: prod-a-slow-backend-is-waited-for-past-the-default",
+    "effect: prod-an-unreachable-backend-ends-at-the-connect-timeout"
+   ]
+  },
+  {
+   "param": "domain_backend_set_headers",
+   "run": "prod",
+   "production": "11",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: the-naked-domain-redirects-to-www",
+    "effect: prod-an-echoing-backend-answers",
+    "effect: prod-www-proxies-with-the-suffix-and-the-headers",
+    "effect: prod-a-backend-http-redirect-comes-back-as-https",
+    "effect: prod-a-suffixed-request-is-passed-without-the-suffix-again",
+    "effect: prod-the-other-location-adds-its-header",
+    "effect: prod-a-slow-backend-is-waited-for-past-the-default",
+    "effect: prod-an-unreachable-backend-ends-at-the-connect-timeout"
+   ]
+  },
+  {
+   "param": "base_ssl_protocols_prefix",
+   "run": "prod",
+   "production": "2",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: the-naked-domain-redirects-to-www"
+   ]
+  },
+  {
+   "param": "decorate_naked",
+   "run": "prod",
+   "production": "3",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: the-naked-domain-redirects-to-www"
+   ]
+  },
+  {
+   "param": "www_fix_redirect",
+   "run": "prod",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: the-naked-domain-redirects-to-www",
+    "effect: prod-an-echoing-backend-answers",
+    "effect: prod-www-proxies-with-the-suffix-and-the-headers",
+    "effect: prod-a-backend-http-redirect-comes-back-as-https",
+    "effect: prod-a-suffixed-request-is-passed-without-the-suffix-again",
+    "effect: prod-the-other-location-adds-its-header",
+    "effect: prod-a-slow-backend-is-waited-for-past-the-default",
+    "effect: prod-an-unreachable-backend-ends-at-the-connect-timeout"
+   ]
+  },
+  {
+   "param": "domain_backend_pass_suffix",
+   "run": "prod",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: the-naked-domain-redirects-to-www",
+    "effect: prod-an-echoing-backend-answers",
+    "effect: prod-www-proxies-with-the-suffix-and-the-headers",
+    "effect: prod-a-backend-http-redirect-comes-back-as-https",
+    "effect: prod-a-suffixed-request-is-passed-without-the-suffix-again",
+    "effect: prod-the-other-location-adds-its-header",
+    "effect: prod-a-slow-backend-is-waited-for-past-the-default",
+    "effect: prod-an-unreachable-backend-ends-at-the-connect-timeout"
+   ]
+  },
+  {
+   "param": "security_headers",
+   "run": "prod",
+   "production": "3",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: the-naked-domain-redirects-to-www"
+   ]
+  },
+  {
+   "param": "x_frame_options_value",
+   "run": "prod",
+   "production": "3",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: the-naked-domain-redirects-to-www",
+    "effect: prod-www-proxies-with-the-suffix-and-the-headers"
+   ]
+  },
+  {
+   "param": "proxy_locations_others_config",
+   "run": "prod",
+   "production": "3",
+   "status": "effect shown",
+   "by": [
+    "effect: prod-an-echoing-backend-answers",
+    "effect: prod-www-proxies-with-the-suffix-and-the-headers",
+    "effect: prod-a-backend-http-redirect-comes-back-as-https",
+    "effect: prod-a-suffixed-request-is-passed-without-the-suffix-again",
+    "effect: prod-the-other-location-adds-its-header",
+    "effect: prod-a-slow-backend-is-waited-for-past-the-default",
+    "effect: prod-an-unreachable-backend-ends-at-the-connect-timeout"
+   ]
+  },
+  {
+   "param": "dynamic_dns_resolution",
+   "run": "dyn",
+   "production": "2",
+   "status": "effect shown",
+   "by": [
+    "effect: dynamic-dns-proxies-through-the-variable"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/nginx_frontend_domain.pp:272-278",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-key-is-read-from-pki-tls-private",
+    "observes": "on rhel9 nginx's loaded configuration names /etc/pki/tls/private/p8test* as ssl_certificate_key and nginx -t succeeds, which loads that key (it fails with 'cannot load certificate key' otherwise): the RedHat arm's private dir is where nginx reads the key"
+   }
+  },
+  {
+   "item": "branch manifests/nginx_frontend_domain.pp:278-283",
+   "tool_status": "NOT COVERED",
+   "entry": {
+    "check": "https-proxies-to-the-backend",
+    "observes": "on the ubuntu node (the default arm) nginx completes TLS handshakes for www and the domain with the p8test certificate verified against its issuer and returns the backend page; nginx can serve that only having loaded the key from the arm's /etc/ssl/private/p8test.key"
+   }
+  },
+  {
+   "item": "param base domain",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "http-redirects-to-https",
+    "observes": "HTTP to p8test.example.com and www.p8test.example.com answers 301 to https on that same name with path and query kept: the server names and redirect targets come from domain"
+   }
+  },
+  {
+   "item": "param base frontend_sslprefix",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "https-proxies-to-the-backend",
+    "observes": "the served certificate verifies against the issuer taken from /etc/ssl/certs/p8test.nginx.bundle.crt, the bundle path frontend_sslprefix p8test names (line 342), under both names; other.example.com fails verification"
+   }
+  },
+  {
+   "item": "param base backend_hosts_and_ports",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "https-proxies-to-the-backend",
+    "observes": "HTTPS to www and the domain returns 'p8test-backend', the page of the backend started on 127.0.0.1:8080, the one member backend_hosts_and_ports gives the upstream"
+   }
+  },
+  {
+   "item": "param base backend_protocol",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "https-proxies-to-the-backend",
+    "observes": "the plain-http backend on 127.0.0.1:8080 answers through the frontend, so proxy_pass uses backend_protocol http (line 564)"
+   }
+  },
+  {
+   "item": "param base manage_ssl",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "https-proxies-to-the-backend",
+    "observes": "the p8test certificate bundle the check reads and the key nginx serves with are deployed by the ssl_nginx_domain manage_ssl declares (absent on the clean node, where the check fails); the handshake verifies with them"
+   }
+  },
+  {
+   "item": "param prod letsencrypt_certificate",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-www-proxies-with-the-suffix-and-the-headers",
+    "observes": "HTTPS to the www server, whose ssl_certificate is the Let's Encrypt p8test.nginx.bundle.pem path (production-parameters-render shows it), completes and returns the backend's answer: nginx serves TLS with the .pem bundle and -key.pem key the parameter selects"
+   }
+  },
+  {
+   "item": "param prod proxy_read_timeout",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-a-slow-backend-is-waited-for-past-the-default",
+    "observes": "a backend answering after 100 s is waited for and its page returned, past the 90s default, within 121s"
+   }
+  },
+  {
+   "item": "param prod proxy_connect_timeout",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-an-unreachable-backend-ends-at-the-connect-timeout",
+    "observes": "with SYNs to the backend dropped the request ends 504 after 30-34 s, the 31s value, not the 90s default"
+   }
+  },
+  {
+   "item": "param prod proxy_send_timeout",
+   "tool_status": "named by an open row",
+   "entry": {
+    "row": "proxy_send_timeout (prod, 122s) bounds the wait between two writes of a request to the backend"
+   }
+  },
+  {
+   "item": "param prod proxy_locations_adhoc_config",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-www-proxies-with-the-suffix-and-the-headers",
+    "observes": "the response from the root location carries X-P8test-Adhoc: on, the add_header line the parameter passes as raw_append"
+   }
+  },
+  {
+   "item": "param prod domain_backend_set_headers",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-www-proxies-with-the-suffix-and-the-headers",
+    "observes": "the echoing backend reports receiving X-P8test-Set: p8test, the header the parameter sets"
+   }
+  },
+  {
+   "item": "param prod base_ssl_protocols_prefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "under-tls-1-2-only-the-class-ciphers-are-accepted",
+    "observes": "a TLSv1.2 handshake on www with ECDHE-RSA-AES128-GCM-SHA256 succeeds, which only TLSv1.2 in the prefix allows (the base run's only-tls-1-3-is-accepted refuses TLSv1.2 under the default)"
+   }
+  },
+  {
+   "item": "param prod decorate_naked",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-naked-domain-redirects-to-www",
+    "observes": "HTTP and HTTPS on the naked domain answer 301 to https://www.p8test.example.com with path and query, the decorated redirect and the separate https_<domain> server"
+   }
+  },
+  {
+   "item": "param prod www_fix_redirect",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-a-backend-http-redirect-comes-back-as-https",
+    "observes": "a backend 302 to http://www.p8test.example.com/p8test-landing reaches the client as https://www.p8test.example.com/p8test-landing (proxy_redirect http://$host/ https://$host/); prod-a-suffixed-request-is-passed-without-the-suffix-again shows the www-catcher location too"
+   }
+  },
+  {
+   "item": "param prod domain_backend_pass_suffix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-www-proxies-with-the-suffix-and-the-headers",
+    "observes": "/abc reaches the backend as /p8test-suffixabc, proxy_pass ending in /p8test-suffix"
+   }
+  },
+  {
+   "item": "param prod security_headers",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-www-proxies-with-the-suffix-and-the-headers",
+    "observes": "the root location's response carries X-Frame-Options, one of the security headers the parameter adds"
+   }
+  },
+  {
+   "item": "param prod x_frame_options_value",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-www-proxies-with-the-suffix-and-the-headers",
+    "observes": "X-Frame-Options is DENY, the parameter's value, not the SAMEORIGIN default"
+   }
+  },
+  {
+   "item": "param prod proxy_locations_others_config",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-the-other-location-adds-its-header",
+    "observes": "/p8test-other/x is proxied like the root (suffix, set header) and its response carries X-P8test-Other: on, the other location's raw_append"
+   }
+  },
+  {
+   "item": "param dyn dynamic_dns_resolution",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "dynamic-dns-proxies-through-the-variable",
+    "observes": "the server sets $proxy_backend http://127.0.0.1:8080, the root proxies to $proxy_backend with resolver 127.0.0.53, nginx -t passes, and HTTPS to www returns the backend's page through the variable"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
