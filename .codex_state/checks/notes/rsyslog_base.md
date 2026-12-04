@@ -26,3 +26,8 @@
   # (20261118T152241Z), a one-second --since window counted the previous check's restart. The check now notes rsyslog's
   # journal cursor and counts starts after it.
 ```
+
+# 2026-12-04, HQ 2026-12-03 ruling 4 (the hand reading: ssldir_override, 1 production statement): the override run
+# passed the default directory spelled differently, so the copies could not show their source. It now passes
+# /var/tmp/p8test-ssldir, a copy whose CA file ends with a marker (node fixture p8test_ssldir_copy, as rsyslog_client's
+# options run): the deployed CA ends with the marker, cert and key are the copy's, and the cert verifies against it.

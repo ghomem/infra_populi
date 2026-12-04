@@ -59,6 +59,7 @@ variants:
 - name: override
   why: the override arm, with an ssldir_override whose text differs from the default so the catalog shows the arm taken
   params: override
+  node_fixture: p8test_ssldir_copy
 node_agent:
   after:
   - rsyslog-is-stopped
@@ -129,7 +130,7 @@ checks:
     stdout: \A/etc/rsyslog\.d/tls/NODE\.key /etc/puppetlabs/puppet/ssl/private_keys/NODE\.pem\n/etc/rsyslog\.d/tls/NODE\.pem
       /etc/puppetlabs/puppet/ssl/certs/NODE\.pem\n/etc/rsyslog\.d/tls/ca\.pem /etc/puppetlabs/puppet/ssl/certs/ca\.pem\n\Z
 - id: the-catalog-copies-from-the-override
-  what: with ssldir_override /etc/puppetlabs/puppet/./ssl, the catalog takes the three TLS files from that path as given,
+  what: with ssldir_override /var/tmp/p8test-ssldir (a copy of the node's ssldir whose CA file ends with a marker line, from the node fixture), the catalog takes the three TLS files from that path as given,
     and the copies are the node's Puppet identity byte for byte
   control: negative
   variant: override
@@ -141,13 +142,14 @@ checks:
     lines: 49-71
     text: source  => "${ssldir}/private_keys/${certname}.pem",
   probe: |
-    c=$(hostname); s=/etc/puppetlabs/puppet/ssl; t=/etc/rsyslog.d/tls
+    c=$(hostname); o=/var/tmp/p8test-ssldir; t=/etc/rsyslog.d/tls
     python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); [print(r["title"], r["parameters"].get("source")) for r in d["resources"] if r["type"] == "File" and r["title"].startswith("/etc/rsyslog.d/tls/")]' /opt/puppetlabs/puppet/cache/client_data/catalog/$c.json | sed "s/$c/NODE/g" | sort
-    cmp -s $s/certs/ca.pem $t/ca.pem && cmp -s $s/certs/$c.pem $t/$c.pem && cmp -s $s/private_keys/$c.pem $t/$c.key && echo same-as-puppet
+    tail -n1 $t/ca.pem
+    cmp -s $o/certs/ca.pem $t/ca.pem && cmp -s $o/certs/$c.pem $t/$c.pem && cmp -s $o/private_keys/$c.pem $t/$c.key && echo same-as-the-override
+    openssl verify -CAfile $t/ca.pem $t/$c.pem 2>&1 | sed "s|$t/$c.pem|NODE|"
   expect:
     rc: 0
-    stdout: \A/etc/rsyslog\.d/tls/NODE\.key /etc/puppetlabs/puppet/\./ssl/private_keys/NODE\.pem\n/etc/rsyslog\.d/tls/NODE\.pem
-      /etc/puppetlabs/puppet/\./ssl/certs/NODE\.pem\n/etc/rsyslog\.d/tls/ca\.pem /etc/puppetlabs/puppet/\./ssl/certs/ca\.pem\nsame-as-puppet\n\Z
+    stdout: '\A/etc/rsyslog\.d/tls/NODE\.key /var/tmp/p8test-ssldir/private_keys/NODE\.pem\n/etc/rsyslog\.d/tls/NODE\.pem /var/tmp/p8test-ssldir/certs/NODE\.pem\n/etc/rsyslog\.d/tls/ca\.pem /var/tmp/p8test-ssldir/certs/ca\.pem\n# p8test ssldir_override copy\nsame-as-the-override\nNODE: OK\n\Z'
 - id: rsyslog-can-read-the-key-as-the-user-it-runs-as
   what: rsyslog drops its privileges to the syslog user (Ubuntu's rsyslog.conf), and that user can read the key and certificate
     it needs for TLS
