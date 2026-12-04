@@ -28,6 +28,7 @@ outcomes:
   from: manifests/user_sudoer.pp:8-14
   checks:
   - forwarded-the-group-list-home-and-shell
+  - forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root
 - outcome: the forwarded home, home mode, shell and ignorekey reach user_base
   from: manifests/user_sudoer.pp:6, 14
   checks:
@@ -199,6 +200,48 @@ checks:
     rc: 0
     stdout: \A/srv/p8testhome:/bin/sh\nusers\nsudo\nusers\np8testuser users 700\nno authorized key\n\Z
   variant: forwarded
+- id: forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root
+  variant: forwarded
+  what: 'in effect, with mygrouplist [users], myhome /srv/p8testhome, myhomemode 0700 and user_shell /bin/sh: a login lands in
+    /srv/p8testhome under /bin/sh, a file the user creates gets the primary group users, sudo still makes it root with its
+    password (the class appends sudo after the given list), and another member of users is refused the 0700 home'
+  control: negative
+  timeout: 60
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: '11'
+    text: $grouplist = flatten( [ $mygrouplist, [ 'sudo' ] ] )
+  - path: manifests/user_base.pp
+    lines: '30'
+    text: $myprimary = $mygrouplist[0]
+  - path: manifests/user_base.pp
+    lines: 63-74
+    text: home           => $myhomedir,
+  - path: manifests/user_base.pp
+    lines: 63-74
+    text: shell          => $user_shell,
+  - path: manifests/user_base.pp
+    lines: 81-91
+    text: mode    => $myhomemode,
+  mutates: creates the account p8testpeer (primary group users, no home); logs in as p8testuser with su (a login shell) twice,
+    creating and removing a temporary file in its home; one sudo attempt as p8testuser with the test password (logged to the
+    journal and /var/log/auth.log; Ubuntu's marker .sudo_as_admin_successful in the home); one listing of the home as
+    p8testpeer; the answers go to /run/p8test-sudoer/forwarded.txt
+  probe: |
+    install -d -m 0700 /run/p8test-sudoer; o=/run/p8test-sudoer/forwarded.txt
+    id p8testpeer >/dev/null 2>&1 || useradd -M -N -g users -s /bin/sh p8testpeer
+    {
+      su - p8testuser -c 'echo "a login lands in $(pwd) as $0"'
+      su - p8testuser -c 'f=$(mktemp -p "$HOME"); stat -c "a new file gets group %G" "$f"; rm -f "$f"'
+      a=$(printf '%s\n' 'p8test-user-not-a-secret' | timeout 20 runuser -u p8testuser -- sudo -S -k -p '' id -u 2>/dev/null)
+      echo "sudo with the test password: uid ${a:-refused}"
+      runuser -u p8testpeer -- ls /srv/p8testhome >/dev/null 2>&1 && echo "another member of users: lists the home" || echo "another member of users: refused"
+    } > $o
+  effect: |
+    cat /run/p8test-sudoer/forwarded.txt
+  expect:
+    rc: 0
+    stdout: '\Aa login lands in /srv/p8testhome as -sh\na new file gets group users\nsudo with the test password: uid 0\nanother member of users: refused\n\Z'
 - id: ecryptfs-the-forwarded-passphrase-is-pushed
   what: 'the forwarded ecryptfs values reach user_base: the given wrapped passphrase is written, base64 as given, to the user''s
     encrypted home''s ecryptfs directory and decoded beside it'

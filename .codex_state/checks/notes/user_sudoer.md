@@ -22,3 +22,7 @@ passwd layer (undeterminable), so they are checks, not accepted gaps; each has i
 # key (user_base's), whose private half logs the sudoer in while another key is refused (the-pushed-key-logs-in); the
 # ecryptfs run reads the home's stub for no key file and unwraps the forwarded passphrase with the login password, as
 # user_base's ecryptfs run does.
+# 2026-12-04, correction round 1 (review 20261204T173331Z FAIL: the forwarded run's mygrouplist, myhome, myhomemode and
+# user_shell shown only by state reads): forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root logs in with su
+# (home and shell), creates a file (primary group users), becomes root with sudo (sudo appended after the given list), and
+# shows another member of users refused the 0700 home.
