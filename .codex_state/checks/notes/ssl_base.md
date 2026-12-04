@@ -26,3 +26,5 @@
 # check now makes the directory traversable for the test only and restores it, so it shows the file's owner and 0600.
 # Observation for the report: on a stock node an owner other than root (or a member of ssl-cert) cannot reach a key the
 # class puts in /etc/ssl/private; nginx reads keys as root, so the frontend classes are unaffected.
+# Correction (run 20261204T151511Z): /etc/ssl/private is 0700 root:root on the lab node (no ssl-cert package), not 0710;
+# the check compares the directory with the mode it found.
