@@ -1,0 +1,31 @@
+{
+ "class": "ssl_nginx_domain",
+ "at": "20261204T035725Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "ff6b9194bba9",
+ "check_file_sha256": "393496f625b3f85c96e6d39d9fe11cbc7e482ab47b6079b33421486c7d8377ae",
+ "content_sha256": "393496f625b3f85c96e6d39d9fe11cbc7e482ab47b6079b33421486c7d8377ae",
+ "deferred": false,
+ "items": 2,
+ "coverage": [
+  {
+   "item": "param base sslprefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "nginx-serves-tls-with-the-pair",
+    "observes": "with sslprefix p8test (base fixture), nginx configured with /etc/ssl/certs/p8test.nginx.bundle.crt and /etc/ssl/private/p8test.key (the names ssl_base derives from the prefix, ssl_base.pp:77-81) serves over TLS on 127.0.0.1:8443 a two-certificate chain, leaf CN p8test.invalid then its issuer, that verifies: the prefix's key and certificate files are deployed under those names and usable by nginx"
+   }
+  },
+  {
+   "item": "param letsencrypt letsencrypt_certificate",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "letsencrypt-pair-served-by-nginx",
+    "observes": "in the letsencrypt run (letsencrypt_certificate true), nginx configured with /etc/ssl/certs/p8test.nginx.bundle.pem and /etc/ssl/private/p8test-key.pem, the names only the letsencrypt arm of ssl_base.pp:70-75 produces, serves a two-certificate chain (leaf p8test.invalid then the chain certificate from p8test-chain.pem) that verifies: the parameter switches the deployed key/bundle names and sources, and nginx serves that pair"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
