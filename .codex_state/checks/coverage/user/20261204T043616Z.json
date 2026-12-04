@@ -1,0 +1,95 @@
+{
+ "class": "user",
+ "at": "20261204T043616Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "f37c4f4e913c",
+ "check_file_sha256": "b26de17f24c9a376f8418a9e0af2e6a07f0c5152eff3f61b28f5ef83093534ff",
+ "content_sha256": "b26de17f24c9a376f8418a9e0af2e6a07f0c5152eff3f61b28f5ef83093534ff",
+ "deferred": false,
+ "items": 10,
+ "coverage": [
+  {
+   "item": "param base myname",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "user-and-own-primary-group",
+    "observes": "getent passwd shows the account's comment (gecos) as the fixture's 'P8 Test User', the comment user_base sets from myname"
+   }
+  },
+  {
+   "item": "param base myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-password-logs-in-and-a-wrong-one-is-refused",
+    "observes": "su as nobody in a pty logs in as p8testuser with the password the fixture hash encodes and is refused with a wrong one: the hash is the account's working password"
+   }
+  },
+  {
+   "item": "param base mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-pushed-key-logs-in",
+    "observes": "the private half of the fixture's RSA key logs p8testuser in over SSH to 127.0.0.1 (another-key-is-refused shows a fresh key is refused), so the given key is the one pushed and usable"
+   }
+  },
+  {
+   "item": "param locked myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "observes": "passwd -S reports the account locked (L) for the '!'-prefixed hash, and the authorized key is the userlocked placeholder, the branch user_base takes when '!' is in the hash"
+   }
+  },
+  {
+   "item": "param locked mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "observes": "the only authorized key in /srv/p8testhome/.ssh is the userlocked placeholder, not the given key: for a locked hash user_base discards mykey (user_base.pp:45-48), which is this parameter's whole effect in this run"
+   }
+  },
+  {
+   "item": "param locked mygrouplist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "observes": "id -gn shows the primary group is users, the first entry of the list user_base makes primary (user_base.pp:25-31, gid)"
+   }
+  },
+  {
+   "item": "param locked myhome",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "observes": "getent passwd shows home /srv/p8testhome, stat finds that directory created, and the pushed key lands in /srv/p8testhome/.ssh"
+   }
+  },
+  {
+   "item": "param locked myhomemode",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "observes": "stat shows /srv/p8testhome with mode 700, the fixture's 0700 (differs from useradd's 0750 default on Ubuntu 24.04), set by user_base's file resource"
+   }
+  },
+  {
+   "item": "param locked user_shell",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "observes": "getent passwd shows the account's login shell /bin/sh, the fixture's value instead of the /bin/bash default"
+   }
+  },
+  {
+   "item": "param emptykey mykey",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "the-wrapper-passes-an-empty-key",
+    "observes": "the only authorized key is the emptykey placeholder user_base substitutes for '' (user_base.pp:52-54), distinguishing it from the wrapper's 'dummykey' default and from the given key; the tool's 'rendering only' lead is judged: the authorized_keys line is the state the ssh_authorized_key resource manages and the placeholder has no private half, so a login attempt could observe nothing this read does not"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
