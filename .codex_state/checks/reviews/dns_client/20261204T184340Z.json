@@ -1,0 +1,82 @@
+{
+ "class": "dns_client",
+ "at": "20261204T184340Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-nameserver-is-added-by-hand: dns_client.pp:8-12 passes nameservers to resolv_conf, which owns /etc/resolv.conf; the action appends 9.9.9.9 (declared in mutates), the read-only effect greps the nameserver lines and expects the given list plus 9.9.9.9, i.e. the drift took, as setup for the next check that the agent run removes it again (reviewer run: agent rc 2, list back to exactly 10.0.2.3, 1.1.1.1)",
+  "names-resolve-through-the-given-server: dns_client.pp:8-12 points the resolver at $nameservers (params fixture 10.0.2.3, 1.1.1.1); dig without @server uses /etc/resolv.conf, expects NOERROR from SERVER 10.0.2.3, the first given server; the mismatch varies only the name to the reserved p8test.invalid, which must give NXDOMAIN and so must change the verdict, and failed as required",
+  "on-redhat-names-resolve-through-the-system-resolver: dns_client.pp:1-2 states the purpose (DNS servers for the client); the probe confirms resolv.conf holds exactly the given servers and that getent ahostsv4 (NSS, reading /etc/resolv.conf on rhel9, which has no systemd-resolved stub by default) resolves deb.debian.org; the mismatch varies only the name to p8test.invalid, which must make the lookup fail, and did",
+  "purpose covered: Purpose (header lines 1-2 and the if/resolv_conf at 8-12: set the client's DNS servers, only those) matches the baseline. The checks test it in effect: on ubuntu resolv.conf names exactly 10.0.2.3, 1.1.1.1 in order, a lookup is answered by the first given server, a hand-added 9.9.9.9 is removed by the next agent run; the empty variant (the [] node_base passes by default, node_base.pp:46,167) shows the class applied with no resolv_conf and resolv.conf not rewritten; the rhel variant on rhel9 shows exactly the given servers and names resolving. No OS branch in the class's own manifest; saz-resolv_conf's RedHat arm is exercised by the rhel run. The header's 'incompatible with network-manager' is a warning, not an outcome. Production sets nameservers in no node statement (count 0 for dns_client and node_base), so production runs the empty arm, which is covered. Reviewer run 20261204T184002Z ALL_PASS on base, empty and rhel; all negatives failed on the clean nodes, both mismatches failed after apply."
+ ],
+ "review_s": 218.8,
+ "check_file_sha256": "426ee2e4a5f4d5ff5c30d64460cc4f401da91ad11713bff163c80339a9dd3c0f",
+ "content_sha256": "426ee2e4a5f4d5ff5c30d64460cc4f401da91ad11713bff163c80339a9dd3c0f",
+ "reviewer_result": "20261204T184002Z-reviewer",
+ "author_result": "20261204T183336Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "2af3a368-7bf4-46b9-8425-021962bf9454",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "2af3a368-7bf4-46b9-8425-021962bf9454",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "nameservers",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: resolv-conf-names-exactly-the-given-servers",
+    "effect: names-resolve-through-the-given-server",
+    "effect: a-nameserver-is-added-by-hand",
+    "effect: the-next-agent-run-keeps-only-the-given-servers"
+   ]
+  },
+  {
+   "param": "nameservers",
+   "run": "empty",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: an-empty-list-leaves-the-resolver-alone"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base nameservers",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "names-resolve-through-the-given-server",
+    "observes": "with nameservers [10.0.2.3, 1.1.1.1] applied, dig through the system resolver configuration gets NOERROR from SERVER 10.0.2.3, the first given server (on the clean node it is answered by the stub 127.0.0.53, so the check fails there); the-next-agent-run-keeps-only-the-given-servers also shows the list is enforced again after a hand-added 9.9.9.9"
+   }
+  },
+  {
+   "item": "param empty nameservers",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "an-empty-list-leaves-the-resolver-alone",
+    "observes": "with nameservers [] the agent's applied catalog holds Class[Infra_populi::Dns_client] and no resolv_conf resource, and /etc/resolv.conf is older than that catalog, i.e. the run did not rewrite the resolver: the effect of the empty list (the if at dns_client.pp:8 not taken), not only its rendering"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
