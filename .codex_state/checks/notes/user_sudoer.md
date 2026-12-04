@@ -16,3 +16,9 @@ myhomemode 0700, user_shell /bin/sh, ignorekey true): the given list comes befor
 memberships), the home, mode and shell as given, no key; variant ecryptfs (node fixture p8test_ecryptfs_home, the suite's
 throwaway values): the forwarded wrapped passphrase is pushed and decoded. These parameters' production use is in the
 passwd layer (undeterminable), so they are checks, not accepted gaps; each has its outcome row.
+
+# 2026-12-04, HQ 2026-12-03 ruling 4 (static review 20261204T050951Z): mykey (base) was shown only as a key line, and the
+# ecryptfs run's ignorekey and myppwrapped by no check of their own. The base fixture's key is now the suite's throwaway
+# key (user_base's), whose private half logs the sudoer in while another key is refused (the-pushed-key-logs-in); the
+# ecryptfs run reads the home's stub for no key file and unwraps the forwarded passphrase with the login password, as
+# user_base's ecryptfs run does.

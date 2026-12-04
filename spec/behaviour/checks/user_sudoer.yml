@@ -9,6 +9,7 @@ outcomes:
   checks:
   - user-with-own-primary-group
   - the-given-key-is-pushed
+  - the-pushed-key-logs-in
 - outcome: on Debian the user is in sudo (and only its own group besides), and sudo grants it every command
   from: manifests/user_sudoer.pp:8-12
   checks:
@@ -35,6 +36,8 @@ outcomes:
   from: manifests/user_sudoer.pp:6, 14
   checks:
   - ecryptfs-the-forwarded-passphrase-is-pushed
+  - ecryptfs-with-ignorekey-no-key-is-written-into-the-home
+  - ecryptfs-the-login-password-unwraps-the-mount-passphrase
 checks:
 - id: user-with-own-primary-group
   what: the user exists with its own same-named primary group (sudo first in the list keeps the default primary)
@@ -98,6 +101,32 @@ checks:
   expect:
     rc: 0
     stdout: \Assh-rsa AAAAB3NzaC1yc2EAAAADAQAB[A-Za-z0-9+/=]{200,} p8testuser@puppet\n\Z
+- id: the-pushed-key-logs-in
+  control: negative
+  timeout: 60
+  what: the private half of the given key (the suite's throwaway test key) logs the sudoer in over SSH, and another key is
+    refused
+  mutates: writes the throwaway private key and a fresh key to /run/p8test-keylogin and logs in to 127.0.0.1 as p8testuser with
+    each
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: '14'
+    text: 'myname => $myname, myhash => $myhash , mykey => $mykey, mygrouplist => $grouplist, ignorekey => $ignorekey'
+  - path: manifests/user_base.pp
+    lines: 96-100
+    text: 'ssh_authorized_key { "${myusername}@puppet" :'
+  probe: |
+    install -d -m 0700 /run/p8test-keylogin
+    printf '%s' '{{FIXTURE_B64:p8test-throwaway-rsa}}' | base64 -d > /run/p8test-keylogin/id
+    chmod 600 /run/p8test-keylogin/id
+    ssh-keygen -q -t ed25519 -N '' -f /run/p8test-keylogin/other
+    for k in id other; do ssh -i /run/p8test-keylogin/$k -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 p8testuser@127.0.0.1 'id -un' > /run/p8test-keylogin/$k.out 2>/dev/null; echo $? > /run/p8test-keylogin/$k.rc; done
+  effect: |
+    echo "given key: rc $(cat /run/p8test-keylogin/id.rc) $(cat /run/p8test-keylogin/id.out)"
+    [ "$(cat /run/p8test-keylogin/other.rc)" = 0 ] && echo "another key: logged in" || echo "another key: refused"
+  expect:
+    rc: 0
+    stdout: '\Agiven key: rc 0 p8testuser\nanother key: refused\n\Z'
 - id: the-user-becomes-root-with-sudo
   what: as p8testuser, `sudo -S -k id -u` with the test password answers 0 (root); with a wrong password sudo refuses; the
     account nobody, given the same password, is refused (not in the admin group)
@@ -189,6 +218,52 @@ checks:
     rc: 0
     stdout: \Ap8testuser 600\nb64-is-the-given-value\ndecoded-beside-it\n\Z
   variant: ecryptfs
+- id: ecryptfs-with-ignorekey-no-key-is-written-into-the-home
+  variant: ecryptfs
+  what: with ignorekey true, forwarded to user_base, no key is written into the encrypted home's unmounted stub
+  control: negative
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: '14'
+    text: 'myname => $myname, myhash => $myhash , mykey => $mykey, mygrouplist => $grouplist, ignorekey => $ignorekey'
+  - path: manifests/user_base.pp
+    lines: '94'
+    text: if ( $ignorekey == false ) {
+  probe: |
+    id -un p8testuser
+    test -e /home/p8testuser/.ssh/authorized_keys && echo "a key file in the home" || echo "no key file in the home"
+    grep -c 'p8testuser@puppet' /home/p8testuser/.ssh/authorized_keys 2>/dev/null || echo "0 pushed keys"
+  expect:
+    rc: 0
+    stdout: \Ap8testuser\nno key file in the home\n0 pushed keys\n\Z
+- id: ecryptfs-the-login-password-unwraps-the-mount-passphrase
+  variant: ecryptfs
+  control: negative
+  what: the forwarded wrapped passphrase opens with the user's login password and yields the mount passphrase whose signature
+    the private directory carries, so the sudoer's encrypted home unlocks at login
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: '14'
+    text: 'myname => $myname, myhash => $myhash , mykey => $mykey, mygrouplist => $grouplist, ignorekey => $ignorekey'
+  - path: manifests/user_base.pp
+    lines: '108'
+    text: if( $ppsigs != '' ) and ( $ppwrapped != '' ) {
+  - path: manifests/user_base.pp
+    lines: '129'
+    text: command => "cat ${ecryptdir}/wrapped-passphrase.b64 |base64 -d > ${ecryptdir}/wrapped-passphrase",
+  probe: |
+    set -- 'p8test-user-not-a-secret'
+    printf '%s' "$1" | ecryptfs-unwrap-passphrase /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase - 2>/dev/null
+    printf '%s' '{{FIXTURE_B64:p8test-throwaway-private-sig}}' | base64 -d | cmp -s - /home/.ecryptfs/p8testuser/.ecryptfs/Private.sig && echo the-directory-carries-its-signature
+  mismatch:
+    varies: 'the password: a wrong login password must not unwrap the mount passphrase'
+    probe: |
+      set -- 'p8test-wrong-not-a-secret'
+      printf '%s' "$1" | ecryptfs-unwrap-passphrase /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase - 2>/dev/null
+      printf '%s' '{{FIXTURE_B64:p8test-throwaway-private-sig}}' | base64 -d | cmp -s - /home/.ecryptfs/p8testuser/.ecryptfs/Private.sig && echo the-directory-carries-its-signature
+  expect:
+    rc: 0
+    stdout: \Ap8test-mount-not-a-secret\nthe-directory-carries-its-signature\n\Z
 variants:
 - name: rhel
   node: rhel9
