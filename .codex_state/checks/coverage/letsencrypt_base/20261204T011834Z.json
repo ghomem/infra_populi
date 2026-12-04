@@ -1,0 +1,69 @@
+{
+ "class": "letsencrypt_base",
+ "at": "20261204T011834Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "97ba4787bb6d",
+ "check_file_sha256": "fa4b4990820ea98a1a8d0a4e4b7378a88cf3a1f8b1463342b1eb4d9ef98ad3a0",
+ "content_sha256": "fa4b4990820ea98a1a8d0a4e4b7378a88cf3a1f8b1463342b1eb4d9ef98ad3a0",
+ "deferred": false,
+ "items": 7,
+ "coverage": [
+  {
+   "item": "param base email",
+   "tool_status": "state read only",
+   "entry": {
+    "row": "obtaining and renewing a certificate through the DNS provider"
+   }
+  },
+  {
+   "item": "param base dns_api_token",
+   "tool_status": "rendering only",
+   "entry": {
+    "row": "obtaining and renewing a certificate through the DNS provider"
+   }
+  },
+  {
+   "item": "param base domains",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-deploy-script-copies-renewed-certificates",
+    "observes": "running the rendered deploy script copies the fixture's domain p8test.example.com's privkey/cert/chain into extra_files/ssl byte for byte as puppet:puppet, and copies nothing for p8test-other.example.org, which is not in domains"
+   }
+  },
+  {
+   "item": "param base provider",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "certbot-finds-the-dns-plugin",
+    "observes": "with provider digitalocean, the installed certbot itself lists the dns-digitalocean authenticator among its plugins"
+   }
+  },
+  {
+   "item": "param hetzner provider",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "hetzner-certbot-finds-the-plugin",
+    "observes": "with provider hetzner-cloud, the certbot the renew cron runs (the venv's) lists the dns-hetzner plugin; hetzner-certbot-and-plugin-in-their-environment shows the plugin at 3.0.0, the hetzner-cloud version"
+   }
+  },
+  {
+   "item": "param hetzner renew_cron_monthday",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "hetzner-renew-and-deploy-on-the-fixtures-days",
+    "observes": "root's live crontab, which cron schedules from, runs both the certbot renew entry (0 4) and the deploy entry (0 5) on days 1,15, the fixture's value, not the default 5,10,15,20,25"
+   }
+  },
+  {
+   "item": "param hetzner-dns provider",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "hetzner-dns-certbot-finds-the-plugin",
+    "observes": "with provider hetzner, the certbot the renew cron runs (the venv's) lists the dns-hetzner plugin; hetzner-dns-certbot-and-plugin-in-their-environment shows the plugin at 2.0.0, the old Hetzner DNS version"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
