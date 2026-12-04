@@ -1,0 +1,137 @@
+{
+ "class": "node_base",
+ "at": "20261204T023223Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "FAIL",
+ "commit": "f2cbcf339f06",
+ "check_file_sha256": "a528a1f41018b7f1650109bb24baaa1bea0de5bcedb91827be7d4cb544f9186f",
+ "content_sha256": "a528a1f41018b7f1650109bb24baaa1bea0de5bcedb91827be7d4cb544f9186f",
+ "deferred": false,
+ "items": 12,
+ "coverage": [
+  {
+   "item": "branch manifests/node_base.pp:61-76",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-firewalld-masked-chrony-and-the-yum-scripts",
+    "observes": "on the rhel9 run, systemctl reports firewalld masked and inactive after apply (enabled and running on the clean RHEL node), the service stop/disable and the mask exec of this arm"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:110-112",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-firewalld-masked-chrony-and-the-yum-scripts",
+    "observes": "on the rhel9 run, the local bin holds filesystem_yum's yum update scripts and no apt-update script, the files this arm's include installs"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:112-120",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-base-components-are-all-applied",
+    "observes": "on the ubuntu run, /usr/lib64/nagios resolves to /usr/lib/nagios (filesystem_lib64's link) and filesystem_apt's apt-update-pkg.sh is installed executable in the local bin"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:125-127",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-tools-are-restricted-to-the-rhel-group",
+    "observes": "on the rhel9 run, the restricted binaries are root:wheel 750 and the restriction holds: nobody outside wheel is refused curl (rc 1), nobody with wheel runs it (rc 0), with a mismatch control"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:127-129",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-tools-are-restricted-to-the-hiera-group",
+    "observes": "on the ubuntu run, the restricted binaries themselves (wget, curl, ssh) carry the group this arm selects from filesystem::restricted_group_ubuntu (sudo), mode 750, where the clean node has root:root 755"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:135-148",
+   "tool_status": "exercised",
+   "entry": {
+    "gap": "the RedHat NTP arm (include ::chrony): the only check of the rhel9 run touching it reads `systemctl is-active chronyd`, which a RHEL 9 node already reports active before node_base (chrony and an enabled chronyd are in the default install), so no check shows this arm's effect: chrony running from the chrony module's configuration and keeping the time (chronyc sources/tracking or timedatectl NTPSynchronized, as ntp-keeps-the-time does on Ubuntu). The rhel9 node runs this arm, and the outcome row maps it to that check instead of naming it uncovered"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:148-161",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "ntp-keeps-the-time",
+    "observes": "on the ubuntu run, ntpsec (the ntp module's service) is active, has selected a time source within 60 s (ntpq '*' peer) and timedatectl reports the clock synchronised"
+   }
+  },
+  {
+   "item": "param base ssh_acl",
+   "tool_status": "state read only",
+   "entry": {
+    "gap": "production sets ssh_acl on 37 node statements; the base run's only reading is the-firewall-is-firewall-secure-with-the-acl counting two '100 SSH whitelist' rules in the loaded ruleset (and the-base-components-are-all-applied does not read it at all), a state read that does not even name the ACL's address. No check shows the ACL's effect, a listed source admitted to SSH past the rate limits where an unlisted one is limited; the lab can show it with a peer (the active ubuntu2 node; firewall_secure's own set does so in a-whitelisted-host-is-not-limited), and no open row names it"
+   }
+  },
+  {
+   "item": "param prod ssh_strict",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "production sets ssh_strict on 37 node statements; in the prod run, production-parameters-strict-keep-and-boot-run only reads the loaded ruleset (no '110 SSH' rule in INPUT, policy DROP), and the two mutating checks the tool leads with plant and purge unmanaged rules (firewall_strict_purge/firewall_ignore_patterns), not strict mode. No check shows strict mode's effect, an unlisted source's SSH connection dropped while a listed one gets in; the lab can show it with a peer (firewall_secure's strict-mode-admits-a-listed-source-and-drops-an-unlisted-one), and no open row names it"
+   }
+  },
+  {
+   "item": "param prod firewall_strict_purge",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-the-agent-run-keeps-the-matching-rule",
+    "observes": "after two unmanaged INPUT rules are planted (prod-two-unmanaged-rules-are-planted) and the node's agent run, the non-matching rule p8test-other is purged and the one matching the ignore pattern stays: the purge-with-ignore behaviour that firewall_strict_purge false selects"
+   }
+  },
+  {
+   "item": "param prod firewall_ignore_patterns",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-the-agent-run-keeps-the-matching-rule",
+    "observes": "after the node's agent run, the planted rule commented p8test-keep-me (matching the fixture's pattern p8test-keep) is kept (kept: 1) while the non-matching one is purged (other: 0)"
+   }
+  },
+  {
+   "item": "param prod run_puppet_on_boot",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "production sets run_puppet_on_boot on 2 node statements; production-parameters-strict-keep-and-boot-run reads only state (systemctl is-enabled puppet_boot_run.service, the script's owner and mode), and the mutating checks the tool leads with concern the firewall purge. No check shows the effect, an agent run in the boot sequence; the lab can reboot a node in a run (firewall_secure's after-a-reboot-the-rules-are-back) and read the boot's agent run, and no open row names it"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "branch manifests/node_base.pp:135-148",
+  "param base ssh_acl",
+  "param prod ssh_strict",
+  "param prod run_puppet_on_boot"
+ ],
+ "gaps_routed": [
+  {
+   "item": "branch manifests/node_base.pp:135-148",
+   "goes_to": "HQ",
+   "production": null,
+   "why": "the RedHat NTP arm (include ::chrony): the only check of the rhel9 run touching it reads `systemctl is-active chronyd`, which a RHEL 9 node already reports active before node_base (chrony and an enabled chronyd are in the default install), so no check shows this arm's effect: chrony running from the chrony module's configuration and keeping the time (chronyc sources/tracking or timedatectl NTPSynchronized, as ntp-keeps-the-time does on Ubuntu). The rhel9 node runs this arm, and the outcome row maps it to that check instead of naming it uncovered"
+  },
+  {
+   "item": "param base ssh_acl",
+   "goes_to": "ruling 4 queue",
+   "production": "37",
+   "why": "production sets ssh_acl on 37 node statements; the base run's only reading is the-firewall-is-firewall-secure-with-the-acl counting two '100 SSH whitelist' rules in the loaded ruleset (and the-base-components-are-all-applied does not read it at all), a state read that does not even name the ACL's address. No check shows the ACL's effect, a listed source admitted to SSH past the rate limits where an unlisted one is limited; the lab can show it with a peer (the active ubuntu2 node; firewall_secure's own set does so in a-whitelisted-host-is-not-limited), and no open row names it"
+  },
+  {
+   "item": "param prod ssh_strict",
+   "goes_to": "ruling 4 queue",
+   "production": "37",
+   "why": "production sets ssh_strict on 37 node statements; in the prod run, production-parameters-strict-keep-and-boot-run only reads the loaded ruleset (no '110 SSH' rule in INPUT, policy DROP), and the two mutating checks the tool leads with plant and purge unmanaged rules (firewall_strict_purge/firewall_ignore_patterns), not strict mode. No check shows strict mode's effect, an unlisted source's SSH connection dropped while a listed one gets in; the lab can show it with a peer (firewall_secure's strict-mode-admits-a-listed-source-and-drops-an-unlisted-one), and no open row names it"
+  },
+  {
+   "item": "param prod run_puppet_on_boot",
+   "goes_to": "ruling 4 queue",
+   "production": "2",
+   "why": "production sets run_puppet_on_boot on 2 node statements; production-parameters-strict-keep-and-boot-run reads only state (systemctl is-enabled puppet_boot_run.service, the script's owner and mode), and the mutating checks the tool leads with concern the firewall purge. No check shows the effect, an agent run in the boot sequence; the lab can reboot a node in a run (firewall_secure's after-a-reboot-the-rules-are-back) and read the boot's agent run, and no open row names it"
+  }
+ ]
+}
