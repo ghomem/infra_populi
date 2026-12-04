@@ -1,0 +1,46 @@
+{
+ "class": "openvpn_nm_connection",
+ "at": "20261204T024737Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "a66c19f87255",
+ "check_file_sha256": "28b15cb46512b49957c62c711682947a6e09e8aa8e9e338a55c829c0071b4deb",
+ "content_sha256": "28b15cb46512b49957c62c711682947a6e09e8aa8e9e338a55c829c0071b4deb",
+ "deferred": false,
+ "items": 4,
+ "coverage": [
+  {
+   "item": "param base vpn_username",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-server-accepted-the-user",
+    "observes": "the peer's OpenVPN server log shows password authentication succeeded for username 'p8testuser', the value the run sets, sent by NetworkManager from the profile's username= line"
+   }
+  },
+  {
+   "item": "param base local_username",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base remote",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-profile-connects-with-the-password",
+    "observes": "the profile brought up reaches the OpenVPN server at 203.0.113.50 (the remote the run sets, served only by the peer), activates, tap0 gets a 10.199.0.x/24 pool address and the server answers through the tunnel"
+   }
+  },
+  {
+   "item": "param base ca_crt",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-profile-connects-with-the-password",
+    "observes": "the connection's TLS handshake verifies the peer's server certificate against the CA at /etc/p8test-vpn/ca.crt, the ca_crt path the run sets (the setup check places the throwaway CA there); activation succeeds only if NetworkManager's openvpn uses that file"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
