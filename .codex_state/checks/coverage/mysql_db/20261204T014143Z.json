@@ -1,0 +1,55 @@
+{
+ "class": "mysql_db",
+ "at": "20261204T014143Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "087ff75e62e8",
+ "check_file_sha256": "7a486b79e332bff185e03ab7e2b8e29a01dc734eb11faf466654fb5f7e0a84c1",
+ "content_sha256": "7a486b79e332bff185e03ab7e2b8e29a01dc734eb11faf466654fb5f7e0a84c1",
+ "deferred": false,
+ "items": 5,
+ "coverage": [
+  {
+   "item": "param base db_name",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "database-created-with-charset-and-collation",
+    "observes": "information_schema.SCHEMATA holds the schema named by db_name (p8test_db) with utf8mb3/utf8mb3_general_ci: the database the define created under that name"
+   }
+  },
+  {
+   "item": "param base rw_user",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "rw-user-logs-in-over-tls",
+    "observes": "a TCP+TLS login as rw_user (p8test_rw) succeeds and CURRENT_USER() returns p8test_rw@%: the account named by rw_user exists for any host and works"
+   }
+  },
+  {
+   "item": "param base rw_pass",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "rw-user-logs-in-over-tls",
+    "observes": "the login with rw_pass succeeds while the mismatch with a wrong password is refused: the server holds exactly rw_pass for p8test_rw"
+   }
+  },
+  {
+   "item": "param base ro_user",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "grants-on-the-database",
+    "observes": "SHOW GRANTS FOR 'p8test_ro'@'%' returns SELECT, SHOW VIEW on p8test_db: the read-only account named by ro_user exists for any host with its grants"
+   }
+  },
+  {
+   "item": "param base ro_pass",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-accounts-read-and-write-as-granted",
+    "observes": "logging in as p8test_ro over TLS with ro_pass (p8test-ro-not-a-secret) reads the row back (ro read: p8test-row): the server accepts ro_pass for the ro account"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
