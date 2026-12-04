@@ -6,6 +6,9 @@ peer:
   why: the script pulls a directory from remote hosts over ssh, so a second machine must play the remote host
   files:
   - /run/p8test-sync/root.pub
+  runs:
+  - base
+  - other
 purpose: 'A simple multi-host remote-to-local daily synchronisation: a per-tag script, run daily by the local user''s cron,
   mirrors each listed host''s remote directory into <localdir>/<host><suffix> with rsync over ssh as the remote user (deleting
   what the remote no longer has), at an optional bandwidth limit.'
@@ -48,11 +51,15 @@ outcomes:
   from: manifests/sync.pp:3, 11-13
   checks:
   - no-limit-another-port-and-local-user
+  - other-the-local-users-key-and-the-remote-host-name
+  - other-the-peer-serves-the-remote-dir-on-2222
+  - other-the-cron-users-run-mirrors-over-2222-without-a-limit
 variants:
 - name: other
   why: another port, no limit and another local user; production's syncs are declared in the passwd/ layer, which the engine
     never reads, so whether production uses them is undeterminable and they are tested
   params: other
+  node_fixture: p8test_sync_user
 checks:
 - id: script-installed-root-0755
   what: the per-tag sync script is installed in bindir, root:root, mode 0755
@@ -281,10 +288,91 @@ checks:
     text: user    => $localuser,
   probe: |
     grep -E '^(HOSTS|BWLIMIT_OPT)=' {{LOCALDIR}}/bin/sync-sync.sh
-    crontab -l -u nobody | grep -v '^#'
+    crontab -l -u p8testsync | grep -v '^#'
   expect:
     rc: 0
     stdout: \AHOSTS="p8test\.example\.invalid:2222"\nBWLIMIT_OPT=""\n17 3 \* \* \* {{LOCALDIR}}/bin/sync-sync\.sh\n\Z
+- id: other-the-local-users-key-and-the-remote-host-name
+  variant: other
+  what: setup for the other run's mirror, the local user p8testsync (localuser) with a throwaway key handed to the peer, and
+    the remote host name pinned to the peer
+  control: negative
+  derived_from:
+  - path: manifests/sync.pp
+    lines: 39-41
+    text: user    => $localuser,
+  mutates: 'on the node: gives the account p8testsync (the node fixture p8test_sync_user) an ed25519 key, copies its public
+    half to /run/p8test-sync/root.pub (handed to the peer), and appends "$PEER_ADDR p8test.example.invalid" to /etc/hosts'
+  probe: |
+    install -d -m 0700 /run/p8test-sync
+    runuser -u p8testsync -- sh -c 'mkdir -p -m 0700 ~/.ssh && ssh-keygen -q -t ed25519 -N "" -C p8test-sync -f ~/.ssh/id_ed25519'
+    cp /home/p8testsync/.ssh/id_ed25519.pub /run/p8test-sync/root.pub
+    grep -q ' p8test\.example\.invalid$' /etc/hosts || echo "$PEER_ADDR p8test.example.invalid" >> /etc/hosts
+  effect: |
+    [ "$(getent hosts p8test.example.invalid | awk '{print $1}')" = "$PEER_ADDR" ] && echo "p8test.example.invalid pinned-to-the-peer"
+    test -s /run/p8test-sync/root.pub && echo key-ready
+  expect:
+    rc: 0
+    stdout: \Ap8test\.example\.invalid pinned-to-the-peer\nkey-ready\n\Z
+- id: other-the-peer-serves-the-remote-dir-on-2222
+  variant: other
+  what: setup for the other run's mirror, the peer serves /srv/p8test as p8testuser (the local user's key authorized) through
+    an extra sshd on port 2222 only
+  control: negative
+  host: peer
+  derived_from:
+  - path: templates/backup/sync.sh.erb
+    lines: '30'
+    text: rsync $RSYNCOPTS -e "ssh -p $PORT -x -o 'StrictHostKeyChecking no'" $REMOTEUSER@$HOST:$REMOTEDIR/ $TARGETDIR
+  mutates: 'on the peer: creates the account p8testuser with the node''s local user''s public key as its only authorized key,
+    and /srv/p8test (owned by it) with a.txt and big.bin (6 MiB from /dev/urandom); inserts `-I INPUT -p tcp --dport 22 -s
+    <the node''s address> -m comment --comment p8test-sync-port -j REJECT` and starts an extra sshd on port 2222'
+  probe: |
+    id p8testuser >/dev/null 2>&1 || useradd -m -s /bin/bash p8testuser
+    install -d -m 0700 -o p8testuser -g p8testuser /home/p8testuser/.ssh
+    install -m 0600 -o p8testuser -g p8testuser /run/p8test-from-node/root.pub /home/p8testuser/.ssh/authorized_keys
+    install -d /srv/p8test
+    printf 'p8test sync a\n' > /srv/p8test/a.txt
+    head -c 6291456 /dev/urandom > /srv/p8test/big.bin
+    chown -R p8testuser:p8testuser /srv/p8test
+    iptables -I INPUT -p tcp --dport 22 -s {{NODE_ADDR}} -m comment --comment p8test-sync-port -j REJECT
+    install -d -m 0755 /run/sshd
+    /usr/sbin/sshd -p 2222
+    sleep 1
+  effect: |
+    cd /srv/p8test && find . -type f | sort | tr '\n' ' '; echo
+    ss -ltnH 'sport = :2222' | grep -c . | sed 's/^[1-9][0-9]*$/sshd on 2222/'
+  expect:
+    rc: 0
+    stdout: \A\./a\.txt \./big\.bin \nsshd on 2222\n\Z
+- id: other-the-cron-users-run-mirrors-over-2222-without-a-limit
+  variant: other
+  what: 'run as cron would, as the cron''s user (localuser p8testsync), the cron''s own command mirrors the remote dir from
+    the host list''s p8test.example.invalid:2222 (port 22 refused from the node) into the user''s files, at full speed with
+    bwlimit_mbitps 0 (6 MiB in under 3 s; the base run''s 10 Mbit/s needs about 5 s a host)'
+  control: negative
+  derived_from:
+  - path: manifests/sync.pp
+    lines: 39-41
+    text: user    => $localuser,
+  - path: templates/backup/sync.sh.erb
+    lines: '30'
+    text: rsync $RSYNCOPTS -e "ssh -p $PORT -x -o 'StrictHostKeyChecking no'" $REMOTEUSER@$HOST:$REMOTEDIR/ $TARGETDIR
+  mutates: runs, as p8testsync, the command of p8testsync's sync cron entry once (it creates /var/tmp/p8test-sync and the
+    host's mirror under it); its exit status and duration in /run/p8test-sync
+  probe: |
+    cmd=$(crontab -l -u p8testsync | grep -v '^#' | grep sync | sed -E 's/^([^ ]+ +){5}//')
+    s=$(date +%s.%N)
+    runuser -u p8testsync -- sh -c "$cmd" > /run/p8test-sync/other.log 2>&1; echo $? > /run/p8test-sync/other.rc
+    echo "$(date +%s.%N) - $s" | bc > /run/p8test-sync/other.seconds
+  effect: |
+    echo "rc $(cat /run/p8test-sync/other.rc)"
+    cd /var/tmp/p8test-sync/p8test.example.invalid-p8test && echo "$(find . -type f | sort | tr '\n' ' ')$(cat a.txt)"
+    stat -c '%U' /var/tmp/p8test-sync/p8test.example.invalid-p8test/big.bin
+    awk '{print ($1 + 0 < 3) ? "unlimited" : "limited (" $1 " s)"}' /run/p8test-sync/other.seconds
+  expect:
+    rc: 0
+    stdout: \Arc 0\n\./a\.txt \./big\.bin p8test sync a\np8testsync\nunlimited\n\Z
 apply:
   resource_type: define
   node: ubuntu

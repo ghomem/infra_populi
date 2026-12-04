@@ -27,3 +27,10 @@
 # that name to the peer's +100 alias address, where the peer refuses port 22 and an extra sshd listens on 2222, so its
 # mirror can only come through the listed port.
 ```
+
+# 2026-12-04, HQ 2026-12-03 ruling 4 and (2) ruling 3 (the other run's localuser, hostlist and bwlimit_mbitps 0 shown only
+# in the script and the crontab): the other fixture's localuser is now p8testsync (nobody has no home to hold an SSH key, so
+# a run as nobody could never pull), the peer serves the other run too (sshd on 2222, port 22 refused from the node), and the
+# cron's own command, run as p8testsync, mirrors from p8test.example.invalid:2222 at full speed into the user's files.
+# The account p8testsync comes from the node fixture p8test_sync_user (applied before the class): the cron resource needs
+# its user to exist at apply time.
