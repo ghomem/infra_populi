@@ -1,0 +1,31 @@
+{
+ "class": "rsyslog_base",
+ "at": "20261204T032909Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "3d933c17ee2b",
+ "check_file_sha256": "ff43af04afe7c02ec9c49e8bd6cfb53ef01739eab307a7399636ca22b0c24ec2",
+ "content_sha256": "ff43af04afe7c02ec9c49e8bd6cfb53ef01739eab307a7399636ca22b0c24ec2",
+ "deferred": false,
+ "items": 2,
+ "coverage": [
+  {
+   "item": "branch manifests/rsyslog_base.pp:16-28",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-a-syslog-account-with-ids-0-exists",
+    "observes": "on the rhel run (rhel9 node, which takes the RedHat arm) getent shows the syslog group with gid 0 and the syslog user with uid 0, the arm's two resources, and the TLS files the class owns by syslog stat as 0:0, so the account exists and the ownership resolves to it"
+   }
+  },
+  {
+   "item": "param override ssldir_override",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "the-catalog-copies-from-the-override",
+    "observes": "on the override run the agent's own cached catalog sources ca.pem, the certificate and the key from the given /etc/puppetlabs/puppet/./ssl (text distinct from the default arm's, so the override arm was taken), and the applied copies in /etc/rsyslog.d/tls are byte for byte the identity files at that path: the copy made from the directory given, not only its rendering"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
