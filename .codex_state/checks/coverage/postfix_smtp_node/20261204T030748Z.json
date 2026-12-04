@@ -1,0 +1,31 @@
+{
+ "class": "postfix_smtp_node",
+ "at": "20261204T030748Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "2186ac872f8a",
+ "check_file_sha256": "f99d12a3ada47521882de2abd8b438c11ee171727ca40129558e136c6d58e94b",
+ "content_sha256": "f99d12a3ada47521882de2abd8b438c11ee171727ca40129558e136c6d58e94b",
+ "deferred": false,
+ "items": 2,
+ "coverage": [
+  {
+   "item": "branch manifests/postfix_smtp_node.pp:24-28",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-sasl-plain-and-the-ca-bundle",
+    "observes": "on the rhel9 run (which takes the RedHat arm) both values the arm sets, as the node holds them: rpm -q shows cyrus-sasl-plain installed (the arm's $cyrus_sasl_package) and postconf -h smtp_tls_CAfile, postfix's effective configuration, reads /etc/ssl/certs/ca-bundle.crt (the arm's $smtp_tls_CAfile), with postfix active; the arm's whole effect is these two values, and the default arm would produce libsasl2-modules and ca-certificates.crt instead, so the check discriminates the arm"
+   }
+  },
+  {
+   "item": "branch manifests/postfix_smtp_node.pp:28-32",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "effective-relay-config",
+    "observes": "on the base run (ubuntu, default arm) postconf -h, postfix's effective configuration, gives smtp_tls_CAfile /etc/ssl/certs/ca-certificates.crt, the default arm's value (the RedHat arm would give ca-bundle.crt); the arm's other value, libsasl2-modules, is read by sasl-plain-module-installed (invariant: present on the clean node) and its effect, SASL PLAIN client authentication, is shown by the-relayhost-received-it-authenticated-over-tls (the peer logged sasl_method=PLAIN, sasl_username=p8test-relay)"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
