@@ -20,3 +20,5 @@
 # 2026-12-04, HQ 2026-12-03 ruling 4 (static review 20261204T034147Z: the open run's ip_whitelist and
 # password_authentication shown only by sshd -T): the open run creates the user with a throwaway password and logs in by
 # password over SFTP from ::1, which the base run's whitelist refuses: it lands in the jail and gets no shell.
+# Correction (run 20261204T160640Z): /run is mounted noexec, so ssh could not run the askpass helper there (exec
+# Permission denied, even as root); the helper is now /var/tmp/p8test-sftp-pass.
