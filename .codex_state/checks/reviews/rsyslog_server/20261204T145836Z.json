@@ -1,0 +1,221 @@
+{
+ "class": "rsyslog_server",
+ "at": "20261204T145836Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "listener-config-rendered (listener_simple.conf.epp:7-8): the baseline names the cert and key files /etc/rsyslog.d/tls/<certname>.pem/.key; under the defaults fixture certname is the node's trusted certname puppet8node, and the probe greps exactly those two lines from 30-listener.conf and expects puppet8node.pem/.key",
+  "custom-rotation-time-and-rule (rsyslog-hosts.logrotate.epp:2-7): the baseline's first line is '<log_root>/hosts/*/*.log <log_root>/hosts/*/.log {'; with the custom log_root /var/log/p8test-remote the probe's head -1 expects exactly that line rendered, and its systemctl part expects OnCalendar 01:15:00 from the fixture's rotation_hour 1 / rotation_minute 15 (logrotate.timer.override.epp:4, sprintf %02d)",
+  "listener-config-rendered (listener_simple.conf.epp:12-14): port, maxSessions and notifyOnConnectionClose are rendered from the class defaults 6514, 2000 and false -> 'off' (the selector's default arm); the probe expects port=\"6514\", maxSessions=\"2000\", notifyOnConnectionClose=\"off\", matching the code",
+  "purpose covered: Purpose (manifest header lines 1-3 and code: TLS listener, host-based tree, rotation, retention) matches the set's purpose; every outcome of the manifest and its four templates is in the outcomes table. Tested in effect on my reviewer run 20261204T145432Z (base and custom ALL_PASS, every negative failed clean, mismatches failed as required): a verified TLS handshake on 6514/16514 with the node certificate (hostname mismatch fails), a CA-signed client's line lands in hosts/<host>/<program>.log and an empty-tag line in unknown.log, a self-signed client is refused (signer not found, line absent), the server's own logger line lands in its host directory, a forced logrotate renames to -YYYYMMDD uncompressed and the HUP makes rsyslog write a fresh file, the retention script compresses/deletes per active/retention days (7/7 base; 3/30 custom, chosen so the defaults would differ), systemd's loaded logrotate.timer calendar and AccuracySec, the cron entry. Not shown: the timer and cron firing at their hour (needs the node clock moved; the scheduler's loaded state is read instead), daily cadence beyond the timer. max_sessions and notify_on_connection_close are an accepted_gap row (no production statement sets them; base run shows their default rendering). rsyslog_base's TLS material belongs to rsyslog_base's set. OS BRANCHES: none in the manifest or templates. PARAMETERS: all 8 custom-run parameters entered in the coverage file; port, log_root, active_days, retention_days in effect; the four times by the scheduler's loaded state. Observation, not failing: custom-remote-message-lands-under-the-root's mutates names only the sent message, not the files rsyslogd writes from it (the base-run checks spell those out); all probes stay on 127.0.0.1 of the node."
+ ],
+ "review_s": 244.5,
+ "check_file_sha256": "b8997893c601681142d302b4bd572dbcf4a6d63223f1b0e78b2045a819861d4c",
+ "content_sha256": "b8997893c601681142d302b4bd572dbcf4a6d63223f1b0e78b2045a819861d4c",
+ "reviewer_result": "20261204T145432Z-reviewer",
+ "author_result": "20261204T144742Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "25322646-31ea-4291-b31b-791f8d17ab14",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "25322646-31ea-4291-b31b-791f8d17ab14",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "port",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "log_root",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "active_days",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "retention_days",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "rotation_hour",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "rotation_minute",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "retention_hour",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "retention_minute",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param custom port",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-remote-message-lands-under-the-root",
+    "observes": "a CA-signed TLS client sending to 127.0.0.1:16514 has its line written by rsyslogd under the custom root (custom-tls-listener-on-the-port also completes a verified TLS handshake on 16514); on the clean node neither happens"
+   }
+  },
+  {
+   "item": "param custom log_root",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-remote-message-lands-under-the-root",
+    "observes": "the message received on the listener is written by rsyslogd to /var/log/p8test-remote/hosts/p8testremote/p8test.log, i.e. the dynaFile tree under the custom log_root"
+   }
+  },
+  {
+   "item": "param custom active_days",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-the-retention-script-keeps-to-the-custom-days",
+    "observes": "run as cron would, the script gzips a rotated log dated 5 days ago and leaves one dated 1 day ago plain: with active_days 3 the 5-day file is past the active period, while the default 7 would have left it plain"
+   }
+  },
+  {
+   "item": "param custom retention_days",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-the-retention-script-keeps-to-the-custom-days",
+    "observes": "the same run deletes a .gz with mtime 40 days ago and keeps one 20 days old: retention_days 30, while the default 7 would have deleted the 20-day file"
+   }
+  },
+  {
+   "item": "param custom rotation_hour",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-rotation-time-and-rule",
+    "observes": "systemd's loaded calendar of logrotate.timer (systemctl show TimersCalendar, the manager's state after the class's daemon-reload and timer restart, not the drop-in text) is *-*-* 01:15:00: the schedule logrotate is fired on; its firing at 01:15 would need the node's clock moved, so the scheduler's loaded state is the effect observable"
+   }
+  },
+  {
+   "item": "param custom rotation_minute",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-rotation-time-and-rule",
+    "observes": "the same loaded OnCalendar *-*-* 01:15:00 of logrotate.timer: minute 15 is in systemd's schedule, not only in the override file"
+   }
+  },
+  {
+   "item": "param custom retention_hour",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-retention-values-and-cron",
+    "observes": "root's crontab as cron reads it (crontab -l -u root) holds the Puppet-named entry '45 4 * * * <bindir>/rsyslog-hosts-retention.sh': hour 4 in cron's schedule; the run at 04:45 itself would need the clock moved, so the cron table is the effect observable (the script's own effect is shown by custom-the-retention-script-keeps-to-the-custom-days)"
+   }
+  },
+  {
+   "item": "param custom retention_minute",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-retention-values-and-cron",
+    "observes": "the same root crontab entry with minute 45 for the retention script"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
