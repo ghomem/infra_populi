@@ -1,0 +1,55 @@
+{
+ "class": "firewall_secure",
+ "at": "20261204T005115Z",
+ "form": "coverage (static: nothing run; HQ 2026-12-03 (2) ruling 4)",
+ "verdict": "PASS",
+ "commit": "f9dc8a630b99",
+ "check_file_sha256": "39a5ba0b7241cbb9acd8dfeedc262e8571e87a2c61dd369c8dd92f7c7d8698b5",
+ "content_sha256": "39a5ba0b7241cbb9acd8dfeedc262e8571e87a2c61dd369c8dd92f7c7d8698b5",
+ "deferred": false,
+ "items": 5,
+ "coverage": [
+  {
+   "item": "param base acl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-whitelisted-host-is-not-limited",
+    "observes": "20 simultaneous SSH connects from the peer's +100 address, which only the base fixture's acl lists, all get in (in 20), while the same burst from the unlisted primary address is cut to 5 (a-burst-of-new-ssh-connections-is-cut-at-the-limit): the acl entry's rule 100 accepts before the rate limits"
+   }
+  },
+  {
+   "item": "param strict acl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "strict-mode-admits-a-listed-source-and-drops-an-unlisted-one",
+    "observes": "in the strict run an SSH connect from 192.0.2.3, listed only in the strict fixture's acl, gets in while 192.0.2.2 (unlisted) is dropped: the acl's whitelist rule is what admits the listed source"
+   }
+  },
+  {
+   "item": "param strict strict",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "strict-mode-admits-a-listed-source-and-drops-an-unlisted-one",
+    "observes": "with strict true the unlisted source 192.0.2.2 is dropped on its first SSH connect (no rate-limit path admits it, which the non-strict arm's 110-116 rules would), and the listed 192.0.2.3 gets in"
+   }
+  },
+  {
+   "item": "param keep strict_purge",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "keep-the-agent-run-keeps-the-matching-rule",
+    "observes": "with strict_purge false the class takes the ignore arm of the chain purge: after the agent run the hand-planted rule matching the pattern stays (kept: 1) and the other is purged (other: 0); with strict_purge true the else arm would purge both"
+   }
+  },
+  {
+   "item": "param keep ignore_patterns",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "keep-the-agent-run-keeps-the-matching-rule",
+    "observes": "the pattern p8test-keep matches the planted rule commented p8test-keep-me, which survives the agent run's chain purge (kept: 1), while the non-matching p8test-other rule is purged (other: 0)"
+   }
+  }
+ ],
+ "coverage_gaps": [],
+ "gaps_routed": []
+}
