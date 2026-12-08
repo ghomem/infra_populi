@@ -1,0 +1,43 @@
+{
+ "class": "sysmon_puppet_cert_status",
+ "at": "20261208T231102Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-fixture-ca-with-a-long-lived-certificate: baseline check_puppet_cert_health.py:11 runs certregen healthcheck --all, i.e. every certificate the CA signed; under local change #19 the script reads /etc/puppetlabs/puppetserver/ca/signed/*.pem, so creating that directory with one 400-day fixture certificate is the setup the reference implies, and the read-only effect (ls of the directory) shows the action's result, not its output; mutates declares the directory and file",
+  "naemon-may-run-it-through-sudo: baseline manifest :21-24 declare sudo::conf check_puppet_cert_health, priority 20, content 'naemon ALL=NOPASSWD:${localdir}/bin/check_puppet_cert_health.py'; the probe greps exactly that line in saz-sudo's file /etc/sudoers.d/20_check_puppet_cert_health with localdir rendered and runs visudo -c; derivation correct (it reads the rendering only, see purpose)",
+  "script-and-dependency-installed: whole-file reference to the baseline script, with the expected digest 67a4d350... being the local change #19 file (sha256sum of files/sysmon/check_puppet_cert_health.py in the repo matches), root:root 755 per manifest :12-19 and python3-yaml installed per :3-4; correct",
+  "purpose gap: Tested in effect: the script (local change #19 version) is installed root 0755 with python3-yaml; run as nobody it prints 'please run as root' rc 1 (mismatch as root does not); run as root on fixture certificates in the CA signed directory it reports OK naming the 400-day certificate rc 0, Warning naming the 20-day one rc 1, Critical naming the 5-day one rc 2, and Critical 'has expired on 2025-01-02' rc 2 -- the thresholds, the earliest-certificate naming and the expired branch of the script. My reviewer run 20261208T230932Z: ALL_PASS, every negative failed clean. No OS branches (Debian-only, platform scope HQ 2026-12-04 ruling 4) and no parameters set, so the coverage file has no items. GAP: the outcome 'naemon may run the check as root through sudo' (manifest :21-24, the stated purpose 'naemon, through sudo') is checked only by its rendering: naemon-may-run-it-through-sudo greps the drop-in's text and runs visudo -c, which validates syntax, not that the rule grants naemon the script. No check runs the script as naemon through sudo -n (nor shows another account refused), and no uncovered row states it. The lab can exercise it: the sibling set sysmon_fs_health creates the absent monitoring account as a declared mutation and runs its script through 'runuser -u nagios -- sudo -n', with nobody refused (its review PASS today, same saz-sudo 10.0.1 that motivated this re-run). What would close it: a mutating check creating the naemon system account if absent, running the script through sudo -n as naemon (expect the OK line with the fixture CA, rc 0) and as nobody (refused, rc 1)."
+ ],
+ "review_s": 90.8,
+ "check_file_sha256": "dacb52edc4b4636b6c989626c19d75911cd75842e1a6de734b2bd3a01619f3bb",
+ "content_sha256": "dacb52edc4b4636b6c989626c19d75911cd75842e1a6de734b2bd3a01619f3bb",
+ "reviewer_result": "20261208T230932Z-reviewer",
+ "author_result": "20261208T230500Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "00969e79-e72f-4f92-a825-ec9c46a7f5ed",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "00969e79-e72f-4f92-a825-ec9c46a7f5ed",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
