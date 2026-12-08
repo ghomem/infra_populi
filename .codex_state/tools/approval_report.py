@@ -264,7 +264,7 @@ def collect() -> tuple[list[dict], dict]:
            for c in done]
     meta = {"done": len(done), "verified": len(verified), "owner_validated": sorted(owner_validated),
             "blocked": sorted(blocked), "retired": sorted(retired), "rename": rename_lines(rename_reviews(), done),
-            "environment": environment_lines()}
+            "environment": environment_lines(), "scope": scope_lines()}
     return out, meta
 
 
@@ -312,6 +312,12 @@ def environment_lines(path: Path | None = None) -> list[str]:
     rows = yaml.safe_load(path.read_text()) if path.is_file() else None
     return [f"- **{r['class']}** — `{r['check']}`: {one_line(r['reason'])} ({one_line(r['ruling'])}; {r['escalation']})"
             for r in rows or [] if isinstance(r, dict)]
+
+
+def scope_lines() -> list[str]:
+    """One line per class HQ ruled to one OS family (rules/platform_scope.yml, single source; HQ 2026-12-04 ruling 4)."""
+    import platform_scope  # noqa: PLC0415
+    return [f"- **{c}** — {platform_scope.line(r).split(': ', 1)[1]}" for c, r in sorted(platform_scope.load().items())]
 
 
 def open_escalations() -> list[str]:
@@ -397,6 +403,8 @@ def render(rows: list[dict], meta: dict) -> str:
         L += ["", "### Rename reviews that did not pass (escalated per class, ruling 10)", "", *meta["rename"][1]]
     if meta.get("environment"):
         L += ["", "### Environment-limited checks (ruled; rules/environment_rulings.yml)", "", *meta["environment"]]
+    if meta.get("scope"):
+        L += ["", "### Classes ruled to one OS family (rules/platform_scope.yml)", "", *meta["scope"]]
     L += ["", "### Open escalations", ""]
     L += [f"- {e}" for e in open_escalations()] or ["- none"]
     L += ["", "## One row per class", "",

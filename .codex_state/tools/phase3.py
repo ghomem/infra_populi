@@ -811,6 +811,8 @@ def variant_problems(cls: str, data: dict, checks: list) -> list[str]:
     out, names = [], set()
     inventory = nodes.load()["nodes"]
     plan_node = nodes.select(nodes.load(), cls=cls)["kind"]
+    import platform_scope  # noqa: PLC0415
+    scope_excludes = platform_scope.excluded(cls)
     for i, v in enumerate(variants):
         where = f"variant {v.get('name', i) if isinstance(v, dict) else i}"
         if not isinstance(v, dict) or not set(v) <= VARIANT_KEYS or not {"name", "why"} <= set(v):
@@ -829,6 +831,9 @@ def variant_problems(cls: str, data: dict, checks: list) -> list[str]:
                 out.append(f"{where}: node {kind!r} is not an active node kind (nodes.yml)")
             elif kind == plan_node and "params" not in v:
                 out.append(f"{where}: node {kind} is the plan's own node; a variant there needs params")
+            elif scope_excludes and inventory[kind].get("os_family") == scope_excludes:
+                out.append(f"{where}: node {kind} is {scope_excludes}, which {cls} is ruled never to run on "
+                           "(rules/platform_scope.yml, HQ 2026-12-04 ruling 4)")
         if "node_fixture" in v and not (TOOLS / "tests" / "fixtures" / "node" / f"{v['node_fixture']}.pp").is_file():
             out.append(f"{where}: node_fixture {v['node_fixture']!r} is not an engine node fixture (tests/fixtures/node)")
         if "no_resources" in v and (v["no_resources"] is not True or "params" not in v):
@@ -1113,6 +1118,10 @@ def show_branches(cls: str, data: dict, platform: str | None) -> list[dict]:
     import os_branches  # noqa: PLC0415
     rows = os_branches.coverage(cls, raw_set(cls), nodes.platform_map(nodes.load(), platform))
     print()
+    import platform_scope  # noqa: PLC0415
+    scope = platform_scope.load().get(cls)
+    if scope:  # HQ 2026-12-04 ruling 4: the coverage step reads the record
+        print(f"PLATFORM SCOPE {platform_scope.line(scope)}")
     os_branches.show_coverage(cls, rows)
     return rows
 

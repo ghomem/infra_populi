@@ -1715,3 +1715,14 @@ def test_a_coverage_gap_fails_the_review_and_names_the_item(p3, tmp_path):
     record = json.loads(review.read_text())
     assert record["checks"]["coverage"] == "fail" and "param base ndays" in record["coverage_gaps"]
     assert {x["item"] for x in record["coverage"]} == set(items)
+
+
+# HQ 2026-12-04 ruling 4: a class ruled to one OS family has no run on the other (rules/platform_scope.yml).
+def test_a_run_on_a_family_the_class_is_ruled_never_to_run_on_is_refused(p3v, tmp_path):
+    record = tmp_path / "platform_scope.yml"
+    record.write_text(yaml.safe_dump([{"class": CLS, "only": "Debian", "excludes": "RedHat", "reason": "measured",
+                                       "ruling": "HQ 2026-12-04 ruling 4", "escalation": "escalations/x.md"}]))
+    p3v.write(variant_set())
+    proc = p3v.run("validate", CLS, P8_PLATFORM_SCOPE=str(record))
+    assert proc.returncode != 0
+    assert f"variant on-rhel: node rhel9 is RedHat, which {CLS} is ruled never to run on" in proc.stderr

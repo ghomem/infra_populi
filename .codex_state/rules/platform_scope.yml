@@ -1,0 +1,34 @@
+# Classes HQ ruled to run on one OS family only: they never worked on the other, so no run of their check set targets
+# it, and a branch arm taken only there is "out of scope (ruled)", not a coverage gap. Single source (HQ 2026-12-04
+# ruling 4): os_branches.py and review_coverage.py read it for the coverage step, phase3.py refuses a set that runs on an
+# excluded family, spot hands it to the reviewer, and approval_report.py lists it. Advisor-maintained, append-only; a
+# later ruling is a new entry. A clear refusal on the excluded family is a Phase 5 item (rules/phase5_backlog.md).
+- class: nginx_frontend_mail
+  only: Debian
+  excludes: RedHat
+  reason: on rhel9 the apply fails, nginx does not start ("unknown directive \"mail\""); nginx-mod-mail and
+    nginx-mod-stream are never installed on RedHat, and the class names the mailhosts' key under /etc/ssl/private while
+    ssl_base's RedHat arm writes it under /etc/pki/tls/private (author run 20261204T181048Z, review 20261204T182626Z)
+  ruling: HQ 2026-12-04 ruling 4
+  escalation: escalations/nginx_frontend_mail.rhel.md
+- class: postfix_smtp_base
+  only: Debian
+  excludes: RedHat
+  reason: its own package names mailutils and dovecot-core are not in rhel9's repositories (dnf repoquery on the node's
+    cached metadata, 2026-12-04; RHEL has s-nail and dovecot)
+  ruling: HQ 2026-12-04 ruling 4
+  escalation: escalations/rhel-first-group-2026-12-04.md
+- class: mysql_server
+  only: Debian
+  excludes: RedHat
+  reason: its own package name mysql-server-8.0 is not in rhel9's repositories (RHEL has mysql-server); its header says
+    "using the Ubuntu packages", and it writes Ubuntu's AppArmor and /etc/mysql layout
+  ruling: HQ 2026-12-04 ruling 4
+  escalation: escalations/rhel-first-group-2026-12-04.md
+- class: sysmon_puppet_cert_status
+  only: Debian
+  excludes: RedHat
+  reason: it does not compile on RedHat, `Could not find resource 'Exec[apt_update]'` (test_class.sh --compile-only
+    --facts redhat, 2026-12-04); the exec comes from puppetlabs-apt, which nothing declares on RedHat
+  ruling: HQ 2026-12-04 ruling 4
+  escalation: escalations/sysmon_puppet_cert_status.rhel.md

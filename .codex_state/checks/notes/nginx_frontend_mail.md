@@ -40,3 +40,8 @@ sslprefix, lines 45-52), with 465 and 993 as before; its mismatch control likewi
 # ssl_nginx_domain) writes it under /etc/pki/tls/private. The check expects the class's purpose on RedHat, a valid
 # configuration and the frontend certificate on 443, 465 and 993; that the key is missing there is a lead, not observed.
 # rhel9's AppStream has nginx 1.20.1 and nginx-mod-mail (dnf repoquery on its cached metadata, 2026-12-04).
+
+# 2026-12-08, HQ 2026-12-04 ruling 4: the class is ruled Debian-only (rules/platform_scope.yml; it never worked on
+# RedHat: no mail or stream module there, the key path Debian's). The rhel run, its check, its outcome row and the
+# RedHat catalog are removed; phase3.py refuses a run of this set on a RedHat node kind. Its last rhel result stays in
+# checks/results (author run 20261204T181048Z, review 20261204T182626Z), the evidence of the ruling.

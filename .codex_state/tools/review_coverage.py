@@ -16,6 +16,8 @@ lists, what shows its effect or names it, and a coverage FAIL names the item:
                                    acceptance list (HQ 2026-12-03 ruling 4).
   {"class_default": true}          a parameter the run sets to the class's literal default: nothing differs.
   {"deferred": true}               a branch of a deferred set (the set runs nothing).
+  {"platform_scope": true}         a branch arm taken only on an OS family HQ ruled the class never runs on
+                                   (rules/platform_scope.yml, HQ 2026-12-04 ruling 4; the tool's status says so).
   {"gap": "<why>"}                 nothing shows it or names it: a coverage gap. The verdict FAILs and names the item.
 
   review_coverage.py template <class> [--platform <name>]   the coverage file to fill: every item, with the tool's
@@ -48,7 +50,7 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 
-KINDS = ("check", "row", "production_unset", "class_default", "deferred", "gap")
+KINDS = ("check", "row", "production_unset", "class_default", "deferred", "platform_scope", "gap")
 MIN_TEXT = 15
 
 
@@ -126,6 +128,9 @@ def check(cls: str, data: dict, entries: dict, platform: str | None = None) -> t
             problems.append(f"{key}: class_default needs the tool's status `the class default` (it is {tool['status']})")
         elif kind == "deferred" and not str(tool["status"]).startswith("deferred set"):
             problems.append(f"{key}: deferred only for a deferred set's branches")
+        elif kind == "platform_scope" and not str(tool["status"]).startswith("out of scope (ruled"):
+            problems.append(f"{key}: platform_scope only for an arm the tool reports out of scope (rules/platform_scope.yml); "
+                            f"its status is {tool['status']}")
         elif kind == "gap" and len(str(entry["gap"]).strip()) < MIN_TEXT:
             problems.append(f"{key}: a gap says why (>= {MIN_TEXT} characters)")
         record.append({"item": key, "tool_status": tool["status"], "entry": entry})

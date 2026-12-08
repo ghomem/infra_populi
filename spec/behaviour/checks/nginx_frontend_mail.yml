@@ -60,15 +60,6 @@ outcomes:
     - proxy_ssl_verify
     evidence: '{SITE:fleet-usage} (2026-11-23): no production node statement sets https_port, imaps_port, smtps_port, smtp_port,
       letsencrypt_certificate, smtp_helo, proxy_ssl_verify, and no class of the repository sets them on nginx_frontend_mail'
-- outcome: on RedHat the mail and web ports serve the frontend certificate with its key
-  from: manifests/nginx_frontend_mail.pp:31-39
-  checks:
-  - on-redhat-the-mail-and-web-ports-serve-the-frontend-certificate
-variants:
-- name: rhel
-  why: 'ruling 6''s first group: the class names the mailhosts'' key under /etc/ssl/private, which ssl_base''s RedHat arm
-    moves to /etc/pki/tls/private; on the rhel9 node with the set''s own params fixture'
-  node: rhel9
 checks:
 - id: nginx-config-valid-and-running
   what: the configuration the class produces passes `nginx -t` and nginx runs
@@ -466,50 +457,12 @@ checks:
   expect:
     rc: 0
     stdout: \A2\n1\n[1-9]\d*\n[1-9]\d*\n\Z
-- id: on-redhat-the-mail-and-web-ports-serve-the-frontend-certificate
-  variant: rhel
-  what: 'on RedHat the configuration passes nginx -t and 443, 465 and 993 complete a TLS handshake with the frontend
-    certificate: the handshake needs the private key at the path the class names for the mailhosts, while ssl_base''s RedHat
-    arm writes the key under /etc/pki/tls/private'
-  control: negative
-  derived_from:
-  - path: manifests/nginx_frontend_mail.pp
-    lines: 31-33
-    text: $ssl_key_path = "/etc/ssl/private/${frontend_sslprefix}-key.pem"
-  - path: manifests/nginx_frontend_mail.pp
-    lines: 61-64
-    text: ssl_cert                 => $ssl_cert_path,
-  - path: manifests/ssl_base.pp
-    lines: 57-62
-    text: $ssl_private_dir = '/etc/pki/tls/private'
-  probe: |
-    nginx -t 2>&1 | grep -c 'test is successful' | sed 's/^1$/configuration valid/'
-    want=$(openssl x509 -in /etc/ssl/certs/p8test.nginx.bundle.pem -noout -fingerprint -sha256 2>/dev/null)
-    for p in 443 465 993; do
-      got=$(openssl s_client -connect 127.0.0.1:$p -servername p8test.example.com </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256 2>/dev/null)
-      [ -n "$want" ] && [ "$got" = "$want" ] && echo "$p same" || echo "$p differs"
-    done
-  mismatch:
-    varies: the expected certificate (the system CA bundle's first certificate instead of the class's), so no port may match
-    probe: |
-      nginx -t 2>&1 | grep -c 'test is successful' | sed 's/^1$/configuration valid/'
-      want=$(openssl x509 -in /etc/pki/tls/certs/ca-bundle.crt -noout -fingerprint -sha256 2>/dev/null)
-      for p in 443 465 993; do
-        got=$(openssl s_client -connect 127.0.0.1:$p -servername p8test.example.com </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256 2>/dev/null)
-        [ -n "$want" ] && [ "$got" = "$want" ] && echo "$p same" || echo "$p differs"
-      done
-  expect:
-    rc: 0
-    stdout: \Aconfiguration valid\n443 same\n465 same\n993 same\n\Z
 apply:
   resource_type: class
   node: ubuntu
   catalog:
     Debian:
     - external: apt
-    - class: nginx_base
-    - class: nginx_frontend_mail
-    RedHat:
     - class: nginx_base
     - class: nginx_frontend_mail
   expected_run2_events:

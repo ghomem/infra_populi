@@ -3629,3 +3629,24 @@ needs its own rhel variant, or whether the dependency's set covers it.
   P8LAB_RHEL9_BASELINE_v5 (lab_vm.sh); nodes.yml points at it. No package changed: v5 holds the metadata every revert
   fetches anyway, so a revert reaches the same state, sooner. A revert from v5 took 45.7 s.
 - No other run was in progress (the heavy-download rule, HQ 2026-12-03 ruling 2). v4 stays; deleting it is Salatiel's.
+
+## 2026-12-08 — HQ 2026-12-04 rulings: the Debian-only record, and resource digests for the saz-sudo diff
+- **Ruling 4: classes ruled to one OS family.** `.codex_state/rules/platform_scope.yml` is the single source.
+  - It holds nginx_frontend_mail, postfix_smtp_base, mysql_server and sysmon_puppet_cert_status: Debian-only, never
+    RedHat, each with its measured reason and escalation.
+  - It is read by `platform_scope.py`, in five places:
+    - `phase3.py validate` refuses a variant on a node kind of the excluded family;
+    - os_branches marks an arm taken only there "out of scope (ruled ...)", not NOT COVERED;
+    - review_coverage accepts the entry `{"platform_scope": true}` only for such an arm;
+    - spot prints the record ahead of the branch list;
+    - the approval report lists it.
+  - nginx_frontend_mail's rhel run, its check, its outcome row and its RedHat catalog are removed from the set. Its
+    last rhel result stays as the ruling's evidence. Its 24.04 run and review are due again on the current set.
+  - Phase 5 backlog row 16: a clear refusal on RedHat for the four.
+- **Ruling 1, the diff tool:** `test_class.sh --compile-only --resource-digests` prints, per resource, its declaring
+  module (from the manifest path the catalog records) and a sha256 of its key-sorted parameters.
+  - It never prints a value; a passwd_common resource is withheld.
+  - Two compiles on the same facts differ exactly where a resource changed, so a sudoers change shows as a sudo-module
+    resource, and anything else as itself.
+- Tests: test_platform_scope (record, os_branches status, the coverage entry, the report), test_phase3 (the refusal),
+  test_compile (the marker reaches the master; the filter hashes, never prints).
