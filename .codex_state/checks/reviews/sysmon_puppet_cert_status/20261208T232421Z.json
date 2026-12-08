@@ -1,0 +1,43 @@
+{
+ "class": "sysmon_puppet_cert_status",
+ "at": "20261208T232421Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "critical-under-10-days: baseline check_puppet_cert_health.py:40-42 prints 'Critical: certificate of <name> will expire in <time>' and exits 2 when the earliest expiry is under 10 days; the probe adds a 5-day self-signed p8test-imminent beside the 400- and 20-day ones, so it is the earliest and under 10 days; expect 'Critical ... p8test-imminent will expire in [45] days', rc=2. The kept thresholds/lines are in the current file :54-56; the 'N days' wording is local change #19's replacement of certregen's expires_in (row 19). My run: pass",
+  "warns-under-30-days: baseline :43-45 prints 'Warning: Certificate of <name> will expire in <time>' and exits 1 when the earliest expiry is 10-29 days away; the probe adds a 20-day p8test-soon beside the 400-day p8test-long, so the earliest is p8test-soon at 19-20 days; expect that Warning line naming p8test-soon and rc=1 (current file :57-59). My run: pass",
+  "critical-when-a-certificate-has-expired: baseline :29-32 prints 'Critical: certificate of <name> has expired on <date>.' and exits 2 for an expired certificate; the probe signs p8test-expired with a throwaway CA, valid 2025-01-01 to 2025-01-02, into the signed directory; the current file :44-47 (local change #19: expired = notAfter <= now) prints the UTC enddate as '2025-01-02 00:00:00+00:00'; expect that line and rc=2. My run: pass",
+  "purpose covered: Purpose read against baseline manifests/sysmon_puppet_cert_status.pp (package python3-yaml, the script root 0755 from the module, sudo::conf priority 20 for naemon NOPASSWD) and the script (root-only, Critical expired / <10 d, Warning <30 d, OK naming the earliest), with local change #19 (expiry read from the CA's signed certificates instead of the absent puppet certregen). Tested in effect on my run (ALL_PASS, 20261208T232247Z-reviewer, every negative failing on the clean node): the deployed file's digest, owner and mode plus python3-yaml installed (state); the sudoers drop-in rendered and visudo-valid, and in effect naemon runs the check through sudo -n and gets the OK line rc 0 while nobody is refused rc 1 (the account is the varied value); the check refuses an unprivileged account with 'please run as root' rc 1 (mismatch: root passes that test); all four Nagios states with the naming of the earliest certificate (OK 400 d rc 0, Warning 20 d rc 1, Critical 5 d rc 2, Critical expired rc 2). Not tested: the script's fallback to Puppet <= 6's /etc/puppetlabs/puppet/ssl/ca/signed and its 'no signed certificates' / read-failure exits, which are robustness paths of the local change rather than the class's purpose on an OpenVox 8 master (whose CA is /etc/puppetlabs/puppetserver/ca, the path tested). Coverage items: no OS branches (PLATFORM SCOPE Debian-only, HQ 2026-12-04 ruling 4) and no parameters set by any run; the coverage file has no items."
+ ],
+ "review_s": 94.5,
+ "check_file_sha256": "b4695a27109acf90184266468ad49806a3aeffd96933347d63e065659aba5060",
+ "content_sha256": "b4695a27109acf90184266468ad49806a3aeffd96933347d63e065659aba5060",
+ "reviewer_result": "20261208T232247Z-reviewer",
+ "author_result": "20261208T231816Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "4e8536b8-444e-4928-b1c0-50b6f90e2263",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "4e8536b8-444e-4928-b1c0-50b6f90e2263",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
