@@ -1,0 +1,99 @@
+{
+ "class": "sysmon_fs_health",
+ "at": "20261208T230132Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "check-script-rendered: manifests/sysmon_fs_health.pp:13-16 declare the script file root-owned mode 0755 rendered from the check-fs-health template; the probe stats owner root and mode 755, checks bash -n, and reads BASEDIR/SIZE_THRESHOLD/NFILES as the template's lines 8-10 render them with the params fixture (/var/tmp/p8test-fs-health, 8, 3)",
+  "check-reports-ok-on-a-healthy-tree: template lines 43-51 return OK only when du -sk of BASEDIR exceeds SIZE_THRESHOLD; the action builds a 20 KB tree (> 8 KB), and since find and md5sum then succeed and check_files_content leaves RC 0 with OUTPUT unset, line 96 prints exactly 'OK: exit code 0 ' and exits 0, as expected",
+  "check-reports-critical-on-an-empty-tree: template lines 80-83 run check_size and call handle_error 'storage space is empty' on a non-zero RC; an empty directory is 4 KB by du, not above 8, so check_size returns 2 and handle_error prints 'CRITICAL: storage space is empty' and exits 2, which is what the effect expects",
+  "purpose covered: The stated purpose matches the baseline define and template (the header comment's 'puppet runs, cpu, memory and zimbra' is a copy-paste lead the code does not bear out; the set's purpose is taken from the code). The checks exercise the plugin as Nagios would: empty tree CRITICAL exit 2, healthy tree OK exit 0, file read I/O errors (dm error target on f1) CRITICAL md5sum exit 2, directory I/O error CRITICAL listing exit 2, the same volume intact OK; the sudo drop-in lets nagios run exactly this script with sudo -n and get OK while nobody is refused (rc 1), and visudo stays valid. All arms of the template that can fire are covered; the 'error acessing files content' call at line 93 is unreachable at the baseline (check_files_content always returns RC_OK), so it is no outcome. No OS branches exist; the three parameters (production count 0) are shown in effect by the empty/healthy/read-error checks. My reviewer run 20261208T230005Z: all negatives failed clean, all checks passed applied, no findings."
+ ],
+ "review_s": 87.9,
+ "check_file_sha256": "5e63ee9bd405c0d31cb5ee4fe78931a938914cb276b6bc855624c24380da2b74",
+ "content_sha256": "5e63ee9bd405c0d31cb5ee4fe78931a938914cb276b6bc855624c24380da2b74",
+ "reviewer_result": "20261208T230005Z-reviewer",
+ "author_result": "20261208T225534Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "a90e6bab-83a1-4cb7-bd1a-f1ba60d4a26b",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "a90e6bab-83a1-4cb7-bd1a-f1ba60d4a26b",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "basedir",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-rendered",
+    "rendering: nagios-may-run-it-through-sudo"
+   ]
+  },
+  {
+   "param": "size_threshold",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-rendered",
+    "rendering: nagios-may-run-it-through-sudo"
+   ]
+  },
+  {
+   "param": "nfiles",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-rendered",
+    "rendering: nagios-may-run-it-through-sudo"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base basedir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "check-reports-critical-on-read-errors",
+    "observes": "the script checks exactly the tree at the fixture's basedir /var/tmp/p8test-fs-health: its verdict follows what is mounted there (CRITICAL md5sum error naming /var/tmp/p8test-fs-health/f1, CRITICAL listing error, OK when intact); the empty and healthy tree checks likewise react to that directory's content"
+   }
+  },
+  {
+   "item": "param base size_threshold",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "check-reports-critical-on-an-empty-tree",
+    "observes": "with threshold 8 KB an empty tree (du 4 KB, not above 8) is reported CRITICAL storage space is empty, exit 2, while check-reports-ok-on-a-healthy-tree's 20 KB tree passes the size test and reports OK"
+   }
+  },
+  {
+   "item": "param base nfiles",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "check-reports-critical-on-read-errors",
+    "observes": "with nfiles 3 and exactly three files on the volume every file is sampled, so the md5sum of f1 whose blocks map to the dm error target fails and the check reports CRITICAL error checking md5sum for that file, exit 2"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
