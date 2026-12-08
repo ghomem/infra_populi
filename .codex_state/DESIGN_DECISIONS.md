@@ -3650,3 +3650,31 @@ needs its own rhel variant, or whether the dependency's set covers it.
     resource, and anything else as itself.
 - Tests: test_platform_scope (record, os_branches status, the coverage entry, the report), test_phase3 (the refusal),
   test_compile (the marker reaches the master; the filter hashes, never prints).
+
+## 2026-12-08 — HQ 2026-12-04 ruling 1 applied: saz-sudo 9.0.2 -> 10.0.1 on the lab master
+- **The change:** the master's Puppetfile pin `mod 'saz-sudo', '9.0.2'` became `'10.0.1'` (not 10.0.0, which warns on
+  every run).
+  - `r10k puppetfile install` deployed it; as always it removed the unmanaged infra_populi, which the next harness run
+    redeployed.
+  - `puppet module list` before and after: no `invalid`. The same two "Missing dependency" warnings (powershell,
+    reboot) appear both times. saz-sudo 10.0.1 has no custom types; `puppet generate types` found nothing to generate.
+  - puppetserver was restarted, and the repo export (.codex_state/lab/Puppetfile) updated.
+  - The new state is snapshotted as P8MASTER_BASELINE_GREEN_v16 (master_snapshots.jsonl); v15 holds the state before.
+- **The compile diff (all 90 classes):**
+  - What ran: Debian and RedHat facts, the same live facts both times (no node reverted in between), with the new
+    `--resource-digests`. Each compile took the class's plan node: ubuntu, gnome, kubuntu, puppetserver and rhel9 were
+    up for both runs.
+  - Coverage: 180 compiles, 4,644 resource digests (15 of them the sudo module's).
+  - Result: no resource added, removed or changed, and no exit code or compiler message changed.
+  - The sudo module's own resources are identical too, including `File[/etc/sudoers]` on both families. So the
+    defaults-list fix (#338) does not change our sudoers.
+  - Three compiles fail both times, as before: extra_packages_el and filesystem_yum with Debian facts (RedHat-node
+    classes), and sysmon_puppet_cert_status with RedHat facts (rules/platform_scope.yml).
+- **sudoversion and the new `sudo` fact (#341):** no manifest or template of ours reads `sudoversion`, `$sudo`,
+  `$::sudo`, `@sudo` or `facts['sudo']` (git grep, 2026-12-08). So the deprecated fact and the new structured fact touch
+  none of our code.
+- **Agent versions** (read on each node after a revert, 2026-12-08) all meet the module's `openvox >= 8.19.0`:
+  - 8.24.2: ubuntu, ubuntu2, kubuntu, gnome, dc, puppetserver and rhel9.
+  - 8.34.0: ubuntu2604, puppetserver2604, kubuntu2604, gnome2604 and the master's agent (openvox-server 8.18.0).
+- **Next under the ruling:** author and reviewer runs of sysmon_fs_health and sysmon_puppet_cert_status on 24.04 (the two
+  classes that declare `sudo::conf`).
