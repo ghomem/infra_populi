@@ -13,6 +13,7 @@ outcomes:
   from: manifests/sysmon_puppet_cert_status.pp:21-24; files/sysmon/check_puppet_cert_health.py:12-21
   checks:
   - naemon-may-run-it-through-sudo
+  - naemon-runs-it-through-sudo-and-another-account-is-refused
   - refuses-to-run-unprivileged
 - outcome: run as root on the master, the check reads every signed certificate's expiry and reports OK when the earliest is
     30 days or more away, Warning under 30 days and Critical under 10 days (naming that certificate), and Critical when a
@@ -107,6 +108,27 @@ checks:
   expect:
     rc: 0
     stdout: '\AOK: The next certificate expiration will be from p8test-long, in 39[89] days\nrc=0\n\Z'
+- id: naemon-runs-it-through-sudo-and-another-account-is-refused
+  what: 'in effect, the sudo rule: naemon (the monitoring account, created here if absent) runs the check through sudo -n
+    without a password and gets the OK line with exit 0, as root would; nobody is refused by sudo (exit 1)'
+  control: negative
+  timeout: 120
+  derived_from:
+  - path: manifests/sysmon_puppet_cert_status.pp
+    lines: 21-24
+    text: content  => "naemon ALL=NOPASSWD:${localdir}/bin/check_puppet_cert_health.py",
+  mutates: creates the system account naemon if absent (no home, nologin); runs the check once through sudo as naemon and
+    once as nobody (sudo logs both to the journal and /var/log/auth.log); the results go to /run/p8test-certhealth/sudo.txt
+  probe: |
+    id naemon >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin naemon
+    install -d -m 0700 /run/p8test-certhealth
+    { cd /tmp; runuser -u naemon -- sudo -n {{LOCALDIR}}/bin/check_puppet_cert_health.py 2>&1; echo "naemon rc=$?"; } > /run/p8test-certhealth/sudo.txt
+    { cd /tmp; runuser -u nobody -- sudo -n {{LOCALDIR}}/bin/check_puppet_cert_health.py >/dev/null 2>&1; echo "nobody rc=$?"; } >> /run/p8test-certhealth/sudo.txt
+  effect: |
+    cat /run/p8test-certhealth/sudo.txt
+  expect:
+    rc: 0
+    stdout: '\AOK: The next certificate expiration will be from p8test-long, in 39[89] days\nnaemon rc=0\nnobody rc=1\n\Z'
 - id: warns-under-30-days
   what: with a certificate expiring in 20 days added (p8test-soon), the check reports Warning naming it, with exit 1
   control: negative

@@ -16,3 +16,7 @@
 # 2026-11-22 (HQ ruling 2): the moved upstream comment "This runs the command ..." removed (listed in row #19); the
 # script digest updated.
 ```
+
+# 2026-12-08, correction round 1 (review 20261208T231102Z FAIL: the sudo rule for naemon shown only by its rendering):
+# naemon-runs-it-through-sudo-and-another-account-is-refused creates naemon if absent (as sysmon_fs_health does for
+# nagios), runs the check through sudo -n as naemon with the 400-day fixture CA (OK, exit 0) and as nobody (refused).
