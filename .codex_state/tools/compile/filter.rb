@@ -50,6 +50,29 @@ if File.exist?(digest_list)
     end
   end
 end
+# A `resource_digests` file beside this script (compile-only --resource-digests, HQ 2026-12-04 ruling 1: the 90-class
+# diff around the saz-sudo upgrade) asks for one line per resource: its declaring module (from the manifest path the
+# catalog records) and a sha256 of its parameters, key-sorted at every level. Never a value; never a digest of a
+# passwd_common resource (ruling 6a). Two compiles on the same facts then differ exactly where a resource changed.
+if File.exist?(File.join(File.dirname(__FILE__), 'resource_digests'))
+  canon = lambda do |v|
+    case v
+    when Hash then v.keys.map(&:to_s).sort.map { |k| [k, canon.call(v[k])] }
+    when Array then v.map { |x| canon.call(x) }
+    else v
+    end
+  end
+  res.reject { |r| skip.include?(r['type']) }.each do |r|
+    label = "#{r['type']}[#{r['title']}]"
+    if Array(r['tags']).include?('passwd_common')
+      puts "RESOURCE_DIGEST #{label} module:- withheld (passwd_common, ruling 6a)"
+      next
+    end
+    m = %r{/modules/([^/]+)/manifests/}.match(r['file'].to_s)
+    owner = m ? m[1] : (r['file'] ? 'site' : '-')
+    puts "RESOURCE_DIGEST #{label} module:#{owner} sha256:#{Digest::SHA256.hexdigest(JSON.generate(canon.call(r.fetch('parameters', {}))))}"
+  end
+end
 pc = res.select { |r| Array(r['tags']).include?('passwd_common') && !skip.include?(r['type']) }
 puts "PASSWD_COMMON: #{pc.size} resources (lab-local, ruling 6a)#{pc.empty? ? '' : ': '}#{pc.map { |r| "#{r['type']}[#{r['title']}]" }.join(' ')}"
 exit(empty.positive? ? 3 : 0)

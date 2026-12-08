@@ -304,6 +304,7 @@ expand_one_class() {
 declare -a PARAMS_TARGETS=()
 readonly -a DEBIAN_ONLY_EXTERNALS=(apt)
 declare -a COMPILE_DIGEST_PATHS=()  # compile-only --file-digest: File titles whose rendered content is hashed
+COMPILE_RESOURCE_DIGESTS=0  # compile-only --resource-digests: a parameter digest per resource (HQ 2026-12-04 ruling 1)
 COMPILE_FACTS_FAMILY=""  # compile-only: the OS family of the facts the compile uses (redhat/native rewrite)
 
 target_os_family() { echo "${COMPILE_FACTS_FAMILY:-$NODE_OS_FAMILY}"; }
@@ -608,6 +609,7 @@ compile_on_master() {
   printf '%s\n' "$MODULE" >"$work/module"
   # HQ 2026-11-18 ruling A1: a rendered file's sha256 (never its content) for a before/after comparison.
   [[ ${#COMPILE_DIGEST_PATHS[@]} -eq 0 ]] || printf '%s\n' "${COMPILE_DIGEST_PATHS[@]}" >"$work/digest_paths"
+  [[ "$COMPILE_RESOURCE_DIGESTS" != 1 ]] || : >"$work/resource_digests"
   rc=0
   # shellcheck disable=SC2029  # target names expand locally by design
   tar -C "$work" -cf - . | timeout 180 ssh -T "$MASTER_HOST" \
@@ -808,13 +810,14 @@ main() {
         --file-digest)
           [[ "${2:-}" == /* ]] || die "--file-digest needs an absolute File title"
           COMPILE_DIGEST_PATHS+=("$2"); shift 2 ;;
+        --resource-digests) COMPILE_RESOURCE_DIGESTS=1; shift ;;
         *) break ;;
       esac
     done
     [[ -z "$variant" || "$variant" == "debian" || "$variant" == "redhat" || "$variant" == "native" ]] ||
       die "--facts must be debian, redhat or native"
     export COMPILE_ONLY=1
-    [[ $# -ge 1 ]] || die "Usage: $0 --compile-only [--facts debian|redhat] [--defaults] [--no-expand] [--file-digest <path>]... <class1> [class2 ...]"
+    [[ $# -ge 1 ]] || die "Usage: $0 --compile-only [--facts debian|redhat] [--defaults] [--no-expand] [--file-digest <path>]... [--resource-digests] <class1> [class2 ...]"
     need_cmd rsync; need_cmd ssh; need_cmd tar
     select_node "$@"
     if [[ -z "$variant" ]]; then

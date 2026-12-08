@@ -95,6 +95,17 @@ def test_compile_only_file_digest_ships_the_titles_to_the_master(lab):
     assert "FILE_DIGEST /etc/nginx/nginx.conf: sha256:ab" in proc.stdout
 
 
+def test_compile_only_resource_digests_ships_the_marker_to_the_master(lab):
+    # HQ 2026-12-04 ruling 1: the 90-class diff around the saz-sudo upgrade; the marker travels in the work tarball.
+    lab.world["read_stdin"] = True
+    lab.world["ssh"].insert(0, {"match": r"puppet facts show", "stdout": "{}"})
+    lab.world["ssh"].insert(0, {"match": r"run\.sh.*resource_digests",
+                                "stdout": "RESOURCE_DIGEST File[/x] module:infra_populi sha256:ab\n"})
+    proc = lab.run([HARNESS, "--compile-only", "--resource-digests", "infra_populi::puppet_backup"])
+    assert proc.returncode == 0, proc.stderr
+    assert "RESOURCE_DIGEST File[/x] module:infra_populi sha256:ab" in proc.stdout
+
+
 def test_compile_only_file_digest_needs_an_absolute_title(lab):
     proc = lab.run([HARNESS, "--compile-only", "--file-digest", "nginx.conf", "infra_populi::x"])
     assert proc.returncode == 1 and "absolute File title" in proc.stderr
@@ -104,10 +115,11 @@ LAB = pytest.mark.skipif(not os.environ.get("P8_LAB_TESTS"), reason="needs puppe
 SECRET = "P8TEST-SECRET-MARKER"
 
 
-def run_filter(stdin: str, *targets: str, digest: str = "") -> subprocess.CompletedProcess:
+def run_filter(stdin: str, *targets: str, digest: str = "", resource_digests: bool = False) -> subprocess.CompletedProcess:
     import base64
     script = base64.b64encode((TOOLS / "compile" / "filter.rb").read_bytes()).decode()
     paths = f'echo {base64.b64encode(digest.encode()).decode()} | base64 -d > "$d/digest_paths" && ' if digest else ""
+    paths += ': > "$d/resource_digests" && ' if resource_digests else ""
     cmd = (f'd=$(mktemp -d) && echo {script} | base64 -d > "$d/f.rb" && {paths}cat > "$d/in" && '
            f'/opt/puppetlabs/puppet/bin/ruby "$d/f.rb" {" ".join(targets)} < "$d/in"; rc=$?; rm -rf "$d"; exit $rc')
     return subprocess.run(["ssh", "-T", "puppet8master", cmd], input=stdin, capture_output=True, text=True, timeout=60)
@@ -175,3 +187,22 @@ def test_composites_report_the_environment_when_the_default_node_is_down(monkeyp
     monkeypatch.setattr(cc, "compile_only", lambda *a, **k: pytest.fail("no compile without the node's facts"))
     assert cc.run_composites() == 3
     assert "COMPOSITES: ENVIRONMENT — the default node puppet8node does not answer" in capsys.readouterr().out
+
+
+@LAB
+def test_filter_resource_digests_hash_parameters_never_print_them_on_the_master():
+    import hashlib
+    params = {"content": SECRET, "mode": "0644"}
+    catalog = {"tags": [], "classes": ["infra_populi::a"], "resources": [
+        {"type": "File", "title": "/etc/a.conf", "tags": ["infra_populi::a"], "parameters": params,
+         "file": "/etc/puppetlabs/code/environments/production/modules/sudo/manifests/conf.pp"},
+        {"type": "File", "title": "/etc/b.conf", "tags": ["infra_populi::a"], "parameters": {"mode": "0644", "content": SECRET},
+         "file": "/etc/puppetlabs/code/environments/production/manifests/site.pp"},
+        {"type": "User", "title": "p8user", "tags": ["passwd_common"], "parameters": {"password": SECRET}}]}
+    proc = run_filter(json.dumps(catalog), "infra_populi::a", resource_digests=True)
+    assert proc.returncode == 0, proc.stderr
+    want = hashlib.sha256(json.dumps(sorted(params.items()), separators=(",", ":")).encode()).hexdigest()
+    assert f"RESOURCE_DIGEST File[/etc/a.conf] module:sudo sha256:{want}" in proc.stdout
+    assert f"RESOURCE_DIGEST File[/etc/b.conf] module:site sha256:{want}" in proc.stdout  # key order does not matter
+    assert "RESOURCE_DIGEST User[p8user] module:- withheld (passwd_common" in proc.stdout
+    assert SECRET not in proc.stdout + proc.stderr
