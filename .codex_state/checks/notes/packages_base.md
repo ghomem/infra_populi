@@ -27,3 +27,7 @@
 # and the effect read only the action's captured output. mutates now declares the download and the log; the action
 # records the log's length, and the effect reads the lines the run appended to unattended-upgrades' own log on the node
 # (start, allowed origins, the dry-run notice, the decision).
+# 2026-12-09, HQ 2026-12-09 (2) ruling 1: the RedHat side is recorded as a behaviour finding, not an open row. New check
+# on-redhat-unattended-upgrades-are-turned-on-when-asked (rhel-unattended run): dnf-automatic installed and one of its
+# timers enabled. Measured on rhel9 the same day: the install leaves all four timers disabled, so the check is expected
+# to fail after apply (the finding, accepted as known).

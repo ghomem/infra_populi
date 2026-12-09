@@ -29,6 +29,7 @@ outcomes:
   - unattended-upgrades-installed-when-asked
   - unattended-upgrades-run-when-asked
   - on-redhat-dnf-automatic-installed-when-asked
+  - on-redhat-unattended-upgrades-are-turned-on-when-asked
 - outcome: the RedHat branch (dnf makecache every run, extra_packages_el, the RedHat package list and dnf-automatic)
   from: manifests/packages_base.pp:12-17, 28-33, 56-57, 62-63
   checks:
@@ -214,6 +215,25 @@ checks:
   expect:
     rc: 0
     stdout: \Adnf-automatic\niptables-services\n\Z
+- id: on-redhat-unattended-upgrades-are-turned-on-when-asked
+  variant: rhel-unattended
+  what: 'on RedHat with unattended_upgrades true, unattended upgrades are turned on: dnf-automatic is installed and one of
+    its systemd timers is enabled, so something runs it (on RHEL 9 the package enables none; HQ 2026-12-09 (2) ruling 1
+    records this as a behaviour finding, accepted as known)'
+  control: negative
+  derived_from:
+  - path: manifests/packages_base.pp
+    lines: 53-58
+    text: 'package { ''dnf-automatic'': ensure => installed, }'
+  - path: manifests/packages_base.pp
+    lines: '4'
+    text: Boolean $unattended_upgrades = false,
+  probe: |
+    rpm -q --qf '%{NAME}\n' dnf-automatic
+    systemctl list-unit-files 'dnf-automatic*.timer' --state=enabled --no-legend 2>/dev/null | wc -l
+  expect:
+    rc: 0
+    stdout: \Adnf-automatic\n[1-9][0-9]*\n\Z
 apply:
   resource_type: class
   node: ubuntu

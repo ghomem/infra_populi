@@ -1,6 +1,6 @@
 # packages_base on RedHat: `unattended_upgrades => true` installs dnf-automatic but turns nothing on — for HQ
 
-**Status: open; a behaviour finding of the baseline class (release-0.9.10, unchanged in this migration). Escalated
+**Status: ruled 2026-12-09 (HQ 2026-12-09 (2) ruling 1): recorded as a behaviour finding, not an open row (the lab tests it: check on-redhat-unattended-upgrades-are-turned-on-when-asked fails on rhel9), accepted as known by Salatiel (no production node is on RHEL); the fix goes to the Phase 5 backlog (row 17) and the limitation to the documentation list (item 4). Before the ruling: open; a behaviour finding of the baseline class (release-0.9.10, unchanged in this migration). Escalated
 under the run rule because the fix has more than one reasonable design; the run continued. Not a Phase 1 FAIL: the
 manifest is the baseline's.**
 
