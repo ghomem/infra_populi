@@ -1,0 +1,271 @@
+{
+ "class": "packages_base",
+ "at": "20261209T040641Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-update-package-lists-exec-never-runs: line 49 'Exec[update-package-lists] ~> Package[$package_list]' makes the refreshonly exec (36-40) a notifier, never notified, so it is in the catalog but never runs; the probe reads resources.txt (1) and the last run report (0, Puppet 8 reports only resources with events); my run: clean 0/0, applied 1/0",
+  "on-redhat-dnf-automatic-installed-when-asked: lines 53-58 install dnf-automatic on RedHat when unattended_upgrades is true; rpm -q dnf-automatic iptables-services (the RedHat list, line 30) tests exactly that under the unattended fixture; rhel9 variant not run on ubuntu2604, so not judged here as passing",
+  "the-package-list-is-installed: line 27 lists iptables-persistent, $nagios_package_name (line 26: monitoring-plugins-standard), ecryptfs-utils, vim, wget, aptitude, acl with ensure present; the dpkg-query over those seven expecting 'install ok installed' each is exactly that list; my run: clean 4 missing, applied all installed",
+  "unattended-upgrades-run-when-asked (read in full; corrected after review 20261209T034251Z): the action is the dry run of what apt-daily-upgrade runs from the package lines 53-56 install; mutates now declares the archive downloads into /var/cache/apt/archives, the log append and /run/p8test-uu; the effect reads unattended-upgrade's own log on the node (new lines after the recorded length) plus apt-config, not the action's captured stdout; my run: clean 'no dry run on this node', applied 4 log markers 1 each",
+  "purpose covered: Purpose matches the header ('minimum set of packages for a generic Ubuntu node') and code. On ubuntu2604: the Debian list installed and usable (check_disk DISK OK, getfacl, ecryptfs-setup-private, aptitude), supervisor/cloud-init/unattended-upgrades removed by default (cloud-init and unattended-upgrades present on the clean node, absent after), apt_update ran in run 2 (frequency always), update-package-lists honestly shown unreachable (refreshonly, never notified; batch-12 ruling 1), and with unattended_upgrades true unattended-upgrades stays installed, the daily step is enabled and a dry run reaches its decision. All 4 Debian arms exercised; the 4 RedHat arms (12-18, 28-33 incl. extra_packages_el, 56-58, 62-64) and the rhel/rhel-unattended runs are rhel9-only, not run on this platform, neither passing nor gap here. Parameter unattended_upgrades (production 1) shown in effect in the unattended run. No NOT COVERED arm; no gap."
+ ],
+ "review_s": 337.6,
+ "check_file_sha256": "55e64ea870159ac508bf41ca2eb0c29ef3b73d5458df9194f012d2f9cb474bc4",
+ "content_sha256": "55e64ea870159ac508bf41ca2eb0c29ef3b73d5458df9194f012d2f9cb474bc4",
+ "reviewer_result": "20261209T040104Z-reviewer",
+ "author_result": "20261209T035232Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "88d39fcd-1c6f-47cc-87d4-b6c1b4b05b63",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "88d39fcd-1c6f-47cc-87d4-b6c1b4b05b63",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel",
+  "rhel-unattended"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "12-18",
+   "arm": "if $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "18-20",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check package-lists-refresh-on-every-agent-run (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "24-28",
+   "arm": "if $os_family == 'Debian'",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check the-package-list-is-installed (base run on ubuntu2604)",
+    "exercised: check the-tools-work (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "28-33",
+   "arm": "elsif $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "54-56",
+   "arm": "if $os_family == 'Debian'",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check unattended-upgrades-installed-when-asked (unattended run on ubuntu2604)",
+    "exercised: check unattended-upgrades-run-when-asked (unattended run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "56-58",
+   "arm": "elsif $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "60-62",
+   "arm": "if $os_family == 'Debian'",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check supervisor-cloud-init-and-unattended-upgrades-are-removed (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "62-64",
+   "arm": "elsif $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "unattended_upgrades",
+   "run": "unattended",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "state: unattended-upgrades-installed-when-asked",
+    "effect: unattended-upgrades-run-when-asked"
+   ]
+  },
+  {
+   "param": "unattended_upgrades",
+   "run": "rhel-unattended",
+   "production": "1",
+   "status": "state read only",
+   "by": [
+    "state: on-redhat-dnf-automatic-installed-when-asked"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/packages_base.pp:12-18",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:18-20",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "package-lists-refresh-on-every-agent-run",
+    "observes": "the harness's run 2 report on ubuntu2604 shows Exec[apt_update] changed (1): class apt with update frequency always refreshed the lists on an agent run with nothing else to change"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:24-28",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-tools-work",
+    "observes": "the Debian list's tools run on ubuntu2604: check_disk from monitoring-plugins-standard reports DISK OK on /, getfacl reads an ACL, ecryptfs-setup-private and aptitude on PATH (the-package-list-is-installed shows all seven Debian packages installed)"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:28-33",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:54-56",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "unattended-upgrades-run-when-asked",
+    "observes": "in the unattended run (unattended_upgrades true) on ubuntu2604, apt enables APT::Periodic::Unattended-Upgrade \"1\" and a dry run of unattended-upgrade appends start, allowed origins, dry-run notice and its upgrade decision to its own log on the node"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:56-58",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:60-62",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "supervisor-cloud-init-and-unattended-upgrades-are-removed",
+    "observes": "in the base run (default unattended_upgrades false) unattended-upgrades, installed on the clean ubuntu2604 node, is no longer installed after apply"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:62-64",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "param unattended unattended_upgrades",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "unattended-upgrades-run-when-asked",
+    "observes": "with the unattended fixture (unattended_upgrades true) unattended-upgrades stays installed, apt's daily unattended-upgrade step is enabled and a dry run of unattended-upgrade reaches its decision, logged on the node"
+   }
+  },
+  {
+   "item": "param rhel-unattended unattended_upgrades",
+   "tool_status": "not run on this platform (the rhel-unattended run's node kind is not mapped here; HQ 2026-12-02 ruling 4: judged on the platform whose kinds run it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
