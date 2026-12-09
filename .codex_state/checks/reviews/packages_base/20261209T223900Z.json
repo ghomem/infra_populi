@@ -1,0 +1,285 @@
+{
+ "class": "packages_base",
+ "at": "20261209T223900Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-package-list-is-installed: pp:27 declares the Debian list iptables-persistent, monitoring-plugins-standard (pp:26), ecryptfs-utils, vim, wget, aptitude, acl; the probe dpkg-queries exactly those seven and expects each 'install ok installed', what package ensure => present on that list produces",
+  "unattended-upgrades-installed-when-asked: pp:53-56 install unattended-upgrades when unattended_upgrades is true on Debian; the unattended run's params set it true on ubuntu and the probe expects unattended-upgrades installed, plus iptables-persistent installed and supervisor not installed (pp:27, pp:51) as proof the class was applied",
+  "the-tools-work: pp:43-46 install the package list; the probe runs check_disk from the monitoring plugins, getfacl from acl, and finds ecryptfs-setup-private (ecryptfs-utils) and aptitude on the path, tools those listed packages ship, so it tests the packages are usable, not only present",
+  "finding on-redhat-unattended-upgrades-are-turned-on-when-asked: rhel-unattended run on rhel9 saw 'dnf-automatic' then 0 enabled dnf-automatic*.timer units, against the expected count of 1 or more: dnf-automatic is installed (pp:57) but nothing runs it; the same finding HQ 2026-12-09 (2) ruling 1 accepted as known",
+  "purpose covered: The purpose matches the baseline manifest and its header (minimum packages of a generic node, Ubuntu and RHEL arms). Tested: the Debian list installed and its tools working (check_disk, getfacl, ecryptfs/aptitude on path); apt update ran on run 2 (frequency always) and dnf makecache ran on run 2 on rhel9; supervisor, cloud-init and unattended-upgrades removed by default (the clean-node negative shows they were there); the refreshonly exec update-package-lists never runs, nothing notifies it, recorded as unreachable with its protection held by class apt / dnf-makecache; with unattended_upgrades true on ubuntu a dry run of unattended-upgrade reaches its decision and the daily step is enabled; on rhel9 the RedHat list installed, dnf-automatic/cloud-init absent by default, dnf-automatic installed when asked, and the timer check that it actually runs fails (finding, accepted as known), so the RedHat purpose is tested, not left out. extra_packages_el, included on RedHat, has its own check set (EPEL, CodeReady Builder). All 8 OS arms and both parameter runs have an entry; the 56-58 lead from the rhel run was wrong (that run leaves unattended_upgrades false) and I used the rhel-unattended run's check instead. Nothing the lab can exercise is left untested."
+ ],
+ "review_s": 1818.7,
+ "check_file_sha256": "c7b4a5a21534f9e185d6f9468068834e821c0140408e71a9569cc72da45faccf",
+ "content_sha256": "c7b4a5a21534f9e185d6f9468068834e821c0140408e71a9569cc72da45faccf",
+ "reviewer_result": "20261209T220842Z-reviewer",
+ "author_result": "20261209T213912Z-author",
+ "findings": [
+  "on-redhat-unattended-upgrades-are-turned-on-when-asked (variant rhel-unattended)"
+ ],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "1081ead2-53bd-48d2-8755-bd141cf2af1c",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "1081ead2-53bd-48d2-8755-bd141cf2af1c",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "12-18",
+   "arm": "if $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-the-package-list-and-dnf-automatic-absent (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "18-20",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check package-lists-refresh-on-every-agent-run (base run on ubuntu)"
+   ]
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "24-28",
+   "arm": "if $os_family == 'Debian'",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check the-package-list-is-installed (base run on ubuntu)",
+    "exercised: check the-tools-work (base run on ubuntu)"
+   ]
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "28-33",
+   "arm": "elsif $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-the-package-list-and-dnf-automatic-absent (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "54-56",
+   "arm": "if $os_family == 'Debian'",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check unattended-upgrades-installed-when-asked (unattended run on ubuntu)",
+    "exercised: check unattended-upgrades-run-when-asked (unattended run on ubuntu)"
+   ]
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "56-58",
+   "arm": "elsif $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-dnf-automatic-installed-when-asked (rhel-unattended run on rhel9)",
+    "exercised: check on-redhat-unattended-upgrades-are-turned-on-when-asked (rhel-unattended run on rhel9)",
+    "exercised: check on-redhat-the-package-list-and-dnf-automatic-absent (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "60-62",
+   "arm": "if $os_family == 'Debian'",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check supervisor-cloud-init-and-unattended-upgrades-are-removed (base run on ubuntu)"
+   ]
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "62-64",
+   "arm": "elsif $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-the-package-list-and-dnf-automatic-absent (rhel run on rhel9)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "unattended_upgrades",
+   "run": "unattended",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "state: unattended-upgrades-installed-when-asked",
+    "effect: unattended-upgrades-run-when-asked"
+   ]
+  },
+  {
+   "param": "unattended_upgrades",
+   "run": "rhel-unattended",
+   "production": "1",
+   "status": "state read only",
+   "by": [
+    "state: on-redhat-dnf-automatic-installed-when-asked",
+    "state: on-redhat-unattended-upgrades-are-turned-on-when-asked"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/packages_base.pp:12-18",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-package-list-and-dnf-automatic-absent",
+    "observes": "on rhel9 the last agent run's report shows Exec[dnf-makecache] changed (dnf makecache ran on run 2, as refreshonly => false makes it on every run)"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:18-20",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "package-lists-refresh-on-every-agent-run",
+    "observes": "on ubuntu the last agent run's report shows Exec[apt_update] changed: apt update ran on run 2, the effect of class apt's update frequency 'always'"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:24-28",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-package-list-is-installed",
+    "observes": "the seven Debian list packages (monitoring-plugins-standard as nagios_package_name) are installed on ubuntu; the-tools-work runs check_disk, getfacl, and finds ecryptfs-setup-private and aptitude"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:28-33",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-package-list-and-dnf-automatic-absent",
+    "observes": "on rhel9 iptables-services, nagios-plugins-all, yum-utils, wget, acl and vim (provided by vim-enhanced) are installed: the RedHat list and nagios_package_name; extra_packages_el's own effect has its own set"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:54-56",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "unattended-upgrades-run-when-asked",
+    "observes": "unattended run on ubuntu (params unattended_upgrades true): unattended-upgrades installed, APT::Periodic::Unattended-Upgrade \"1\", and a dry run of unattended-upgrade writes its start, allowed origins, dry-run notice and decision to its log"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:56-58",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-dnf-automatic-installed-when-asked",
+    "observes": "rhel-unattended run on rhel9 (unattended_upgrades true): dnf-automatic is installed; on-redhat-unattended-upgrades-are-turned-on-when-asked tests that a timer runs it and fails (finding accepted as known). The tool's lead from the rhel run does not take this arm (its params leave unattended_upgrades false)"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:60-62",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "supervisor-cloud-init-and-unattended-upgrades-are-removed",
+    "observes": "base run on ubuntu with defaults (unattended_upgrades false): unattended-upgrades is not installed (nor supervisor, cloud-init), and the clean node had them so the removal is the class's effect"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:62-64",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-package-list-and-dnf-automatic-absent",
+    "observes": "rhel run on rhel9 with defaults (unattended_upgrades false): dnf-automatic is absent (and cloud-init)"
+   }
+  },
+  {
+   "item": "param unattended unattended_upgrades",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "unattended-upgrades-run-when-asked",
+    "observes": "with true, apt's daily unattended-upgrade step is enabled and a dry run of unattended-upgrade reaches its upgrade decision, read from its log, not its output"
+   }
+  },
+  {
+   "item": "param rhel-unattended unattended_upgrades",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "on-redhat-unattended-upgrades-are-turned-on-when-asked",
+    "observes": "with true on rhel9, whether unattended upgrades are turned on: dnf-automatic installed and an enabled dnf-automatic timer counted; the effect test, which fails (0 timers enabled: the finding HQ 2026-12-09 (2) ruling 1 accepted as known), not a coverage gap"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

@@ -44,3 +44,9 @@ off although the parameter says on.
 Recommended: 3 for Phase 1, and 2 in Phase 5. Production's only user of the parameter is a domain desktop, and the
 choice between 1 and 2 is an update policy for RedHat nodes, which is Salatiel's. Until HQ rules, packages_base's
 default-platform state is this finding; its 26.04 review passed (RedHat is not run there).
+
+## Reproduced (HQ 2026-12-09 (2) ruling 1 applied)
+- Check on-redhat-unattended-upgrades-are-turned-on-when-asked (rhel-unattended run on rhel9) failed in the author run
+  20261209T213912Z and again in the reviewer's run: `dnf-automatic` installed, 0 enabled dnf-automatic timers.
+- Review 20261209T223900Z: PASS with this finding reproduced. The other runs pass, and coverage is 10 items, all shown
+  by a check. `phase3.py state packages_base` reads "finding", which Salatiel accepts as known.
