@@ -643,6 +643,14 @@ def names_missing_kind(row: dict) -> bool:
     return bool(lifted) and not lifted.startswith("capability:")
 
 
+NOT_ON_PLATFORM = "not run on this platform"
+
+
+def not_on_platform_status(taken_on: list[str]) -> str:
+    return (f"{NOT_ON_PLATFORM} (taken only on {', '.join(taken_on)}, which it does not map; HQ 2026-12-02 ruling 4: "
+            "judged on the platform whose kinds take it)")
+
+
 def set_runs(data: dict, platform_map: dict | None = None) -> dict:
     """Run name -> node kind it runs on (the base run and each variant), with a platform's node map applied."""
     base = (data.get("apply") or {}).get("node", "ubuntu")
@@ -664,6 +672,9 @@ def coverage(cls: str, data: dict | None = None, platform_map: dict | None = Non
     import platform_scope  # noqa: PLC0415  (HQ 2026-12-04 ruling 4)
     scope_excludes = platform_scope.excluded(cls)
     checks = {c["id"]: c for c in data.get("checks") or []}
+    # On another platform (HQ 2026-12-02 ruling 4) only the kinds it maps run: an arm taken only on other kinds is not
+    # run there (judged on the platform whose kinds take it), never a pass and never a gap of this platform.
+    platform_kinds = {v for v in platform_map.values() if v} if platform_map is not None else None
     rows = []
     for b in branches(cls, kinds):
         for arm in b.arms:
@@ -695,6 +706,8 @@ def coverage(cls: str, data: dict | None = None, platform_map: dict | None = Non
             if row["by"]:
                 row["status"] = row["status"] or ("exercised" if any(x.startswith("exercised") for x in row["by"])
                                                   else "named by an open row")
+            elif platform_kinds is not None and on and not undecided and not set(on) & platform_kinds:
+                row["status"] = row["status"] or not_on_platform_status(on)
             elif scope_excludes and on and not undecided and all(
                     (kinds.get(k) or {}).get("os_family") == scope_excludes for k in on):
                 row["status"] = row["status"] or platform_scope.status(cls)

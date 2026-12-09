@@ -3699,3 +3699,20 @@ needs its own rhel variant, or whether the dependency's set covers it.
   escalations/production-unset-acceptance-2026-12-03.md. They are recorded as a dated block in
   rules/salatiel_decisions.yml (34 parameter names in 17 classes; three parameters are accepted for two runs each).
   Each set gets its `accepted_gap` row at its next run.
+
+## 2026-12-09 — Coverage on another platform: "not run on this platform" is neither a pass nor a gap
+- **Found:** packages_base's first 26.04 review (20261209T025225Z, `--platform ubuntu2604`) recorded four RHEL arms
+  and the rhel-unattended run's parameter as coverage gaps. They are taken only on rhel9, which the 26.04 platform does
+  not map. os_branches called them NOT COVERED, and the coverage entries had no kind for an item the platform does not
+  run. Under HQ 2026-12-02 ruling 4 a kind a platform does not map is "not run on this platform", never a pass. Counting
+  it as a gap instead would FAIL every 26.04 review of a set with a RHEL run.
+- **The change:**
+  - On a platform, os_branches gives an arm taken only on node kinds the platform does not map the status "not run on
+    this platform (taken only on ..., which it does not map ...)". This covers the RHEL arms, and 24.04-only arms such
+    as filesystem_apt's 24.04 package on the 26.04 platform.
+  - review_coverage gives the same status to a parameter of a run the platform does not map.
+  - The coverage entry `{"not_on_platform": true}` is founded only on that status. It is not a gap; the platform whose
+    kinds take the item judges it (the default platform for the RHEL runs). The default platform is unchanged.
+  - The reviewer's instructions name the entry.
+- Tests: test_not_on_platform (the arm, the parameter, the entry founded only on the status); test_os_branches'
+  platform test updated (the 24.04-only arm on the 26.04 platform). Full suite: 1064 passed, 5 skipped.

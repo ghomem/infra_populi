@@ -18,6 +18,9 @@ lists, what shows its effect or names it, and a coverage FAIL names the item:
   {"deferred": true}               a branch of a deferred set (the set runs nothing).
   {"platform_scope": true}         a branch arm taken only on an OS family HQ ruled the class never runs on
                                    (rules/platform_scope.yml, HQ 2026-12-04 ruling 4; the tool's status says so).
+  {"not_on_platform": true}        on a review with --platform, an arm taken only on node kinds the platform does not
+                                   map, or a parameter of a run it does not map (HQ 2026-12-02 ruling 4: not run there,
+                                   never a pass; the platform whose kinds take it judges it; the tool's status says so).
   {"gap": "<why>"}                 nothing shows it or names it: a coverage gap. The verdict FAILs and names the item.
 
   review_coverage.py template <class> [--platform <name>]   the coverage file to fill: every item, with the tool's
@@ -50,7 +53,7 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 
-KINDS = ("check", "row", "production_unset", "class_default", "deferred", "platform_scope", "gap")
+KINDS = ("check", "row", "production_unset", "class_default", "deferred", "platform_scope", "not_on_platform", "gap")
 MIN_TEXT = 15
 
 
@@ -69,13 +72,19 @@ def items(cls: str, data: dict, platform: str | None = None) -> dict[str, dict]:
     import phase3  # noqa: PLC0415
     import variant_params as vparams  # noqa: PLC0415
     raw = phase3.raw_set(cls)
+    pmap = nodes.platform_map(nodes.load(), platform)
+    runs = os_branches.set_runs(raw, pmap) if "deferred" not in raw else {}
     out: dict[str, dict] = {}
-    for r in os_branches.coverage(cls, raw, nodes.platform_map(nodes.load(), platform)):
+    for r in os_branches.coverage(cls, raw, pmap):
         out[branch_key(r)] = {"list": "branch", "arm": r["arm"][:110], "taken_on": r["taken_on"],
                               "status": r["status"], "leads": r["by"]}
     for r in vparams.coverage(cls, raw):
+        status = r["status"]
+        if pmap is not None and r["run"] in runs and runs[r["run"]] is None:  # a run this platform does not map
+            status = (f"{os_branches.NOT_ON_PLATFORM} (the {r['run']} run's node kind is not mapped here; HQ 2026-12-02 "
+                      "ruling 4: judged on the platform whose kinds run it)")
         out[param_key(r)] = {"list": "param", "run": r["run"], "param": r["param"], "production": r["production"],
-                             "status": r["status"], "leads": [f"{b['judged']}: {b['check']}" for b in r["by"]]}
+                             "status": status, "leads": [f"{b['judged']}: {b['check']}" for b in r["by"]]}
     return out
 
 
@@ -131,6 +140,9 @@ def check(cls: str, data: dict, entries: dict, platform: str | None = None) -> t
         elif kind == "platform_scope" and not str(tool["status"]).startswith("out of scope (ruled"):
             problems.append(f"{key}: platform_scope only for an arm the tool reports out of scope (rules/platform_scope.yml); "
                             f"its status is {tool['status']}")
+        elif kind == "not_on_platform" and not str(tool["status"]).startswith("not run on this platform"):
+            problems.append(f"{key}: not_on_platform only for an item the tool reports not run on this platform (a run "
+                            f"or arm whose node kind the review's --platform does not map); its status is {tool['status']}")
         elif kind == "gap" and len(str(entry["gap"]).strip()) < MIN_TEXT:
             problems.append(f"{key}: a gap says why (>= {MIN_TEXT} characters)")
         record.append({"item": key, "tool_status": tool["status"], "entry": entry})

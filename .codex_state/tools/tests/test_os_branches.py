@@ -179,7 +179,9 @@ def test_on_a_platform_the_arms_follow_the_mapped_kinds(synthetic):
     default = ob.coverage("p8test_osb", data, kinds=KINDS)
     assert status(default, 20, "if $major")[0] == "exercised" and status(default, 20, "else")[0] == "NOT COVERED"
     plat = ob.coverage("p8test_osb", data, platform_map={"ubuntu": "ubuntu-next"}, kinds=KINDS)
-    assert status(plat, 20, "else")[0] == "exercised" and status(plat, 20, "if $major")[0] == "NOT COVERED"
+    # the 24.04 arm is taken only on the unmapped 24.04 kind: not run on this platform, not a gap of it (2026-12-09)
+    assert status(plat, 20, "else")[0] == "exercised" and \
+        status(plat, 20, "if $major")[0].startswith("not run on this platform (taken only on ubuntu,")
 
 
 OLD_RELEASE = """class p8test_old {
