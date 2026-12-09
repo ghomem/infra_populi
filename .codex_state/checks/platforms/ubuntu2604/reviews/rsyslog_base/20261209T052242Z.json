@@ -1,0 +1,83 @@
+{
+ "class": "rsyslog_base",
+ "at": "20261209T052242Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "rsyslog-and-its-tls-driver-are-installed-and-running: baseline 10-12 declares package ['rsyslog','rsyslog-gnutls'] ensure installed; the probe reads both packages' dpkg status as 'install ok installed' and the gtls driver file they ship, and the 75-80 service running/enabled",
+  "on-redhat-a-syslog-account-with-ids-0-exists (16-28, 'user { 'syslog':'): the RedHat-guarded user syslog uid 0 is what getent passwd syslog | cut -f1,3 = syslog:0 expects; the rhel variant is not run on ubuntu2604 (rhel9 not mapped) and is not counted here",
+  "on-redhat-a-syslog-account-with-ids-0-exists (16-28, 'gid => 0'): the RedHat-guarded group syslog gid 0 is what getent group syslog = syslog:0 expects, and the files' 0:0 ownership follows from owner/group syslog resolving to ids 0; not run on this platform",
+  "purpose covered: Purpose (shared rsyslog+GnuTLS setup, Puppet TLS identity copied for rsyslog, restarted on TLS change) matches the baseline manifest and its header comments plus local changes #1 and #23. On ubuntu2604 the base run shows packages+gtls driver+service running/enabled, the copies are the node's Puppet identity byte for byte with syslog ownership and 0600 key verifying against the CA (mismatch with the system bundle fails), the catalog sources from /etc/puppetlabs/puppet/ssl (#23), rsyslog drops to syslog which can read the key (nobody cannot), a stopped rsyslog is started by the next agent run, a drifted TLS dir mode is restored with a new MainPID, and a drifted CA file is restored with exactly one restart (#1). The override variant shows the deployed files come from ssldir_override (marker line + cmp). The RedHat arm (16-28) and the rhel variant are taken only on rhel9, not mapped by ubuntu2604: not run here, not counted. The pre-AIO /var/lib/puppet/ssl arm is honestly uncovered (no lab or production agent lacks aio_agent_version; lifted by a capability). Mutating checks declare exactly what their actions change and are judged on read-only effects. Nothing the lab can exercise is left untested."
+ ],
+ "review_s": 182.4,
+ "check_file_sha256": "e9f6064c814d15bd0840abf9cb8f4965695ecf4763bbbfa4b3a17c4ac44c7e9f",
+ "content_sha256": "e9f6064c814d15bd0840abf9cb8f4965695ecf4763bbbfa4b3a17c4ac44c7e9f",
+ "reviewer_result": "20261209T051940Z-reviewer",
+ "author_result": "20261209T045405Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "73eb0de7-8007-455a-b432-667fc1d08320",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "73eb0de7-8007-455a-b432-667fc1d08320",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/rsyslog_base.pp",
+   "lines": "16-28",
+   "arm": "if $facts['os']['family'] == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "ssldir_override",
+   "run": "override",
+   "production": "1",
+   "status": "rendering only",
+   "by": [
+    "rendering: the-catalog-copies-from-the-override"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/rsyslog_base.pp:16-28",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "param override ssldir_override",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "the-catalog-copies-from-the-override",
+    "observes": "beyond the catalog's sources, the deployed /etc/rsyslog.d/tls/ca.pem ends with the '# p8test ssldir_override copy' marker line that exists only in the override directory's CA (node fixture p8test_ssldir_copy), the three deployed files cmp equal to the override's files, and the certificate verifies against the deployed CA: the files on the node came from the given ssldir_override"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
