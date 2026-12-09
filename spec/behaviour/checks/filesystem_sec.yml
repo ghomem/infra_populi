@@ -93,8 +93,9 @@ checks:
     stdout: \Ap8testuser wget denied\np8testuser curl denied\np8testuser sftp denied\np8testuser scp denied\np8testuser ssh
       denied\np8testsudo wget runs\np8testsudo curl runs\np8testsudo sftp runs\np8testsudo scp runs\np8testsudo ssh runs\n\Z
 - id: the-linked-commands-are-restricted-too
-  what: the listed commands that are links (/bin/nc, /usr/bin/telnet, /usr/bin/ftp) cannot be executed by an ordinary account
-    and can by a sudo-group account, as the regular files (execute permission through the link, test -x as each account)
+  what: 'the listed commands that are links (/bin/nc, /usr/bin/telnet, /usr/bin/ftp) cannot be executed by an ordinary account
+    and can by a sudo-group account, as the regular files: each is executed through its link as each account, and exit
+    status 126 (permission denied) means denied'
   control: negative
   derived_from:
   - path: manifests/filesystem_sec.pp
@@ -108,7 +109,8 @@ checks:
   probe: |
     for u in p8testuser p8testsudo; do
       for f in /bin/nc /usr/bin/telnet /usr/bin/ftp; do
-        runuser -u "$u" -- test -x "$f" && echo "$u $f runs" || echo "$u $f denied"
+        runuser -u "$u" -- timeout 5 "$f" </dev/null >/dev/null 2>&1
+        [ $? -eq 126 ] && echo "$u $f denied" || echo "$u $f runs"
       done
     done > /run/p8test-sec/links.txt
   effect: |

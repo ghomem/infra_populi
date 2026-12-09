@@ -18,3 +18,10 @@
   # 2026-11-18 authoring correction (run 1, 20261118T124148Z, INVALID): on the clean node wget is 0755 and the fixture
   # account does not exist, so the drift effect matched there too; it now also shows curl still restricted by the class.
 ```
+# 2026-12-09, authoring correction (26.04 author run 20261209T061527Z, FINDINGS on the-linked-commands-are-restricted-too:
+# the sudo-group account "denied" nc, telnet and ftp): the probe ran /usr/bin/test -x through runuser, and on 26.04
+# /usr/bin/test is rust-coreutils' (coreutils-from-uutils), which ignores supplementary groups. Measured on a clean node,
+# a root:sudo 0750 program and an account with sudo as a supplementary group: uutils `test -x` no, bash's builtin yes,
+# executing it runs; on 24.04 GNU test says yes. The class's behaviour matches the baseline. The probe now executes each
+# command through its link and reads exit status 126 (permission denied), as only-the-sudo-group-can-run-them does for
+# the regular files.
