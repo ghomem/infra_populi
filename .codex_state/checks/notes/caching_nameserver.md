@@ -25,3 +25,8 @@
   # 2026-11-19 authoring correction (run 20261119T043144Z): the first question timed out once more on the lab's IPv6
   # (www.debian.org's servers have many IPv6 addresses); it is asked up to 10 times, 3 s apart, before the cache test.
 ```
+# 2026-12-09, HQ 2026-12-09 ruling 4 (one correction cycle; the static review 20261203T234015Z's coverage gap, branch
+# manifests/caching_nameserver.pp:51, the RedHat arm `OPTIONS="-4"`): the rhel run only grepped the line, which is
+# rendering. Two rhel checks now show its effect on rhel9: the running named's command line carries -4 (as the ubuntu
+# check reads /proc/<MainPID>/cmdline), and after `rndc flush` the two long-delegation names get answers at the first
+# attempt. Check-only; the class is unchanged.

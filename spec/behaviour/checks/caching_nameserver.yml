@@ -37,6 +37,8 @@ outcomes:
   - named-runs-ipv4-only-without-global-ipv6
   - the-lab-nat-ipv6-route-is-removed
   - the-names-that-failed-resolve-cold
+  - on-redhat-named-runs-ipv4-only-without-global-ipv6
+  - on-redhat-the-names-that-failed-resolve-cold
 - outcome: on a host with a global IPv6 address, named is left as it is
   from: manifests/caching_nameserver.pp:1-2
   uncovered:
@@ -301,6 +303,64 @@ checks:
   expect:
     rc: 0
     stdout: \Arcode 0 answers [1-9][0-9]*\n\Z
+  variant: rhel
+- id: on-redhat-named-runs-ipv4-only-without-global-ipv6
+  control: negative
+  what: 'on RedHat, the node has no global unicast IPv6 address (2000::/3), and the running named has -4 in its command line,
+    from OPTIONS in /etc/sysconfig/named (local change #9), not only the line in the file'
+  derived_from:
+  - path: manifests/caching_nameserver.pp
+    lines: '7'
+    text: if ( $facts['os']['family'] == 'RedHat' ){
+  - path: manifests/caching_nameserver.pp
+    lines: 28-31
+    text: ensure  => 'running',
+  probe: |
+    ip -6 -o addr show | awk '{print $4}' | grep -cE '^[23][0-9a-fA-F]{3}:' || true
+    tr '\0' ' ' < "/proc/$(systemctl show -p MainPID --value named)/cmdline" | p8_count ' -4( |$)'
+  expect:
+    rc: 0
+    stdout: \A0\n1\n\Z
+  variant: rhel
+- id: on-redhat-the-names-that-failed-resolve-cold
+  control: negative
+  timeout: 90
+  what: 'on RedHat, after a cache flush, www.debian.org and www.kernel.org (the names that got SERVFAIL on an IPv4-only node,
+    2026-11-19) each get an answer from 127.0.0.1 at the first attempt'
+  derived_from:
+  - path: manifests/caching_nameserver.pp
+    lines: '7'
+    text: if ( $facts['os']['family'] == 'RedHat' ){
+  - path: templates/bind/named.conf.options.erb
+    lines: 3-7
+    text: forwarders {
+  mutates: flushes named's cache (rndc flush) and asks each name once (up to two 5 s attempts, as the ubuntu check's dig);
+    the results go to /run/p8test-bind/
+  probe: |
+    install -d -m 0700 /run/p8test-bind
+    rndc flush && echo flushed > /run/p8test-bind/flush.txt
+    python3 -c 'import socket, struct
+    codes = {0: "NOERROR", 2: "SERVFAIL", 3: "NXDOMAIN", 5: "REFUSED"}
+    for i, n in enumerate(["www.debian.org", "www.kernel.org"]):
+        q = struct.pack("!HHHHHH", 4660 + i, 256, 1, 0, 0, 0)
+        q += b"".join(bytes([len(p)]) + p.encode() for p in n.split(".")) + b"\x00" + struct.pack("!HH", 1, 1)
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(5)
+        out = "no answer"
+        for attempt in range(2):
+            try:
+                s.sendto(q, ("127.0.0.1", 53))
+                r = s.recv(4096)
+                out = "%s answers %d" % (codes.get(r[3] & 15, r[3] & 15), struct.unpack("!H", r[6:8])[0])
+                break
+            except OSError:
+                pass
+        print(n, out)' > /run/p8test-bind/cold.txt
+  effect: |
+    cat /run/p8test-bind/flush.txt /run/p8test-bind/cold.txt
+  expect:
+    rc: 0
+    stdout: \Aflushed\nwww\.debian\.org NOERROR answers [1-9][0-9]*\nwww\.kernel\.org NOERROR answers [1-9][0-9]*\n\Z
   variant: rhel
 variants:
 - name: rhel
