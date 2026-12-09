@@ -1,0 +1,85 @@
+{
+ "class": "dns_client",
+ "at": "20261209T055244Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-nameserver-is-added-by-hand: dns_client.pp:8-12 passes nameservers to class resolv_conf, which manages /etc/resolv.conf as that list; the action appends 9.9.9.9 (declared in mutates) and the read-only effect greps the nameserver lines, expecting the two given servers plus 9.9.9.9 - the drift set-up the next check needs, and it fails on the clean node (stub resolver)",
+  "resolv-conf-names-exactly-the-given-servers: lines 8-12 declare resolv_conf with nameservers => $nameservers; under the params fixture [10.0.2.3, 1.1.1.1] the probe greps ^nameserver lines and the anchored expect requires exactly those two, in order, nothing else - what the lines produce",
+  "names-resolve-through-the-given-server: lines 1-2 (purpose: configures the DNS servers for the client) and 8-12; dig without a server uses /etc/resolv.conf, expect NOERROR answered by SERVER 10.0.2.3, the fixture's first server; the mismatch varies only the queried name to reserved p8test.invalid, which must change the status to NXDOMAIN, and it failed after apply as required",
+  "purpose covered: Purpose (header lines 1-2: configure the client's DNS servers; manifest 8-12: resolv_conf with the given list only when non-empty) matches the set's purpose. On ubuntu2604 the checks test the exact resolver list, that lookups are answered by the first given server (dig SERVER 10.0.2.3, with an NXDOMAIN mismatch), that a hand-added server is removed by the node's next agent run, and (empty variant) that [] declares no resolv_conf and leaves /etc/resolv.conf unwritten. No OS-family branch in the class's manifest; the rhel variant (rhel9, saz-resolv_conf's RedHat arm) is not run on this platform and not counted as passing. Not tested: the header's network-manager incompatibility note, a warning rather than an outcome (no NetworkManager on the lab's server node). Both params items have an effect-showing check of their own run; my reviewer run 20261209T055032Z: clean phase every negative failed, applied phase all pass, variant empty ALL_PASS."
+ ],
+ "review_s": 132.9,
+ "check_file_sha256": "426ee2e4a5f4d5ff5c30d64460cc4f401da91ad11713bff163c80339a9dd3c0f",
+ "content_sha256": "426ee2e4a5f4d5ff5c30d64460cc4f401da91ad11713bff163c80339a9dd3c0f",
+ "reviewer_result": "20261209T055032Z-reviewer",
+ "author_result": "20261209T054516Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "7dd29097-819e-4ae1-a0af-13868ed692e4",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "7dd29097-819e-4ae1-a0af-13868ed692e4",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "nameservers",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: resolv-conf-names-exactly-the-given-servers",
+    "effect: names-resolve-through-the-given-server",
+    "effect: a-nameserver-is-added-by-hand",
+    "effect: the-next-agent-run-keeps-only-the-given-servers"
+   ]
+  },
+  {
+   "param": "nameservers",
+   "run": "empty",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: an-empty-list-leaves-the-resolver-alone"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base nameservers",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "names-resolve-through-the-given-server",
+    "observes": "a dig through the system resolver config (no server given) answers NOERROR from SERVER 10.0.2.3, the first given nameserver, so the parameter's list is the resolver actually used (the clean node answers from systemd-resolved's stub, so it fails there)"
+   }
+  },
+  {
+   "item": "param empty nameservers",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "an-empty-list-leaves-the-resolver-alone",
+    "observes": "with nameservers [] the cached applied catalog holds Class[Infra_populi::Dns_client] and no resolv_conf resource, and /etc/resolv.conf is older than that catalog, i.e. the run did not rewrite the resolver (state of the file, not only the catalog)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
