@@ -3716,3 +3716,16 @@ needs its own rhel variant, or whether the dependency's set covers it.
   - The reviewer's instructions name the entry.
 - Tests: test_not_on_platform (the arm, the parameter, the entry founded only on the status); test_os_branches'
   platform test updated (the 24.04-only arm on the 26.04 platform). Full suite: 1064 passed, 5 skipped.
+
+## 2026-12-09 — os_branches reads an outcome row's `from` notes as notes, not as line numbers
+- **Found** in rsyslog_base's 26.04 review: the reviewer recorded no verdict. A row's `from` is `manifests/rsyslog_base.pp:32-35
+  (the undef arm, as at the baseline; local change #23 keeps it for such agents)`. parse_from split it at the `;`
+  inside the note before removing the note, so `#23` became line 23. That made the pre-AIO open row "name" the
+  RedHat arm (16-28). On the 26.04 platform the tool then reported the arm "named by an open row" instead of "not run on
+  this platform", and refused the reviewer's true entry. The reviewer recorded no verdict rather than enter an untrue one.
+- **Fix:** notes are removed before splitting.
+- **Effect on earlier verdicts, measured:** every set's arm statuses were dumped before and after the fix, on both
+  platforms. One arm changes, rsyslog_base's 16-28. On the default platform it stays "exercised" (by its rhel check);
+  only the spurious open-row lead goes. On 26.04 it becomes "not run on this platform". So no earlier verdict rested
+  on the misread.
+- Test: test_os_branches (a number in a note is not a line).

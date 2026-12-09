@@ -244,3 +244,9 @@ def test_the_command_line_lists_and_covers(tmp_path):
     proc = subprocess.run([sys.executable, str(TOOLS / "os_branches.py"), "nosuchcommand"], capture_output=True,
                           text=True)
     assert proc.returncode == 2 and "os_branches.py list" in proc.stderr
+
+
+def test_a_number_inside_a_from_note_is_not_a_line():
+    # rsyslog_base 2026-12-09: "(...; local change #23 ...)" was split at its `;` and read as line 23
+    assert ob.parse_from("manifests/x.pp:32-35 (the undef arm; local change #23 keeps it); templates/y.erb:4",
+                         "manifests/x.pp") == [("manifests/x.pp", 32, 35), ("templates/y.erb", 4, 4)]

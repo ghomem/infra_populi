@@ -595,8 +595,10 @@ def parse_from(spec: str, default_path: str) -> list[tuple[str, int, int]]:
     """`manifests/x.pp:3, 5-9; templates/y.erb:1-4 (note)` -> [(path, 3, 3), (path, 5, 9), ...]; a path with no
     lines covers the whole file."""
     out = []
-    for seg in re.split(r";\s*", str(spec)):
-        seg = re.sub(r"\([^)]*\)", "", seg).strip()
+    # the notes go first: a `;` inside one is not a separator, and a number in one (`local change #23`) is not a line
+    # (found 2026-12-09: rsyslog_base's "(...; local change #23 ...)" read as line 23)
+    for seg in re.split(r";\s*", re.sub(r"\([^)]*\)", "", str(spec))):
+        seg = seg.strip()
         m = re.match(r"((?:manifests|templates|files)/\S+?)(?::|\s|$)(.*)", seg)
         path, rest = (m.group(1).rstrip(":"), m.group(2)) if m else (default_path, seg)
         nums = re.findall(r"(\d+)(?:\s*-\s*(\d+))?", rest)
