@@ -27,6 +27,7 @@ outcomes:
   from: manifests/packages_base.pp:4, 53-58
   checks:
   - unattended-upgrades-installed-when-asked
+  - unattended-upgrades-run-when-asked
   - on-redhat-dnf-automatic-installed-when-asked
 - outcome: the RedHat branch (dnf makecache every run, extra_packages_el, the RedHat package list and dnf-automatic)
   from: manifests/packages_base.pp:12-17, 28-33, 56-57, 62-63
@@ -143,6 +144,33 @@ checks:
   expect:
     rc: 0
     stdout: '\Aiptables-persistent install ok installed\nunattended-upgrades install ok installed\nsupervisor installed: 0\n\Z'
+- id: unattended-upgrades-run-when-asked
+  variant: unattended
+  what: 'with unattended_upgrades true, unattended upgrades are in effect: apt enables the daily unattended-upgrade step
+    (APT::Periodic::Unattended-Upgrade "1", what apt-daily-upgrade.service acts on) and unattended-upgrade itself runs to
+    completion, naming the origins it would upgrade from (a dry run: nothing is installed)'
+  control: negative
+  timeout: 600
+  derived_from:
+  - path: manifests/packages_base.pp
+    lines: 53-56
+    text: 'package { ''unattended-upgrades'': ensure => installed, }'
+  mutates: 'a dry run of unattended-upgrade (--dry-run: nothing is installed) writes its log under /var/log/unattended-upgrades;
+    the results go to /run/p8test-uu/'
+  probe: |
+    install -d -m 0700 /run/p8test-uu
+    {
+      dpkg-query -W -f '${Status}\n' iptables-persistent
+      apt-config dump APT::Periodic::Unattended-Upgrade
+      timeout 540 unattended-upgrade --dry-run --verbose > /run/p8test-uu/dry-run.log 2>&1
+      echo "dry-run rc=$?"
+      p8_count '^Allowed origins are: ' /run/p8test-uu/dry-run.log
+    } > /run/p8test-uu/out.txt
+  effect: |
+    cat /run/p8test-uu/out.txt
+  expect:
+    rc: 0
+    stdout: '\Ainstall ok installed\nAPT::Periodic::Unattended-Upgrade "1";\ndry-run rc=0\n1\n\Z'
 - id: on-redhat-the-package-list-and-dnf-automatic-absent
   variant: rhel
   what: on RedHat the RedHat package list is installed (iptables-services, nagios-plugins-all, yum-utils, wget, acl, vim as

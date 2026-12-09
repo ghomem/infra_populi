@@ -16,3 +16,9 @@
   # (exclude_unchanged_resources true, read on the node), so the exec is looked for in the catalog's resource list and
   # its absence from the report means it made no change.
 ```
+# 2026-12-09, correction round 1 on 26.04 (review 20261209T025225Z, --platform ubuntu2604, FAIL): the unattended run
+# showed unattended_upgrades (production 1) only as the package's dpkg state. New check unattended-upgrades-run-when-asked:
+# apt enables the daily unattended-upgrade step and a dry run of unattended-upgrade completes and names its allowed
+# origins. The lab baselines keep apt-daily-upgrade.timer off, which the class does not manage, so the dry run stands in
+# for the timer's run; nothing is installed. The review's other gaps (the RHEL arms and the rhel-unattended parameter)
+# were runs this platform does not map: the coverage step now records them as not run on this platform.
