@@ -1,4 +1,4 @@
-# Puppet 8 migration: release-0.9.10 manifest, plus a local change (policy B; rules/local_changes.md): #24: a custom apt_surface_list is joined with spaces, as the default lists are, so the surface script gets package names.
+# Puppet 8 migration: release-0.9.10 manifest, plus local changes (policy B; rules/local_changes.md): #24: a custom apt_surface_list is joined with spaces, as the default lists are, so the surface script gets package names; #29: openscap-scanner is installed on Ubuntu 24.04 and every later release (26.04 has no libopenscap8), libopenscap8 before 24.04 as at the baseline.
 # Module dependency: puppetlabs-cron_core 1.3.0 (vendored with Puppet 8.24.2).
 ### Purpose ########
 # This class provides helper scripts for apt based system updates
@@ -120,7 +120,8 @@ class infra_populi::filesystem_apt (
     # install openscap scanner package
     $major_release = $facts['os']['release']['major']
 
-    if $major_release == '24.04' {
+    # Local change #29: openscap-scanner from 24.04 on (26.04 has no libopenscap8)
+    if versioncmp($major_release, '24.04') >= 0 {
       $openscap_pkg = 'openscap-scanner'
     }
     else {
