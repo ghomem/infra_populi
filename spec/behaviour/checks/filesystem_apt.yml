@@ -201,13 +201,14 @@ checks:
     lines: 162-163
     text: $prio_threshold   = lookup( { name => [ "${clientcert}::filesystem_apt::prio_threshold", 'filesystem_apt::prio_threshold'
       ], default_value => 'High' } )
-  mutates: installs the noble release versions of wget and libexpat1 (downgrades, apt-get --allow-downgrades), then runs {{LOCALDIR}}/bin/apt-check-updates.sh
+  mutates: installs the release versions (the node's own release pocket, not its -updates or -security) of wget and libexpat1 (downgrades, apt-get --allow-downgrades), then runs {{LOCALDIR}}/bin/apt-check-updates.sh
     High (downloads the release's OVAL file, writes /var/lib/apt-check-updates/list); its exit code goes to /run/p8test-apt/high.txt
   probe: |
     install -d -m 0700 /run/p8test-apt
     export DEBIAN_FRONTEND=noninteractive
+    cn=$(. /etc/os-release && echo "$VERSION_CODENAME")
     for p in wget libexpat1; do
-      rel=$(apt-cache madison "$p" | awk -F'|' '$3 !~ /noble-/ {gsub(/ /, "", $2); print $2; exit}')
+      rel=$(apt-cache madison "$p" | awk -F'|' -v cn="$cn" '$3 !~ (cn "-") {gsub(/ /, "", $2); print $2; exit}')
       apt-get install -y -q --allow-downgrades "$p=$rel" >/dev/null 2>&1
     done
     {{LOCALDIR}}/bin/apt-check-updates.sh High >/dev/null 2>&1; echo "rc=$?" > /run/p8test-apt/high.txt

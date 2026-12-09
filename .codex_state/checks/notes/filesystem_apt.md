@@ -49,3 +49,8 @@ liburiparser1 was listed at its candidate (0.9.7+dfsg-2build1): its fix ships on
 node is not attached to Pro, and the job evaluates Canonical's USN OVAL file, which carries the Pro fixes too. That is
 the job's behaviour at the baseline on any release, not this check's subject; the check now judges the two packages it
 made pending. The observation went to escalations/filesystem_apt.behaviour.md for HQ (documentation list).
+# 2026-12-09, authoring correction (26.04 after-run 20261209T231156Z for local change #29: the High and Medium job
+# checks failed, wget and libexpat1 "not behind"): the setup picked each package's release version as the first madison
+# line whose suite is not `noble-*`, a 24.04 codename written into the probe. On 26.04 every suite is resolute*, so it
+# "downgraded" to the installed version. The codename is now read from /etc/os-release. Measured on ubuntu2604: wget
+# 1.25.0-2ubuntu4.4 (resolute-security) -> release 1.25.0-2ubuntu4; libexpat1 2.7.4-1ubuntu0.5 -> 2.7.4-1.
