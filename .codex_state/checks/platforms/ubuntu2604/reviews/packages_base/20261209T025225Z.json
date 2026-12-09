@@ -1,0 +1,274 @@
+{
+ "class": "packages_base",
+ "at": "20261209T025225Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail",
+  "coverage": "fail"
+ },
+ "evidence": [
+  "the-package-list-is-installed: packages_base.pp:27 declares the Debian list iptables-persistent, monitoring-plugins-standard (line 26), ecryptfs-utils, vim, wget, aptitude, acl with ensure present; the probe dpkg-queries exactly those seven and expects each 'install ok installed' \u2014 what the code produces under the defaults fixture",
+  "the-update-package-lists-exec-never-runs (line 49): Exec['update-package-lists'] ~> Package[$package_list] makes the exec notify the packages, not the reverse, and nothing notifies the exec; the probe expects the exec once in the agent's resources.txt (in the catalog) and absent from last_run_report (no change/event; Puppet 8 omits unchanged resources) \u2014 the never-run consequence the lines actually produce",
+  "the-update-package-lists-exec-never-runs (lines 36-40): the exec is refreshonly => true, so with no notifier it is evaluated but never executed; probe + expect (catalog 1, report 0) test exactly that",
+  "purpose gap: On ubuntu2604 the base and unattended runs ran (both ALL_PASS); the rhel and rhel-unattended runs are not run on this platform (rhel9 unmapped) and are not counted. Tested in effect: the Debian package list installed and its tools working (check_disk, getfacl, ecryptfs-setup-private, aptitude), supervisor/cloud-init/unattended-upgrades removed by default, apt lists refreshed on every run (Exec[apt_update] changed on run 2), and the refreshonly update-package-lists exec never running. GAP 1: parameter unattended_upgrades (unattended run, production sets it on 1 node statement) is shown only as a dpkg state read of unattended-upgrades installed; no check shows unattended upgrades enabled/working (apt-config APT::Periodic::Unattended-Upgrade, unattended-upgrade --dry-run, apt-daily-upgrade.timer), which this node can show, and no uncovered row states it. NOT COVERED arms 12-18 (dnf makecache), 28-33 (RedHat list + extra_packages_el), 56-58 (dnf-automatic installed), 62-64 (dnf-automatic absent) and the rhel-unattended unattended_upgrades item: taken only on rhel9, not run on this platform, so no run of this platform shows them; recorded as gaps because the coverage entries offer no platform-not-mapped kind and a not-run run cannot count as passing (they are cited by the set's rhel checks for the default platform)."
+ ],
+ "review_s": 257.0,
+ "check_file_sha256": "67fa03006eaab63b81c66a74cc188ce01950c8acdcc771cb80af873cd00afe5a",
+ "content_sha256": "67fa03006eaab63b81c66a74cc188ce01950c8acdcc771cb80af873cd00afe5a",
+ "reviewer_result": "20261209T024808Z-reviewer",
+ "author_result": "20261209T024034Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "edc15826-bd81-41fc-bca4-c193d140e4f2",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "edc15826-bd81-41fc-bca4-c193d140e4f2",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel",
+  "rhel-unattended"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "12-18",
+   "arm": "if $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "NOT COVERED",
+   "by": []
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "18-20",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check package-lists-refresh-on-every-agent-run (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "24-28",
+   "arm": "if $os_family == 'Debian'",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check the-package-list-is-installed (base run on ubuntu2604)",
+    "exercised: check the-tools-work (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "28-33",
+   "arm": "elsif $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "NOT COVERED",
+   "by": []
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "54-56",
+   "arm": "if $os_family == 'Debian'",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check unattended-upgrades-installed-when-asked (unattended run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "56-58",
+   "arm": "elsif $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "NOT COVERED",
+   "by": []
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "60-62",
+   "arm": "if $os_family == 'Debian'",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check supervisor-cloud-init-and-unattended-upgrades-are-removed (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/packages_base.pp",
+   "lines": "62-64",
+   "arm": "elsif $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "NOT COVERED",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "unattended_upgrades",
+   "run": "unattended",
+   "production": "1",
+   "status": "state read only",
+   "by": [
+    "state: unattended-upgrades-installed-when-asked"
+   ]
+  },
+  {
+   "param": "unattended_upgrades",
+   "run": "rhel-unattended",
+   "production": "1",
+   "status": "state read only",
+   "by": [
+    "state: on-redhat-dnf-automatic-installed-when-asked"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/packages_base.pp:12-18",
+   "tool_status": "NOT COVERED",
+   "entry": {
+    "gap": "RedHat dnf-makecache arm: taken only on rhel9, which ubuntu2604 does not map; the rhel run (on-redhat-the-package-list-and-dnf-automatic-absent) was not run on this platform, so no check of this platform's runs shows it and a not-run run cannot count as passing; the coverage file has no entry kind for an arm outside a platform's mapped kinds"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:18-20",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "package-lists-refresh-on-every-agent-run",
+    "observes": "base run on ubuntu2604: the last agent run's report has Exec[apt_update] changed: true on run 2, i.e. class apt with update frequency always refreshed the lists on a run with nothing else to change"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:24-28",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-tools-work",
+    "observes": "base run on ubuntu2604: the Debian list's tools run: check_disk from monitoring-plugins-standard reports DISK OK on /, getfacl reads an ACL, ecryptfs-setup-private and aptitude are on the path (the-package-list-is-installed shows all seven Debian packages installed)"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:28-33",
+   "tool_status": "NOT COVERED",
+   "entry": {
+    "gap": "RedHat package-list arm (extra_packages_el, nagios-plugins-all, iptables-services, yum-utils): taken only on rhel9, unmapped on ubuntu2604; the rhel run was not run on this platform, so nothing of this platform shows it; no entry kind exists for an arm outside the platform's mapped kinds"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:54-56",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "unattended-upgrades-installed-when-asked",
+    "observes": "unattended run (unattended_upgrades true) on ubuntu2604: dpkg reports unattended-upgrades install ok installed, the Debian arm's package (not dnf-automatic), next to iptables-persistent installed and supervisor absent"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:56-58",
+   "tool_status": "NOT COVERED",
+   "entry": {
+    "gap": "RedHat dnf-automatic installed arm: taken only on rhel9, unmapped on ubuntu2604; the rhel-unattended run (on-redhat-dnf-automatic-installed-when-asked) was not run on this platform and cannot count as passing; no entry kind exists for an arm outside the platform's mapped kinds"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:60-62",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "supervisor-cloud-init-and-unattended-upgrades-are-removed",
+    "observes": "base run (unattended_upgrades false) on ubuntu2604: dpkg shows unattended-upgrades not installed after apply, while on the clean 26.04 node the control failed (a package of the three was installed), so the removal took effect"
+   }
+  },
+  {
+   "item": "branch manifests/packages_base.pp:62-64",
+   "tool_status": "NOT COVERED",
+   "entry": {
+    "gap": "RedHat dnf-automatic absent arm: taken only on rhel9, unmapped on ubuntu2604; the rhel run was not run on this platform and cannot count as passing; no entry kind exists for an arm outside the platform's mapped kinds"
+   }
+  },
+  {
+   "item": "param unattended unattended_upgrades",
+   "tool_status": "state read only",
+   "entry": {
+    "gap": "production sets it (1 node statement); the unattended run's only check reads dpkg state (unattended-upgrades install ok installed). No check shows unattended upgrades actually enabled on the node (apt-config APT::Periodic::Unattended-Upgrade 1 from 20auto-upgrades, unattended-upgrade --dry-run, apt-daily-upgrade.timer), which the ubuntu2604 node can show; no uncovered row states it"
+   }
+  },
+  {
+   "item": "param rhel-unattended unattended_upgrades",
+   "tool_status": "state read only",
+   "entry": {
+    "gap": "the rhel-unattended run (rhel9) is not run on ubuntu2604: its check on-redhat-dnf-automatic-installed-when-asked ran nowhere on this platform and a not-run run cannot count as passing; it would also be a state read (rpm -q) only, not dnf-automatic's effect"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "branch manifests/packages_base.pp:12-18",
+  "branch manifests/packages_base.pp:28-33",
+  "branch manifests/packages_base.pp:56-58",
+  "branch manifests/packages_base.pp:62-64",
+  "param unattended unattended_upgrades",
+  "param rhel-unattended unattended_upgrades"
+ ]
+}
