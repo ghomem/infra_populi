@@ -1,0 +1,172 @@
+{
+ "class": "filesystem_sec",
+ "at": "20261209T063315Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "uninstalled-commands-are-left-alone: baseline :15-19 declares file { $restricted_cmds: } with owner/group/mode and no ensure, so a listed path that is absent is not created; the invariant probes the six absent listed paths (netstat, lynx, traceroute, make, pip, gcc) and passed on the clean and applied 26.04 node",
+  "only-the-sudo-group-can-run-them: baseline :15-19 sets owner root, group $restricted_group (sudo by default on non-RedHat, :7-13) and mode 0750, so others lose execute and the group keeps it; the action creates p8testuser and p8testsudo (declared in mutates) and runs wget/curl/sftp/scp/ssh as each; the effect read 5 denied for p8testuser and 5 runs for p8testsudo after apply, and the file was absent on the clean node",
+  "the-next-agent-run-restricts-it-again: baseline :15-19 manages the mode, so the agent corrects a hand chmod; after a-restricted-command-is-opened-by-hand set wget 0755 (effect 755/runs), the node agent run logged File[/usr/bin/wget]/mode changed '0755' to '0750' (corrective) and the effect read root:sudo 750 and denied for p8testuser",
+  "purpose covered: Purpose (restrict listed intruder-useful commands to one group, sudo on Ubuntu/wheel on RedHat, and keep them restricted) matches the baseline header :1-2 and code :3-19. Base run on ubuntu2604 tests it in effect: regular files root:sudo 750, an ordinary account is denied and a sudo-group account runs each of wget/curl/sftp/scp/ssh, the links nc/telnet/ftp likewise (exit 126 through the link, local change #6 links => follow), absent listed commands not created, and a hand chmod reverted by the next agent run. Custom variant (adm, 0710) reads root:adm 710 on the installed commands. OS branches: else arm (sudo) exercised by the base run; RedHat arm (wheel) taken only on rhel9, not run on this platform (rhel variant not mapped), neither a pass nor a gap here. Parameters: base restricted_mode is the class default; custom restricted_group/restricted_mode shown by the stat of the managed files' group and mode, which is the file resource's effect on the node. No gaps."
+ ],
+ "review_s": 170.8,
+ "check_file_sha256": "b861aa096a346920617ec763849455521da4f51cc37353e6f68f95204d54a5c8",
+ "content_sha256": "b861aa096a346920617ec763849455521da4f51cc37353e6f68f95204d54a5c8",
+ "reviewer_result": "20261209T063025Z-reviewer",
+ "author_result": "20261209T062508Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "7228ad1c-3d04-4a7a-8248-9734f0b8ca7d",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "7228ad1c-3d04-4a7a-8248-9734f0b8ca7d",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/filesystem_sec.pp",
+   "lines": "8-10",
+   "arm": "if $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/filesystem_sec.pp",
+   "lines": "10-12",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check restricted-commands-belong-to-the-sudo-group (base run on ubuntu2604)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "restricted_cmds",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: restricted-commands-belong-to-the-sudo-group",
+    "effect: only-the-sudo-group-can-run-them",
+    "effect: the-linked-commands-are-restricted-too",
+    "rendering: uninstalled-commands-are-left-alone",
+    "effect: a-restricted-command-is-opened-by-hand",
+    "effect: the-next-agent-run-restricts-it-again"
+   ]
+  },
+  {
+   "param": "restricted_mode",
+   "run": "base",
+   "production": "0",
+   "status": "the class default",
+   "by": [
+    "rendering: restricted-commands-belong-to-the-sudo-group",
+    "effect: only-the-sudo-group-can-run-them",
+    "effect: the-linked-commands-are-restricted-too",
+    "rendering: uninstalled-commands-are-left-alone",
+    "effect: a-restricted-command-is-opened-by-hand",
+    "effect: the-next-agent-run-restricts-it-again"
+   ]
+  },
+  {
+   "param": "restricted_mode",
+   "run": "custom",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: a-custom-group-and-mode-are-applied"
+   ]
+  },
+  {
+   "param": "restricted_group",
+   "run": "custom",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: a-custom-group-and-mode-are-applied"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/filesystem_sec.pp:8-10",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_sec.pp:10-12",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "restricted-commands-belong-to-the-sudo-group",
+    "observes": "base run on ubuntu2604, whose params fixture leaves restricted_group unset so the default arm is taken: wget, curl, sftp, scp, ssh are root:sudo 750 after apply (root:root 755 on the clean node)"
+   }
+  },
+  {
+   "item": "param base restricted_cmds",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "only-the-sudo-group-can-run-them",
+    "observes": "the listed installed commands wget, curl, sftp, scp, ssh: executing each as p8testuser is denied and as p8testsudo runs after apply (the-linked-commands-are-restricted-too shows the same for the listed links nc, telnet, ftp)"
+   }
+  },
+  {
+   "item": "param base restricted_mode",
+   "tool_status": "the class default",
+   "entry": {
+    "class_default": true
+   }
+  },
+  {
+   "item": "param custom restricted_mode",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "a-custom-group-and-mode-are-applied",
+    "observes": "custom run on ubuntu2604: the installed commands wget, curl, ssh carry mode 710 after apply (755 on the clean node): the mode is the file resource's whole effect on the node, read with stat, not a rendered config"
+   }
+  },
+  {
+   "item": "param custom restricted_group",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "a-custom-group-and-mode-are-applied",
+    "observes": "custom run on ubuntu2604: the installed commands wget, curl, ssh are group adm after apply (root on the clean node): the group ownership is the file resource's effect on the node, read with stat"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
