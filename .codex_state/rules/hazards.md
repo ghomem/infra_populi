@@ -54,3 +54,14 @@ Also known (each cost a cycle):
 - `internal_deps` in migration_plan.md is an Ubuntu-node projection, not universal (see the plan header).
 - `r10k --force` purges the `infra_populi` module (r10k owns the moduledir the harness deploys into).
   The next harness run redeploys it; anything needing a catalog before that fails with the module missing.
+- Ubuntu 26.04's coreutils are rust-coreutils (coreutils-from-uutils), and their `test` / `[` program differs from GNU's
+  in permission tests (HQ 2026-12-09 (2) ruling 4; measured 2026-12-09 on p8lab-ubuntu2604 against GNU on puppet8node).
+  - `-r` and `-x` ignore the caller's supplementary groups: an account in `sudo` gets "no" for a root:sudo 0640 / 0750
+    file it can read / run.
+  - As root, `-r` and `-w` follow the mode bits: a 0000 file is "not readable/writable" (GNU: yes).
+  - `-s`, `-f` and `-a` behave as GNU's.
+  A shell's builtin `test` / `[` is not affected. Affected is the program, reached by a Puppet exec's command, `unless` or
+  `onlyif` under the default posix provider, or through runuser / sudo / env / xargs / find -exec. Never take a
+  permission verdict from `/usr/bin/test` on 26.04: run the file, or test inside `sh -c`. Cost one cycle:
+  filesystem_sec's 26.04 run. Our code's two direct calls are root guards that are not permission tests
+  (mariadb_server.pp:104 `-s ... -a ...`, mysql_server.pp:109 `-f`), measured unchanged.
