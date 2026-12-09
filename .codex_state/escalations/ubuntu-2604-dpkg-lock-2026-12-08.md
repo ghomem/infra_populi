@@ -1,6 +1,6 @@
 # The dpkg lock on the 26.04 nodes: apt 3's udev trigger, not a timer — for HQ (HQ 2026-12-04 ruling 2)
 
-**Status: open. Ruling 2's own path (a timer or service the 24.04 baselines have off, turned off the same way) does not
+**Status: closed 2026-12-09: HQ 2026-12-09 ruling 1 approved option 1; the four 26.04 baselines are v2 with the empty override, verified quiet after a revert (DESIGN_DECISIONS 2026-12-09). Before that ruling: open. Ruling 2's own path (a timer or service the 24.04 baselines have off, turned off the same way) does not
 fit: the 26.04 baseline already has the timer off the same way, and a new trigger starts the service anyway. It blocks
 the 26.04 pass: any class that installs a package can meet the lock in its first agent run after a revert.**
 

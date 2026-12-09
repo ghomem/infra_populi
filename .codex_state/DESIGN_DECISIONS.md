@@ -3678,3 +3678,24 @@ needs its own rhel variant, or whether the dependency's set covers it.
   - 8.34.0: ubuntu2604, puppetserver2604, kubuntu2604, gnome2604 and the master's agent (openvox-server 8.18.0).
 - **Next under the ruling:** author and reviewer runs of sysmon_fs_health and sysmon_puppet_cert_status on 24.04 (the two
   classes that declare `sudo::conf`).
+
+## 2026-12-09 — HQ 2026-12-09 rulings 1 and 5: the 26.04 baselines override apt 3's AC trigger; 37 pairs accepted
+- **The override (ruling 1):** each 26.04 kind's baseline is now v2 = v1 + an empty `/etc/udev/rules.d/61-apt.rules`
+  (0 bytes, root 0644). It replaces apt 3.2.1's `/usr/lib/udev/rules.d/61-apt.rules`, which starts apt-daily.service
+  whenever the AC adapter reports online, i.e. at every boot of a lab VM, with the apt timers already off. 24.04's apt
+  2.8.4 has no such rule, which is why the two baselines differed (escalations/ubuntu-2604-dpkg-lock-2026-12-08.md).
+  - How: per kind, `revert_node.sh` to v1; the package rule read (all four: apt 3.2.1ubuntu0.1, the rule present, no
+    override); the override written; the apt-daily run the boot had started stopped (it held dpkg's locks on all
+    four); nothing it downloaded in that boot was left (0 files); `dpkg --audit` clean; `lab_vm.sh stop` (ACPI) and
+    `lab_vm.sh snapshot take`. P8LAB_UBUNTU2604_BASELINE_v2, P8LAB_PUPPETSERVER2604_BASELINE_v2,
+    P8LAB_KUBUNTU2604_BASELINE_v2, P8LAB_GNOME2604_BASELINE_v2; nodes.yml notes the reason on each kind.
+  - The snapshots also carry the lab-cache apt setting that revert_node.sh writes after every restore (the same
+    content each time), as the 24.04 node's v6 does.
+  - Verified: a revert to each v2, then the locks sampled every 5 s to 150 s after boot: no lock held in any sample,
+    apt-daily.service never started (no journal line, no WantedBy).
+- **Cutover row 16 extended:** on a 26.04 laptop the rule fires at every plug-in, where the adapter's kernel name is
+  `AC`. The advisor laptop (26.04, apt 3.2.0) names it `ADP1`, and the rule does not match there.
+- **Accepted gaps (ruling 5):** Salatiel accepts the 37 pairs production does not use (29 values, 8 defaults) of
+  escalations/production-unset-acceptance-2026-12-03.md. They are recorded as a dated block in
+  rules/salatiel_decisions.yml (34 parameter names in 17 classes; three parameters are accepted for two runs each).
+  Each set gets its `accepted_gap` row at its next run.

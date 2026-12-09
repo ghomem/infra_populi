@@ -86,3 +86,40 @@
   accepted_gaps:
     user_desktop: [screenlock_timeout_minutes, screenlock_grace_seconds, myhomemode, user_shell]
     user_desktop_sudoer: [screenlock_timeout_minutes, screenlock_grace_seconds, myhomemode, user_shell]
+- date: 2026-12-09
+  source: HQ 2026-12-09 ruling 5 (Salatiel accepts the 37 pairs production does not use as gaps)
+  # escalations/production-unset-acceptance-2026-12-03.md: its 40 pairs less the 3 default-valued ones that joined
+  # ruling 4's corrections (filesystem_base customize_syslog_mode, rsyslog_client forward_auth_log failover, sync
+  # bwlimit_mbitps), all three corrected and reviewed PASS. 29 pairs set a value no production node statement sets
+  # (list rows 1-5, 8, 10-11, 15-18, 21-30, 32-35, 37-39); 8 set the class's own default (rows 7, 9, 12-14, 19-20, 40).
+  # Per run (class: parameter (run)): dns_client nameservers (empty); filesystem_apt server_mode (desktop),
+  # relevant_updates_method (method0), relevant_updates_no_kernel (custom), apt_surface_list (custom);
+  # filesystem_base_desktop syslog_mode (mode), customize_syslog_mode (default); filesystem_sec restricted_mode (base,
+  # custom), restricted_group (custom); firewall_secure_extra ddos_limit_time_unit (base), ip_filter (ddosonly),
+  # anti_ddos (plain); mount_shares_desktop username (base); node_base_desktop log_target, log_target_ip (base);
+  # openvpn_domain join_password (base); openvpn_server lan_iface, lan_bridge_iface (base), cipher, client_isolation
+  # (other); openvpn_set_vpn_passwd_file file_path (base); postfix_smtp_base postfix_port, smtp_users,
+  # allowed_client_ips, allowed_mail_from_addresses, allowed_users_per_mail_from_address (base); rsyslog_client
+  # failover_ip (options), target_ip (failover); ssl_nginx sslprefix (base); ssl_postfix sslprefix (base),
+  # letsencrypt_certificate (base, letsencrypt); user_desktop mygrouplist (base, sudofirst); user_desktop_sudoer
+  # mygrouplist (sudofirst); user_kde_lock_screen screenlock_timeout_minutes (timing).
+  # Each set gets its `uncovered` row with accepted_gap and fleet evidence at its next run (no dedicated runs).
+  accepted_gaps:
+    dns_client: [nameservers]
+    filesystem_apt: [server_mode, relevant_updates_method, relevant_updates_no_kernel, apt_surface_list]
+    filesystem_base_desktop: [syslog_mode, customize_syslog_mode]
+    filesystem_sec: [restricted_mode, restricted_group]
+    firewall_secure_extra: [ddos_limit_time_unit, ip_filter, anti_ddos]
+    mount_shares_desktop: [username]
+    node_base_desktop: [log_target, log_target_ip]
+    openvpn_domain: [join_password]
+    openvpn_server: [lan_iface, lan_bridge_iface, cipher, client_isolation]
+    openvpn_set_vpn_passwd_file: [file_path]
+    postfix_smtp_base: [postfix_port, smtp_users, allowed_client_ips, allowed_mail_from_addresses,
+                        allowed_users_per_mail_from_address]
+    rsyslog_client: [failover_ip, target_ip]
+    ssl_nginx: [sslprefix]
+    ssl_postfix: [sslprefix, letsencrypt_certificate]
+    user_desktop: [mygrouplist]
+    user_desktop_sudoer: [mygrouplist]
+    user_kde_lock_screen: [screenlock_timeout_minutes]

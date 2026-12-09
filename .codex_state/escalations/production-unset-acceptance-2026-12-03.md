@@ -1,6 +1,6 @@
 # Acceptance list: parameter pairs production does not set — for Salatiel (HQ 2026-12-03 ruling 4)
 
-**Status: waits for the static coverage sweep (HQ 2026-12-03 (2) rulings 3 and 4), then for Salatiel's acceptance.** These are the 41 (parameter, run) pairs of the parameter sweep
+**Status: accepted 2026-12-09 (HQ 2026-12-09 ruling 5): Salatiel accepts the 37 pairs, the 40 below less the 3 default-valued ones that joined ruling 4's corrections (rows 6, 31, 36); recorded in rules/salatiel_decisions.yml.** These are the 41 (parameter, run) pairs of the parameter sweep
 (escalations/param-sweep-2026-12-03.md, 346 pairs at ee716774) that are not shown in effect and are not among the 65
 production-set ones. Nothing here was run; it is read from the sweep's generated table and the sets' `outcomes:` rows.
 
