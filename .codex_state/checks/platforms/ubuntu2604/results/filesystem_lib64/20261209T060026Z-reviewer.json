@@ -1,0 +1,99 @@
+{
+ "class": "filesystem_lib64",
+ "role": "reviewer",
+ "at": "20261209T060026Z",
+ "platform": "ubuntu2604",
+ "runner": "ba13a343",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "check_file_sha256": "7091c10acdb79ab4f7e91f6c95cc1109ab9ccbac22caab2c4c19539c5e2801e2",
+ "content_sha256": "7091c10acdb79ab4f7e91f6c95cc1109ab9ccbac22caab2c4c19539c5e2801e2",
+ "valid": true,
+ "problems": [],
+ "clean": [
+  {
+   "id": "lib64-nagios-is-a-link-to-lib-nagios",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "directory root:root\n",
+   "stderr": "",
+   "ok": true
+  },
+  {
+   "id": "a-plugin-runs-by-its-redhat-path",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 96: /usr/lib64/nagios/plugins/check_disk: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  }
+ ],
+ "apply": {
+  "rc": 0,
+  "green": true,
+  "node_fresh": true,
+  "tail": "s.rb]/content: content changed '{sha256}b93f983b606febb45d33753954d8c90fe2af05dbda1fc5ada1ddfdb8b53b013a' to '{sha256}32097d5c811dd63c279701e2167b4669b8471205b70391007c45c3d392838f5e'\u001b[0m\n\u001b[0;32mInfo: Loading facts\u001b[0m\n\u001b[mNotice: Requesting catalog from puppet8master.example.com:8140 (192.168.56.10)\u001b[0m\n\u001b[mNotice: Catalog compiled by puppet8master\u001b[0m\n\u001b[0;32mInfo: Caching catalog for p8lab-ubuntu2604\u001b[0m\n\u001b[0;32mInfo: Applying configuration version '1796796064'\u001b[0m\n\u001b[mNotice: /Stage[main]/Infra_populi::Filesystem_lib64/File[/usr/lib64/nagios/]/ensure: created\u001b[0m\n\u001b[mNotice: Applied catalog in 0.04 seconds\u001b[0m\nRUN1_EVENTS: 1 catalog, 5 pluginsync (rc 2; node NOT reverted first)\n\u001b[0;32mInfo: Using environment 'production'\u001b[0m\n\u001b[0;32mInfo: Retrieving pluginfacts\u001b[0m\n\u001b[0;32mInfo: Retrieving plugin\u001b[0m\n\u001b[0;32mInfo: Loading facts\u001b[0m\n\u001b[mNotice: Requesting catalog from puppet8master.example.com:8140 (192.168.56.10)\u001b[0m\n\u001b[mNotice: Catalog compiled by puppet8master\u001b[0m\n\u001b[0;32mInfo: Caching catalog for p8lab-ubuntu2604\u001b[0m\n\u001b[0;32mInfo: Applying configuration version '1796796071'\u001b[0m\n\u001b[mNotice: Applied catalog in 0.04 seconds\u001b[0m\nCOVERAGE infra_populi::filesystem_lib64: 2 concrete resources (+0 defined-type instances)\n  File[/usr/lib64/]\n  File[/usr/lib64/nagios/]\nGREEN: run 2 exited 0 with no change events (gate v2).\nGREEN_STAMP filesystem_lib64 5cb0ae79e42e\n\nNODE_FRESH: yes (boot 1ea0c413 of the latest revert, no agent run since)\nGREEN: run 2 exited 0 with no change events (gate v2).\n\n"
+ },
+ "applied": [
+  {
+   "id": "lib64-nagios-is-a-link-to-lib-nagios",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "directory root:root\n/usr/lib/nagios\n",
+   "stderr": ""
+  },
+  {
+   "id": "a-plugin-runs-by-its-redhat-path",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "DISK OK\n",
+   "stderr": "",
+   "mutating": true,
+   "action": {
+    "mutates": "installs monitoring-plugins-basic (Ubuntu's plugin package, in /usr/lib/nagios/plugins) on the node",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  }
+ ],
+ "findings": [],
+ "not_run": [],
+ "outcome": "ALL_PASS",
+ "node": "ubuntu2604",
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "1ea0c413-2adf-4fd5-9517-91b9b8bd1137",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "1ea0c413-2adf-4fd5-9517-91b9b8bd1137",
+   "fresh": true
+  }
+ },
+ "manifest_sha256": "37e1613ba0b1dadd9d910802781e4bfc4548c51d77f8d14c35a8b774920ce518",
+ "outcomes": [
+  {
+   "outcome": "/usr/lib64/nagios is a link to /usr/lib/nagios, under a root-owned /usr/lib64",
+   "checks": [
+    "lib64-nagios-is-a-link-to-lib-nagios"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "a monitoring check invoked by its RedHat path runs the Ubuntu plugin",
+   "checks": [
+    "a-plugin-runs-by-its-redhat-path"
+   ],
+   "passed": true
+  }
+ ],
+ "duration_s": 63.7
+}
