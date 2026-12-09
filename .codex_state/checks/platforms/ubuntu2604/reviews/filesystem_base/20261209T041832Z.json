@@ -1,0 +1,133 @@
+{
+ "class": "filesystem_base",
+ "at": "20261209T041832Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "mypython-runs-python-3: baseline 50-54 declares ${bindir}/mypython as a link to $mypython_target (/usr/bin/python3 in the default arm, 42-47); the probe's readlink shows that target and running the link prints python 3 (the link's mode attribute has no effect on a symlink, so not probed)",
+  "the-next-agent-run-restores-the-syslog-mode: baseline 56-63 manages $syslog_filepath with owner/group/mode under customize_syslog_mode, true in the params fixture; default arm gives /var/log/syslog syslog:adm and mode u=rw,g=r,o= = 640; the effect reads exactly that after the node's agent run following the drift check's chmod 0644; the action is a no-op and mutates says so",
+  "the-local-tree-exists: baseline 10-16 builds basedirs from the five filesystem:: Hiera keys and 19-24 makes them root:root directories mode 0644; Puppet adds x where r is set on directories, so 755 for all five under {{LOCALDIR}} (/opt/puppet-infrastructure) is what the code produces",
+  "purpose covered: Purpose matches the header (basic filesystem for non-desktop machines) and the whole manifest: the checks show the local tree (5 dirs, owner and mode), the locale file in effect (module file's hash and a shell sourcing it gets en_US.UTF-8 LANG/LC_ALL without locale errors), mypython actually running python 3, and the syslog parameter's effect both ways via the node's own agent run (true restores syslog:adm 640 from drift; the default false, which node_base passes through at node_base.pp:105-108, leaves the drift alone with 0 changes). The RedHat arm (/var/log/messages root:root) is only taken on rhel9, which ubuntu2604 does not map: its variant was not run on this platform and is not counted as passing. No gaps; my run ALL_PASS on base and default variant."
+ ],
+ "review_s": 160.2,
+ "check_file_sha256": "d5a5353644846cc77cc7be30c9c8071dedd7391090ee295cb0ec46f67a90e8da",
+ "content_sha256": "d5a5353644846cc77cc7be30c9c8071dedd7391090ee295cb0ec46f67a90e8da",
+ "reviewer_result": "20261209T041552Z-reviewer",
+ "author_result": "20261209T041027Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "62029f93-4e9a-47b4-b3fb-dd9997cfd558",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "62029f93-4e9a-47b4-b3fb-dd9997cfd558",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/filesystem_base.pp",
+   "lines": "34-41",
+   "arm": "case $facts['os']['family']: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/filesystem_base.pp",
+   "lines": "41-47",
+   "arm": "case $facts['os']['family']: default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check mypython-runs-python-3 (base run on ubuntu2604)",
+    "exercised: check the-next-agent-run-restores-the-syslog-mode (base run on ubuntu2604)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "customize_syslog_mode",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-syslog-mode-drifts",
+    "effect: the-next-agent-run-restores-the-syslog-mode"
+   ]
+  },
+  {
+   "param": "customize_syslog_mode",
+   "run": "default",
+   "production": "0",
+   "status": "the class default",
+   "by": [
+    "rendering: the-syslog-file-is-left-alone-by-default",
+    "effect: default-the-syslog-mode-drifts",
+    "effect: default-the-next-agent-run-leaves-the-syslog-mode-alone"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/filesystem_base.pp:34-41",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_base.pp:41-47",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-next-agent-run-restores-the-syslog-mode",
+    "observes": "on ubuntu2604 the default arm's syslog path /var/log/syslog, owner syslog and group adm are the file's state after the agent run restores the hand-made drift (syslog:adm 640); mypython-runs-python-3 also shows the arm's /usr/bin/python3 target"
+   }
+  },
+  {
+   "item": "param base customize_syslog_mode",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-next-agent-run-restores-the-syslog-mode",
+    "observes": "with customize_syslog_mode true the node's own agent run puts /var/log/syslog back from a hand-set 0644 to syslog:adm 0640"
+   }
+  },
+  {
+   "item": "param default customize_syslog_mode",
+   "tool_status": "the class default",
+   "entry": {
+    "check": "default-the-next-agent-run-leaves-the-syslog-mode-alone",
+    "observes": "with the class default false the node's agent run leaves the hand-set 0644 of /var/log/syslog untouched (agent run rc 0, 0 changed)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
