@@ -147,30 +147,35 @@ checks:
 - id: unattended-upgrades-run-when-asked
   variant: unattended
   what: 'with unattended_upgrades true, unattended upgrades are in effect: apt enables the daily unattended-upgrade step
-    (APT::Periodic::Unattended-Upgrade "1", what apt-daily-upgrade.service acts on) and unattended-upgrade itself runs to
-    completion, naming the origins it would upgrade from (a dry run: nothing is installed)'
+    (APT::Periodic::Unattended-Upgrade "1", what apt-daily-upgrade.service acts on), and a dry run of unattended-upgrade
+    reaches its decision: its own log on the node gains a start, its allowed origins, the dry-run notice and the list of
+    packages it would upgrade (or that none can be)'
   control: negative
   timeout: 600
   derived_from:
   - path: manifests/packages_base.pp
     lines: 53-56
     text: 'package { ''unattended-upgrades'': ensure => installed, }'
-  mutates: 'a dry run of unattended-upgrade (--dry-run: nothing is installed) writes its log under /var/log/unattended-upgrades;
-    the results go to /run/p8test-uu/'
+  mutates: 'a dry run of unattended-upgrade: it installs nothing, but downloads the archives of the packages it would
+    upgrade into /var/cache/apt/archives (measured 2026-12-09 on {{NODE:ubuntu2604}}: 44 archives) and appends to its
+    log /var/log/unattended-upgrades/unattended-upgrades.log; the log''s length before the run goes to /run/p8test-uu/'
   probe: |
     install -d -m 0700 /run/p8test-uu
-    {
-      dpkg-query -W -f '${Status}\n' iptables-persistent
-      apt-config dump APT::Periodic::Unattended-Upgrade
-      timeout 540 unattended-upgrade --dry-run --verbose > /run/p8test-uu/dry-run.log 2>&1
-      echo "dry-run rc=$?"
-      p8_count '^Allowed origins are: ' /run/p8test-uu/dry-run.log
-    } > /run/p8test-uu/out.txt
+    log=/var/log/unattended-upgrades/unattended-upgrades.log
+    { wc -l < "$log" 2>/dev/null || echo 0; } > /run/p8test-uu/log-lines-before
+    timeout 540 unattended-upgrade --dry-run --verbose > /dev/null 2>&1
   effect: |
-    cat /run/p8test-uu/out.txt
+    dpkg-query -W -f '${Status}\n' iptables-persistent
+    apt-config dump APT::Periodic::Unattended-Upgrade
+    before=$(cat /run/p8test-uu/log-lines-before 2>/dev/null) || { echo "no dry run on this node"; exit 1; }
+    new=$(tail -n "+$((before + 1))" /var/log/unattended-upgrades/unattended-upgrades.log)
+    for p in 'INFO Starting unattended upgrades script' 'INFO Allowed origins are: ' 'INFO Option --dry-run given' \
+             'INFO (Packages that will be upgraded: |No packages found that can be upgraded unattended)'; do
+      printf '%s\n' "$new" | p8_count "$p"
+    done
   expect:
     rc: 0
-    stdout: '\Ainstall ok installed\nAPT::Periodic::Unattended-Upgrade "1";\ndry-run rc=0\n1\n\Z'
+    stdout: '\Ainstall ok installed\nAPT::Periodic::Unattended-Upgrade "1";\n1\n1\n1\n1\n\Z'
 - id: on-redhat-the-package-list-and-dnf-automatic-absent
   variant: rhel
   what: on RedHat the RedHat package list is installed (iptables-services, nagios-plugins-all, yum-utils, wget, acl, vim as

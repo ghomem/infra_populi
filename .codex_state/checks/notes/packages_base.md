@@ -22,3 +22,8 @@
 # origins. The lab baselines keep apt-daily-upgrade.timer off, which the class does not manage, so the dry run stands in
 # for the timer's run; nothing is installed. The review's other gaps (the RHEL arms and the rhel-unattended parameter)
 # were runs this platform does not map: the coverage step now records them as not run on this platform.
+# 2026-12-09, correction round 2 (review 20261209T034251Z, 26.04, FAIL on derivation): the dry run downloads the
+# archives of the packages it would upgrade (measured on ubuntu2604: 84 -> 128 archives), which mutates did not declare,
+# and the effect read only the action's captured output. mutates now declares the download and the log; the action
+# records the log's length, and the effect reads the lines the run appended to unattended-upgrades' own log on the node
+# (start, allowed origins, the dry-run notice, the decision).
