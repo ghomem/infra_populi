@@ -54,3 +54,8 @@ made pending. The observation went to escalations/filesystem_apt.behaviour.md fo
 # line whose suite is not `noble-*`, a 24.04 codename written into the probe. On 26.04 every suite is resolute*, so it
 # "downgraded" to the installed version. The codename is now read from /etc/os-release. Measured on ubuntu2604: wget
 # 1.25.0-2ubuntu4.4 (resolute-security) -> release 1.25.0-2ubuntu4; libexpat1 2.7.4-1ubuntu0.5 -> 2.7.4-1.
+# 2026-12-09, authoring correction (26.04 run 20261209T233702Z, the-full-update-script-leaves-nothing-to-upgrade:
+# "0 upgraded ... and 2 not upgraded"): apt 3 on 26.04 defers apt and libapt-pkg7.0 for phasing (`apt-get -s
+# dist-upgrade`: "The following upgrades have been deferred due to phasing"), which any dist-upgrade, the class's
+# included, leaves. The expectation of exactly 0 not upgraded held only while no update was phasing. The effect now
+# requires 0 upgraded, newly installed and removed, and no package left behind other than ones apt defers for phasing.

@@ -362,7 +362,8 @@ checks:
     rc: 0
     stdout: \Arc=0\nmetapackage at the candidate\n\Z
 - id: the-full-update-script-leaves-nothing-to-upgrade
-  what: apt-update-dist.sh runs a non-interactive dist-upgrade, after which nothing is left to upgrade
+  what: 'apt-update-dist.sh runs a non-interactive dist-upgrade, after which nothing is left to upgrade except upgrades apt
+    itself defers for phasing (Ubuntu''s phased updates, which any dist-upgrade leaves)'
   control: negative
   timeout: 600
   derived_from:
@@ -376,10 +377,16 @@ checks:
   probe: |
     install -d -m 0700 /run/p8test-apt
     {{LOCALDIR}}/bin/apt-update-dist.sh >/dev/null 2>&1; echo "rc=$?" > /run/p8test-apt/dist.txt
-  effect: "cat /run/p8test-apt/dist.txt\napt-get -s dist-upgrade | grep -E '^[0-9]+ upgraded' \n"
+  effect: |
+    cat /run/p8test-apt/dist.txt
+    out=$(apt-get -s dist-upgrade 2>/dev/null)
+    printf '%s\n' "$out" | grep -oE '^[0-9]+ upgraded, [0-9]+ newly installed, [0-9]+ to remove'
+    n=$(printf '%s\n' "$out" | grep -oE '[0-9]+ not upgraded' | cut -d' ' -f1)
+    ph=$(printf '%s\n' "$out" | sed -n '/deferred due to phasing:/,/^[^ ]/{/^ /p}' | wc -w)
+    echo "not upgraded other than deferred for phasing: $((n - ph))"
   expect:
     rc: 0
-    stdout: \Arc=0\n0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded\.\n\Z
+    stdout: '\Arc=0\n0 upgraded, 0 newly installed, 0 to remove\nnot upgraded other than deferred for phasing: 0\n\Z'
 - id: the-desktop-surface-list-and-link
   variant: desktop
   what: with server_mode false the surface script lists the desktop packages (firefox, not nginx-core or postfix), and apt-update-surface-desktop.sh
