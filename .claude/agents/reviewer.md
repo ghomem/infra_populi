@@ -186,8 +186,9 @@ read `.codex_state/checks/results/<class>/*-author.*`: the verdict tool compares
    arm), `{"platform_scope": true}` (an arm the tool reports "out of scope (ruled ...)": taken only on an OS family HQ
    ruled the class never runs on, rules/platform_scope.yml; spot prints the record as PLATFORM SCOPE),
    `{"not_on_platform": true}` (with --platform only, where the tool's status says "not run on this platform": an arm
-   taken only on, or a run of, a node kind the platform does not map; not a pass and not a gap here), or
-   `{"gap": "<why>"}`. A lead is the tool's reading, not your entry: judge it. The verdict refuses an entry it
+   taken only on, or a run of, a node kind the platform does not map; not a pass and not a gap here),
+   `{"unreachable": true}` (where the tool's status says "recorded unreachable": an arm no lab kind takes, recorded in
+   rules/unreachable_arms.yml with its Phase 5 backlog row; spot prints the record), or `{"gap": "<why>"}`. A lead is the tool's reading, not your entry: judge it. The verdict refuses an entry it
    cannot found (an unknown check, a check of another run, a row that does not exist), and a gap FAILs the review and
    is named in its output; a gap means --purpose gap. Two reviews of the set are then compared item by item
    (`review_coverage.py compare <class>`).
@@ -233,7 +234,8 @@ Same independence rules as above; do not read `.codex_state/checks/results/` or 
    a file grepped, a validator run or a catalog read shows rendering, not effect), the open row that names it
    (`{"row": "<outcome, exactly>"}`), `{"production_unset": true}`, `{"class_default": true}`, `{"deferred": true}`,
    `{"platform_scope": true}` (only where the tool's status says "out of scope (ruled ..."), `{"not_on_platform": true}`
-   (only where it says "not run on this platform"), or `{"gap": "<why>"}`. Judge the tools' leads; never copy them. An arm or parameter that no check of a run on a node
+   (only where it says "not run on this platform"), `{"unreachable": true}` (only where it says "recorded unreachable"),
+   or `{"gap": "<why>"}`. Judge the tools' leads; never copy them. An arm or parameter that no check of a run on a node
    kind that takes it shows in effect, and that no open row names, is a gap.
 3. Record: `python3 .codex_state/tools/review_coverage.py verdict <class> --coverage <your file>`. It refuses an
    uncommitted set and an entry it cannot found (fix your entry; never the set). PASS = no gap.

@@ -1122,6 +1122,9 @@ def show_branches(cls: str, data: dict, platform: str | None) -> list[dict]:
     scope = platform_scope.load().get(cls)
     if scope:  # HQ 2026-12-04 ruling 4: the coverage step reads the record
         print(f"PLATFORM SCOPE {platform_scope.line(scope)}")
+    import unreachable_arms  # noqa: PLC0415  (HQ 2026-12-09 (2) ruling 2)
+    for rec in (r for r in unreachable_arms.load() if r["class"] == cls):
+        print(f"UNREACHABLE ARM {unreachable_arms.line(rec)}")
     os_branches.show_coverage(cls, rows)
     return rows
 

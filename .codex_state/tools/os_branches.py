@@ -672,6 +672,7 @@ def coverage(cls: str, data: dict | None = None, platform_map: dict | None = Non
     default_path = f"manifests/{cls}.pp"
     runs = set_runs(data, platform_map) if "deferred" not in data else {}
     import platform_scope  # noqa: PLC0415  (HQ 2026-12-04 ruling 4)
+    import unreachable_arms  # noqa: PLC0415  (HQ 2026-12-09 (2) ruling 2)
     scope_excludes = platform_scope.excluded(cls)
     checks = {c["id"]: c for c in data.get("checks") or []}
     # On another platform (HQ 2026-12-02 ruling 4) only the kinds it maps run: an arm taken only on other kinds is not
@@ -713,6 +714,8 @@ def coverage(cls: str, data: dict | None = None, platform_map: dict | None = Non
             elif scope_excludes and on and not undecided and all(
                     (kinds.get(k) or {}).get("os_family") == scope_excludes for k in on):
                 row["status"] = row["status"] or platform_scope.status(cls)
+            elif not on and not undecided and (rec := unreachable_arms.find(cls, b.path, f"{arm.start}-{arm.end}")):
+                row["status"] = row["status"] or unreachable_arms.status(rec)  # HQ 2026-12-09 (2) ruling 2
             elif not on and not undecided:
                 row["status"] = row["status"] or "taken on no lab node kind"
             else:

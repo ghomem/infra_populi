@@ -21,6 +21,9 @@ lists, what shows its effect or names it, and a coverage FAIL names the item:
   {"not_on_platform": true}        on a review with --platform, an arm taken only on node kinds the platform does not
                                    map, or a parameter of a run it does not map (HQ 2026-12-02 ruling 4: not run there,
                                    never a pass; the platform whose kinds take it judges it; the tool's status says so).
+  {"unreachable": true}            an arm recorded unreachable (rules/unreachable_arms.yml, HQ 2026-12-09 (2) ruling 2;
+                                   no lab node kind takes it, and its Phase 5 backlog row exists; the tool's status says
+                                   so).
   {"gap": "<why>"}                 nothing shows it or names it: a coverage gap. The verdict FAILs and names the item.
 
   review_coverage.py template <class> [--platform <name>]   the coverage file to fill: every item, with the tool's
@@ -53,7 +56,8 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 
-KINDS = ("check", "row", "production_unset", "class_default", "deferred", "platform_scope", "not_on_platform", "gap")
+KINDS = ("check", "row", "production_unset", "class_default", "deferred", "platform_scope", "not_on_platform",
+         "unreachable", "gap")
 MIN_TEXT = 15
 
 
@@ -143,6 +147,9 @@ def check(cls: str, data: dict, entries: dict, platform: str | None = None) -> t
         elif kind == "not_on_platform" and not str(tool["status"]).startswith("not run on this platform"):
             problems.append(f"{key}: not_on_platform only for an item the tool reports not run on this platform (a run "
                             f"or arm whose node kind the review's --platform does not map); its status is {tool['status']}")
+        elif kind == "unreachable" and not str(tool["status"]).startswith("recorded unreachable"):
+            problems.append(f"{key}: unreachable only for an arm the tool reports recorded unreachable "
+                            f"(rules/unreachable_arms.yml); its status is {tool['status']}")
         elif kind == "gap" and len(str(entry["gap"]).strip()) < MIN_TEXT:
             problems.append(f"{key}: a gap says why (>= {MIN_TEXT} characters)")
         record.append({"item": key, "tool_status": tool["status"], "entry": entry})

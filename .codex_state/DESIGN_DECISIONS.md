@@ -3729,3 +3729,23 @@ needs its own rhel variant, or whether the dependency's set covers it.
   only the spurious open-row lead goes. On 26.04 it becomes "not run on this platform". So no earlier verdict rested
   on the misread.
 - Test: test_os_branches (a number in a note is not a line).
+
+## 2026-12-09 — HQ 2026-12-09 (2) rulings 1 and 2: packages_base's RedHat finding recorded; unreachable arms
+- **Ruling 1:**
+  - packages_base on RHEL 9 (dnf-automatic installed, every timer disabled) is a behaviour finding, not an open row.
+  - Check on-redhat-unattended-upgrades-are-turned-on-when-asked (rhel-unattended run) shows it; it is expected to fail
+    on rhel9.
+  - Salatiel accepts it as known (rules/salatiel_decisions.yml). The fix is Phase 5 backlog row 17; the limitation is
+    documentation list item 4.
+- **Ruling 2:** sysmon_base's empty default arm is recorded unreachable, with no invented OS kind.
+  - **The record:** rules/unreachable_arms.yml (unreachable_arms.py). Each entry gives the class, the arm's path and
+    lines, the reason, its Phase 5 backlog row (which must exist) and the ruling.
+  - **os_branches** gives a recorded arm the status "recorded unreachable (...)", but only when no lab node kind takes
+    it, so a record never hides an arm the lab can run.
+  - **review_coverage** founds the entry `{"unreachable": true}` on that status alone. spot prints the record
+    (UNREACHABLE ARM), and the reviewer's instructions name the entry.
+  - **sysmon_base's backlog row:** HQ 2026-12-02 (2) ruling 5 had sent sysmon_base's unused `$packagename` to the Phase 5
+    backlog, but the row had not been written, and my report of 2026-12-09 said it was there. It is now row 18, and the
+    record cites it.
+- Tests: test_unreachable_arms (the status, never over a reachable arm, the backlog row must exist, the repository
+  record, the entry founded only on the status).
