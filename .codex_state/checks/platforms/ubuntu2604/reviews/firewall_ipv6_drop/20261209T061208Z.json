@@ -1,0 +1,53 @@
+{
+ "class": "firewall_ipv6_drop",
+ "at": "20261209T061208Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "another-host-routes-ipv6-through-the-node: manifests/firewall_ipv6_drop.pp:14-19 declares an ip6tables DROP for all protocols on FORWARD; the peer routes 5 pings for 2001:db8:99::/64 via the node's link-local (static neighbour, since ND is dropped too) and expects 5 transmitted 0 received, which that rule predicts; the follow-up check reading rule 601's counter >=5 ties the loss to this rule rather than to a missing route",
+  "another-host-cannot-reach-the-node-over-ipv6-but-can-over-ipv4: manifests/firewall_ipv6_drop.pp:1-2 states the class DROPs all IPv6 traffic as an add-on (IPv4 rules untouched); the peer's ICMPv6 ping and TCP 22 over IPv6 to the node's link-local are expected dropped while TCP 22 over IPv4 to the node still connects, exactly what the header says",
+  "another-host-cannot-reach-the-node-over-ipv6-but-can-over-ipv4: manifests/firewall_ipv6_drop.pp:8-13 declares rule 600 chain INPUT proto all action drop provider ip6tables; inbound ICMPv6 and IPv6 TCP from the peer are both INPUT traffic of any protocol, so both expected dropped; all five checks failed on the clean node and passed after apply in my run 20261209T061009Z on ubuntu2604",
+  "purpose covered: Purpose (drop all IPv6 into or through the node, IPv4 unaffected) matches the baseline header and its two ip6tables DROP rules. Tested: the rules as loaded (ip6tables -S, INPUT and FORWARD -j DROP, all protocols); effect from a second machine on the link: ICMPv6 and SSH over IPv6 dropped, SSH over IPv4 still reaching; forwarded IPv6 dropped, shown by the peer's 100% loss plus rule 601's packet counter. No OS branches and no parameters (class takes none), so the coverage file has no items; nothing of the purpose is left untested on 26.04."
+ ],
+ "review_s": 119.9,
+ "check_file_sha256": "f7767fdac9fd42448060c92a7ef5fa7b62e68c5b574160169707abd19c8c5227",
+ "content_sha256": "f7767fdac9fd42448060c92a7ef5fa7b62e68c5b574160169707abd19c8c5227",
+ "reviewer_result": "20261209T061009Z-reviewer",
+ "author_result": "20261209T060515Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "be4e8ef8-1a92-4fb6-b365-3a32a5c6bd0a",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "be4e8ef8-1a92-4fb6-b365-3a32a5c6bd0a",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "a613fbce-56e5-45d0-b732-411c65cf7b3f",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "a613fbce-56e5-45d0-b732-411c65cf7b3f",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
