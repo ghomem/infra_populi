@@ -1,0 +1,172 @@
+{
+ "class": "filesystem_sec",
+ "at": "20261209T074956Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "on-redhat-the-commands-belong-to-wheel (manifests/filesystem_sec.pp:15-19): the file resource sets owner root, group $restricted_group and mode $restricted_mode on each listed command; with the base fixture (mode 0750, no group) on rhel9, stat of the installed /usr/bin/curl and /usr/bin/ssh as root:wheel 750 is exactly what these lines produce",
+  "on-redhat-the-commands-belong-to-wheel (manifests/filesystem_sec.pp:7-13): an empty restricted_group with os family RedHat selects wheel; the base fixture sets no group and the run is on rhel9, so the expected group wheel follows from these lines",
+  "the-next-agent-run-restricts-it-again (manifests/filesystem_sec.pp:15-19): the file resource enforces root/sudo/0750 on wget on every run, so after the hand chmod 0755 of the previous check, the node's agent run (rc 2, 1 changed in my run) restores root:sudo 750 and the ordinary account p8testuser is denied again; the action is a no-op (true) and the effect reads the file state and an execution attempt, not the action's output",
+  "purpose covered: Purpose (restrict a list of intruder-useful commands to one group, sudo on Ubuntu / wheel on RedHat, and keep them restricted) matches the baseline header :1-2 and code :3-19 (plus local change #6, links => follow). My reviewer run 20261209T074320Z was valid and ALL_PASS in base, custom and rhel. Base run on ubuntu tests it in effect: the regular files are root:sudo 750, an ordinary account is denied and a sudo-group account runs each of wget/curl/sftp/scp/ssh, the links nc/telnet/ftp give exit 126 to the ordinary account and run for the sudo account, listed absent commands are not created, and a hand chmod 0755 is reverted by the next agent run. OS branches: else arm (sudo) by the base run on ubuntu; RedHat arm (wheel) by the rhel variant on rhel9, stat root:wheel 750; none NOT COVERED. Parameters: base restricted_cmds shown by execution; base restricted_mode is the class default (0750); custom restricted_group/restricted_mode (adm, 0710) shown by the stat of the managed commands' group and mode, which is all those parameters do to the node (file permissions the kernel enforces; their execution consequence is shown by the base run); production passes both through node_base from Hiera (the tool counts 0 node statements). No gaps."
+ ],
+ "review_s": 396.4,
+ "check_file_sha256": "b861aa096a346920617ec763849455521da4f51cc37353e6f68f95204d54a5c8",
+ "content_sha256": "b861aa096a346920617ec763849455521da4f51cc37353e6f68f95204d54a5c8",
+ "reviewer_result": "20261209T074320Z-reviewer",
+ "author_result": "20261209T073359Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "a1da41c6-e5b8-4721-9b5b-af539e9aa01d",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "a1da41c6-e5b8-4721-9b5b-af539e9aa01d",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/filesystem_sec.pp",
+   "lines": "8-10",
+   "arm": "if $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-the-commands-belong-to-wheel (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/filesystem_sec.pp",
+   "lines": "10-12",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check restricted-commands-belong-to-the-sudo-group (base run on ubuntu)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "restricted_cmds",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: restricted-commands-belong-to-the-sudo-group",
+    "effect: only-the-sudo-group-can-run-them",
+    "effect: the-linked-commands-are-restricted-too",
+    "rendering: uninstalled-commands-are-left-alone",
+    "effect: a-restricted-command-is-opened-by-hand",
+    "effect: the-next-agent-run-restricts-it-again"
+   ]
+  },
+  {
+   "param": "restricted_mode",
+   "run": "base",
+   "production": "0",
+   "status": "the class default",
+   "by": [
+    "rendering: restricted-commands-belong-to-the-sudo-group",
+    "effect: only-the-sudo-group-can-run-them",
+    "effect: the-linked-commands-are-restricted-too",
+    "rendering: uninstalled-commands-are-left-alone",
+    "effect: a-restricted-command-is-opened-by-hand",
+    "effect: the-next-agent-run-restricts-it-again"
+   ]
+  },
+  {
+   "param": "restricted_mode",
+   "run": "custom",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: a-custom-group-and-mode-are-applied"
+   ]
+  },
+  {
+   "param": "restricted_group",
+   "run": "custom",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: a-custom-group-and-mode-are-applied"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/filesystem_sec.pp:8-10",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-commands-belong-to-wheel",
+    "observes": "rhel run on rhel9 with the base fixture (restricted_group unset, so the empty-group condition and then the RedHat arm are taken): /usr/bin/curl and /usr/bin/ssh are root:wheel 750 after apply, failed on the clean rhel9 node"
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_sec.pp:10-12",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "only-the-sudo-group-can-run-them",
+    "observes": "base run on ubuntu, restricted_group unset so the else arm (sudo) is taken: an account in group sudo runs wget/curl/sftp/scp/ssh and an ordinary account gets Permission denied on each, i.e. the arm's group is the one granted execution (stat root:sudo 750 in restricted-commands-belong-to-the-sudo-group)"
+   }
+  },
+  {
+   "item": "param base restricted_cmds",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "only-the-sudo-group-can-run-them",
+    "observes": "the listed commands that exist (wget, curl, sftp, scp, ssh) are denied to an ordinary account and run for a sudo-group account; the links nc/telnet/ftp likewise (the-linked-commands-are-restricted-too), and the listed absent ones are not created"
+   }
+  },
+  {
+   "item": "param base restricted_mode",
+   "tool_status": "the class default",
+   "entry": {
+    "class_default": true
+   }
+  },
+  {
+   "item": "param custom restricted_mode",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "a-custom-group-and-mode-are-applied",
+    "observes": "custom run (adm, 0710): wget, curl, ssh on disk are mode 710 after apply (755 on the clean node); the mode is the file resource's whole effect, the permission the kernel enforces, whose execute-for-group/denied-for-others consequence the base run shows by execution"
+   }
+  },
+  {
+   "item": "param custom restricted_group",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "a-custom-group-and-mode-are-applied",
+    "observes": "custom run: a non-empty restricted_group bypasses both OS arms and is applied as given: wget, curl, ssh are root:adm after apply (root:root on the clean node); the group ownership is the parameter's whole effect on the node"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
