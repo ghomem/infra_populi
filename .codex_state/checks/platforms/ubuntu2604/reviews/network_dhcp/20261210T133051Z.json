@@ -1,0 +1,70 @@
+{
+ "class": "network_dhcp",
+ "at": "20261210T133051Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-boot-step-gives-the-interface-a-dhcp-address: baseline :12 declares network_config for $iface with onboot => 'true', method => 'dhcp'; the action runs the boot step for /etc/network/interfaces (networking.service, else ifup -a) and the effect reads a 10.251.0.100-150 lease on p8test0 (the params fixture's iface) from the test LAN's dnsmasq, exactly what an onboot dhcp stanza should give",
+  "ifupdown-and-the-networking-service: baseline :12 writes an onboot stanza that only ifupdown's networking service reads at boot (with :4-7 on managing all interfaces); the probe reads ifupdown installed and networking enabled, which is local change #10's effect (rules/local_changes.md row 10, ensure_packages ifupdown), the outcome row cites that change; failed on the clean 26.04 node, passed after apply",
+  "after-a-reboot-the-interface-has-a-dhcp-address: baseline :12 onboot => 'true', method => 'dhcp'; after a real reboot (33 s) the probe reads networking.service active, p8test0 with a 10.251.0.N/24 lease and the DHCP server answering through p8test0, i.e. the stanza brought the interface up by DHCP at boot",
+  "purpose covered: Purpose (configure $iface with DHCP, up at boot) matches the baseline header and :11-12. On the 26.04 node (ubuntu -> ubuntu2604) all 9 checks failed clean and passed applied: the stanza auto/iface p8test0 inet dhcp and ifupdown-extra installed; ifupdown + enabled networking (local change #10); a lease from a namespaced dnsmasq after the boot step and kept through a networking restart; the primary interface (enp0s3, netplan) still routes to and reaches the internet; and after an actual reboot the interface comes up with a DHCP lease and the primary interface still works. No OS branches; the one parameter (iface, production 1) is shown in effect by the lease checks. Mutating checks declare their changes (veth/netns/dnsmasq, boot units, service restart); the 1.1.1.1 pings only test reachability via the primary interface. hotplug => 'false' is seen only indirectly (no allow-hotplug requirement for the address); nothing of the purpose the lab can exercise is left untested."
+ ],
+ "review_s": 170.3,
+ "check_file_sha256": "c2ac66864336084e21f1cf48a67bbaa45255837232a4e73eec4d405338af5500",
+ "content_sha256": "c2ac66864336084e21f1cf48a67bbaa45255837232a4e73eec4d405338af5500",
+ "reviewer_result": "20261210T132801Z-reviewer",
+ "author_result": "20261210T132225Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "b5740f23-1ea0-489a-84e4-f07d2abeced6",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "7ccf5489-0de9-4100-a8f3-37051b9db5b3",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "iface",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "state: the-interface-stanza-says-dhcp-at-boot",
+    "state: ifupdown-and-the-networking-service",
+    "effect: a-lan-with-a-dhcp-server-on-the-interface",
+    "effect: the-boot-step-gives-the-interface-a-dhcp-address",
+    "effect: a-restart-of-networking-keeps-the-address",
+    "effect: the-test-lan-comes-back-at-boot",
+    "effect: after-a-reboot-the-interface-has-a-dhcp-address",
+    "effect: after-a-reboot-the-primary-interface-keeps-working"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base iface",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "after-a-reboot-the-interface-has-a-dhcp-address",
+    "observes": "after a real reboot of the 26.04 node, the interface the param names (p8test0) holds a DHCP lease 10.251.0.100-150 from the test LAN server and pings the server through it, with networking.service active: the iface stanza (auto, inet dhcp) written for that name is what brought it up at boot"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
