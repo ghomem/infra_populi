@@ -31,3 +31,7 @@ braces), so the runs did not compare; and three purpose gaps. the-login-mechanis
 offered after STARTTLS, a login through LOGIN, with a wrong-password mismatch); the-mail-command-sends-through-postfix
 (mailutils' mail delivers to root); the peer's sink now offers STARTTLS with a throwaway self-signed certificate and
 records each session's TLS version, so the relay shows opportunistic TLS on outgoing delivery. Each has its outcome row.
+# 2026-12-10, authoring correction (26.04 after-run 20261210T084441Z for local change #33: smtp-restrictions-exercised):
+# the unlisted client was refused (554 Client host rejected) as on 24.04, but Postfix named it `localhost[::1]`
+# instead of `ip6-localhost[::1]`. It takes the name from /etc/hosts, which maps ::1 to ip6-localhost on 24.04 and to
+# localhost on 26.04. The expectation now accepts either name.
