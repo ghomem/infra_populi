@@ -241,10 +241,10 @@ checks:
   effect: |
     ip -4 -br addr show "$(ip -br link | awk '$1 ~ /^tap/ {print $1; exit}')" | awk '{print $3}'
     grep -o 'PUSH_REPLY,[^]]*' /run/p8vpn/client.log | head -1 | grep -o 'dhcp-option DNS [0-9.]*'
-    dig +short +time=3 +tries=2 @198.51.100.1 localhost A
+    dig +time=3 +tries=2 @198.51.100.1 localhost A | grep -c '^;; SERVER: 198\.51\.100\.1#53'
   expect:
     rc: 0
-    stdout: \A198\.51\.100\.(1\d\d|200)/24\ndhcp-option DNS 198\.51\.100\.1\n127\.0\.0\.1\n\Z
+    stdout: \A198\.51\.100\.(1\d\d|200)/24\ndhcp-option DNS 198\.51\.100\.1\n1\n\Z
 - id: the-client-resolves-and-reaches-the-wan-through-the-server
   what: through the tunnel, the client gets a recursive answer for a real name from the VPN's nameserver, and connects to
     the WAN-side server, which sees the server's WAN address 203.0.113.50 (masqueraded)
@@ -432,7 +432,7 @@ checks:
     p8_count 'Initialization Sequence Completed' /run/p8vpn-boot/client.log
     ip -4 -br addr show "$(ip -br link | awk '$1 ~ /^tap/ {print $1; exit}')" | awk '{print $3}'
     grep -o 'PUSH_REPLY,[^]]*' /run/p8vpn-boot/client.log | head -1 | grep -o 'dhcp-option DNS [0-9.]*'
-    dig +short +time=3 +tries=2 @198.51.100.1 localhost A
+    dig +time=3 +tries=2 @198.51.100.1 localhost A | grep -c '^;; SERVER: 198\.51\.100\.1#53'
     python3 -c "import socket
     try:
         s = socket.create_connection(('203.0.113.1', 8090), 5); print('WAN server saw ' + s.recv(64).decode().strip())
@@ -440,7 +440,7 @@ checks:
         print('no connection')"
   expect:
     rc: 0
-    stdout: \A1\n198\.51\.100\.(1\d\d|200)/24\ndhcp-option DNS 198\.51\.100\.1\n127\.0\.0\.1\nWAN server saw 203\.0\.113\.50\n\Z
+    stdout: \A1\n198\.51\.100\.(1\d\d|200)/24\ndhcp-option DNS 198\.51\.100\.1\n1\nWAN server saw 203\.0\.113\.50\n\Z
 - id: another-client-dns-is-pushed
   variant: clientdns
   what: with openvpn_client_dns 9.9.9.9 the composed OpenVPN server pushes DNS 9.9.9.9 to its clients

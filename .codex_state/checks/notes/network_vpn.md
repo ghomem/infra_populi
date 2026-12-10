@@ -35,3 +35,8 @@
 # client that receives dhcp-option DNS 9.9.9.9 in place of the VPN's own nameserver.
 # 2026-12-04, authoring correction: the clientdns run's client needs the PAM account the base run creates in a check of its
 # own; clientdns-vpn-account-on-the-server creates it before the client connects.
+# 2026-12-10, authoring correction (26.04 run 20261210T113954Z): two checks asked the VPN's nameserver for `localhost A`
+# and expected 127.0.0.1, the answer of BIND's packaged localhost zone. BIND 9.20 on 26.04 ships no
+# named.conf.default-zones (measured: NXDOMAIN for localhost), while recursion through the tunnel works (the WAN check
+# resolves a real name). The probes now take "the VPN's nameserver answered the client" from dig's SERVER line, which
+# does not depend on a packaging default; resolution of a real name stays the WAN check's.
