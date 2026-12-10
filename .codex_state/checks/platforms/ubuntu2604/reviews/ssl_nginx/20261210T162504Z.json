@@ -1,0 +1,66 @@
+{
+ "class": "ssl_nginx",
+ "at": "20261210T162504Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "on-redhat-the-key-is-in-pki-tls-private-and-matches-the-bundle: ssl_base.pp:57-62 set the RedHat private dir to /etc/pki/tls/private and the certs dir to /etc/ssl/certs; the probe stats the key and bundle at exactly those paths (root:root 600/644 from the owner/group defaults and modes at 47-50, 88, 103) and checks the pair; supported. Its rhel variant (rhel9) is not run on ubuntu2604 and is not counted as a pass",
+  "the-agent-run-restores-the-bundle-and-restarts-nginx: ssl_base.pp:100-103 make the bundle a concat with notify => Service[nginx]; the effect shows the hand-added drift line gone (count 0) after the agent run, nginx under a new MainPID and active; the action only reads, as its mutates line says; supported",
+  "nginx-bundle-cert-then-intermediate: ssl_base.pp:79-81 name the bundle /etc/ssl/certs/<prefix>.nginx.bundle.crt built from <prefix>.crt then <prefix>.intermediate.crt (fragments order 01/02 at 109-119); the probe checks root 644 (103), two certificates, and that the first one is the server cert CN=p8test.invalid; supported",
+  "purpose covered: The purpose matches the baseline: ssl_nginx only declares ssl_base with myservice/myservicename nginx. The checks cover the root-only key at /etc/ssl/private/p8test.key (600), the bundle with the cert then the intermediate (644), the bundle cert pairing with the key (mismatch against the agent's own key fails, as it must), and both notify paths: a bundle or key changed by hand is put back on the next agent run and nginx restarts with a new MainPID. The RedHat path row is mapped to the rhel variant, which this platform does not map (not run here, not a pass). The class's manifest and templates have no OS branch (the RedHat case is in ssl_base). The letsencrypt arm and the unknown-service warning in ssl_base cannot be reached through ssl_nginx, which never passes letsencrypt_certificate and always uses nginx. Parameter sslprefix: production sets it nowhere (0 in fleet_variant_usage.md, no ssl_nginx row), so it is production_unset; the checks still show the prefixed key and bundle managed and restored. All 7 checks passed in my run on ubuntu2604, negatives failed on the clean node."
+ ],
+ "review_s": 112.8,
+ "check_file_sha256": "eb7fb337e7d24f1ef06c8df247bf21742ee9c62f17ee2357bd602c7d9dd4383d",
+ "content_sha256": "eb7fb337e7d24f1ef06c8df247bf21742ee9c62f17ee2357bd602c7d9dd4383d",
+ "reviewer_result": "20261210T162312Z-reviewer",
+ "author_result": "20261210T161820Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "e0af7ba4-f511-4871-adc0-b40cacea68ad",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "e0af7ba4-f511-4871-adc0-b40cacea68ad",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "sslprefix",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: private-key-installed-root-only",
+    "rendering: nginx-bundle-cert-then-intermediate",
+    "rendering: bundle-certificate-matches-the-key"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base sslprefix",
+   "tool_status": "rendering only",
+   "entry": {
+    "production_unset": true
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
