@@ -92,3 +92,28 @@ The pass continues through these; each is escalated here in full and listed in t
      26.04.
 - **Recommended:** 1. It also serves any class whose parameters name a release-specific package; mysql_server is the
   first found.
+
+## 6. mariadb_server on 26.04: MariaDB 11.8's AppArmor profile stops puppetlabs-mysql initialising the data directory
+- **Found** in mariadb_server's 26.04 run (20261210T094156Z, APPLY_FAILED) and a harness run on p8lab-ubuntu2604
+  (mariadb-server 1:11.8.6-5ubuntu0.1).
+- **The failure:** puppetlabs-mysql 17.3.0's Mysql_datadir[/var/lib/mysql] runs `/usr/bin/mysql_install_db --basedir=/usr
+  --datadir=/var/lib/mysql --user=mysql` as root, and it exits 1.
+  - mariadbd: "Can't change dir to '/var/lib/mysql/' (Errcode: 13 "Permission denied")", although the directory is
+    mysql:mysql 0700.
+  - The kernel log shows `apparmor="DENIED" ... profile="mariadbd" ... capname="dac_override"` and `dac_read_search`.
+    The new enforced mariadbd profile allows /var/lib/mysql/** but not root's capability to override file permissions,
+    which the root-run install needs.
+  - Without system tables the service then fails ("Can't open and lock privilege tables"), and every mysql_* provider
+    with it.
+- **Also new in 11.8.6-5:** Debian and Ubuntu now use /var/lib/mariadb by default (50-server.cnf says so). The module's
+  my.cnf still sets /var/lib/mysql.
+- **Options:**
+  1. On Ubuntu after 24.04, the class passes the package's own default, `datadir => /var/lib/mariadb`, which the package
+     initialises itself, so the module's install-db finds it ready. A policy-B change to the class's override_options.
+     Whether the module then leaves it alone is untested.
+  2. The class prepares /var/lib/mysql itself, as the mysql user (mariadb-install-db run as mysql), before the module's
+     resource. More code, the module unchanged.
+  3. Wait for a puppetlabs-mysql release that runs install-db as the service user. The Forge has no 26.04-declared
+     release (plan section 5).
+- **Recommended:** 1, tried as a before/after on 26.04 and kept only if the 24.04 run is unchanged. It is more than one
+  reasonable design, so it waits for HQ. The pass continues.
