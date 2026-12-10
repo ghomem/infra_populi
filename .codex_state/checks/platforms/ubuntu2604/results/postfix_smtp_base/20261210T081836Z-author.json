@@ -1,0 +1,423 @@
+{
+ "class": "postfix_smtp_base",
+ "role": "author",
+ "at": "20261210T081836Z",
+ "platform": "ubuntu2604",
+ "runner": "61504359",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "check_file_sha256": "2e81b9dfd304c06be39052fc03602f572a3c5b9e047fb47b787b535eb786a3e6",
+ "content_sha256": "2e81b9dfd304c06be39052fc03602f572a3c5b9e047fb47b787b535eb786a3e6",
+ "valid": true,
+ "problems": [],
+ "clean": [
+  {
+   "id": "smtpd-on-the-configured-port-with-the-hostname",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n    import socket; s = socket.create_connection(('127.0.0.1', 587), 5); print(s.recv(512).decode().strip()); s.close()\n                       ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/socket.py\", line 870, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.14/socket.py\", line 855, in create_connection\n    sock.connect(sa)\n    ~~~~~~~~~~~~^^^^\nConnectionRefusedError: [Errno 111] Connection refused\n",
+   "ok": true
+  },
+  {
+   "id": "starttls-presents-the-sslprefix-bundle",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "Could not find certificate from <stdin>\nCould not open file or uri for loading certificate from /etc/ssl/certs/p8test.postfix.bundle.crt: No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "sasl-user-authenticates-through-dovecot",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "",
+   "ok": true
+  },
+  {
+   "id": "the-login-mechanism-authenticates",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "Traceback (most recent call last):\n  File \"<stdin>\", line 2, in <module>\n  File \"/usr/lib/python3.14/smtplib.py\", line 262, in __init__\n    (code, msg) = self.connect(host, port)\n                  ~~~~~~~~~~~~^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/smtplib.py\", line 348, in connect\n    self.sock = self._get_socket(host, port, self.timeout)\n                ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/smtplib.py\", line 319, in _get_socket\n    return socket.create_connection((host, port), timeout,\n           ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n                                    self.source_address)\n                                    ^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/socket.py\", line 870, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.14/socket.py\", line 855, in create_connection\n    sock.connect(sa)\n    ~~~~~~~~~~~~^^^^\nConnectionRefusedError: [Errno 111] Connection refused\n",
+   "ok": true
+  },
+  {
+   "id": "client-access-map-allows-the-listed-ip",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 97: postmap: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "smtp-restrictions-exercised",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-smtp/attempts.txt: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "tls-and-own-users-only",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-smtp/tls-own.txt: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "a-submission-is-queued-and-delivered-locally",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "0\n",
+   "stderr": "cat: /run/p8test-smtp/submission.txt: No such file or directory\nbash: line 99: mailq: command not found\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-mail-command-sends-through-postfix",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "0\n",
+   "stderr": "",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "a-mail-sink-on-the-peer",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "",
+   "stderr": "",
+   "host": "peer",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "relayed-to-another-domain",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "0\n",
+   "stderr": "cat: /run/p8test-smtp/relay.txt: No such file or directory\ncat: /run/p8test-smtp/t0: No such file or directory\nFailed to parse timestamp: @\nFailed to parse timestamp: @\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-sink-received-the-relayed-mail",
+   "control": "negative",
+   "rc": 2,
+   "passed": false,
+   "stdout": "",
+   "stderr": "grep: /run/p8test-sink/received.txt: No such file or directory\ngrep: /run/p8test-sink/received.txt: No such file or directory\ngrep: /run/p8test-sink/received.txt: No such file or directory\nbash: line 98: [: : integer expression expected\n",
+   "host": "peer",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  }
+ ],
+ "apply": {
+  "rc": 0,
+  "green": true,
+  "node_fresh": true,
+  "tail": "fra_populi::postfix_smtp_base: 22 concrete resources (+6 defined-type instances)\n  Infra_populi::Ssl_base[postfix ssl config]\n  Package[postfix]\n  Package[mailutils]\n  Package[dovecot-core]\n  File[/etc/dovecot/conf.d/10-master.conf]\n  File[/etc/dovecot/conf.d/10-auth.conf]\n  File[/etc/dovecot/users]\n  Service[dovecot]\n  Infra_populi::Postfix_smtp_base_config_file[/etc/postfix/client_access]\n  Infra_populi::Postfix_smtp_base_config_file[/etc/postfix/sender_access]\n  Infra_populi::Postfix_smtp_base_config_file[/etc/postfix/controlled_envelope_senders]\n  File[/etc/postfix/main.cf]\n  File[/etc/postfix/master.cf]\n  File[/etc/postfix/smtp_header_checks.regexp]\n  Service[postfix]\n  File[/etc/ssl/private/p8test.key]\n  Concat[/etc/ssl/certs/p8test.postfix.bundle.crt]\n  Concat::Fragment[first_certificate_p8test]\n  Concat::Fragment[intermediate_certificates_p8test]\n  File[/etc/postfix/client_access]\n  Exec[hash /etc/postfix/client_access]\n  File[/etc/postfix/sender_access]\n  Exec[hash /etc/postfix/sender_access]\n  File[/etc/postfix/controlled_envelope_senders]\n  Exec[hash /etc/postfix/controlled_envelope_senders]\n  Concat_file[/etc/ssl/certs/p8test.postfix.bundle.crt]\n  Concat_fragment[first_certificate_p8test]\n  Concat_fragment[intermediate_certificates_p8test]\nGREEN: run 2 exited 0 with no change events (gate v2).\nGREEN_STAMP postfix_smtp_base a4b3a26b950e\n\nNODE_FRESH: yes (boot 77d468eb of the latest revert, no agent run since)\nGREEN: run 2 exited 0 with no change events (gate v2).\n\n"
+ },
+ "applied": [
+  {
+   "id": "smtpd-on-the-configured-port-with-the-hostname",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "220 smtp.p8test.example.com ESMTP Postfix (Ubuntu)\n",
+   "stderr": ""
+  },
+  {
+   "id": "starttls-presents-the-sslprefix-bundle",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "served-cert-is-bundle\n",
+   "stderr": "",
+   "mismatch": {
+    "varies": "only the certificate compared (the first certificate of the system CA bundle instead of the p8test bundle): the fingerprints must differ",
+    "rc": 1,
+    "passed": false,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "sasl-user-authenticates-through-dovecot",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "",
+   "mismatch": {
+    "varies": "only the password (p8test-wrong-password): dovecot must refuse it, so the \"auth succeeded\" expectation must fail",
+    "not_run": "the check itself failed"
+   }
+  },
+  {
+   "id": "the-login-mechanism-authenticates",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "r/lib/python3.14/socket.py\", line 725, in readinto\n    return self._sock.recv_into(b)\n           ~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/usr/lib/python3.14/ssl.py\", line 1304, in recv_into\n    return self.read(nbytes, buffer)\n           ~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/ssl.py\", line 1138, in read\n    return self._sslobj.read(len, buffer)\n           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^\nConnectionResetError: [Errno 104] Connection reset by peer\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<stdin>\", line 3, in <module>\n  File \"/usr/lib/python3.14/smtplib.py\", line 459, in ehlo\n    (code, msg) = self.getreply()\n                  ~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.14/smtplib.py\", line 408, in getreply\n    raise SMTPServerDisconnected(\"Connection unexpectedly closed: \"\n                                 + str(e))\nsmtplib.SMTPServerDisconnected: Connection unexpectedly closed: [Errno 104] Connection reset by peer\n",
+   "mismatch": {
+    "varies": "only the password (p8test-wrong-password): the LOGIN mechanism must refuse it, so 235 cannot come back",
+    "not_run": "the check itself failed"
+   }
+  },
+  {
+   "id": "client-access-map-allows-the-listed-ip",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "OK\n",
+   "stderr": "",
+   "mismatch": {
+    "varies": "only the queried address (127.0.0.2, not in allowed_client_ips): the map has no entry, so OK must not come back",
+    "rc": 1,
+    "passed": false,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "smtp-restrictions-exercised",
+   "control": "negative",
+   "mutating": true,
+   "passed": false,
+   "not_run": "not run: read-only checks failed (sasl-user-authenticates-through-dovecot, the-login-mechanism-authenticates)",
+   "rc": null,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "id": "tls-and-own-users-only",
+   "control": "negative",
+   "mutating": true,
+   "passed": false,
+   "not_run": "not run: read-only checks failed (sasl-user-authenticates-through-dovecot, the-login-mechanism-authenticates)",
+   "rc": null,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "id": "a-submission-is-queued-and-delivered-locally",
+   "control": "negative",
+   "mutating": true,
+   "passed": false,
+   "not_run": "not run: read-only checks failed (sasl-user-authenticates-through-dovecot, the-login-mechanism-authenticates)",
+   "rc": null,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "id": "the-mail-command-sends-through-postfix",
+   "control": "negative",
+   "mutating": true,
+   "passed": false,
+   "not_run": "not run: read-only checks failed (sasl-user-authenticates-through-dovecot, the-login-mechanism-authenticates)",
+   "rc": null,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "id": "a-mail-sink-on-the-peer",
+   "control": "negative",
+   "mutating": true,
+   "passed": false,
+   "not_run": "not run: read-only checks failed (sasl-user-authenticates-through-dovecot, the-login-mechanism-authenticates)",
+   "rc": null,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "id": "relayed-to-another-domain",
+   "control": "negative",
+   "mutating": true,
+   "passed": false,
+   "not_run": "not run: read-only checks failed (sasl-user-authenticates-through-dovecot, the-login-mechanism-authenticates)",
+   "rc": null,
+   "stdout": "",
+   "stderr": ""
+  },
+  {
+   "id": "the-sink-received-the-relayed-mail",
+   "control": "negative",
+   "mutating": true,
+   "passed": false,
+   "not_run": "not run: read-only checks failed (sasl-user-authenticates-through-dovecot, the-login-mechanism-authenticates)",
+   "rc": null,
+   "stdout": "",
+   "stderr": ""
+  }
+ ],
+ "findings": [
+  "sasl-user-authenticates-through-dovecot",
+  "the-login-mechanism-authenticates"
+ ],
+ "not_run": [
+  "smtp-restrictions-exercised",
+  "tls-and-own-users-only",
+  "a-submission-is-queued-and-delivered-locally",
+  "the-mail-command-sends-through-postfix",
+  "a-mail-sink-on-the-peer",
+  "relayed-to-another-domain",
+  "the-sink-received-the-relayed-mail"
+ ],
+ "outcome": "FINDINGS",
+ "node": "ubuntu2604",
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "77d468eb-e067-43db-99d3-ecc264dd4968",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "77d468eb-e067-43db-99d3-ecc264dd4968",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "f717a13d-5363-40af-b33c-ad6feb59d067",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "f717a13d-5363-40af-b33c-ad6feb59d067",
+   "fresh": true
+  }
+ },
+ "peer": "ubuntu2",
+ "manifest_sha256": "bbf1be9f0eb6b48353944a4c4088577e0e45805c037e550211f5ba4eec33e4bf",
+ "outcomes": [
+  {
+   "outcome": "smtpd listens on the configured port, greets with the configured host name and presents the site's certificate over STARTTLS",
+   "checks": [
+    "smtpd-on-the-configured-port-with-the-hostname",
+    "starttls-presents-the-sslprefix-bundle"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "the configured SASL users authenticate through dovecot, and the client-access map lists the allowed IPs",
+   "checks": [
+    "sasl-user-authenticates-through-dovecot",
+    "client-access-map-allows-the-listed-ip"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "a listed client, logged in, may send from an address in the general list that it owns (both users, each from its own address); refused are an address outside the general list, an address owned by another user, a client that is not logged in, a wrong password (535) and a client address that is not listed",
+   "checks": [
+    "smtp-restrictions-exercised"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "a message submitted by a logged-in user from its own address is queued (250 Ok queued) and, for a local recipient, delivered to the mailbox",
+   "checks": [
+    "a-submission-is-queued-and-delivered-locally"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "a logged-in user's message to a non-local domain is relayed (accepted at RCPT under smtpd_relay_restrictions) and delivered by postfix's SMTP client straight to the recipient's host (relayhost empty), here an address-literal recipient on the peer, whose sink receives it",
+   "checks": [
+    "a-mail-sink-on-the-peer",
+    "relayed-to-another-domain",
+    "the-sink-received-the-relayed-mail"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "a recipient domain resolved through its MX (a DNS lookup for the domain's mail exchanger)",
+   "uncovered": {
+    "why": "the relay is exercised with an address-literal recipient, which skips the MX lookup; the lab's DNS serves no MX for a fixture domain",
+    "lifted_by": "capability: a lab DNS zone with an MX record for a fixture domain pointing at a peer",
+    "evidence": "relayed-to-another-domain sends to p8test-rcpt@[peer address]; the node's resolvers (NAT DNS) serve no fixture zone"
+   }
+  },
+  {
+   "outcome": "TLS is mandatory (no AUTH offered and MAIL FROM and AUTH refused before STARTTLS)",
+   "checks": [
+    "tls-and-own-users-only"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "system accounts cannot authenticate (dovecot's passdb is the passwd-file only; an OS account whose password the OS accepts gets 535)",
+   "checks": [
+    "tls-and-own-users-only"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "PLAIN and LOGIN are the SASL mechanisms, and a user authenticates through LOGIN",
+   "checks": [
+    "the-login-mechanism-authenticates"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the mail command (mailutils) sends through this postfix",
+   "checks": [
+    "the-mail-command-sends-through-postfix"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "outgoing delivery uses TLS when the receiving host offers it (opportunistic TLS)",
+   "checks": [
+    "a-mail-sink-on-the-peer",
+    "relayed-to-another-domain",
+    "the-sink-received-the-relayed-mail"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "on outgoing delivery, a From header that matches none of do_not_warn_from_addresses_regexes is logged as a warning (and still delivered); one that matches is not",
+   "checks": [
+    "relayed-to-another-domain",
+    "the-sink-received-the-relayed-mail"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the extra_sec hardening (protocols, ciphers, a generated DH group) and Let's Encrypt-shaped certificates",
+   "uncovered": {
+    "why": "parameter variants no production node uses (the fixture sets extra_sec and letsencrypt_certificate false)",
+    "accepted_gap": [
+     "extra_sec",
+     "dh_params_bits",
+     "letsencrypt_certificate"
+    ],
+    "evidence": "diagnosis/fleet_variant_usage.md (2026-11-23): no production node statement sets extra_sec, dh_params_bits, letsencrypt_certificate, and no class of the repository sets them on postfix_smtp_base"
+   }
+  }
+ ],
+ "duration_s": 142.7
+}
