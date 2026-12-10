@@ -1,0 +1,66 @@
+{
+ "class": "rsyslog_apparmor_exception",
+ "at": "20261210T131905Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-directory-outside-the-exception-stays-denied: line 11 grants rw/rwk only on ${logs_dir}/ and below; routing rsyslogd into /srv/p8test-other (same owner, outside the exception) and expecting no file plus a kernel apparmor DENIED for profile rsyslogd on that path tests the exception's limit; clean node fails (no denial, dir absent), applied passes",
+  "confined-rsyslogd-writes-to-logs-dir: line 1 states the purpose (rsyslog writing to a custom log path) and line 11 the grant; the action routes a tag into logs_dir=/srv/p8test-logs (params fixture) and restarts rsyslog, the read-only effect greps the marker in the written file, i.e. the confined daemon's write result, not the action's output; mutates declares the dir, the conf file, the restart and the logger message",
+  "profile-compiles-with-the-exception: line 16 runs apparmor_parser -r on /etc/apparmor.d/usr.sbin.rsyslogd; preprocessing that same profile (-p) and expecting exactly the two rules of line 11 with logs_dir=/srv/p8test-logs shows the profile includes the local exception; the loaded-policy effect of -r is shown separately by the confined write check (a restart does not reload the profile)",
+  "purpose covered: Purpose (header line 1: AppArmor local exception so rsyslog can write a custom log path) matches the baseline: one file resource with the two rules, an exec reloading the rsyslogd profile, notifying Service[rsyslog]. The checks test the file (content/owner/mode), the profile carrying the rules, rsyslogd still active and confined in enforce mode after the chain, the confined daemon actually writing into logs_dir (which needs the reloaded kernel policy), and a directory outside the exception still denied. No OS branches; the only parameter logs_dir (production 1) is shown in effect by confined-rsyslogd-writes-to-logs-dir. Nothing left uncovered; no uncovered rows needed. Reviewer run on ubuntu2604 ALL_PASS, all clean-phase controls behaved."
+ ],
+ "review_s": 90.9,
+ "check_file_sha256": "84446613d5a2ec075b0bddc3e4c4c76a98689b9fbeb1346fff9661d7b8fac06a",
+ "content_sha256": "84446613d5a2ec075b0bddc3e4c4c76a98689b9fbeb1346fff9661d7b8fac06a",
+ "reviewer_result": "20261210T131735Z-reviewer",
+ "author_result": "20261210T131302Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "b7ababff-7b83-460d-96a3-66770373dd51",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "b7ababff-7b83-460d-96a3-66770373dd51",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "logs_dir",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: local-exception-file",
+    "effect: profile-compiles-with-the-exception",
+    "effect: confined-rsyslogd-writes-to-logs-dir",
+    "effect: a-directory-outside-the-exception-stays-denied"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base logs_dir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "confined-rsyslogd-writes-to-logs-dir",
+    "observes": "the confined rsyslogd (enforce) actually writes a routed message into logs_dir=/srv/p8test-logs/p8test.log, which the exception the parameter renders permits; the sibling check shows a directory outside it stays denied"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
