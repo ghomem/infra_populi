@@ -1,0 +1,102 @@
+{
+ "schema": 1,
+ "class": "sysmon_base",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-10T05:08:52Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "b240e2a1b580",
+ "migrate_subject": "P8: migrate infra_populi::sysmon_base",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit b240e2a1b580; 7 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "3 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['files/sysmon/nagios-puppet.sh', 'manifests/sysmon_base.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `sysmon_base Done [from: release-0.9.10; local changes: #3, #4, #31]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims none match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 32 catalog events; run 2: 1 event(s) only from expected_run2_events Exec[apt_update] Exec[dnf-makecache] [own: none; inherited: Exec[apt_update] via packages_base, Exec[dnf-makecache] via packages_base] (judge the header justification); COVERAGE infra_populi::sysmon_base: 14 concrete resources (+0 defined-type instances)"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A manifests/sysmon_base.pp lines 1-2: migration header comment only (names local changes #3, #4, #31; Module dependencies: none)",
+   "DIFF A manifests/sysmon_base.pp: package { 'net-tools': ensure => installed, } plus its one-line comment after the lookups = exactly local change #3 (netstat absent on Ubuntu 24.04, the connection-check scripts call it); minimal: scripts unchanged",
+   "DIFF A files/sysmon/nagios-puppet.sh: echo $OUTPUT -> echo $TEMP in the lock grep plus a two-line comment = exactly local change #4 (lock notice starts past OUTLIM=160 under OpenVox 8); one word changed, display $OUTPUT untouched",
+   "DIFF A files/sysmon/nagios-puppet.sh: PATH=\"$PATH:/opt/puppetlabs/bin\" plus a one-line comment before puppet agent --test = exactly local change #31 (sudo secure_path lacks the AIO bin dir); appends only, existing PATH order kept. DIFF B (re-migration b240e2a1) adds only this hunk and updates the header from two to three local changes; no other hunk in DIFF A; no baseline comment removed",
+   "idempotent: run-2 events Exec[apt_update] (inherited via packages_base) justified independently: baseline packages_base.pp declares class { 'apt': update => { frequency => 'always' } }, and the master's apt/manifests/update.pp sets $_kick_apt = true for 'always', hence refreshonly => false (lines 14-15, 84-93); Exec[dnf-makecache] is baseline packages_base's refreshonly => false exec on RedHat. Upstream design, not the migration"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 9,
+  "removed": 1,
+  "non_comment_changes": 4,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: release-0.9.10 manifest, plus three local changes (policy B, HQ batch-10 ruling 4; rules/local_changes.md #3, #4, #31): net-tools is installed, so the two connection checks find netstat, which Ubuntu 24.04 no longer ships; files/sysmon/nagios-puppet.sh looks for the agent's lock notice in its whole output, so a run in progress is UNKNOWN again under OpenVox 8; and it adds /opt/puppetlabs/bin to its PATH, so it finds the agent under sudo's secure_path.",
+  "# Module dependencies: none."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 32,
+  "coverage": [
+   "COVERAGE infra_populi::sysmon_base: 14 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "total_s": 21.859,
+   "master_check_s": 0.345,
+   "poweroff_s": 0.905,
+   "restore_s": 0.417,
+   "boot_to_ssh_s": 13.424,
+   "apt_update_s": 6.433,
+   "verify_s": 0.335,
+   "nic1_rx_bytes": 719716,
+   "apt_mirror": "primary",
+   "apt_proxy": "http://192.168.56.27:3142"
+  },
+  "log": ".codex_state/logs/reviews/sysmon_base.20261210T050640Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": "RUN2_EXPECTED_EVENTS: 1 from Exec[apt_update] Exec[dnf-makecache] [own: none; inherited: Exec[apt_update] via packages_base, Exec[dnf-makecache] via packages_base] (plan"
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu"
+}
