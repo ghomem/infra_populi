@@ -1,0 +1,52 @@
+{
+ "class": "firewall_ipv6_drop_policy_desktop",
+ "at": "20261210T154414Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-desktop-login-works-under-the-drop-policy: baseline 5-9 says local session components use ::1 during login and dropping it delays login, 15-19 accept all IPv6 on lo; the action logs a fresh user into Plasma via SDDM autologin and the effect shows the session came up (logind seat0 session + plasmashell) while INPUT is still DROP; fails on the clean node (no DROP policy line), passed on kubuntu",
+  "the-node-publishes-its-link-local-address: setup citing the lo rule 13-19 (weak citation, but a setup check); it writes the node's enp0s8 link-local address and MAC for the peer and enables forwarding plus an on-link route so the peer's FORWARD test traverses the chain, all declared in mutates; effect reads the written file and the DROP policy (the applied state), not the action's output",
+  "ipv6-loopback-works: baseline 4-7 state IPv6 loopback on lo stays allowed under the drop policy; the probe requires the INPUT DROP policy, then pings ::1 and opens TCP [::1]:22, which only succeed because of the lo accept rule (13-19) under DROP; negative on the clean node (no drop policy)",
+  "purpose covered: Purpose matches the baseline header (lines 1-7) and code (13-22): IPv6 INPUT and FORWARD DROP, lo accepted, purge of unmanaged IPv6 rules. Checks test it in effect: exact ip6tables -S state (policies-and-the-lo-rule); ::1 ping and TCP work under DROP (ipv6-loopback-works); a peer on the link (ubuntu2) is dropped over IPv6 ICMP and SSH while IPv4 SSH gets through (only IPv6 is closed); routed IPv6 from the peer is counted by the FORWARD DROP policy (forward outcome); hand-planted rules in both INPUT and FORWARD are removed by the next agent run (purge => true on both chains); and the stated reason for the class, a desktop login using ::1, comes up on kubuntu (Plasma/SDDM) with INPUT still DROP. No OS branches, no parameters, no uncovered rows; the coverage file has no items. Not shown: that the login would degrade WITHOUT the lo rule (the header says delays, not failure), which is a counterfactual beyond the class's outcome; the outcome itself is tested. Both runs ALL_PASS in clean and applied phases (base and desktop variant)."
+ ],
+ "review_s": 394.9,
+ "check_file_sha256": "778a583c94d19b17c0c19ef4ba4a2d242a1df8758b69d7af8e4fd82fd9cce530",
+ "content_sha256": "778a583c94d19b17c0c19ef4ba4a2d242a1df8758b69d7af8e4fd82fd9cce530",
+ "reviewer_result": "20261210T153740Z-reviewer",
+ "author_result": "20261210T151801Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "c7b643bb-bee7-4f3e-b137-6a458cca4546",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "c7b643bb-bee7-4f3e-b137-6a458cca4546",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "f793f9ed-2764-4395-94c2-a3f177751ce5",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "f793f9ed-2764-4395-94c2-a3f177751ce5",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
