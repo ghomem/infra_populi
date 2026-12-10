@@ -1,0 +1,44 @@
+{
+ "class": "puppet_reports_cleanup",
+ "at": "20261210T130946Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "aged-reports-are-planted: lines 5-6 look up puppet::reportdir/reportdays; the action plants a 10-day and a 2-day report in that report directory, and the read-only effect (find -mtime +7 over the store) shows only old.yaml is past the 7-day threshold, i.e. the setup's result, not the action's output; mutates declares the directory and both files",
+  "the-cron-command-deletes-only-old-reports: lines 8-10 declare root's cron command 'find ${reportdir} -type f -mtime +${reportdays} | xargs rm'; the action extracts exactly that command from root's crontab and runs it with sh -c as root, as cron would, and the effect lists the remaining files (only recent.yaml), showing the deletion of the >7-day report and keeping of the newer one; mutates declares the deletion",
+  "cron-entry-with-the-hiera-values: lines 5-6 (and 8-14) take reportdir/reportdays from Hiera and build the cron entry with minute 0, hour 0, monthday *; the probe reads root's crontab under the Puppet Name marker and expects '0 0 * * * find /opt/puppetlabs/server/data/puppetserver/reports -type f -mtime +7 | xargs rm', matching the code under the master's Hiera values; failed on the clean node, passed after apply on the 26.04 node",
+  "purpose covered: Purpose (header: 'cleans up puppet reports to avoid filling the disk') matches the 10-line baseline manifest: one root cron entry at 00:00 daily running find|xargs rm on the Hiera reportdir/reportdays. The checks test the entry as installed (schedule, user root, command with Hiera values) and the effect of the command it holds: run as root it deletes the 10-day-old report and keeps the 2-day-old one. Left out honestly: cron actually firing at midnight (uncovered row, lifted by capability: a clock-controlled cron trigger; the runner has no step to advance or wait for the node's cron). No OS branches; no params fixture sets a parameter (class has none), so the coverage file has no items. Reviewer run on ubuntu2604: clean phase all negatives failed, applied phase all pass."
+ ],
+ "review_s": 84.6,
+ "check_file_sha256": "442d60b6b923cfa8f71fd25a8e30ed2b821d1586c0e4981a1b6d8070935efd87",
+ "content_sha256": "442d60b6b923cfa8f71fd25a8e30ed2b821d1586c0e4981a1b6d8070935efd87",
+ "reviewer_result": "20261210T130822Z-reviewer",
+ "author_result": "20261210T130413Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "8911b85c-4ecc-4406-8486-3cec29a23a5c",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "8911b85c-4ecc-4406-8486-3cec29a23a5c",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
