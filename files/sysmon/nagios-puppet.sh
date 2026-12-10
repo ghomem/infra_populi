@@ -5,6 +5,8 @@ RC_CRITICAL=2
 RC_UNKNOWN=3
 OUTLIM=160
 
+# Local change #31: the AIO agent's puppet is in /opt/puppetlabs/bin, which sudo's secure_path does not name on Ubuntu
+PATH="$PATH:/opt/puppetlabs/bin"
 TEMP=`puppet agent --test 2>1`
 RC=$?
 # this removes the newlines, we limit the ouput to avoid surprises
