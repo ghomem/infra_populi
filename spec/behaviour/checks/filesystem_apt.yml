@@ -43,6 +43,7 @@ outcomes:
   from: manifests/filesystem_apt.pp:10, 54-58, 72-82
   checks:
   - the-desktop-surface-list-and-link
+  - the-desktop-surface-script-updates-the-desktop-list-only
 - outcome: 'the parameter variants: relevant_updates_method 0 (no relevant-updates script), relevant_updates_no_kernel true
     and a custom apt_surface_list'
   from: manifests/filesystem_apt.pp:12-18, 52-61, 113-176
@@ -50,6 +51,18 @@ outcomes:
   - method-0-installs-no-relevant-updates-script
   - no-kernel-and-a-custom-surface-list
   - the-no-kernel-job-lists-no-kernel-package
+- outcome: the parameter variants production does not use, in effect beyond their rendering (relevant_updates_method 0,
+    relevant_updates_no_kernel true, a custom apt_surface_list)
+  from: manifests/filesystem_apt.pp:12-18, 52-61
+  uncovered:
+    why: parameter variants no production node statement uses; Salatiel accepted them as gaps (HQ 2026-12-09 ruling 5)
+    accepted_gap:
+    - relevant_updates_method
+    - relevant_updates_no_kernel
+    - apt_surface_list
+    evidence: '{{SITE:fleet-usage}} (fleet_variants.py, 2026-12-10): no production node statement sets
+      relevant_updates_method, relevant_updates_no_kernel or apt_surface_list on filesystem_apt, and no composite of the
+      repository sets them on it'
 - outcome: the Hiera variants prio_threshold, checkhour and checkmin (the daily job's priority and time)
   from: manifests/filesystem_apt.pp:163-176
   uncovered:
@@ -410,6 +423,46 @@ checks:
   expect:
     rc: 0
     stdout: '\Alisted of firefox, nginx-core, postfix: 1\nfirefox\n{{LOCALDIR}}/bin/apt-update-surface\.sh\n\Z'
+- id: the-desktop-surface-script-updates-the-desktop-list-only
+  variant: desktop
+  what: 'with server_mode false, apt-update-surface-desktop.sh acts on the desktop list: a package on it that is behind
+    (the first of gzip, less, vim, ca-certificates with an older release version) is brought to its candidate, while rsyslog,
+    on the server list only, is left behind'
+  control: negative
+  timeout: 600
+  derived_from:
+  - path: manifests/filesystem_apt.pp
+    lines: 52-58
+    text: $_apt_surface_list = join($apt_surface_desktop, " ")
+  - path: manifests/filesystem_apt.pp
+    lines: 72-82
+    text: if ( ! $server_mode ) {
+  - path: templates/apt/apt-update-surface.sh.erb
+    lines: '5'
+    text: SURFACE="<%= @_apt_surface_list %>"
+  mutates: downgrades rsyslog and the first of gzip, less, vim, ca-certificates whose release pocket has an older version
+    to their release versions (apt-get --allow-downgrades), then runs {{LOCALDIR}}/bin/apt-update-surface-desktop.sh, which
+    upgrades the desktop list's packages through the wrapper; the chosen package's name goes to /run/p8test-apt/desk-pick
+  probe: |
+    install -d -m 0700 /run/p8test-apt
+    export DEBIAN_FRONTEND=noninteractive
+    cn=$(. /etc/os-release && echo "$VERSION_CODENAME")
+    rel() { apt-cache madison "$1" | awk -F'|' -v cn="$cn" '$3 !~ (cn "-") {gsub(/ /, "", $2); print $2; exit}'; }
+    for p in gzip less vim ca-certificates; do
+      r=$(rel "$p"); i=$(dpkg-query -W -f '${Version}' "$p" 2>/dev/null)
+      if [ -n "$r" ] && [ -n "$i" ] && [ "$r" != "$i" ]; then echo "$p" > /run/p8test-apt/desk-pick; break; fi
+    done
+    p=$(cat /run/p8test-apt/desk-pick)
+    apt-get install -y -q --allow-downgrades "$p=$(rel "$p")" "rsyslog=$(rel rsyslog)" >/dev/null 2>&1
+    {{LOCALDIR}}/bin/apt-update-surface-desktop.sh >/dev/null 2>&1
+  effect: |
+    p=$(cat /run/p8test-apt/desk-pick) || exit 1
+    st() { apt-cache policy "$1" | awk '/Installed:/ {i=$2} /Candidate:/ {c=$2} END {print (i == c ? "at its candidate" : "behind its candidate")}'; }
+    echo "the desktop-list package $(st "$p")"
+    echo "rsyslog (server list only) $(st rsyslog)"
+  expect:
+    rc: 0
+    stdout: \Athe desktop-list package at its candidate\nrsyslog \(server list only\) behind its candidate\n\Z
 - id: method-0-installs-no-relevant-updates-script
   variant: method0
   what: with relevant_updates_method 0 the class is applied (the surface script is installed) but installs neither the relevant-updates

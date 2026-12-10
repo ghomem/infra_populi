@@ -59,3 +59,13 @@ made pending. The observation went to escalations/filesystem_apt.behaviour.md fo
 # dist-upgrade`: "The following upgrades have been deferred due to phasing"), which any dist-upgrade, the class's
 # included, leaves. The expectation of exactly 0 not upgraded held only while no update was phasing. The effect now
 # requires 0 upgraded, newly installed and removed, and no package left behind other than ones apt defers for phasing.
+# 2026-12-10, correction round 1 (review 20261210T010920Z, 24.04/RHEL 9, FAIL on coverage):
+# - the desktop run's server_mode false was shown only as rendering. New check
+#   the-desktop-surface-script-updates-the-desktop-list-only runs apt-update-surface-desktop.sh and shows a desktop-list
+#   package brought to its candidate while rsyslog (server list only) stays behind. server_mode cannot be an accepted gap:
+#   node_base passes it to the class (the validator refuses), although no production statement runs it false
+#   (fleet_variants.py on-default: 37 declare the class, all through node_base).
+# - the three other parameters production does not use (relevant_updates_method, relevant_updates_no_kernel,
+#   apt_surface_list) get their accepted_gap row now (Salatiel, HQ 2026-12-09 ruling 5).
+# - the pre-24.04 libopenscap8 arm is not changed here: its open row waits on HQ 2026-12-09 (2) ruling 3 (the 18.04/22.04
+#   entries, decided from production's OS counts).
