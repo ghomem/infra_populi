@@ -1,0 +1,249 @@
+{
+ "class": "user",
+ "at": "20261210T125130Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-given-key-is-pushed: user_base.pp:98 type => 'ssh-rsa' (with 96-99 title ${myusername}@puppet, key $sshkey = $mykey at :58 for an unlocked hash and a non-empty key) supports the probe expecting exactly one 'ssh-rsa <fixture RSA body> p8testuser@puppet' line",
+  "the-pushed-key-logs-in: user_base.pp:94 if ($ignorekey == false), which the wrapper (user.pp:8) never sets, so the key resource is declared; the action's throwaway private key is the half of the fixture's public key (its embedded public blob matches mykey), and the effect shows the ssh login's rc 0 and id -un p8testuser",
+  "key-file-owned-and-private: user_base.pp:96-99 ssh_authorized_key with user => $myusername; the type writes ~user/.ssh (0700) and authorized_keys (0600) owned by that user, which the stat probe expects",
+  "purpose covered: Purpose matches user.pp's header (a normal user in no special group) and its line 8 wrapper over user_base. On 26.04 (kind ubuntu mapped; all three runs ran, ALL_PASS, every negative control failed clean): base run tests the account, own primary group, GECOS, home and shell (getent), no supplementary groups (id), home owned, the hash by a real su login and a wrong password refused, key login with the pushed key and refusal of another key, private key file, no ecryptfs files, and user_base's purge_ssh_keys via a planted key removed by the agent run. Variant locked shows the wrapper passing a locked hash (passwd -S L, userlocked placeholder key), mygrouplist [users] as primary group, home /srv/p8testhome mode 700 and shell /bin/sh; variant emptykey shows the emptykey placeholder as the only key. Left out honestly: the empty-hash fail() is a compile refusal the runner records as APPLY_FAILED (capability row). No OS branches; all 10 run parameters are entered in the coverage file, none a gap."
+ ],
+ "review_s": 241.8,
+ "check_file_sha256": "b26de17f24c9a376f8418a9e0af2e6a07f0c5152eff3f61b28f5ef83093534ff",
+ "content_sha256": "b26de17f24c9a376f8418a9e0af2e6a07f0c5152eff3f61b28f5ef83093534ff",
+ "reviewer_result": "20261210T124729Z-reviewer",
+ "author_result": "20261210T124127Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "0f5ec863-bc98-41de-956f-668fd75b00a2",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "0f5ec863-bc98-41de-956f-668fd75b00a2",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "myname",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: user-and-own-primary-group",
+    "state: no-supplementary-groups",
+    "rendering: home-created-and-owned",
+    "state: password-hash-set",
+    "rendering: the-given-key-is-pushed",
+    "rendering: key-file-owned-and-private",
+    "effect: the-password-logs-in-and-a-wrong-one-is-refused",
+    "state: no-ecryptfs-passphrase-files",
+    "effect: an-out-of-band-key-is-planted",
+    "effect: the-agent-run-purges-the-out-of-band-key",
+    "effect: the-pushed-key-logs-in",
+    "effect: another-key-is-refused"
+   ]
+  },
+  {
+   "param": "myhash",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: user-and-own-primary-group",
+    "state: no-supplementary-groups",
+    "rendering: home-created-and-owned",
+    "state: password-hash-set",
+    "rendering: the-given-key-is-pushed",
+    "rendering: key-file-owned-and-private",
+    "effect: the-password-logs-in-and-a-wrong-one-is-refused",
+    "state: no-ecryptfs-passphrase-files",
+    "effect: an-out-of-band-key-is-planted",
+    "effect: the-agent-run-purges-the-out-of-band-key",
+    "effect: the-pushed-key-logs-in",
+    "effect: another-key-is-refused"
+   ]
+  },
+  {
+   "param": "mykey",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: user-and-own-primary-group",
+    "state: no-supplementary-groups",
+    "rendering: home-created-and-owned",
+    "state: password-hash-set",
+    "rendering: the-given-key-is-pushed",
+    "rendering: key-file-owned-and-private",
+    "effect: the-password-logs-in-and-a-wrong-one-is-refused",
+    "state: no-ecryptfs-passphrase-files",
+    "effect: an-out-of-band-key-is-planted",
+    "effect: the-agent-run-purges-the-out-of-band-key",
+    "effect: the-pushed-key-logs-in",
+    "effect: another-key-is-refused"
+   ]
+  },
+  {
+   "param": "myhash",
+   "run": "locked",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: the-wrapper-passes-a-locked-hash-home-shell-and-groups"
+   ]
+  },
+  {
+   "param": "mykey",
+   "run": "locked",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: the-wrapper-passes-a-locked-hash-home-shell-and-groups"
+   ]
+  },
+  {
+   "param": "mygrouplist",
+   "run": "locked",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: the-wrapper-passes-a-locked-hash-home-shell-and-groups"
+   ]
+  },
+  {
+   "param": "myhome",
+   "run": "locked",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: the-wrapper-passes-a-locked-hash-home-shell-and-groups"
+   ]
+  },
+  {
+   "param": "myhomemode",
+   "run": "locked",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: the-wrapper-passes-a-locked-hash-home-shell-and-groups"
+   ]
+  },
+  {
+   "param": "user_shell",
+   "run": "locked",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: the-wrapper-passes-a-locked-hash-home-shell-and-groups"
+   ]
+  },
+  {
+   "param": "mykey",
+   "run": "emptykey",
+   "production": "undeterminable",
+   "status": "rendering only",
+   "by": [
+    "rendering: the-wrapper-passes-an-empty-key"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base myname",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "user-and-own-primary-group",
+    "observes": "getent passwd (the NSS answer) shows the GECOS field 'P8 Test User' the fixture's myname passes through the wrapper"
+   }
+  },
+  {
+   "item": "param base myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-password-logs-in-and-a-wrong-one-is-refused",
+    "observes": "su to p8testuser by an unprivileged account succeeds with the password the fixture's SHA-512 hash encodes and is refused with a wrong one"
+   }
+  },
+  {
+   "item": "param base mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-pushed-key-logs-in",
+    "observes": "sshd on 127.0.0.1 logs p8testuser in with the private half of the fixture's public key (id -un answers p8testuser); another-key-is-refused shows a different key is refused"
+   }
+  },
+  {
+   "item": "param locked myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "observes": "passwd -S reports the account's password locked (L) from the '!'-prefixed hash, and the key pushed is the userlocked placeholder user_base substitutes for a locked hash"
+   }
+  },
+  {
+   "item": "param locked mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "observes": "the given key is NOT authorized: the only entry of /srv/p8testhome/.ssh/authorized_keys (the file sshd reads) is the userlocked placeholder, as user_base:45-47 overrides mykey for a locked hash"
+   }
+  },
+  {
+   "item": "param locked mygrouplist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "observes": "id -gn shows the account's primary group is users, the first group of mygrouplist [users] (user_base:28-30)"
+   }
+  },
+  {
+   "item": "param locked myhome",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "observes": "getent passwd shows home /srv/p8testhome, and the directory exists there (stat) holding the user's authorized_keys"
+   }
+  },
+  {
+   "item": "param locked myhomemode",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "observes": "stat shows /srv/p8testhome with mode 700 from myhomemode 0700"
+   }
+  },
+  {
+   "item": "param locked user_shell",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "observes": "getent passwd shows the login shell /bin/sh"
+   }
+  },
+  {
+   "item": "param emptykey mykey",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "the-wrapper-passes-an-empty-key",
+    "observes": "the only entry of ~p8testuser/.ssh/authorized_keys, the file sshd reads at every key login, is the emptykey placeholder (user_base:52-53) and not a usable key; the empty key's whole effect is that no key authorizes a login, an absence a login attempt could not tell apart from the clean node, so the authorized key state the check reads is its effect"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
