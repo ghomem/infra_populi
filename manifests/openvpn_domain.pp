@@ -1,4 +1,4 @@
-# Puppet 8 migration: preserve Samba domain integration for OpenVPN using the structured hostname fact; local change #17: the Kerberos default realm is upper-cased (krb5.conf.erb).
+# Puppet 8 migration: preserve Samba domain integration for OpenVPN using the structured hostname fact; local change #17: the Kerberos default realm is upper-cased (krb5.conf.erb); local change #32: ntpsec-ntpdate in place of ntpdate on Ubuntu releases after 24.04, which have no ntpdate.
 # Module dependencies: none.
 class infra_populi::openvpn_domain (
   String $join_user,
@@ -11,7 +11,12 @@ class infra_populi::openvpn_domain (
 ){
 
   $hostname           = $facts['networking']['hostname']
-  $dependencies       = ['samba','winbind','krb5-user','libnss-winbind','libpam-winbind','cifs-utils','ntpdate']
+  # Local change #32: Ubuntu after 24.04 has no ntpdate; ntpsec-ntpdate replaces it and installs the same command
+  $ntpdate_pkg        = ($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? {
+    true    => 'ntpsec-ntpdate',
+    default => 'ntpdate',
+  }
+  $dependencies       = ['samba','winbind','krb5-user','libnss-winbind','libpam-winbind','cifs-utils',$ntpdate_pkg]
   $domain_script_path = '/root'
 
   $prefixed_groups        = $groups.map | $group | { "${domain_netbios_name}${winbind_separator}${group}" }
