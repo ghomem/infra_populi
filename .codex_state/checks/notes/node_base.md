@@ -56,3 +56,9 @@
 # module's managed /etc/chrony.conf (its header and default servers, read from puppet-chrony on the master: 0-3.pool.ntp.org
 # iburst, where RHEL ships `pool 2.rhel.pool.ntp.org iburst`), a selected source and the synchronised clock, as
 # ntp-keeps-the-time does on Ubuntu. The static sweep had routed this arm to HQ; it is fixed here as round 2 and reported.
+# 2026-12-10, authoring correction (26.04 author run 20261210T051214Z, INVALID_SET: dns-is-left-alone did not hold on
+# the clean node): the invariant expected the 24.04 node's own nameservers (1.1.1.1, 8.8.8.8); the 26.04 node's
+# resolv.conf names systemd-resolved's stub, 127.0.0.53. A Puppet-header test cannot replace it: the 24.04 node's clean
+# resolv.conf already says "File managed by puppet". The check now proves "left alone" as dns_client's empty run does:
+# the applied catalog declares dns_client and no resolv_conf resource, and resolv.conf is older than that catalog. That
+# fails on a clean node (no catalog), so it is a negative control now.

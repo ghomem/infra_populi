@@ -250,10 +250,9 @@ checks:
     rc: 0
     stdout: \Aactive\nserver pt\.pool\.ntp\.org iburst\n1\nyes\n\Z
 - id: dns-is-left-alone
-  what: with no nameservers given, /etc/resolv.conf stays the node's own (its nameservers unchanged)
-  control: invariant
-  why_invariant: the node's own resolv.conf (P8NODE_BASELINE_GREEN_v4) is what node_base must leave unchanged, so it holds
-    before and after the apply
+  what: 'with no nameservers given, /etc/resolv.conf stays the node''s own: the applied catalog declares dns_client and no
+    resolv_conf resource, and the file was last written before that catalog'
+  control: negative
   derived_from:
   - path: manifests/dns_client.pp
     lines: 8-12
@@ -262,10 +261,12 @@ checks:
     lines: 167-169
     text: nameservers => $nameservers,
   probe: |
-    grep -E '^nameserver ' /etc/resolv.conf
+    python3 -c 'import json,sys; c=json.load(open(sys.argv[1])); r=c["resources"]; print("dns_client applied:", any(x["type"]=="Class" and x["title"]=="Infra_populi::Dns_client" for x in r)); print("resolv_conf resources:", sum(1 for x in r if "resolv_conf" in x["title"].lower() or "Resolv_conf" in x["type"]))' $(ls /opt/puppetlabs/puppet/cache/client_data/catalog/*.json 2>/dev/null | head -1) 2>/dev/null || echo "no catalog"
+    c=$(ls /opt/puppetlabs/puppet/cache/client_data/catalog/*.json 2>/dev/null | head -1)
+    [ -n "$c" ] && [ /etc/resolv.conf -ot "$c" ] && echo "resolv.conf last written before the applied catalog"
   expect:
     rc: 0
-    stdout: \Anameserver 1\.1\.1\.1\nnameserver 8\.8\.8\.8\n\Z
+    stdout: '\Adns_client applied: True\nresolv_conf resources: 0\nresolv\.conf last written before the applied catalog\n\Z'
 - id: no-boot-run-by-default
   what: no boot-run unit or script is installed
   control: invariant
