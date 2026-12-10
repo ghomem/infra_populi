@@ -1,0 +1,43 @@
+{
+ "class": "nginx_default_removal",
+ "at": "20261210T130056Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-nginx-package-enables-its-default-site: manifests/nginx_default_removal.pp:2-5 name /etc/nginx/sites-enabled/default as the default config 'from the package'; the action installs the nginx package (declared in mutates) and the effect shows that exact path present and the package's welcome page served on port 80, i.e. the state the class exists to remove; it fails on the clean node (no nginx) as a negative control must",
+  "the-next-agent-run-removes-the-default-site: manifests/nginx_default_removal.pp:3-5 declare file '/etc/nginx/sites-enabled/default' ensure => absent; after the node's agent run (rc 2, 1 changed in my run) the effect shows nginx still installed, the path absent, and nginx -T no longer listing that file among its loaded configuration files, which is what ensure => absent on that path produces; the action is a no-op 'true' and mutates declares nothing beyond reads",
+  "purpose covered: The baseline class is one resource (file /etc/nginx/sites-enabled/default ensure => absent) under the comment 'This removes the default config file from the package'; the purpose and the single outcome row match it. The checks test the purpose end to end on ubuntu2604: the package enables and serves its default site, the next agent run removes it, and nginx's effective configuration (nginx -T) no longer includes it. The class notifies no service, so whether a running nginx stops serving the welcome page depends on a later reload outside the class; the purpose states this and no check claims it. No OS branches and no parameters (spot lists none; the coverage template is empty). My reviewer run on ubuntu2604: clean phase both negatives failed, applied phase ALL_PASS."
+ ],
+ "review_s": 100.7,
+ "check_file_sha256": "9416ec3124c60ec7a4f68aa6ae29f504531e0666182a31e7b70ddca9e28cccf0",
+ "content_sha256": "9416ec3124c60ec7a4f68aa6ae29f504531e0666182a31e7b70ddca9e28cccf0",
+ "reviewer_result": "20261210T125916Z-reviewer",
+ "author_result": "20261210T125452Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "9755fb9b-255c-45c8-88d3-71791930fad0",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "9755fb9b-255c-45c8-88d3-71791930fad0",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
