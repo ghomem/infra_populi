@@ -38,3 +38,8 @@
 # (the run's AES-128-CBC) that receives dhcp-option DNS 9.9.9.9.
 # 2026-12-04, authoring correction: the other run's client needs the PAM account the base run creates in a check of its
 # own; other-vpn-account-on-the-server creates it before the client connects.
+# 2026-12-10, correction round 1 (26.04 review 20261210T104528Z, FAIL on purpose): the br0 stanza's dns-nameservers
+# (push_dns_server) reaches the server's own resolver through ifupdown's /etc/network/if-up.d/resolved hook, and no check
+# observed it. Measured on p8lab-ubuntu2604 after an apply: `resolvectl dns br0` gives `Link 6 (br0): 8.8.8.8`. New
+# checks for the base run (8.8.8.8, the default) and the other run (9.9.9.9). The compression finding, known and
+# accepted, is unchanged on OpenVPN 2.7.0.

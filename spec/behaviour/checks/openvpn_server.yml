@@ -15,6 +15,12 @@ purpose: 'An OpenVPN server that bridges its clients onto a LAN bridge: clients 
   cannot reach each other (client isolation), and the bridge and the server are configured to come back at boot. The data
   channel uses the class''s cipher (AES-256-CBC by default) and LZO compression (comp-lzo by default).'
 outcomes:
+- outcome: 'the server''s own resolver on the bridge uses push_dns_server (the br0 stanza''s dns-nameservers, through
+    ifupdown''s resolved hook)'
+  from: manifests/openvpn_server.pp:18, 111
+  checks:
+  - the-bridge-hands-its-dns-server-to-resolved
+  - other-the-bridge-hands-its-dns-server-to-resolved
 - outcome: the server listens on UDP 1194 at the bound address with the bridged tap0, the pool, PAM auth and the renegotiation
     interval
   from: manifests/openvpn_server.pp:157-187
@@ -110,6 +116,35 @@ checks:
   expect:
     rc: 0
     stdout: \A203\.0\.113\.50:1194\n\Z
+- id: the-bridge-hands-its-dns-server-to-resolved
+  what: 'the br0 stanza''s dns-nameservers (push_dns_server, 8.8.8.8 by default) reaches the server''s own resolver: when
+    ifupdown brings br0 up, its resolved hook gives systemd-resolved that server for br0'
+  control: negative
+  derived_from:
+  - path: manifests/openvpn_server.pp
+    lines: '111'
+    text: dns-nameservers => $push_dns_server,
+  - path: manifests/openvpn_server.pp
+    lines: '18'
+    text: $push_dns_server          = '8.8.8.8',
+  probe: |
+    resolvectl dns br0 2>&1 | sed -E 's/^Link [0-9]+ /Link /'
+  expect:
+    rc: 0
+    stdout: '\ALink \(br0\): 8\.8\.8\.8\n\Z'
+- id: other-the-bridge-hands-its-dns-server-to-resolved
+  variant: other
+  what: with push_dns_server 9.9.9.9 (a production node sets it), systemd-resolved has 9.9.9.9 for br0, from the br0 stanza
+  control: negative
+  derived_from:
+  - path: manifests/openvpn_server.pp
+    lines: '111'
+    text: dns-nameservers => $push_dns_server,
+  probe: |
+    resolvectl dns br0 2>&1 | sed -E 's/^Link [0-9]+ /Link /'
+  expect:
+    rc: 0
+    stdout: '\ALink \(br0\): 9\.9\.9\.9\n\Z'
 - id: server-config-rendered
   what: the server config carries the bridged tap0, the server-bridge pool, PAM auth without client certificates and the renegotiation
     interval
