@@ -72,3 +72,23 @@ The pass continues through these; each is escalated here in full and listed in t
 - **Recommended:**
   - 3 now: the cutover row is true on any release.
   - 1 when the lab next builds a 26.04 node.
+
+## 5. mysql_server on 26.04 needs a per-platform parameter value; mysql_db is blocked by it
+- **Found** in mysql_server's 26.04 run (20261210T093326Z, APPLY_FAILED). In the harness run on p8lab-ubuntu2604, apt
+  refused `mysql-server-8.0`: "Package 'mysql-server-8.0' has no installation candidate".
+- **The class works as designed.** `$version` is a required parameter, and the server package is
+  `mysql-server-${version}` (manifests/mysql_server.pp:50). On 26.04 the archive has mysql-server 8.4.13 and no 8.0, so a
+  26.04 node passes `version => '8.4'`. The lab's params fixture for the set says 8.0, and so do three of its checks'
+  expectations (the package name and the running version).
+- **Missing: a lab capability.** The runner has one params fixture per set and varies a run by node kind and fixture
+  only. So the same set cannot run with 8.0 on 24.04 and 8.4 on 26.04.
+- **mysql_db** declares mysql_server in its catalog (spec/behaviour/checks/mysql_db.yml:177). It is listed as blocked by
+  this item (HQ 2026-12-09 (2) ruling 6) and not run on 26.04.
+- **Options:**
+  1. A per-platform params overlay in the runner (`<class>.<platform>.yaml` beside the fixture, overriding named keys).
+     The checks then take the expected version from the fixture, not their text. A tool change with tests.
+  2. A 26.04-only variant: variants are per set, not per platform, so on 24.04 it would fail. Not workable as is.
+  3. Record mysql_server and mysql_db as not run on 26.04, with an open row, until production moves a MySQL node to
+     26.04.
+- **Recommended:** 1. It also serves any class whose parameters name a release-specific package; mysql_server is the
+  first found.
