@@ -18,3 +18,25 @@ The pass continues through these; each is escalated here in full and listed in t
   - Rule filesystem_apt Debian-only (rules/platform_scope.yml).
   - Add the 22.04 entry if the counts show 22.04 nodes.
   - Then one default-platform run and review of the set.
+
+## 2. The 24.04 node's sudoers names /opt/puppetlabs/bin; nothing records why
+- **Found** in sysmon_base's 26.04 run (20261210T034658Z). The class's Puppet check (nagios-puppet.sh) ran `puppet`
+  through PATH and found none: CRITICAL exit 127 in three checks.
+- **Measured on 2026-12-10:**
+  - Under sudo, PATH is the secure_path. On P8NODE_BASELINE_GREEN_v6 (classic sudo 1.9.15p5), /etc/sudoers names
+    /opt/puppetlabs/bin. The file was last changed 2026-01-12, and the node also has /etc/sudoers.d/codex-puppet-node.
+  - On p8lab-ubuntu2604 (sudo-rs 0.2.13, sudo-common's /etc/sudoers as shipped) it does not. Stock Ubuntu's secure_path
+    names it in neither release.
+  - No record (nodes.yml, DESIGN_DECISIONS, the escalations) says who edited the 24.04 node's sudoers or why. So every
+    24.04 run of a script that finds the agent through sudo's PATH passed on a lab edit, not on Ubuntu as shipped.
+- **Done:** sysmon_base's script now adds /opt/puppetlabs/bin itself (local change #31, policy B). That is the class's
+  own fix, needed on any Ubuntu node with a stock sudoers.
+- **For HQ:**
+  - Should the lab edit be recorded in nodes.yml as a fact of the 24.04 baseline, or removed in a new baseline? Removing
+    it would show which other 24.04 results depended on it.
+  - Add a cutover check: on a production node, which PATH does the monitoring server's invocation of the Puppet check
+    get (sudo's secure_path, or another)?
+- **Recommended:**
+  - Record it now.
+  - Remove it in the next 24.04 baseline refresh, and re-run the sets that call the agent: sysmon_base, puppet_boot_run,
+    puppet_commush, puppet_backup.
