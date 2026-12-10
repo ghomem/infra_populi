@@ -1,4 +1,4 @@
-# Puppet 8 migration: release-0.9.10 manifest validated unchanged.
+# Puppet 8 migration: release-0.9.10 manifest, plus one local change (policy B; rules/local_changes.md): #30: on Ubuntu releases after 24.04 the ntp class gets the ntp module's own Ubuntu 24.04 data (package ntpsec, /etc/ntpsec/ntp.conf), which the module ships for 24.04 only; remove it once the module covers those releases.
 # Module dependencies: puppetlabs-ntp 11.2.0 (non-RedHat), puppet-chrony 6.0.0 (RedHat).
 # Expected run-2 events: Exec[apt_update]; Exec[dnf-makecache]. Exec[apt_update] — node_base declares packages_base, whose `class { 'apt': update => { frequency => 'always' } }` runs apt update on every agent run by upstream design (justified on packages_base). Exec[dnf-makecache] — the same packages_base declaration runs dnf makecache on every agent run on RedHat (justified on packages_base).
 ### Purpose ########
@@ -150,6 +150,13 @@ class infra_populi::node_base ( Boolean $password_authentication                
     }
   } else {
     # For non-RHEL systems, use NTP
+    # Local change #30 (HQ 2026-12-03 ruling 9, item 7). REMOVE when puppetlabs-ntp ships data for Ubuntu releases after
+    # 24.04 (11.2.0 and 11.2.1 have Ubuntu-24.04.yaml only; on a later release the module falls back to its Debian
+    # default, the package `ntp`, which Ubuntu 26.04 does not ship). The values are the module's Ubuntu-24.04.yaml.
+    $ntp_release_params = ($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? {
+      true    => { 'package_name' => ['ntpsec'], 'config' => '/etc/ntpsec/ntp.conf' },
+      default => {},
+    }
     if $custom_ntp {
       if $ntp_servers.empty {
         fail('$ntp_servers must be passed if setting custom NTP.')
@@ -157,9 +164,12 @@ class infra_populi::node_base ( Boolean $password_authentication                
 
       class { 'ntp':
         servers => $ntp_servers,
+        *       => $ntp_release_params,
       }
-    } else {
+    } elsif $ntp_release_params.empty {
       include ::ntp
+    } else {
+      class { 'ntp': * => $ntp_release_params }
     }
   }
 
