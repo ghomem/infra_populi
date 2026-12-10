@@ -1,0 +1,132 @@
+{
+ "class": "ssh_secure",
+ "at": "20261210T033415Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "unchanged-hardening-defaults: baseline :62-74 and :78 set HostbasedAuthentication no, IgnoreRhosts yes, LoginGraceTime 120, LogLevel INFO, PermitEmptyPasswords no, Port ${port} (default 22, unset by the fixture), PrintLastLog/PubkeyAuthentication/StrictModes yes, SyslogFacility AUTH, TCPKeepAlive yes, X11DisplayOffset 10; sshd -T reads exactly those twelve effective values; the invariant is plausible (they equal OpenSSH's own defaults, and it passed on the clean node)",
+  "allow-groups: baseline :41 builds othergroups from the ${clientcert}::ssh::othergroups Hiera key plus ' ssh_in', and :79 puts it after ${admin_group} naemon (sudo on the default arm :20-23); sshd -T's allowgroups split one per line expects sudo, naemon, the lab Hiera's p8testgroup, ssh_in, which is what that code renders; failed clean, passed applied",
+  "kex-negotiation-refuses-curve25519: baseline :10 defaults kex_algorithm to diffie-hellman-group-exchange-sha256 only (applied by :59); a client offering only curve25519-sha256 gets 'no matching key exchange method found' (rc 255), and the mismatch offers the class's own dh-gex, which must negotiate and so fails the expectation, varying exactly the KEX; failed clean (Ubuntu's default sshd offers curve25519), passed applied with the mismatch failing",
+  "purpose covered: Purpose (hardened sshd: restricted KEX/ciphers/MACs, login rules) matches the baseline header and code. Tested in effect on the ubuntu base run: KEX/cipher/MAC negotiation refused for out-of-list algorithms with mismatch controls, effective lists exact; key logins for ssh_in and the Hiera group work and an unlisted-group user with a valid key is refused; password auth not offered and root refused by PermitRootLogin (journal ROOT LOGIN REFUSED); a silent session ended within 29-45 s of the 30 s interval (local change #8); moduli file content/mode, host key order and the remaining defaults read from sshd -T. Password variant: password login works, wrong password refused. rhel variant (rhel9): RedHat arm (AllowGroups wheel naemon, service sshd) and the idle disconnect on OpenSSH 9.9. Both OS arms are exercised; both params the runs set are shown in effect. Uncovered rows are honest: sshd<9.2 arm (no lab kind has one; the evidence text names only 24.04 and RHEL 9.9 but the 26.04 kinds carry a newer OpenSSH, so the reason still holds), parameter variants no production node sets (accepted_gap root_login/port/host_keys/kex/ciphers/macs, really those parameters' variants), Protocol/UsePrivilegeSeparation ignored by OpenSSH >= 7.5. My run 20261210T032612Z-reviewer: ALL_PASS, base and both variants, no findings."
+ ],
+ "review_s": 483.4,
+ "check_file_sha256": "2320e0d530195211ef769f9b01756d18199b35083d5f8cf2a28b7c9578be331a",
+ "content_sha256": "2320e0d530195211ef769f9b01756d18199b35083d5f8cf2a28b7c9578be331a",
+ "reviewer_result": "20261210T032612Z-reviewer",
+ "author_result": "20261210T030825Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "30ede28b-7053-4996-b306-11290c131338",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "30ede28b-7053-4996-b306-11290c131338",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/ssh_secure.pp",
+   "lines": "15-19",
+   "arm": "case $::osfamily: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-the-service-and-the-admin-group (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/ssh_secure.pp",
+   "lines": "19-23",
+   "arm": "case $::osfamily: default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check allow-groups (base run on ubuntu)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "client_alive_interval",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: client-alive",
+    "rendering: unchanged-hardening-defaults",
+    "effect: login-test-accounts-and-key",
+    "effect: an-idle-session-is-ended-after-the-interval"
+   ]
+  },
+  {
+   "param": "password_authentication",
+   "run": "password",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: with-password-authentication-a-password-logs-in"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/ssh_secure.pp:15-19",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-service-and-the-admin-group",
+    "observes": "on the rhel9 run sshd's effective AllowGroups starts with the RedHat arm's admin group wheel (then naemon) and the service sshd is active; it failed on the clean node and passed after apply; the same run's on-redhat-an-idle-session-is-ended-after-the-interval shows the class's sshd in effect there"
+   }
+  },
+  {
+   "item": "branch manifests/ssh_secure.pp:19-23",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "allow-groups",
+    "observes": "on the ubuntu base run sshd's effective AllowGroups is sudo naemon p8testgroup ssh_in, the default arm's admin group sudo first; the key logins of the same run (ssh_in, the Hiera group allowed, an unlisted group refused) show AllowGroups enforced"
+   }
+  },
+  {
+   "item": "param base client_alive_interval",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "an-idle-session-is-ended-after-the-interval",
+    "observes": "with the fixture's client_alive_interval 30, a silent 60 s SSH session as p8testin is ended by the server within the 29-45 s window, i.e. the 30 s interval in effect (via local change #8's idle timeouts); it failed on the clean node"
+   }
+  },
+  {
+   "item": "param password password_authentication",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "with-password-authentication-a-password-logs-in",
+    "observes": "on the password run (password_authentication true) effective PasswordAuthentication is yes, p8testpw logs in with its password alone, and a wrong password is refused"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
