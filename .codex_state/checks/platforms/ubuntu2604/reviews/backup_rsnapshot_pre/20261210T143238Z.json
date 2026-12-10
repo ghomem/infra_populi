@@ -1,0 +1,44 @@
+{
+ "class": "backup_rsnapshot_pre",
+ "at": "20261210T143238Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "rdiff-reports-what-changed-between-snapshots: rdiff.sh:34-42 runs diff -qr DIR_B DIR_A and sed strips ' and ./'; with sort -V on daily.0..2 the pairs are (daily.1,daily.0) then (daily.2,daily.1), so diff yields 'Only in ./daily.0: added.txt', 'Files ./daily.1/changed.txt ./daily.0/changed.txt differ', then changed.txt differs and 'Only in ./daily.2: removed.txt', nothing for same.txt: exactly the expect; the effect reads the saved report, and the action's extra rc file sits in the /run/p8test-rdiff scratch dir the setup check declares",
+  "a-config-in-the-directory-drives-rsnapshot: backup_rsnapshot_pre.pp:7 installs rsnapshot; the action writes a config as backup_rsnapshot names it (/etc/rsnapshot.d/rsnapshot-<title>.conf) and runs the cron line's command (/usr/bin/rsnapshot -c <file> daily); the effect cmp's /etc/hostname against daily.0/localhost/etc/hostname, the snapshot's result, not the command's output; mutates declares the conf and the snapshot root",
+  "two-snapshots-are-planted: rdiff.sh:60-64 cd's into BASEDIR and lists its depth-1 dirs sorted -V; the setup plants daily.0/1/2 with the stated files, and the effect lists the planted files (state, not the action's output); mutates declares the whole tree under /run/p8test-rdiff",
+  "purpose covered: Purpose matches the baseline manifest (package rsnapshot, /etc/rsnapshot.d root:root 0644, rdiff.sh in bindir root:root 0755 from the module); its header's 'backup_base_rsync' names no type in the baseline, the only consumer by code is backup_rsnapshot (/etc/rsnapshot.d/rsnapshot-<title>.conf, cron /usr/bin/rsnapshot -c <file> daily), as the set states. Checks test the job, not only presence: rsnapshot -V runs, a config in the directory drives a real snapshot, rdiff.sh reports per-pair differences and pages in interactive mode (2 ENTER prompts, Done!). No OS branches, no parameters set by the run (coverage file empty); nothing left uncovered. My reviewer run on ubuntu2604: clean phase all 7 negatives failed, applied phase all 7 pass"
+ ],
+ "review_s": 97.8,
+ "check_file_sha256": "8c3b5ff8f6ecdf31140f4f11b52b6a82f1115b7c057020f2c1b41873a10be9d7",
+ "content_sha256": "8c3b5ff8f6ecdf31140f4f11b52b6a82f1115b7c057020f2c1b41873a10be9d7",
+ "reviewer_result": "20261210T143101Z-reviewer",
+ "author_result": "20261210T142642Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "4e0aea46-63b1-4d9b-aa03-59261974a528",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "4e0aea46-63b1-4d9b-aa03-59261974a528",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
