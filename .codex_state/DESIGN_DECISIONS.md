@@ -3761,3 +3761,21 @@ needs its own rhel variant, or whether the dependency's set covers it.
   arms). On 26.04, 2 change: filesystem_apt :127-130 and caching_nameserver :51, both RedHat or pre-24.04 arms of local
   changes.
 - Test: test_not_on_platform (a local change's arm).
+
+## 2026-12-10 — os_branches decides a selector on a boolean expression; the default platform runs only its own kinds
+- **Found** in node_base's 26.04 review: reviewer run 20261210T064737Z was ALL_PASS, but the reviewer recorded no verdict.
+  - Local change #30's selector, `($facts['os']['name'] == 'Ubuntu' and versioncmp(...) > 0) ? { true => ..., default
+    => ... }`, has an expression as its subject. evaluate_value read only a bare fact or an alias, so both arms were
+    undecided on every kind, and the tool refused the true entries (a check for the `true` arm, not_on_platform for the
+    `default` arm).
+- **Fix 1:** a parenthesised subject is decided as an if-condition is (True, False or undecided). The bare labels `true`
+  and `false` match a boolean subject.
+- **Fix 2:** the default platform runs every kind except those another platform maps a set's kind to. The 26.04 kinds
+  stand in for the 24.04 ones on the ubuntu2604 platform and run nothing on the default platform. So an arm taken only
+  on them is "not run on this platform" there too, as an arm taken only on 24.04 kinds is on 26.04.
+- **Effect, measured** (every set's arm statuses before and after, both platforms): 2 of 53 arms change, both
+  node_base's :157 and :158.
+  - On 26.04, :157 (`true`) is exercised by ntp-keeps-the-time, and :158 (`default`) is not run on this platform.
+  - On the default platform, the reverse.
+  - No other set changes.
+- Tests: test_not_on_platform (the boolean selector decided; the default platform's kinds).

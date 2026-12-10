@@ -479,6 +479,8 @@ def label_matches(value, label: str):
         return bool(re.search(label[1:-1], str(value)))
     if label[:1] in "'\"":
         return str(value).lower() == label[1:-1].lower()
+    if isinstance(value, bool) and label in ("true", "false"):  # a boolean subject's bare labels (2026-12-10)
+        return value is (label == "true")
     return None
 
 
@@ -514,12 +516,19 @@ def arm_taken(arm: Arm, facts: dict, alias: dict):
 
 
 def evaluate_value(expr: str, facts: dict, alias: dict):
-    expr = expr.strip().strip("()").strip()
+    raw = expr.strip()
+    expr = raw.strip("()").strip()
     f = FACT_RE.fullmatch(expr)
     if f and fact_key(f):
         return facts.get(fact_key(f))
     name = re.sub(r"^\$(::)?", "", expr)
-    return facts.get(alias[name]) if name in alias else None
+    if name in alias:
+        return facts.get(alias[name])
+    # a selector whose subject is a boolean expression, `(<cond>) ? { true => ..., default => ... }` (local change #30's;
+    # found 2026-12-10): decided as an if-condition is, True/False, or None when the condition cannot be decided
+    if raw.startswith("(") and raw.endswith(")"):
+        return evaluate(raw[1:-1], facts, alias)
+    return None
 
 
 # ------------------------------------------------------------------ a class's branches
@@ -648,6 +657,17 @@ def names_missing_kind(row: dict) -> bool:
 NOT_ON_PLATFORM = "not run on this platform"
 
 
+def default_platform_kinds(kinds: dict) -> set[str] | None:
+    """The default platform runs every kind except those another platform maps a set's kind to (the 26.04 kinds stand
+    in for the 24.04 ones there and run nothing on the default platform). None when the inventory names no platforms."""
+    try:
+        plats = (nodes_data().get("platforms") or {})
+    except Exception:  # noqa: BLE001  (a synthetic inventory in tests)
+        return None
+    other = {k for p in plats.values() if not p.get("default") for k in (p.get("nodes") or {}).values()}
+    return (set(kinds) - other) if other else None
+
+
 def not_on_platform_status(taken_on: list[str]) -> str:
     return (f"{NOT_ON_PLATFORM} (taken only on {', '.join(taken_on)}, which it does not map; HQ 2026-12-02 ruling 4: "
             "judged on the platform whose kinds take it)")
@@ -677,7 +697,7 @@ def coverage(cls: str, data: dict | None = None, platform_map: dict | None = Non
     checks = {c["id"]: c for c in data.get("checks") or []}
     # On another platform (HQ 2026-12-02 ruling 4) only the kinds it maps run: an arm taken only on other kinds is not
     # run there (judged on the platform whose kinds take it), never a pass and never a gap of this platform.
-    platform_kinds = {v for v in platform_map.values() if v} if platform_map is not None else None
+    platform_kinds = {v for v in platform_map.values() if v} if platform_map is not None else default_platform_kinds(kinds)
     rows = []
     for b in branches(cls, kinds):
         for arm in b.arms:

@@ -82,3 +82,34 @@ def test_a_local_change_arm_the_platform_does_not_run_is_not_run_on_it(synthetic
     rows = ob.coverage("p8test_osb", set_with([], [], variants=[("rhel", "rhel9")]), platform_map=PLATFORM, kinds=KINDS)
     st, _ = status(rows, 3, "if $os_family")
     assert st.startswith("not run on this platform (taken only on rhel9") and st.endswith("; a local change's arm")
+
+
+SELECTOR = """class p8test_sel {
+  $p = ($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? {
+    true    => 'new',
+    default => 'old',
+  }
+}
+"""
+
+
+def test_a_selector_on_a_boolean_expression_is_decided(monkeypatch):
+    # node_base's local change #30 (2026-12-10): the subject is an expression, not a fact; its arms were undecided
+    monkeypatch.setattr(ob, "class_files", lambda cls: (None, [("manifests/p8test_sel.pp", SELECTOR)]))
+    rows = ob.coverage("p8test_sel", {"class": "p8test_sel", "apply": {"node": "ubuntu"}, "outcomes": [], "checks": []},
+                       kinds=KINDS)
+    taken = {r["arm"].rsplit("? ", 1)[1]: r["taken_on"] for r in rows}
+    assert taken == {"true": ["ubuntu-next"], "default": ["rhel9", "ubuntu"]}
+
+
+def test_the_default_platform_does_not_run_another_platforms_kinds(monkeypatch):
+    # an arm taken only on kinds another platform maps to is not run on the default platform either
+    monkeypatch.setattr(ob, "nodes_data", lambda: {"platforms": {"base": {"default": True},
+                                                                 "next": {"nodes": {"ubuntu": "ubuntu-next"}}}})
+    assert ob.default_platform_kinds(KINDS) == {"ubuntu", "rhel9"}
+    monkeypatch.setattr(ob, "class_files", lambda cls: (None, [("manifests/p8test_sel.pp", SELECTOR)]))
+    rows = ob.coverage("p8test_sel", {"class": "p8test_sel", "apply": {"node": "ubuntu"}, "outcomes": [], "checks": []},
+                       kinds=KINDS)
+    st = {r["arm"].rsplit("? ", 1)[1]: r["status"] for r in rows}
+    assert st["true"].startswith("not run on this platform (taken only on ubuntu-next")
+    assert st["default"] == "NOT COVERED"
