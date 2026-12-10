@@ -1,0 +1,53 @@
+{
+ "class": "firewall_addon_web",
+ "at": "20261210T142325Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "another-host-reaches-http-and-https-only: baseline lines 14-15 declare tcp accepts to dport 80 and 443; from the peer 80 and 443 are open while 8888, which has a listener but no class rule, is closed by the stand-in drop appended after rules 200/201, so the probe tests exactly what those lines let in; on 26.04 the 8888 closed result also shows the stand-in's -i enp0s8 matched the node's host-only NIC",
+  "web-ports-and-another-listen: setup only, citing the line-13 'webserver specific firewall rules' comment; mutates declares exactly the three transient python3 http.server units the action starts, and the effect reads the listening sockets with p8_listening (the action's result, not its output), 0.0.0.0:80/443/8888",
+  "a-default-drop-stands-in-for-the-base-firewall: lines 3-7 warn the class is complementary to a main firewall's configuration (default drop); the action appends one DROP for tcp 80,443,8888 on the host-only NIC, exactly what mutates declares, and the effect reads iptables -S INPUT order showing 200, 201, then the stand-in, i.e. the drop sits beneath the class rules as the base firewall's would",
+  "purpose covered: Purpose (open HTTP 80 and HTTPS 443 over TCP in INPUT as a complement to a base default drop) matches the baseline manifest's header and its two firewall resources. The checks test it in effect on ubuntu2604: the-two-accept-rules reads the loaded INPUT rules (tcp 80/443 ACCEPT, comments 200/201); with listeners on 80/443/8888 and a default drop stood in beneath the class rules, the peer reaches 80 and 443 but not 8888, and the-class-rules-accepted-them shows rules 200 and 201 counted the peer's packets and the stand-in drop counted the 8888 attempt, so the accepts are the class's doing. The class has no parameters and no OS branches (spot: none; coverage template has no items); the base firewall itself is out of the class and honestly replaced by a declared stand-in. Nothing the lab can exercise is left untested. Reviewer run 20261210T142129Z on ubuntu2604: ALL_PASS, every negative control failed on the clean node."
+ ],
+ "review_s": 116.6,
+ "check_file_sha256": "d8046f0bcb7a51b08f3ed0c8ee6229ad44fa20cdae99368063216b1601b2c8ed",
+ "content_sha256": "d8046f0bcb7a51b08f3ed0c8ee6229ad44fa20cdae99368063216b1601b2c8ed",
+ "reviewer_result": "20261210T142129Z-reviewer",
+ "author_result": "20261210T141333Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "10bdc197-78ce-4b1c-bcbd-46507273709e",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "10bdc197-78ce-4b1c-bcbd-46507273709e",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "ab5556c0-c741-4577-82f6-65c39608de2d",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "ab5556c0-c741-4577-82f6-65c39608de2d",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
