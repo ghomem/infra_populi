@@ -97,3 +97,11 @@ The reviewer's run results/openvpn_server/20261125T071308Z-reviewer (review 2026
 `the-data-channel-is-compressed-both-ways` reproduced) measured the same as before: 20 zero-filled 1228-byte pings, 0%
 loss; the server received LZO-compressed packets (139 bytes each) and sent uncompressed ones (1237 bytes each). HQ's
 batch-14 ruling (option F: no change, recorded) covers it; nothing new to decide.
+
+## 2026-12-10: unchanged on Ubuntu 26.04 (OpenVPN 2.7.0)
+- The 26.04 pass ran the set on p8lab-ubuntu2604: author runs 20261210T102324Z and 20261210T105429Z, and review
+  20261210T112453Z, which passed with this finding reproduced.
+- On 26.04 too, the server receives LZO-compressed packets and sends uncompressed ones: 139-140 bytes per packet
+  received, 1059-1140 sent, for the same zero-filled pings, with 0% loss.
+- It is the finding Salatiel accepted as known (rules/salatiel_decisions.yml, 2026-11-27) and documentation list item 3.
+  OpenVPN 2.7 does not change it.
