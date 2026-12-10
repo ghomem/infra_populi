@@ -35,3 +35,8 @@
 the-bandwidth-check-reports-throughput expected `in 1 sec`; the script's DURATION is the difference of two whole-second
 `date +%s` readings around `sleep 1` (files/sysmon/check_bandwidth.sh:52-61, :98), so it is 1 or 2 depending on when
 the second boundary falls; the run reported 2. The expectation accepts either; the behaviour matched the baseline.
+# 2026-12-10, authoring correction (26.04 author run 20261210T033737Z): the-os-check-reports-the-release expected
+# "OK - OS: Ubuntu 24.04", a release written into the set; on 26.04 the script correctly reported Ubuntu 26.04. The check
+# now compares the report with the node's own /etc/os-release VERSION_ID. The 14 mutating checks of that run did not run
+# (the runner runs them only when every read-only check passed). Every set was swept for other release-specific values in
+# probes and expectations; none was found.

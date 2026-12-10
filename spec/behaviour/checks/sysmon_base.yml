@@ -228,10 +228,13 @@ checks:
   - path: files/sysmon/check_os_version.sh
     sha256: 0a586c32bcefc10c45bf150c81f520310a2f949ca5013acda6a3c9818342a43e
   probe: |
-    {{LOCALDIR}}/bin/check_os_version.sh; echo "rc=$?"
+    out=$({{LOCALDIR}}/bin/check_os_version.sh); rc=$?
+    . /etc/os-release
+    if [ "$out" = "OK - OS: Ubuntu $VERSION_ID" ]; then echo "OK - OS: Ubuntu, the node's VERSION_ID"; else echo "$out"; fi
+    echo "rc=$rc"
   expect:
     rc: 0
-    stdout: '\AOK - OS: Ubuntu 24\.04\nrc=0\n\Z'
+    stdout: '\AOK - OS: Ubuntu, the node.s VERSION_ID\nrc=0\n\Z'
 - id: the-puppet-check-ok-then-unknown-under-lock
   what: 'the Puppet check is run twice at once: the first runs the agent and reports OK with its exit code; the second, started
     once the first holds the agent''s run lock, reports UNKNOWN with exit 3'
