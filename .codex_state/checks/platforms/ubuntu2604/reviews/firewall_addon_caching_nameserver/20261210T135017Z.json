@@ -1,0 +1,66 @@
+{
+ "class": "firewall_addon_caching_nameserver",
+ "at": "20261210T135017Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-nameserver-rule: baseline line 11 declares firewall '1301 accept nameserver' with proto udp, iniface $lan_iface (fixture p8test0), dport $port (default '53'), action accept; the probe reads that rule from iptables -S INPUT and expects exactly 'p8test0 udp 53 ACCEPT', which is what the line compiles to under the params fixture",
+  "a-lan-client-a-responder-and-a-default-drop: lines 1-2 state the purpose (firewall configuration for caching nameservers, i.e. letting clients reach it over the base firewall's drop); the setup builds only the stand-ins that purpose needs (namespace client on the fixture's p8test0, UDP responders on :53 and :5353, a drop appended after rule 1301), mutates declares each of these, and the effect reads their resulting state (peer address, unit states, drop rule count), not the action's own output",
+  "the-lan-client-reaches-port-53-only: line 11 accepts udp to dport 53 on iniface lan_iface; the effect sends a UDP datagram from the client on p8test0 to 53 (answered past the stand-in drop) and to 5353 (dropped), so the expectation '53 answered / 5353 no answer' is exactly the rule's effect and the 5353 control shows the answer is due to the rule, not an open chain",
+  "purpose covered: Purpose (lines 1-2 and the single resource at line 11): accept UDP to the nameserver port on the LAN interface over the base firewall's drop. On ubuntu2604 the checks test the rule's effective attributes (iniface p8test0, udp, 53, ACCEPT), a real LAN client on that interface reaching a UDP responder on 53 while 5353 on the same interface stays dropped by the stand-in default drop, and the rule's counter vs the drop's counter confirming which rule decided. The class has no OS branches. The only parameter the run sets, lan_iface, is shown in effect by the-lan-client-reaches-port-53-only. The one uncovered row (another port value) is honestly an accepted_gap: the port parameter variant is set by no production node statement nor any class (network_vpn passes lan_iface only), and nothing the lab can test hides behind it beyond the same rule with a different dport. Reviewer run 20261210T134857Z on ubuntu2604: clean phase all negatives failed, applied phase ALL_PASS."
+ ],
+ "review_s": 80.9,
+ "check_file_sha256": "56aa23bdc8dafdf84f527ad9fdb89baafa1e03d19d7e13f56cb8dd9611d6100a",
+ "content_sha256": "56aa23bdc8dafdf84f527ad9fdb89baafa1e03d19d7e13f56cb8dd9611d6100a",
+ "reviewer_result": "20261210T134857Z-reviewer",
+ "author_result": "20261210T134440Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "49de0faf-466f-42aa-9932-8f565ea12fb6",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "49de0faf-466f-42aa-9932-8f565ea12fb6",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "lan_iface",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: the-nameserver-rule",
+    "effect: a-lan-client-a-responder-and-a-default-drop",
+    "effect: the-lan-client-reaches-port-53-only",
+    "effect: rule-1301-accepted-the-lan-client"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base lan_iface",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-lan-client-reaches-port-53-only",
+    "observes": "a UDP datagram from the namespace client arriving on p8test0 (the fixture's lan_iface) to 10.250.0.1:53 is answered past the stand-in drop appended after rule 1301, while one to 5353 on the same interface is dropped: the rule's iniface=lan_iface admits LAN traffic in effect"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
