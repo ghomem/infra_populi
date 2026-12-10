@@ -1,0 +1,46 @@
+{
+ "class": "hello_world_flask_common",
+ "at": "20261210T155324Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "gunicorn-serves-a-flask-app (manifests/hello_world_flask_common.pp:7-8): the lines install python3-gunicorn and python3-flask 'needed for the applications to run'; the probe serves a one-route Flask app with the installed gunicorn and expects 200 + its body, which tests exactly that the two packages work together; mutates declares the /run/p8test-flask files and the transient unit p8test-gunicorn, and the effect reads the server's answers captured in out.txt, not the action's own output",
+  "flask-and-gunicorn-installed (manifests/hello_world_flask_common.pp:8): package [python3-gunicorn, python3-flask] ensure present; the probe reads both packages' dpkg status as 'install ok installed' and imports flask and gunicorn in the system python3, as the line declares under the defaults fixture",
+  "gunicorn-serves-a-flask-app (templates/hello_world_flask/hello-world-flask.service.erb:10): the Debian arm of the consuming class's unit runs 'python3 -m gunicorn --bind <ip>:<port> wsgi:app'; the probe starts gunicorn the same way (python3 -m gunicorn --bind 127.0.0.1:18080 app:app), so it tests the invocation the applications use on Debian/Ubuntu",
+  "purpose covered: The baseline manifest (unchanged, 19 lines, no OS conditional, no parameters) does two things: installs python3-gunicorn and python3-flask, and creates ${localdir}/hello_world_flask root:root mode 0644 (0755 on a directory). The purpose statement matches. On 26.04 (ubuntu2604) the base run covers both: the-applications-directory stats the directory (directory root:root 755), flask-and-gunicorn-installed reads both packages' status and imports them, and gunicorn-serves-a-flask-app shows the purpose itself: the installed gunicorn serves a Flask app answering 200 with its text. All three negative controls failed on the clean node and passed after apply. The RedHat outcome row maps to the rhel variant (rhel9), which this platform does not map: shown as not run on this platform, not counted as a pass. spot lists no OS branches and no parameters, so the coverage file has no items."
+ ],
+ "review_s": 88.1,
+ "check_file_sha256": "22745a7e41d189a82f8042d5fd20ea77ab467c798e3ade7e71e171f09245e0a6",
+ "content_sha256": "22745a7e41d189a82f8042d5fd20ea77ab467c798e3ade7e71e171f09245e0a6",
+ "reviewer_result": "20261210T155156Z-reviewer",
+ "author_result": "20261210T154735Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "80e20557-b07c-4738-bb0d-26a9e1457b25",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "80e20557-b07c-4738-bb0d-26a9e1457b25",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
