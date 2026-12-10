@@ -1,0 +1,226 @@
+{
+ "class": "mariadb_server",
+ "role": "author",
+ "at": "20261210T094156Z",
+ "platform": "ubuntu2604",
+ "runner": "b31cdb27",
+ "baseline": "874f854 (874f854)",
+ "check_file_sha256": "07e949f1873b2bab0d5b4b30215a7317fccc40a2234377a7a3a133aeef49b2fb",
+ "content_sha256": "07e949f1873b2bab0d5b4b30215a7317fccc40a2234377a7a3a133aeef49b2fb",
+ "valid": true,
+ "problems": [],
+ "clean": [
+  {
+   "id": "mariadb-server-installed-and-running",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "0\n",
+   "stderr": "dpkg-query: no packages found matching mariadb-server\nbash: line 98: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "server-runs-the-override-options",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 97: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "ed25519-plugin-active",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 97: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "insecure-transport-refused",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "tls=refused plain=refused\n",
+   "stderr": "",
+   "ok": true
+  },
+  {
+   "id": "root-is-local-only-and-no-anonymous-user",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 97: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "server-key-matches-certificate",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "Could not open file or uri for loading certificate from /etc/mysql/certificates/server-cert.pem: No such file or directory\nCould not open file or uri for loading private key of key from /etc/mysql/certificates/server-key.pem: No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "certificate-subject-from-hiera",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "Could not open file or uri for loading certificate from /etc/mysql/certificates/server-cert.pem: No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "certificate-files-owner-and-mode",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "stat: cannot statx '/etc/mysql/certificates/ca.pem': No such file or directory\nstat: cannot statx '/etc/mysql/certificates/server-cert.pem': No such file or directory\nstat: cannot statx '/etc/mysql/certificates/server-key.pem': No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "log-directory-attributes",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "stat: cannot statx '/var/log/mysql': No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "the-users-are-ed25519-and-require-tls",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 97: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "the-users-log-in-with-their-grants",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-mariadb/answers.txt: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "another-host-logs-in-over-tls",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-mariadb-peer/answers.txt: No such file or directory\n",
+   "host": "peer",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  }
+ ],
+ "apply": {
+  "rc": 1,
+  "green": false,
+  "node_fresh": true,
+  "tail": "security/Mysql_user[root@::1]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Mysql::Server::Account_security/Mysql_user[@localhost]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Mysql::Server::Account_security/Mysql_user[@%]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Mysql::Server::Account_security/Mysql_user[root@localhost.localdomain]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Mysql::Server::Account_security/Mysql_user[@localhost.localdomain]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Mysql::Server::Account_security/Mysql_user[root@p8lab-ubuntu2604]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Mysql::Server::Account_security/Mysql_user[@p8lab-ubuntu2604]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;31mError: Could not prefetch mysql_database provider 'mysql': Execution of '/usr/bin/mariadb -NBe show variables like '%_database' test' returned 1: ERROR 2002 (HY000): Can't connect to local server through socket '/var/run/mysqld/mysqld.sock' (111)\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Mysql::Server::Account_security/Mysql_database[test]: Skipping because of failed dependencies\u001b[0m\n\u001b[0;32mInfo: Stage[main]: Unscheduling all events on Stage[main]\u001b[0m\n\u001b[mNotice: Applied catalog in 37.26 seconds\u001b[0m\n\nNODE_FRESH: yes (boot 1fbc74f8 of the latest revert, no agent run since)\nERROR: Agent run 1 failed (exit 6).\n\n"
+ },
+ "applied": [],
+ "findings": [],
+ "not_run": [],
+ "outcome": "APPLY_FAILED",
+ "node": "ubuntu2604",
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "1fbc74f8-7a03-4367-8c61-c42a0dbf6701",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "1fbc74f8-7a03-4367-8c61-c42a0dbf6701",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "fa692415-5ee3-4a5e-b77a-44c291508e52",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "fa692415-5ee3-4a5e-b77a-44c291508e52",
+   "fresh": true
+  }
+ },
+ "peer": "ubuntu2",
+ "manifest_sha256": "fc5df068deb13abcb8830a470dd46a5ab5b886897d08a03dfb9c939d3edf6e54",
+ "outcomes": [
+  {
+   "outcome": "MariaDB runs with the class's TLS files, required secure transport, the ed25519 plugin and a bind on every address",
+   "checks": [
+    "mariadb-server-installed-and-running",
+    "server-runs-the-override-options",
+    "ed25519-plugin-active",
+    "insecure-transport-refused"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "root is local only and no anonymous user remains",
+   "checks": [
+    "root-is-local-only-and-no-anonymous-user"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the class generates the server certificate from Hiera's subject data and deploys key, certificate and CA",
+   "checks": [
+    "server-key-matches-certificate",
+    "certificate-subject-from-hiera",
+    "certificate-files-owner-and-mode"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the log directory has the class's owner and mode",
+   "checks": [
+    "log-directory-attributes"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the rw and ro users exist for any host with ed25519 and required TLS; they log in over TLS, rw with every privilege, ro read-only",
+   "checks": [
+    "the-users-are-ed25519-and-require-tls",
+    "the-users-log-in-with-their-grants"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "another host logs in over the network with TLS, and without TLS is refused",
+   "checks": [
+    "another-host-logs-in-over-tls"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "custom mysqld or mariadb options, certificates not generated, a single user or none",
+   "uncovered": {
+    "why": "parameter variants no production node uses (the fixture: generated certificates, both users, no custom options)",
+    "accepted_gap": [
+     "custom_mysqld_configs",
+     "custom_mariadb_configs",
+     "generate_certificates",
+     "ro_user",
+     "rw_user"
+    ],
+    "evidence": "{SITE:fleet-usage} (2026-11-23): no production node statement sets custom_mysqld_configs, custom_mariadb_configs, generate_certificates, ro_user, rw_user, and no class of the repository sets them on mariadb_server"
+   }
+  }
+ ],
+ "duration_s": 106.0
+}
