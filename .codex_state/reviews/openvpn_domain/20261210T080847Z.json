@@ -1,0 +1,122 @@
+{
+ "schema": 1,
+ "class": "openvpn_domain",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-10T08:08:47Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "18aba44ef116",
+ "migrate_subject": "P8: migrate infra_populi::openvpn_domain",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit 18aba44ef116; 4 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "2 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/openvpn_domain.pp', 'templates/openvpn/krb5.conf.erb']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `openvpn_domain Done [from: release-0.9.10; local changes: #17, #32; mock-apply: lab domain DNS resolver]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims none match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 15 catalog events; COVERAGE infra_populi::openvpn_domain: 15 concrete resources (+0 defined-type instances)"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A manifest :1-2: migration header comment (names local changes #17 and #32) and 'Module dependencies: none'",
+   "DIFF A manifest +$hostname = $facts['networking']['hostname']: legacy top-scope fact -> facts hash; it feeds smb.conf.erb:5 'netbios name = <%= @hostname %>' (baseline template reads the legacy fact @hostname), same value, no other use",
+   "DIFF A manifest baseline :12 dependency list: $ntpdate_pkg selector (Ubuntu and os.release.major > 24.04 -> ntpsec-ntpdate, else ntpdate) is exactly local change #32; on 24.04 and on every non-Ubuntu OS the list is the baseline's (same 7 packages, same order, same Package titles); minimal fix for the 26.04 APPLY_FAILED the row cites; I confirmed on p8lab-ubuntu2604 that ntpdate has Candidate (none) and that ntpsec-ntpdate owns /usr/sbin/ntpdate. The row's after evidence on 26.04 shows the package applying but the join still failing on the lab node's 16-char hostname (recorded separately, an environment cause unrelated to this change); the 24.04 after-run is ALL_PASS",
+   "DIFF A krb5.conf.erb:6: default_realm upper-cased (.upcase on netbios name and tld) plus a rendering-nothing ERB comment: exactly local change #17, the minimal fix for kerberos-realms-against-the-dc (AD realm is upper-case, Kerberos compares case-sensitively); no other template line changed",
+   "All other lines differ only by module name puppet_infrastructure -> infra_populi in template()/puppet:/// paths and the class name; no resource added, removed or retitled; both baseline comments kept (comments_preserved ok). DIFF B (re-migration 18aba44e) adds only #32's selector and its header mention on top of the earlier migrated content"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 11,
+  "removed": 2,
+  "non_comment_changes": 10,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: preserve Samba domain integration for OpenVPN using the structured hostname fact; local change #17: the Kerberos default realm is upper-cased (krb5.conf.erb); local change #32: ntpsec-ntpdate in place of ntpdate on Ubuntu releases after 24.04, which have no ntpdate.",
+  "# Module dependencies: none."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 15,
+  "coverage": [
+   "COVERAGE infra_populi::openvpn_domain: 15 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "total_s": 22.194,
+   "master_check_s": 0.349,
+   "poweroff_s": 0.886,
+   "restore_s": 0.4,
+   "boot_to_ssh_s": 13.772,
+   "apt_update_s": 6.407,
+   "verify_s": 0.38,
+   "nic1_rx_bytes": 719897,
+   "apt_mirror": "primary",
+   "apt_proxy": "http://192.168.56.27:3142"
+  },
+  "log": ".codex_state/logs/reviews/openvpn_domain.20261210T080634Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": null
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu",
+ "mock_apply": "lab domain DNS resolver (node fixture p8test_domain_dns: behaviour NOT verified)",
+ "node_fixture": {
+  "name": "p8test_domain_dns",
+  "header": [
+   "# MOCK-APPLY node fixture `p8test_domain_dns` (HQ 2026-10-27 ruling 7; HQ batch-8 ruling 6) for openvpn_domain. The class",
+   "# joins the node to an Active Directory domain and finds its DC by name (smb.conf `wins server`, the realm's DNS SRV",
+   "# records); in production a domain member's DNS is the domain's. The lab node resolves through a static",
+   "# /etc/resolv.conf (1.1.1.1, 8.8.8.8; systemd-resolved in foreign mode, so libc and Samba read only that file), which",
+   "# knows nothing of the lab domain p8test.example. This puts the lab DC p8lab-dc's DNS (Samba internal DNS on",
+   "# 192.168.56.25, forwarding everything else to 10.0.2.3) first, ahead of the node's own resolvers.",
+   "# p8lab-dc must be running during the run (nodes.yml kind dc).",
+   "# 2026-11-17: first version routed the domain through a systemd-resolved drop-in; libc never consults resolved here",
+   "# (Codex run 1 BLOCKED: getent failed, net join could not find the DC). A manual join with this file succeeded.",
+   "# Lifted by: a node on a network whose DNS (DHCP) serves the AD domain, as production's"
+  ],
+  "resources": [
+   "file[/etc/resolv.conf]"
+  ],
+  "scope_evidence": "p8test_domain_dns declares one resource, File[/etc/resolv.conf] (lab DC 192.168.56.25 first, then 1.1.1.1/8.8.8.8), before Class[infra_populi::openvpn_domain]: it only supplies the domain DNS resolver its header states as the stand-in for production's domain DNS; the class declares no resolv.conf resource and the fixture touches nothing the class declares"
+ }
+}
