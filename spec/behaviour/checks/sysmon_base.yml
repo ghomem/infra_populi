@@ -285,8 +285,7 @@ checks:
     printf 'p8test-a\np8test-b\np8test-c\n' > /var/lib/apt-check-updates/list
   effect: |
     B={{LOCALDIR}}/bin
-    $B/check_package_count.sh 10 | head -1 | cut -d' ' -f1-3; echo "rc=${PIPESTATUS[0]}"
-    $B/check_package_count.sh 2 | head -1 | cut -d' ' -f1-3; echo "rc=${PIPESTATUS[0]}"
+    for t in 10 2; do out=$($B/check_package_count.sh "$t"); rc=$?; printf '%s\n' "$out" | head -1 | cut -d' ' -f1-3; echo "rc=$rc"; done
   expect:
     rc: 0
     stdout: \AOK - 3\nrc=0\nWARNING - 3\nrc=1\n\Z

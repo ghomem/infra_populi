@@ -40,3 +40,7 @@ the second boundary falls; the run reported 2. The expectation accepts either; t
 # now compares the report with the node's own /etc/os-release VERSION_ID. The 14 mutating checks of that run did not run
 # (the runner runs them only when every read-only check passed). Every set was swept for other release-specific values in
 # probes and expectations; none was found.
+# 2026-12-10, authoring correction (24.04 run 20261210T035324Z: the-package-count-check-warns-at-its-threshold read
+# rc=141 for the first call): the probe piped the script into `head -1`, which may close the pipe while the script is
+# still writing, so the script died of SIGPIPE (141) depending on timing. The probe now captures the whole output and
+# its exit code before cutting the first line.
