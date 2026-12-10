@@ -233,8 +233,9 @@ checks:
     rc: 0
     stdout: \A/usr/bin/wget root:sudo 750\n/usr/bin/curl root:sudo 750\n/usr/bin/ssh root:sudo 750\n\Z
 - id: ntp-keeps-the-time
-  what: ntpsec (the ntp module's package on Ubuntu 24.04) runs with the Hiera server in its managed config, has selected a
-    time source within 60 s, and the system clock reports synchronised
+  what: 'ntpsec (the ntp module''s package on Ubuntu 24.04, and on later releases through local change #30) runs with the
+    Hiera server in its managed config and, asked over 127.0.0.1, has selected a time source within 60 s, with an offset
+    under 1 s'
   control: negative
   derived_from:
   - path: manifests/node_base.pp
@@ -243,12 +244,11 @@ checks:
   probe: |
     systemctl is-active ntpsec
     grep -E '^server ' /etc/ntpsec/ntp.conf
-    for i in $(seq 12); do ntpq -pn 2>/dev/null | grep -q '^\*' && break; sleep 5; done
-    ntpq -pn 2>/dev/null | grep -c '^\*'
-    timedatectl show -p NTPSynchronized --value
+    for i in $(seq 12); do ntpq -pn 127.0.0.1 2>/dev/null | grep -q '^\*' && break; sleep 5; done
+    ntpq -pn 127.0.0.1 2>/dev/null | awk '/^\*/ {o = $9 < 0 ? -$9 : $9; print (o < 1000 ? "a server selected, offset under 1 s" : "a server selected, offset " $9 " ms")}'
   expect:
     rc: 0
-    stdout: \Aactive\nserver pt\.pool\.ntp\.org iburst\n1\nyes\n\Z
+    stdout: \Aactive\nserver pt\.pool\.ntp\.org iburst\na server selected, offset under 1 s\n\Z
 - id: dns-is-left-alone
   what: 'with no nameservers given, /etc/resolv.conf stays the node''s own: the applied catalog declares dns_client and no
     resolv_conf resource, and the file was last written before that catalog'

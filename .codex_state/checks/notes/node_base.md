@@ -62,3 +62,12 @@
 # resolv.conf already says "File managed by puppet". The check now proves "left alone" as dns_client's empty run does:
 # the applied catalog declares dns_client and no resolv_conf resource, and resolv.conf is older than that catalog. That
 # fails on a clean node (no catalog), so it is a negative control now.
+# 2026-12-10, authoring correction (26.04 after-run 20261210T054758Z for local change #30: ntp-keeps-the-time timed out
+# at 120 s). Measured on p8lab-ubuntu2604 with node_base applied:
+# - `localhost` resolves to ::1 first on 26.04 (127.0.0.1 on 24.04), and ntpd opens its ::1 socket only some time after
+#   start, so `ntpq -pn` timed out at 10 s a call (12 calls overran the probe). The probe now asks 127.0.0.1.
+# - ntpd had selected a server within a minute (`*`, offset about 20-54 ms) but stayed in freq_mode (status 0014: no
+#   drift file yet, ntpd's first-start frequency training), so the kernel kept STA_UNSYNC and timedatectl said not
+#   synchronised for at least 200 s more. The clean 24.04 node already carries ntpsec 1.2.2 with its drift file, which
+#   is why the flag came within 60 s there. The check now shows time kept as a selected source with an offset under 1 s,
+#   which holds on both; the kernel flag depends on a drift file the class does not manage.
