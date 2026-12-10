@@ -1,0 +1,185 @@
+{
+ "class": "openvpn_domain",
+ "role": "author",
+ "at": "20261210T072426Z",
+ "platform": "ubuntu2604",
+ "runner": "17907b4d",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "check_file_sha256": "cb79a907edc91902f9ff6e2cdc5141a5e7a25038feb73fd9c0734b70fc62af7a",
+ "content_sha256": "cb79a907edc91902f9ff6e2cdc5141a5e7a25038feb73fd9c0734b70fc62af7a",
+ "valid": true,
+ "problems": [],
+ "clean": [
+  {
+   "id": "smb-conf-joins-as-a-domain-member",
+   "control": "negative",
+   "rc": 2,
+   "passed": false,
+   "stdout": "",
+   "stderr": "grep: /etc/samba/smb.conf: No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "the-node-is-joined-to-the-domain",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "bash: line 97: net: command not found\n",
+   "stderr": "",
+   "ok": true
+  },
+  {
+   "id": "domain-users-and-groups-resolve-through-winbind",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "",
+   "stderr": "id: 'p8testuser@P8TEST.example': no such user\n",
+   "ok": true
+  },
+  {
+   "id": "pam-winbind-requires-the-group-and-openvpn-pam-installed",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "",
+   "stderr": "grep: /etc/security/pam_winbind.conf: No such file or directory\nsha256sum: /etc/pam.d/openvpn: No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "the-dc-holds-the-node-machine-account",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "0\n",
+   "stderr": "",
+   "host": "peer",
+   "ok": true
+  },
+  {
+   "id": "domain-users-for-the-login-checks",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "",
+   "stderr": "",
+   "host": "peer",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "pam-logins-through-winbind",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-pam/logins.txt: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "kerberos-realms-against-the-dc",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-krb5/kinit.txt: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-dc-name-resolves-through-wins",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "sed: can't read /etc/samba/smb.conf: No such file or directory\n",
+   "ok": true
+  }
+ ],
+ "apply": {
+  "rc": 1,
+  "green": false,
+  "node_fresh": true,
+  "tail": "[0m\n\u001b[mNotice: /Stage[main]/Infra_populi::Openvpn_domain/File[/etc/samba/smb.conf]: Dependency Package[ntpdate] has failures: true\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Infra_populi::Openvpn_domain/File[/etc/samba/smb.conf]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Infra_populi::Openvpn_domain/File[/etc/security/pam_winbind.conf]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Infra_populi::Openvpn_domain/File[/etc/krb5.conf]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Infra_populi::Openvpn_domain/File[/etc/nsswitch.conf]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Infra_populi::Openvpn_domain/File[/etc/pam.d/openvpn]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Infra_populi::Openvpn_domain/File[/etc/pam.d]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Infra_populi::Openvpn_domain/File[/root/join-domain.sh]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Infra_populi::Openvpn_domain/Exec[join domain]: Skipping because of failed dependencies\u001b[0m\n\u001b[0;32mInfo: Class[Infra_populi::Openvpn_domain]: Unscheduling all events on Class[Infra_populi::Openvpn_domain]\u001b[0m\n\u001b[0;32mInfo: Stage[main]: Unscheduling all events on Stage[main]\u001b[0m\n\u001b[mNotice: Applied catalog in 39.56 seconds\u001b[0m\n\nNODE_FRESH: yes (boot d26658e5 of the latest revert, no agent run since)\nERROR: Agent run 1 failed (exit 6).\n\n"
+ },
+ "applied": [],
+ "findings": [],
+ "not_run": [],
+ "outcome": "APPLY_FAILED",
+ "node": "ubuntu2604",
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "d26658e5-55c4-4c17-b360-fac0609ff9f7",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "d26658e5-55c4-4c17-b360-fac0609ff9f7",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "dc",
+   "dest": "p8lab-dc",
+   "boot_id": "177e3da1-5f9f-4f83-b0cd-9640538b2a5c",
+   "snapshot": "P8LAB_DC_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "177e3da1-5f9f-4f83-b0cd-9640538b2a5c",
+   "fresh": true
+  }
+ },
+ "peer": "dc",
+ "manifest_sha256": "454b048106f8e1b6ed29221741c8ed43a23769cf89bdf802fccae7e8840ac3fa",
+ "outcomes": [
+  {
+   "outcome": "the node is configured as a member of the domain and joined (its machine account works and the DC holds it)",
+   "checks": [
+    "smb-conf-joins-as-a-domain-member",
+    "the-node-is-joined-to-the-domain",
+    "the-dc-holds-the-node-machine-account"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "domain users and groups resolve on the node through nsswitch and winbind",
+   "checks": [
+    "domain-users-and-groups-resolve-through-winbind"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "pam_winbind requires membership of the listed groups, and the openvpn PAM file is installed",
+   "checks": [
+    "pam-winbind-requires-the-group-and-openvpn-pam-installed"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "a domain user in a listed group logs in through PAM (login, the service openvpn_server's plugin uses) with the domain password, with the domain prefix and by the bare name (winbind use default domain); a wrong password and a domain user outside the listed groups are refused",
+   "checks": [
+    "domain-users-for-the-login-checks",
+    "pam-logins-through-winbind"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "Kerberos: the default realm is the domain's realm (the NetBIOS name and the tld, upper-case as AD realms are), and the only realm stanza is the template's literal DOMAIN.LOCAL, so a Kerberos client finds the DC's KDC through DNS; kinit for a domain user without naming a realm gets a ticket, also with a lowercase tld parameter. Nothing in the class's login path uses Kerberos (security = domain joins over RPC; pam_winbind's krb5_auth stays off); the [logging] section is read by a KDC, which the node does not run",
+   "checks": [
+    "kerberos-realms-against-the-dc"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "host names also resolve through NetBIOS/WINS (nsswitch's hosts line ends in wins; smb.conf names the DC as the WINS server): the DC's NetBIOS name resolves through the wins source to the address DNS gives its FQDN, and an unknown name does not",
+   "checks": [
+    "the-dc-name-resolves-through-wins"
+   ],
+   "passed": false
+  }
+ ],
+ "duration_s": 107.6
+}
