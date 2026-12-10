@@ -1,0 +1,232 @@
+{
+ "class": "postfix_smtp_base",
+ "at": "20261210T093000Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "sasl-user-authenticates-through-dovecot: manifests/postfix_smtp_base.pp:117-121 declares /etc/dovecot/users from sasl_users.erb (name:password_hash per smtp_users entry); with the fixture's {PLAIN}p8test-not-a-secret hash, doveadm auth test p8testuser must report 'auth succeeded', and the wrong-password mismatch varies only the password, which must change dovecot's verdict",
+  "tls-and-own-users-only: main.cf.erb:30 smtpd_tls_security_level = encrypt makes postfix withhold AUTH and answer MAIL FROM/AUTH with 530 Must issue a STARTTLS command first before STARTTLS, exactly what the plaintext session expects; the cited 10-auth.conf:122/125 (auth-system include commented, passwd-file include active) back the system-account 535 with PAM accepting the same password; the mutates line declares the pamtester install, the p8testsys account and the sessions, and the effect is the recorded replies, not the action's own output",
+  "relayed-to-another-domain: main.cf.erb:121 sets smtp_header_checks (applied by the SMTP client on outgoing delivery) to the regexp file whose line 3 WARNs on a From header matching none of do_not_warn_from_addresses_regexes; the fixture's regex p8test@p8test\\.example\\.com matches relay-1's From and not relay-2's, so exactly one warning for p8test-other@ and two status=sent deliveries is what the code produces; main.cf.erb:73 permit_sasl_authenticated backs both RCPTs accepted",
+  "purpose covered: Purpose matches the manifest header (TLS SMTP server; only listed IPs, own SASL users separate from OS users, a general MAIL FROM list, per-address owners; From-header warning) and the baseline code (where the header's 'warning if in the list' wording is inverted, the set follows the code: warn when no regex matches). Tested in effect on the 24.04 base run, all ALL_PASS in my run 20261210T092705Z-reviewer with no findings: the live smtpd banner on postfix_port with smtp_hostname, the sslprefix certificate over STARTTLS, dovecot passdb auth and PLAIN/LOGIN through SMTP AUTH, TLS mandatory before AUTH/MAIL, OS accounts refused (535), seven SMTP sessions exercising client, sender-list, sender-ownership, not-logged-in and wrong-password refusals and both owners' acceptance, local queueing and delivery, the mail command (mailutils), relaying to a peer sink over opportunistic TLS, and the From-header warning for one of two relayed messages. 10-master.conf (dovecot's auth socket for postfix) is exercised by every SMTP AUTH success. OS branches: the local change #33 selector's default arm (baseline 10-auth.conf) is exercised on ubuntu by the dovecot/SMTP AUTH checks; its true arm (Ubuntu after 24.04, 10-auth.conf.dovecot24) is taken only on 26.04 kinds, not run on this default platform. Parameters: all eight the fixture sets are shown in effect by a check of the base run (postfix_port and smtp_hostname by the live banner read off port 587, which the tool marks rendering but is a socket read; smtp_users by doveadm auth; the three access lists by smtp-restrictions-exercised; the regex list by the relay). Uncovered rows are honest: the MX lookup (relay uses an address-literal; the NAT DNS serves no fixture zone, lifted by a lab DNS zone capability) and extra_sec/dh_params_bits/letsencrypt_certificate as accepted_gap parameter variants production never sets, behind which nothing else of the class hides (the DH exec and the extra_sec main.cf block and the .pem/-key.pem certificate names are all inside those parameters' arms)."
+ ],
+ "review_s": 175.3,
+ "check_file_sha256": "6537b027d62d355b7a0145761377cbe59f1bc7e95b7ea85e4e267a77599d2e4c",
+ "content_sha256": "6537b027d62d355b7a0145761377cbe59f1bc7e95b7ea85e4e267a77599d2e4c",
+ "reviewer_result": "20261210T092705Z-reviewer",
+ "author_result": "20261210T090607Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "e9ed12c7-d235-4541-822b-a68d52cba115",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "e9ed12c7-d235-4541-822b-a68d52cba115",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "54de9870-6dcc-4ba8-8f90-94cadac766ee",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "54de9870-6dcc-4ba8-8f90-94cadac766ee",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/postfix_smtp_base.pp",
+   "lines": "117-117",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? true",
+   "taken_on": [
+    "gnome2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "ubuntu2604"
+   ],
+   "status": "not run on this platform (taken only on gnome2604, kubuntu2604, puppetserver2604, ubuntu2604, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "by": []
+  },
+  {
+   "path": "manifests/postfix_smtp_base.pp",
+   "lines": "118-118",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "kubuntu",
+    "puppetserver",
+    "rhel9",
+    "ubuntu",
+    "ubuntu2"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": [
+    "exercised: check sasl-user-authenticates-through-dovecot (base run on ubuntu)",
+    "exercised: check client-access-map-allows-the-listed-ip (base run on ubuntu)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "smtp_hostname",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: smtpd-on-the-configured-port-with-the-hostname",
+    "effect: starttls-presents-the-sslprefix-bundle"
+   ]
+  },
+  {
+   "param": "smtp_sslprefix",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: starttls-presents-the-sslprefix-bundle"
+   ]
+  },
+  {
+   "param": "postfix_port",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: smtpd-on-the-configured-port-with-the-hostname"
+   ]
+  },
+  {
+   "param": "smtp_users",
+   "run": "base",
+   "production": "0",
+   "status": "whole-file citation only",
+   "by": []
+  },
+  {
+   "param": "allowed_client_ips",
+   "run": "base",
+   "production": "0",
+   "status": "NOT SHOWN",
+   "by": []
+  },
+  {
+   "param": "allowed_mail_from_addresses",
+   "run": "base",
+   "production": "0",
+   "status": "NOT SHOWN",
+   "by": []
+  },
+  {
+   "param": "allowed_users_per_mail_from_address",
+   "run": "base",
+   "production": "0",
+   "status": "NOT SHOWN",
+   "by": []
+  },
+  {
+   "param": "do_not_warn_from_addresses_regexes",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: relayed-to-another-domain",
+    "effect: the-sink-received-the-relayed-mail"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/postfix_smtp_base.pp:117-117",
+   "tool_status": "not run on this platform (taken only on gnome2604, kubuntu2604, puppetserver2604, ubuntu2604, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/postfix_smtp_base.pp:118-118",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "sasl-user-authenticates-through-dovecot",
+    "observes": "on ubuntu (24.04, the default arm) doveadm auth test for p8testuser succeeds, so the baseline 10-auth.conf installed by this arm gives dovecot the passwd-file passdb over /etc/dovecot/users"
+   }
+  },
+  {
+   "item": "param base smtp_hostname",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "smtpd-on-the-configured-port-with-the-hostname",
+    "observes": "the live smtpd on 127.0.0.1:587 greets 220 smtp.p8test.example.com ESMTP Postfix (Ubuntu): the fixture host name as myhostname in the banner read off the socket"
+   }
+  },
+  {
+   "item": "param base smtp_sslprefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "starttls-presents-the-sslprefix-bundle",
+    "observes": "the certificate served over STARTTLS has the fingerprint of /etc/ssl/certs/p8test.postfix.bundle.crt, the fixture prefix's bundle"
+   }
+  },
+  {
+   "item": "param base postfix_port",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "smtpd-on-the-configured-port-with-the-hostname",
+    "observes": "a TCP connection to port 587 (the fixture's postfix_port) gets the smtpd 220 greeting; it fails on the clean node"
+   }
+  },
+  {
+   "item": "param base smtp_users",
+   "tool_status": "whole-file citation only",
+   "entry": {
+    "check": "sasl-user-authenticates-through-dovecot",
+    "observes": "p8testuser authenticates with the fixture's {PLAIN} password through dovecot's passdb (the wrong password is refused by the mismatch); smtp-restrictions-exercised also logs in p8testuser2"
+   }
+  },
+  {
+   "item": "param base allowed_client_ips",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "smtp-restrictions-exercised",
+    "observes": "sessions from 127.0.0.1 (listed) pass client restrictions; the unlisted client ::1, logged in, gets 554 Client host rejected: Access denied"
+   }
+  },
+  {
+   "item": "param base allowed_mail_from_addresses",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "smtp-restrictions-exercised",
+    "observes": "MAIL FROM p8test@ and p8test-other@ (listed) are accepted for their owners; p8test-unlisted@ gets 554 Sender address rejected: Access denied"
+   }
+  },
+  {
+   "item": "param base allowed_users_per_mail_from_address",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "smtp-restrictions-exercised",
+    "observes": "p8testuser from p8test@ and p8testuser2 from p8test-other@ are accepted; p8testuser from p8test-other@ gets 553 not owned by user p8testuser"
+   }
+  },
+  {
+   "item": "param base do_not_warn_from_addresses_regexes",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "relayed-to-another-domain",
+    "observes": "of two relayed messages the From p8test@p8test.example.com one (matches the regex) logs no warning and the From p8test-other@ one logs the header warning once, both delivered (status=sent)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
