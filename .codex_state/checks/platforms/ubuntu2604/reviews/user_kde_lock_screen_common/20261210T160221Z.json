@@ -1,0 +1,44 @@
+{
+ "class": "user_kde_lock_screen_common",
+ "at": "20261210T160221Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-logged-out-user-runs-it (manifests/user_kde_lock_screen.pp:15-17): the define runs ${bindir}/configure_lock_screen.sh ${timeout} ${grace} as user $myusername with defaults 5 0; the action runs exactly that, as the non-root fixture account p8testkde, with 5 0",
+  "the-script-is-the-modules-file (manifests/user_kde_lock_screen_common.pp:8-15 + the file's whole sha256): the file resource in bindir (filesystem::bindir, rendered {{LOCALDIR}}/bin = /opt/puppet-infrastructure/bin) is owner root, group root, mode 0755, source the module file; the probe reads owner:group, mode and sha256 and expects root:root 755 and the baseline file's digest; on the clean node it read 'absent'",
+  "a-logged-out-user-runs-it (files/user_kde_lock_screen/configure_lock_screen.sh:14-21): a user not in who's output gets the logger note 'User <name> not loged in, skipping screenlock settings update' under tag linuxint-screenlocker and exit 0 before any kwriteconfig; the effect expects rc=0, exactly one such journal line for p8testkde, and no ~/.config/kscreenlockerrc; on the clean node the rc file was missing, so the negative failed as required",
+  "purpose covered: Purpose (header 'This class provides the screen locker settings script'; manifest: one file resource in bindir, root:root 0755, module source) is right. Reviewer run on ubuntu2604 (p8lab-ubuntu2604, fresh revert, apply green) ALL_PASS: the file is the module's exact content with root:root 0755, and an ordinary, logged-out user can execute it (rc 0, the skip note in the journal, no settings written). The logged-in path (script lines 58-106: kreadconfig/kwriteconfig into kscreenlockerrc, qdbus reload) is listed as uncovered honestly: the set runs on the server kind (ubuntu -> ubuntu2604, capabilities [server], no KDE session) and that path is exercised through the define's own set (spec/behaviour/checks/user_kde_lock_screen.yml, session checks on kubuntu/kubuntu2604). spot lists no OS branches in the manifest (the script's lsb_release 16.04/else switch is in a file, reached only after the logged-in test, and so falls under that uncovered row) and no parameters set by any run; the coverage file has no items."
+ ],
+ "review_s": 90.9,
+ "check_file_sha256": "267cfb1a15f28748917aefa69c8856b09d92c0d3cd06b6048fe30765075b915e",
+ "content_sha256": "267cfb1a15f28748917aefa69c8856b09d92c0d3cd06b6048fe30765075b915e",
+ "reviewer_result": "20261210T160051Z-reviewer",
+ "author_result": "20261210T155643Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "e1915bf0-f457-4607-a671-3a08a036a429",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "e1915bf0-f457-4607-a671-3a08a036a429",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
