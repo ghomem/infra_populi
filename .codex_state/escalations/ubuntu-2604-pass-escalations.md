@@ -117,3 +117,26 @@ The pass continues through these; each is escalated here in full and listed in t
      release (plan section 5).
 - **Recommended:** 1, tried as a before/after on 26.04 and kept only if the 24.04 run is unchanged. It is more than one
   reasonable design, so it waits for HQ. The pass continues.
+
+## 7. firewall_addon_hosting: rule 149 lets only TCP replies out, so a host on systemd-resolved's stub loses DNS
+- **Found** in firewall_addon_hosting's 26.04 run (20261210T135335Z, FINDINGS: dns-still-resolves and ntp-still-answers).
+  Measured on p8lab-ubuntu2604 with the class applied:
+  - glibc name lookups fail (getent prints nothing). `resolvectl query` still answers, because it uses D-Bus and not the
+    stub.
+  - OUTPUT (policy DROP, the class's line 16) dropped the stub's UDP replies. Rule `149 OUTPUT ACCEPT RELATED ESTABLISHED`
+    (line 17) has no proto, so puppetlabs-firewall's default makes it `tcp` (iptables -L shows `tcp ... state
+    RELATED,ESTABLISHED`).
+  - systemd-resolved's stub answers local clients from 127.0.0.53:53. That reply leaves through OUTPUT on lo with source
+    port 53, so neither 149 (tcp) nor 150 (udp dport 53) accepts it. The NTP check fails with it: it cannot resolve
+    ntp.ubuntu.com.
+- **Why 24.04 passed:** the lab's 24.04 node has a static /etc/resolv.conf (1.1.1.1, 8.8.8.8), so lookups go out with
+  dport 53 (rule 150) and the replies come in through INPUT. A stock Ubuntu install of either release uses the stub. The
+  26.04 node does, as shipped.
+- **Production:** the rule is the baseline's, and with older puppetlabs-firewall releases the default proto was tcp as
+  well. So a production host that applies this class and resolves through the stub (node_base leaves resolv.conf alone
+  by default) would lose DNS today. Whether production hosting nodes use the stub or a static resolv.conf was not read.
+- **Options:**
+  1. `proto => 'all'` on rule 149, as its name says (a policy-B change to a production firewall rule).
+  2. A rule accepting UDP from source port 53 on lo.
+  3. Leave it; add a cutover check that hosting nodes use a static resolv.conf.
+- **Recommended:** 1, with a before/after on both releases. It changes a production firewall rule, so it waits for HQ.
