@@ -50,3 +50,25 @@ The pass continues through these; each is escalated here in full and listed in t
   20261210T043702Z, whose base run is not judged for that reason). The 26.04 pass does not use rhel9 and continues.
   - The default-platform re-runs owed by sets corrected in the pass are listed in the end report and run when Red Hat
     is reachable: sysmon_base, then each later one.
+
+## 4. openvpn_domain on 26.04: the lab node's hostname is too long for a NetBIOS name
+- **Found** in openvpn_domain's 26.04 after-run for local change #32 (20261210T075011Z, APPLY_FAILED) and its harness run
+  on p8lab-ubuntu2604 with the dc up. The join script's `net join` refused the node:
+  - "Our netbios name can be at most 15 chars long, "P8LAB-UBUNTU2604" is 16 chars long"
+  - "Failed to join domain: The format of the specified computer name is invalid"
+- The 24.04 node is `puppet8node` (11 characters), and its runs join (24.04 after-run 20261210T075514Z, ALL_PASS).
+- **Not 26.04:** Samba 4.23.6 enforces the same limit as 24.04's. The class takes the NetBIOS name from the hostname and
+  has no parameter for it. A production host with a name over 15 characters fails the same way on any release.
+- **Lab hostnames over 15 characters:** puppetserver (18), ubuntu2604 (16), kubuntu2604 (17), puppetserver2604 (22).
+  - Sets that join a domain on the 26.04 kinds meet it: openvpn_domain, and node_base_domain_desktop if it joins.
+  - Local change #32's own effect does apply on 26.04: Package[ntpsec-ntpdate] created, /usr/sbin/ntpdate present.
+- **Options:**
+  1. A 26.04 server kind with a hostname of 15 characters or fewer: a new lab node, or a renamed one. That changes a
+     node's identity, so it is Salatiel's decision.
+  2. A lab-only Samba setting `netbios name = <15 chars>` written into smb.conf by the test. That stands in for the class
+     and is not recommended.
+  3. Record openvpn_domain's 26.04 state as blocked by the lab hostname, and add a cutover row: production hosts that
+     join a domain need names of 15 characters or fewer.
+- **Recommended:**
+  - 3 now: the cutover row is true on any release.
+  - 1 when the lab next builds a 26.04 node.
