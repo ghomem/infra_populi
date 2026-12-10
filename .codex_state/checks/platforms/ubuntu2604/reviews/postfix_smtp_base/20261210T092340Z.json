@@ -1,0 +1,233 @@
+{
+ "class": "postfix_smtp_base",
+ "at": "20261210T092340Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "smtp-restrictions-exercised (main.cf.erb:30 smtpd_tls_security_level = encrypt): every one of the seven sessions issues STARTTLS before AUTH/MAIL, as the encrypt level requires; the line supports the session shape, while the expected refusals derive from its other references (101-103 client_access+reject, 107-109 sender_access+reject, 112 login maps, 115-118 reject_sender_login_mismatch) under the fixture (127.0.0.1 listed, two addresses each owned by one user); mutates declares the sessions and the record file, and the effect is the server's own reply codes recorded per session, i.e. postfix's verdicts, not a self-asserted status",
+  "a-mail-sink-on-the-peer (main.cf.erb:80 relayhost = empty): with no relayhost postfix delivers directly to the recipient's host, so a sink on the peer is the place an address-literal recipient's mail must arrive; this is setup run on the peer (host: peer), mutates declares the cert, the script and the detached listener, and the effect reads the listening socket 0.0.0.0:25 with ss",
+  "sasl-user-authenticates-through-dovecot (sasl_users.erb:3 name:password_hash): the fixture renders p8testuser:{PLAIN}p8test-not-a-secret into /etc/dovecot/users, so doveadm auth test with that password must succeed through the passdb; the mismatch varies only the password, which must make dovecot refuse",
+  "purpose covered: Run on ubuntu2604 (node p8lab-ubuntu2604, peer ubuntu2), ALL_PASS, every negative failing on the clean node. Purpose matches the baseline header (SMTP with SSL; only listed IPs; own user database separate from OS users; general MAIL FROM list; per-address users; FROM-header warning) and code. Checks test the class doing its job: smtpd banner on 587 with smtp_hostname; STARTTLS serves the sslprefix bundle; dovecot passwd-file auth (the local change #33 true arm, taken on 26.04) and LOGIN/PLAIN offered; client/sender/login-map restrictions each refused with postfix's own codes and the owners accepted; TLS mandatory (530 before STARTTLS, no AUTH offered); an OS account with a valid PAM password refused (535); local delivery to /var/mail/root and an empty queue; mail(1) delivering; relay to another host with opportunistic TLS seen by the peer sink and the FROM-header warning logged only for the non-matching From. Not tested, stated honestly: MX-based delivery (address-literal skips MX; the lab's NAT DNS serves no fixture zone; lifted by capability), and the extra_sec/dh_params_bits/letsencrypt_certificate variants (accepted_gap, no production statement sets them; they are parameter variants only). The baseline arm (10-auth.conf, :118) is taken only by kinds this platform does not map: not judged here. All eight fixture parameters show their effect in a check of the base run."
+ ],
+ "review_s": 205.8,
+ "check_file_sha256": "6537b027d62d355b7a0145761377cbe59f1bc7e95b7ea85e4e267a77599d2e4c",
+ "content_sha256": "6537b027d62d355b7a0145761377cbe59f1bc7e95b7ea85e4e267a77599d2e4c",
+ "reviewer_result": "20261210T092015Z-reviewer",
+ "author_result": "20261210T085905Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "6c9b484f-d802-4317-85d1-846e2a2223e8",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "6c9b484f-d802-4317-85d1-846e2a2223e8",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "7afe2bd9-0cea-4385-a716-592fcc232d1d",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "7afe2bd9-0cea-4385-a716-592fcc232d1d",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/postfix_smtp_base.pp",
+   "lines": "117-117",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? true",
+   "taken_on": [
+    "gnome2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "ubuntu2604"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": [
+    "exercised: check sasl-user-authenticates-through-dovecot (base run on ubuntu2604)",
+    "exercised: check client-access-map-allows-the-listed-ip (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/postfix_smtp_base.pp",
+   "lines": "118-118",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "kubuntu",
+    "puppetserver",
+    "rhel9",
+    "ubuntu",
+    "ubuntu2"
+   ],
+   "status": "not run on this platform (taken only on dc, gnome, kubuntu, puppetserver, rhel9, ubuntu, ubuntu2, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "smtp_hostname",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: smtpd-on-the-configured-port-with-the-hostname",
+    "effect: starttls-presents-the-sslprefix-bundle"
+   ]
+  },
+  {
+   "param": "smtp_sslprefix",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: starttls-presents-the-sslprefix-bundle"
+   ]
+  },
+  {
+   "param": "postfix_port",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: smtpd-on-the-configured-port-with-the-hostname"
+   ]
+  },
+  {
+   "param": "smtp_users",
+   "run": "base",
+   "production": "0",
+   "status": "whole-file citation only",
+   "by": []
+  },
+  {
+   "param": "allowed_client_ips",
+   "run": "base",
+   "production": "0",
+   "status": "NOT SHOWN",
+   "by": []
+  },
+  {
+   "param": "allowed_mail_from_addresses",
+   "run": "base",
+   "production": "0",
+   "status": "NOT SHOWN",
+   "by": []
+  },
+  {
+   "param": "allowed_users_per_mail_from_address",
+   "run": "base",
+   "production": "0",
+   "status": "NOT SHOWN",
+   "by": []
+  },
+  {
+   "param": "do_not_warn_from_addresses_regexes",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: relayed-to-another-domain",
+    "effect: the-sink-received-the-relayed-mail"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/postfix_smtp_base.pp:117-117",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "sasl-user-authenticates-through-dovecot",
+    "observes": "on ubuntu2604 (Dovecot 2.4, takes the true arm) doveadm auth test p8testuser succeeds against the passwd-file passdb that only 10-auth.conf.dovecot24 defines (the row's before-run failed here); the mismatch password is refused"
+   }
+  },
+  {
+   "item": "branch manifests/postfix_smtp_base.pp:118-118",
+   "tool_status": "not run on this platform (taken only on dc, gnome, kubuntu, puppetserver, rhel9, ubuntu, ubuntu2, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "param base smtp_hostname",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "smtpd-on-the-configured-port-with-the-hostname",
+    "observes": "the live smtpd greeting on 587 reads '220 smtp.p8test.example.com ESMTP Postfix (Ubuntu)', the fixture's smtp_hostname as myhostname"
+   }
+  },
+  {
+   "item": "param base smtp_sslprefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "starttls-presents-the-sslprefix-bundle",
+    "observes": "the certificate served over STARTTLS has the same SHA-256 fingerprint as /etc/ssl/certs/p8test.postfix.bundle.crt (prefix p8test); the CA-bundle mismatch differs"
+   }
+  },
+  {
+   "item": "param base postfix_port",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "smtpd-on-the-configured-port-with-the-hostname",
+    "observes": "a TCP connection to 127.0.0.1:587 (the fixture's postfix_port) gets postfix's 220 banner: smtpd listens there, not only rendered in master.cf"
+   }
+  },
+  {
+   "item": "param base smtp_users",
+   "tool_status": "whole-file citation only",
+   "entry": {
+    "check": "sasl-user-authenticates-through-dovecot",
+    "observes": "p8testuser from smtp_users authenticates through dovecot with its {PLAIN} password and a wrong password is refused (smtp-restrictions-exercised also logs in p8testuser2 with 235)"
+   }
+  },
+  {
+   "item": "param base allowed_client_ips",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "smtp-restrictions-exercised",
+    "observes": "a session from 127.0.0.1 (the listed IP) is accepted at RCPT (250), one from ::1 (not listed) gets 554 Client host rejected: Access denied"
+   }
+  },
+  {
+   "item": "param base allowed_mail_from_addresses",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "smtp-restrictions-exercised",
+    "observes": "MAIL FROM p8test-unlisted@ (not in the list) gets 554 Sender address rejected: Access denied, while the two listed addresses are accepted for their owners"
+   }
+  },
+  {
+   "item": "param base allowed_users_per_mail_from_address",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "smtp-restrictions-exercised",
+    "observes": "p8testuser using p8test-other@ (owned by p8testuser2) gets 553 not owned by user p8testuser; each owner is accepted from its own address"
+   }
+  },
+  {
+   "item": "param base do_not_warn_from_addresses_regexes",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "relayed-to-another-domain",
+    "observes": "of two relayed messages, only the one whose From (p8test-other@) matches no regex is logged with the FROM-header warning, once; the From matching p8test@p8test\\.example\\.com is not"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
