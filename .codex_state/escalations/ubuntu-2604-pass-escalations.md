@@ -40,3 +40,13 @@ The pass continues through these; each is escalated here in full and listed in t
   - Record it now.
   - Remove it in the next 24.04 baseline refresh, and re-run the sets that call the agent: sysmon_base, puppet_boot_run,
     puppet_commush, puppet_backup.
+
+## 3. Red Hat's services unreachable from the uplink (2026-12-10 from 04:37Z): the default platform's rhel runs wait
+- `revert_node.sh --node rhel9` failed twice: "Could not clear the content overrides". On the node, subscription-manager
+  logs 503 from subscription.rhsm.redhat.com, and `curl -4` to it and to cdn.redhat.com times out (000).
+- From the laptop the same two hosts answer 000, and once with "self-signed certificate in certificate chain".
+  www.google.com and forge.puppet.com answer 200. So it is this uplink's path to Red Hat, not the lab.
+- **Effect:** every 24.04/RHEL 9 run with a rhel variant ends ENVIRONMENT_FAILED (sysmon_base's after-run
+  20261210T043702Z, whose base run is not judged for that reason). The 26.04 pass does not use rhel9 and continues.
+  - The default-platform re-runs owed by sets corrected in the pass are listed in the end report and run when Red Hat
+    is reachable: sysmon_base, then each later one.
