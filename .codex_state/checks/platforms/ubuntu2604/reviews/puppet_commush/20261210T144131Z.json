@@ -1,0 +1,44 @@
+{
+ "class": "puppet_commush",
+ "at": "20261210T144131Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-confirmed-run-commits-and-pushes (commush.sh:58-60): git commit -a then git push origin $BRANCH; the effect reads origin master's last commit (subject = typed message), nodes.pp carrying the tracked change, no tracked change left, and the untracked file still untracked and absent from origin (commit -a takes tracked files only); no branch arg -> BRANCH=master (26-30)",
+  "a-confirmed-run-commits-and-pushes (commush.sh:42-43): git config --global user.name/user.email from $1/$2; the effect reads the pushed commit's author '%an %ae' = 'P8 Test p8test@example.invalid', i.e. the identity the script set, not the seed's",
+  "a-run-on-another-branch-warns-and-goes-on (commush.sh:32-37): the guard only echoes the error and does not exit; the probe runs on branch feature naming master and expects exactly that error line once, rc 0, the commit on feature (script went on to line 59), and origin master unchanged (git push origin master pushes local master, already equal to origin after the confirmed run)",
+  "purpose covered: Purpose matches the manifest header (helpers for pushing node declarations from deployment user directories) and commush.sh's header (lines 3-4). Checks cover: the file installed root:root 0755 byte-identical to the module file; a confirmed run (default yes, default branch master) committing tracked changes only as the given name/email with the typed message and pushing to origin; a declined run (n) committing and pushing nothing with rc 0; a missing email printing the usage with rc 1; the non-stopping branch guard. The only part left out is the https remote with a token prompt (lines 6, 39), honestly uncovered: it is git's and the server's behaviour, not the script's, and the node inventory has no git server capability; the script's commands are the same against the local bare origin. No OS branches and no parameters set by any run (coverage file empty, template gives no items). Run on ubuntu2604: clean phase all negatives failed, applied phase all pass."
+ ],
+ "review_s": 78.0,
+ "check_file_sha256": "2eac644bfe0c3eee5e69a4072426718250e8cef95dfeac2d1d8c202c98c1736a",
+ "content_sha256": "2eac644bfe0c3eee5e69a4072426718250e8cef95dfeac2d1d8c202c98c1736a",
+ "reviewer_result": "20261210T144013Z-reviewer",
+ "author_result": "20261210T143557Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "462f221b-1680-4d3f-86c7-7d99c282125e",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "462f221b-1680-4d3f-86c7-7d99c282125e",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
