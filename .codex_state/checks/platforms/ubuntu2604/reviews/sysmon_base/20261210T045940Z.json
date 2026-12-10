@@ -1,0 +1,116 @@
+{
+ "class": "sysmon_base",
+ "at": "20261210T045940Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-peer-sends-traffic: check_bandwidth.sh (whole file, sha 93923b2a) decides CRITICAL! (exit 2) when RBITS_SEC or TBITS_SEC exceeds crit_bits; with thresholds 0/0 that needs bytes in both directions during the 1 s sample, which a peer ping flood (requests in, replies out) supplies; the effect (the peer's transient unit active) only proves the setup the next check, the-bandwidth-check-is-critical-above-its-threshold, relies on",
+  "the-checks-are-installed: the cited whole file check_package_count.sh (sha a2a5bd07) is what manifests/sysmon_base.pp:72-79 installs from the module at mode 0755 root:root; the probe's sha256 of the installed file must equal that baseline hash (5th of the joined hashes) and its stat must be root:root 755, which is exactly what the source+mode+owner+group lines declare",
+  "on-redhat-the-checks-are-installed: the cited whole file check_os_version.sh (sha 0a586c32) is installed by manifests/sysmon_base.pp:117-124 with mode 0755 root:root on every OS family; the probe compares the installed file's sha256 to it (8th hash) and its owner/mode; a correct derivation, but the rhel variant's node kind rhel9 is not mapped by ubuntu2604, so it was not run on this platform and is not counted as passing",
+  "purpose covered: Purpose (node-side Nagios checks, each printing a status line with perfdata and Nagios exit codes) matches the baseline manifest's 13 file resources and their scripts; the upstream header's 'zimbra' is not in the code and rightly absent. On ubuntu2604 my reviewer run passed every base check in both phases (20261210T045605Z-reviewer, ALL_PASS): installation byte-for-byte and 0755 root (nagios-puppet.sh by mode only, as local changes #4 and #31 edit it); the Puppet check OK, UNKNOWN under the run lock, CRITICAL when disabled and when a resource fails, so local change #31 (PATH gains /opt/puppetlabs/bin) works under 26.04's sudo-rs secure_path; reboot OK and WARNING; file handles against /proc; connection counts non-zero (net-tools, local change #3); package count OK, WARNING and the 26 h stale alarm; bandwidth OK, WARNING and CRITICAL with peer traffic; dd latency OK and CRITICAL; CPU OK and CRITICAL under load, memory OK and CRITICAL; OS release; TLS expiry OK and WARNING in short words; Elasticsearch Unknown, OK, Critical and the query sent. Left out: the WARNING states of check_dd_latency, check_cpu and check_mem (same comparison code as the CRITICAL path the checks drive, minor), and the rhel variant (RedHat package-count via dnf updateinfo, RedHat install, os-release fallback), which is not run on this platform because ubuntu2604 maps no rhel9 kind; it is judged on the default platform. OS branches: Debian arm only assigns an unused , its effect is the class applying on 26.04 (the-checks-are-installed); RedHat arm not on this platform; default arm recorded unreachable. No run sets a parameter."
+ ],
+ "review_s": 215.8,
+ "check_file_sha256": "3a12957aa11d3dd648dfae5b5c6160ce27bfe7ff3f1587cbba4b178ef5eafd05",
+ "content_sha256": "3a12957aa11d3dd648dfae5b5c6160ce27bfe7ff3f1587cbba4b178ef5eafd05",
+ "reviewer_result": "20261210T045605Z-reviewer",
+ "author_result": "20261210T043100Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "8d2638d5-d8a7-46ce-9676-230aa390e1d4",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "8d2638d5-d8a7-46ce-9676-230aa390e1d4",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "69d7a7d7-4457-42e5-bb74-03f722dbccfb",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "69d7a7d7-4457-42e5-bb74-03f722dbccfb",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/sysmon_base.pp",
+   "lines": "7-10",
+   "arm": "case $os_family: 'Debian'",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "NOT COVERED",
+   "by": []
+  },
+  {
+   "path": "manifests/sysmon_base.pp",
+   "lines": "10-13",
+   "arm": "case $os_family: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/sysmon_base.pp",
+   "lines": "13-15",
+   "arm": "case $os_family: default",
+   "taken_on": [],
+   "status": "recorded unreachable (HQ 2026-12-09 (2) ruling 2; Phase 5 backlog row 18; rules/unreachable_arms.yml)",
+   "by": []
+  }
+ ],
+ "variant_params": [],
+ "coverage": [
+  {
+   "item": "branch manifests/sysmon_base.pp:7-10",
+   "tool_status": "NOT COVERED",
+   "entry": {
+    "check": "the-checks-are-installed",
+    "observes": "the arm only assigns $packagename = monitoring-plugins-standard, which no resource of the class reads (current manifest: the only package is net-tools, local change #3); its whole observable effect is that the class compiles and applies through it on a Debian-family node, which this check of the base run on ubuntu2604 shows: every check installed root:root 0755 with the module's bytes and check_cpu.py under the local mypython"
+   }
+  },
+  {
+   "item": "branch manifests/sysmon_base.pp:10-13",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/sysmon_base.pp:13-15",
+   "tool_status": "recorded unreachable (HQ 2026-12-09 (2) ruling 2; Phase 5 backlog row 18; rules/unreachable_arms.yml)",
+   "entry": {
+    "unreachable": true
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
