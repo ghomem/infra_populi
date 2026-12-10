@@ -1,0 +1,97 @@
+{
+ "class": "ssl_postfix",
+ "at": "20261210T161500Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-agent-run-restores-the-bundle-and-restarts-postfix: ssl_base.pp:100-103 declare the concat bundle with notify => Service[postfix]; after the hand-appended line and the node's agent run the probe sees the stray line gone (count 0) and the postfix master under a new live PID, i.e. the bundle restored and the notify restarting postfix",
+  "letsencrypt-key-and-bundle: ssl_base.pp:70-76 switch to <prefix>-key.pem and <prefix>.<service>.bundle.pem from the .pem/-chain.pem sources when letsencrypt_certificate is true; under the letsencrypt fixture (true, prefix p8test) the probe reads /etc/ssl/private/p8test-key.pem root:root 600 (mode/owner per 85-91) and a .pem bundle with >=2 certificates whose first pairs with that key",
+  "postfix-bundle-cert-then-intermediate: ssl_base.pp:79-81 name the bundle <prefix>.postfix.bundle.crt built from <prefix>.crt then <prefix>.intermediate.crt (fragments 01/02, mode 0644 per 100-107); the probe reads root 644, two certificates, and the first one's subject is the p8test.invalid leaf, i.e. certificate first then intermediate",
+  "purpose covered: Purpose (ssl_postfix wraps ssl_base for postfix: key root-only, cert+intermediate bundle, postfix restarted on change) matches the baseline manifest and ssl_base header line 10. On ubuntu2604 the base run tests the key's path/owner/mode, the bundle's form and order, that the bundle's cert pairs with the key (mismatch against the agent's own key fails as required), and that a hand-changed bundle and a hand-changed key are each restored by the next agent run with postfix restarted (new master PID) - the class doing its job, not just files existing. The letsencrypt variant tests the letsencrypt_certificate=true arm's -key.pem and .bundle.pem. The RedHat arm of ssl_base (outcome row on-redhat...) lives in the define, not in ssl_postfix's manifest (spot lists no OS branches); its rhel9 variant is not run on this platform and is not counted as passing here. All three run parameters are shown in effect by checks of their own runs (coverage file). Not tested: postfix actually serving STARTTLS with the bundle, which belongs to the postfix classes' sets, not this cert-deploying class."
+ ],
+ "review_s": 196.3,
+ "check_file_sha256": "cb011986451f887c1f6d430ae8bbf6b44d497f4d7ecf2530be16825b5feef469",
+ "content_sha256": "cb011986451f887c1f6d430ae8bbf6b44d497f4d7ecf2530be16825b5feef469",
+ "reviewer_result": "20261210T161144Z-reviewer",
+ "author_result": "20261210T160547Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "9d8cae2a-dc38-4027-ad0c-a4a8aad9560c",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "9d8cae2a-dc38-4027-ad0c-a4a8aad9560c",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "sslprefix",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: private-key-installed-root-only"
+   ]
+  },
+  {
+   "param": "letsencrypt_certificate",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: private-key-installed-root-only"
+   ]
+  },
+  {
+   "param": "letsencrypt_certificate",
+   "run": "letsencrypt",
+   "production": "0",
+   "status": "NOT SHOWN",
+   "by": []
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base sslprefix",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "private-key-installed-root-only",
+    "observes": "the applied node holds the key under the prefix's name, /etc/ssl/private/p8test.key, root:root 0600 (and bundle-certificate-matches-the-key shows /etc/ssl/certs/p8test.postfix.bundle.crt pairs with it): the file the sslprefix value names was installed"
+   }
+  },
+  {
+   "item": "param base letsencrypt_certificate",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "private-key-installed-root-only",
+    "observes": "with letsencrypt_certificate false the key is installed under the non-letsencrypt name <prefix>.key (ssl_base else-arm, line 77), root:root 0600; postfix-bundle-cert-then-intermediate shows the .crt bundle of that arm"
+   }
+  },
+  {
+   "item": "param letsencrypt letsencrypt_certificate",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "letsencrypt-key-and-bundle",
+    "observes": "with letsencrypt_certificate true the applied node holds /etc/ssl/private/p8test-key.pem root:root 0600 and /etc/ssl/certs/p8test.postfix.bundle.pem with two or more certificates whose first pairs with that key: the letsencrypt arm's files (ssl_base 70-76), passed in this review's letsencrypt run"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
