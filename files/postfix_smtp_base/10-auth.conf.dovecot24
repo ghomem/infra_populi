@@ -1,0 +1,21 @@
+# Local change #33 (policy B): the class's Dovecot authentication settings in Dovecot 2.4's syntax, for Ubuntu releases
+# after 24.04. They are the same settings as 10-auth.conf with Dovecot 2.3's packaged auth-passwdfile.conf.ext: PLAIN and
+# LOGIN mechanisms (the connections use SSL/TLS), and a passwd-like file of users with CRYPT password hashes as the
+# password and user database. Dovecot's default system-user authentication is not included. Dovecot 2.4 ships
+# auth-passwdfile.conf.ext with these databases commented out, so they are written here.
+# References:
+# http://www.postfix.org/SASL_README.html#server_dovecot
+# https://doc.dovecot.org/latest/core/config/auth/databases/passwd_file.html
+
+auth_mechanisms = plain login
+
+passdb passwd-file {
+  default_password_scheme = crypt
+  auth_username_format = %{user}
+  passwd_file_path = /etc/dovecot/users
+}
+
+userdb passwd-file {
+  auth_username_format = %{user}
+  passwd_file_path = /etc/dovecot/users
+}

@@ -1,4 +1,4 @@
-# Puppet 8 migration: release-0.9.10 manifest validated unchanged.
+# Puppet 8 migration: release-0.9.10 manifest, plus one local change (policy B; rules/local_changes.md): #33: on Ubuntu releases after 24.04 (Dovecot 2.4) the Dovecot auth file is files/postfix_smtp_base/10-auth.conf.dovecot24, the same settings in 2.4's syntax, as 2.4's packaged passwd-file include defines no database.
 # Module dependencies: none of its own (core package/file/service/exec); through infra_populi::ssl_postfix and ssl_base: puppetlabs-concat 9.1.0.
 ### Purpose ########
 # Setup a SMTP server with SSL and configurable restrictions
@@ -112,7 +112,11 @@ class infra_populi::postfix_smtp_base (
     ensure    => present,
     subscribe => Package['dovecot-core'],
     notify    => Service['dovecot'],
-    source    => 'puppet:///modules/infra_populi/postfix_smtp_base/10-auth.conf',
+    # Local change #33: Dovecot 2.4 (Ubuntu after 24.04) takes the same settings in its own syntax
+    source    => ($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? {
+      true    => 'puppet:///modules/infra_populi/postfix_smtp_base/10-auth.conf.dovecot24',
+      default => 'puppet:///modules/infra_populi/postfix_smtp_base/10-auth.conf',
+    },
   }
 
   # Declare Dovecot users file (usernames and password hashes).
