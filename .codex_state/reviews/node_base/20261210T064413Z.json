@@ -1,0 +1,102 @@
+{
+ "schema": 1,
+ "class": "node_base",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-10T06:44:13Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "790106ac687a",
+ "migrate_subject": "P8: migrate infra_populi::node_base",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit 790106ac687a; 6 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "2 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/node_base.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `node_base Done [from: release-0.9.10; local changes: #30]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims [('puppetlabs-ntp', '11.2.0'), ('puppet-chrony', '6.0.0')] match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 89 catalog events; run 2: 1 event(s) only from expected_run2_events Exec[apt_update] Exec[dnf-makecache] [own: Exec[apt_update], Exec[dnf-makecache]; inherited: none] (judge the header justification); COVERAGE infra_populi::node_base: 102 concrete resources (+3 defined-type instances)"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A hunk @@-1: migration header comment only (3 lines: local change #30 note, module deps puppetlabs-ntp 11.2.0 / puppet-chrony 6.0.0, expected run-2 events)",
+   "DIFF A hunk @@-148/-155 (non-RedHat time branch, baseline :150-163): exactly local change #30 and nothing else: $ntp_release_params = {package_name => ['ntpsec'], config => '/etc/ntpsec/ntp.conf'} only when os.name Ubuntu and release major > 24.04, else {}; custom branch adds '* => $ntp_release_params' (empty splat on <=24.04 = baseline), non-custom keeps 'include ::ntp' when empty, else class { 'ntp': * => params }. Values match the module's own data verbatim (read on master: modules/ntp/data/Ubuntu-24.04.yaml = ntp::package_name [ntpsec], ntp::config /etc/ntpsec/ntp.conf; common.yaml falls back to [ntp] and /etc/ntp.conf, the 26.04 apply failure the row cites). Minimal for the cited failing check ntp-keeps-the-time; 24.04/Debian/RedHat behaviour unchanged; added comment marks it for removal; records=ok confirms the after-check passed on current code",
+   "DIFF B: re-migration 790106ac only replaces the earlier 'validated unchanged' header line and adds the #30 hunk; the earlier migrated content is expected drift, DIFF A carries the claim",
+   "idempotent: run-2 events Exec[apt_update]/Exec[dnf-makecache] verified against baseline: node_base.pp:52 declares packages_base, whose packages_base.pp:19 is class { 'apt': update => { frequency => 'always' } } (and :13-17 dnf-makecache refreshonly => false on RedHat), upstream design, not the migration"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 14,
+  "removed": 1,
+  "non_comment_changes": 9,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: release-0.9.10 manifest, plus one local change (policy B; rules/local_changes.md): #30: on Ubuntu releases after 24.04 the ntp class gets the ntp module's own Ubuntu 24.04 data (package ntpsec, /etc/ntpsec/ntp.conf), which the module ships for 24.04 only; remove it once the module covers those releases.",
+  "# Module dependencies: puppetlabs-ntp 11.2.0 (non-RedHat), puppet-chrony 6.0.0 (RedHat).",
+  "# Expected run-2 events: Exec[apt_update]; Exec[dnf-makecache]. Exec[apt_update] \u2014 node_base declares packages_base, whose `class { 'apt': update => { frequency => 'always' } }` runs apt update on every agent run by upstream design (justified on packages_base). Exec[dnf-makecache] \u2014 the same packages_base declaration runs dnf makecache on every agent run on RedHat (justified on packages_base)."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 89,
+  "coverage": [
+   "COVERAGE infra_populi::node_base: 102 concrete resources (+3 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "total_s": 24.9,
+   "master_check_s": 0.31,
+   "poweroff_s": 0.853,
+   "restore_s": 0.395,
+   "boot_to_ssh_s": 13.443,
+   "apt_update_s": 9.53,
+   "verify_s": 0.369,
+   "nic1_rx_bytes": 719885,
+   "apt_mirror": "primary",
+   "apt_proxy": "http://192.168.56.27:3142"
+  },
+  "log": ".codex_state/logs/reviews/node_base.20261210T064141Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": "RUN2_EXPECTED_EVENTS: 1 from Exec[apt_update] Exec[dnf-makecache] [own: Exec[apt_update], Exec[dnf-makecache]; inherited: none] (plan"
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu"
+}
