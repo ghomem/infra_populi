@@ -189,7 +189,9 @@ checks:
     rc: 255
     stdout: no matching MAC found
 - id: password-auth-off
-  what: password authentication is disabled — the effective setting sshd enforces is `no`
+  what: 'password authentication is disabled by the class: its managed /etc/ssh/sshd_config sets it, and the effective
+    setting sshd enforces is `no` (Ubuntu 26.04''s cloud image already sets `no` in sshd_config.d drop-ins, so the
+    effective value alone does not show the class''s setting there)'
   control: negative
   derived_from:
   - path: manifests/ssh_secure.pp
@@ -201,10 +203,12 @@ checks:
   - path: manifests/ssh_secure.pp
     lines: '66'
     text: '''PasswordAuthentication''  => $my_password_authentication ,'
-  probe: sshd -T 2>/dev/null | grep -E '^passwordauthentication '
+  probe: |
+    grep -ciE '^[[:space:]]*PasswordAuthentication[[:space:]]+no[[:space:]]*$' /etc/ssh/sshd_config
+    sshd -T 2>/dev/null | grep -E '^passwordauthentication '
   expect:
     rc: 0
-    stdout: \Apasswordauthentication no\n\Z
+    stdout: \A1\npasswordauthentication no\n\Z
 - id: root-login-off
   what: the effective PermitRootLogin is `no`
   control: negative

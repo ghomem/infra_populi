@@ -56,3 +56,8 @@
 # on a fresh rhel9 node, 2026-11-29: OpenSSH_9.9p1; every other node kind is Ubuntu 24.04, OpenSSH 9.6p1). The variant's
 # why and the Protocol 2 row's evidence name RHEL 9.9's OpenSSH. Approval condition 3 reworded to match.
 ```
+# 2026-12-10, authoring correction (26.04 author run 20261210T025407Z, INVALID_SET: password-auth-off held on the clean
+# node): Ubuntu 26.04's cloud image sets `PasswordAuthentication no` in /etc/ssh/sshd_config.d/50-cloud-init.conf and
+# 60-cloudimg-settings.conf (24.04's cloud-init drop-in sets yes), so the effective value alone could not fail clean.
+# The check now also reads the class's own line in the managed /etc/ssh/sshd_config. That the class decides the value
+# on 26.04 is shown by the password variant, whose `yes` took effect there (ALL_PASS in the same run).
