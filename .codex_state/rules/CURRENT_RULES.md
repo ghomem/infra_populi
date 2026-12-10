@@ -2,7 +2,10 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-179 entries; 6 marked superseded (in whole or part); newest first.
+180 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-10 — os_branches: "not run on this platform" goes before the local-change label
+- (no numbered/Rule/Decision lines; read the entry)
 
 ## 2026-12-09 — HQ 2026-12-09 (2) rulings 1 and 2: packages_base's RedHat finding recorded; unreachable arms
 - (no numbered/Rule/Decision lines; read the entry)

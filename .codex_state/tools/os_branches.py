@@ -710,7 +710,8 @@ def coverage(cls: str, data: dict | None = None, platform_map: dict | None = Non
                 row["status"] = row["status"] or ("exercised" if any(x.startswith("exercised") for x in row["by"])
                                                   else "named by an open row")
             elif platform_kinds is not None and on and not undecided and not set(on) & platform_kinds:
-                row["status"] = row["status"] or not_on_platform_status(on)
+                # before any label: an arm this platform does not run is that, a local change's arm included (2026-12-10)
+                row["status"] = not_on_platform_status(on) + ("; a local change's arm" if b.local_change else "")
             elif scope_excludes and on and not undecided and all(
                     (kinds.get(k) or {}).get("os_family") == scope_excludes for k in on):
                 row["status"] = row["status"] or platform_scope.status(cls)

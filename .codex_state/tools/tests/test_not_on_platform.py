@@ -67,3 +67,18 @@ def test_a_parameter_of_an_unmapped_run_is_not_run_on_the_platform(monkeypatch):
     assert on["param rhel mode"]["status"].startswith("not run on this platform (the rhel run's node kind")
     assert on["param opt mode"]["status"] == "state read only"
     assert rc.items("p8test", data)["param rhel mode"]["status"] == "state read only"  # the default platform
+
+
+def test_a_local_change_arm_the_platform_does_not_run_is_not_run_on_it(synthetic, monkeypatch):
+    # filesystem_apt 2026-12-10: the pre-24.04 arm inside local change #29 kept the 'local change' label on 26.04
+    real = ob.branches
+
+    def marked(cls, kinds):
+        out = real(cls, kinds)
+        for b in out:
+            b.local_change = True
+        return out
+    monkeypatch.setattr(ob, "branches", marked)
+    rows = ob.coverage("p8test_osb", set_with([], [], variants=[("rhel", "rhel9")]), platform_map=PLATFORM, kinds=KINDS)
+    st, _ = status(rows, 3, "if $os_family")
+    assert st.startswith("not run on this platform (taken only on rhel9") and st.endswith("; a local change's arm")

@@ -3749,3 +3749,15 @@ needs its own rhel variant, or whether the dependency's set covers it.
     record cites it.
 - Tests: test_unreachable_arms (the status, never over a reachable arm, the backlog row must exist, the repository
   record, the entry founded only on the status).
+
+## 2026-12-10 — os_branches: "not run on this platform" goes before the local-change label
+- **Found** in filesystem_apt's 26.04 review (20261210T021615Z, FAIL). The pre-24.04 arm inside local change #29 is
+  taken only on rhel9, which the 26.04 platform does not map. The arm kept os_branches' label "local change (current
+  code ...)", because that label was set first and every later status only filled an empty one. So the reviewer could
+  not found the true entry `not_on_platform`.
+- **Fix:** on a platform, an arm taken only on kinds it does not map is "not run on this platform", whether or not it
+  belongs to a local change. A local change's arm gets the suffix "; a local change's arm".
+- **Effect, measured:** every set's arm statuses dumped before and after. The default platform is unchanged (0 of 51
+  arms). On 26.04, 2 change: filesystem_apt :127-130 and caching_nameserver :51, both RedHat or pre-24.04 arms of local
+  changes.
+- Test: test_not_on_platform (a local change's arm).
