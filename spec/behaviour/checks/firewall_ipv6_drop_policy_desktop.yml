@@ -217,7 +217,7 @@ checks:
     install -d -m 0755 /etc/sddm.conf.d
     printf '[Autologin]\nUser=p8testlogin\nSession=plasma\nRelogin=false\n' > /etc/sddm.conf.d/zz-p8test-login.conf
     systemctl restart sddm
-    up=no; for i in $(seq 180); do if who | awk '{print $1}' | grep -qx p8testlogin && pgrep -u p8testlogin -x plasmashell >/dev/null; then up=yes; break; fi; sleep 1; done
+    up=no; for i in $(seq 180); do if loginctl list-sessions --no-legend | awk '$3 == "p8testlogin" && $4 == "seat0" {f=1} END {exit !f}' && pgrep -u p8testlogin -x plasmashell >/dev/null; then up=yes; break; fi; sleep 1; done
     echo "session up: $up" > /run/p8test-login.txt
   effect: |
     cat /run/p8test-login.txt
