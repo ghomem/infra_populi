@@ -134,9 +134,9 @@ The pass continues through these; each is escalated here in full and listed in t
   26.04 node does, as shipped.
 - **Production:** the rule is the baseline's, and with older puppetlabs-firewall releases the default proto was tcp as
   well. So a production host that applies this class and resolves through the stub (node_base leaves resolv.conf alone
-  by default) would lose DNS today. Whether production hosting nodes use the stub or a static resolv.conf was not read.
+  by default) would lose DNS today. Measured since: no production node statement declares firewall_addon_hosting (fleet_variants.py, 0 statements), so no production host is affected today.
 - **Options:**
   1. `proto => 'all'` on rule 149, as its name says (a policy-B change to a production firewall rule).
   2. A rule accepting UDP from source port 53 on lo.
   3. Leave it; add a cutover check that hosting nodes use a static resolv.conf.
-- **Recommended:** 1, with a before/after on both releases. It changes a production firewall rule, so it waits for HQ.
+- **Recommended:** 1, with a before/after on both releases. No production statement declares the class, but it changes the class's rule set, so it waits for HQ.
