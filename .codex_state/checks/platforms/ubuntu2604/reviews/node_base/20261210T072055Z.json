@@ -1,0 +1,354 @@
+{
+ "class": "node_base",
+ "at": "20261210T072055Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one @ manifests/firewall_secure.pp:87: in strict mode the only INPUT rule for port 22 is rule 100 per whitelisted source (:82-84), the LIMIT_OVERALL chain gets only 117 DROP and nothing jumps to it, and INPUT's policy is drop (:44-50); so a connect from the prod fixture's acl entry 192.0.2.3 gets in and one from the unlisted 192.0.2.2 is dropped, which is what the probe expects",
+  "prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one @ manifests/node_base.pp:4: ssh_strict defaults to false; the prod params fixture sets it true and node_base forwards it to firewall_secure's strict at :101, so this run takes the strict arm that the probe observes in effect (listed in, unlisted dropped)",
+  "prod-two-unmanaged-rules-are-planted @ manifests/node_base.pp:101: the line forwards strict_purge and ignore_patterns to firewall_secure; this check is the setup (two hand-added INPUT rules, one matching the fixture's pattern p8test-keep, effect counts 2) for prod-the-agent-run-keeps-the-matching-rule, which then sees firewall_secure:40-45's ignore regex keep the matching rule and purge the other; the setup expects only what its action creates, which is right for a setup step",
+  "purpose covered: Reviewer run 20261210T071255Z on ubuntu2604 ALL_PASS: base run (10 checks, all negatives failing clean, the invariant passing clean, all passing applied, the ssh mismatch failing as required) and prod run (5 checks plus the after-reboot check); the rhel variant is not run on this platform (rhel9 unmapped) and is not counted as a pass. The checks test the class doing its job on 26.04: SSH negotiation refuses a non-node_base kex and gives keys only, root refused; the firewall drops by default and a listed source bypasses the SSH limits while an unlisted one is cut to the burst; strict mode admits only the acl; the ignore pattern survives the purge on the agent run; the boot run really runs the agent after a reboot; unattended-upgrades absent; apt scripts in server mode; tools restricted to sudo; ntpsec (local change #30's true arm, 26.04) keeps time from the Hiera server; DNS left alone. Every OS arm 26.04 kinds take is exercised by a check of a run on ubuntu2604; the RedHat arms (61-76, 110-112, 125-127, 135-148) and the selector's default arm (158) are taken only on kinds this platform does not map and are judged on the default platform. The accepted_gap row lists node_base parameters no production statement sets (fleet usage: production sets only ssh_acl, ssh_strict, firewall_strict_purge, firewall_ignore_patterns, run_puppet_on_boot, all exercised here); nothing the lab can test hides behind it. Left out: the RedHat outcomes on this platform (no RHEL kind mapped)."
+ ],
+ "review_s": 480.9,
+ "check_file_sha256": "632ffb9b05580c4876439d780fafc48b16437a799e8b9d9a83dc743689384f52",
+ "content_sha256": "632ffb9b05580c4876439d780fafc48b16437a799e8b9d9a83dc743689384f52",
+ "reviewer_result": "20261210T071255Z-reviewer",
+ "author_result": "20261210T061013Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "a62fcbfa-c371-4445-ba75-567b62b4eedb",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "a62fcbfa-c371-4445-ba75-567b62b4eedb",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "61-76",
+   "arm": "if $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "110-112",
+   "arm": "if $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "112-120",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check the-base-components-are-all-applied (base run on ubuntu2604)",
+    "exercised: check the-apt-scripts-are-in-server-mode (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "125-127",
+   "arm": "if $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "127-129",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check the-tools-are-restricted-to-the-hiera-group (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "135-148",
+   "arm": "if $facts['os']['family'] == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "148-161",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check ntp-keeps-the-time (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "157-157",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? true",
+   "taken_on": [
+    "gnome2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "ubuntu2604"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": [
+    "exercised: check ntp-keeps-the-time (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "158-158",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "kubuntu",
+    "puppetserver",
+    "rhel9",
+    "ubuntu",
+    "ubuntu2"
+   ],
+   "status": "not run on this platform (taken only on dc, gnome, kubuntu, puppetserver, rhel9, ubuntu, ubuntu2, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "ssh_acl",
+   "run": "base",
+   "production": "37",
+   "status": "effect shown",
+   "by": [
+    "state: the-base-components-are-all-applied",
+    "state: the-firewall-is-firewall-secure-with-the-acl",
+    "effect: a-listed-source-bypasses-the-ssh-limits"
+   ]
+  },
+  {
+   "param": "ssh_strict",
+   "run": "prod",
+   "production": "37",
+   "status": "effect shown",
+   "by": [
+    "state: production-parameters-strict-keep-and-boot-run",
+    "effect: prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one",
+    "effect: prod-after-a-reboot-the-boot-ran-the-agent",
+    "effect: prod-two-unmanaged-rules-are-planted",
+    "effect: prod-the-agent-run-keeps-the-matching-rule"
+   ]
+  },
+  {
+   "param": "firewall_strict_purge",
+   "run": "prod",
+   "production": "11",
+   "status": "effect shown",
+   "by": [
+    "state: production-parameters-strict-keep-and-boot-run",
+    "effect: prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one",
+    "effect: prod-after-a-reboot-the-boot-ran-the-agent",
+    "effect: prod-two-unmanaged-rules-are-planted",
+    "effect: prod-the-agent-run-keeps-the-matching-rule"
+   ]
+  },
+  {
+   "param": "firewall_ignore_patterns",
+   "run": "prod",
+   "production": "11",
+   "status": "effect shown",
+   "by": [
+    "state: production-parameters-strict-keep-and-boot-run",
+    "effect: prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one",
+    "effect: prod-after-a-reboot-the-boot-ran-the-agent",
+    "effect: prod-two-unmanaged-rules-are-planted",
+    "effect: prod-the-agent-run-keeps-the-matching-rule"
+   ]
+  },
+  {
+   "param": "run_puppet_on_boot",
+   "run": "prod",
+   "production": "2",
+   "status": "effect shown",
+   "by": [
+    "state: production-parameters-strict-keep-and-boot-run",
+    "effect: prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one",
+    "effect: prod-after-a-reboot-the-boot-ran-the-agent",
+    "effect: prod-two-unmanaged-rules-are-planted",
+    "effect: prod-the-agent-run-keeps-the-matching-rule"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/node_base.pp:61-76",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:110-112",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:112-120",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-apt-scripts-are-in-server-mode",
+    "observes": "filesystem_apt applied with server_mode true on ubuntu2604: the surface script lists nginx-core/postfix/rsyslog-gnutls and not firefox, no desktop link (the-base-components-are-all-applied also sees the lib64 link /usr/lib64/nagios and apt-update-pkg.sh)"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:125-127",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:127-129",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-tools-are-restricted-to-the-hiera-group",
+    "observes": "wget, curl and ssh owned root:sudo mode 750 on ubuntu2604, sudo being filesystem::restricted_group_ubuntu"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:135-148",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:148-161",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "ntp-keeps-the-time",
+    "observes": "the non-RedHat arm's ntp class on ubuntu2604: ntpsec active, /etc/ntpsec/ntp.conf holding the Hiera server pt.pool.ntp.org, a source selected with offset under 1 s"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:157-157",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "ntp-keeps-the-time",
+    "observes": "local change #30's true arm on ubuntu2604 (26.04 > 24.04): the ntp class gets package ntpsec and config /etc/ntpsec/ntp.conf; the check sees the ntpsec service active with that config file carrying the Hiera server and synchronising"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:158-158",
+   "tool_status": "not run on this platform (taken only on dc, gnome, kubuntu, puppetserver, rhel9, ubuntu, ubuntu2, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "param base ssh_acl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-listed-source-bypasses-the-ssh-limits",
+    "observes": "192.0.2.3 from the base run's ssh_acl reaches rule 100: 20 of 20 simultaneous SSH connects from it get in, while the unlisted 192.0.2.2 is cut to the burst of 5"
+   }
+  },
+  {
+   "item": "param prod ssh_strict",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one",
+    "observes": "strict mode: a TCP connect to port 22 from the listed 192.0.2.3 gets in and one from the unlisted 192.0.2.2 is dropped"
+   }
+  },
+  {
+   "item": "param prod firewall_strict_purge",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-the-agent-run-keeps-the-matching-rule",
+    "observes": "with strict_purge false and an ignore pattern, the node's agent run purges the unmanaged p8test-other rule and keeps p8test-keep-me (the planted rules of prod-two-unmanaged-rules-are-planted)"
+   }
+  },
+  {
+   "item": "param prod firewall_ignore_patterns",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-the-agent-run-keeps-the-matching-rule",
+    "observes": "the rule whose comment matches the ignore pattern p8test-keep survives the agent run (kept: 1) while the non-matching unmanaged rule is purged (other: 0)"
+   }
+  },
+  {
+   "item": "param prod run_puppet_on_boot",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-after-a-reboot-the-boot-ran-the-agent",
+    "observes": "after a real reboot puppet_boot_run.service ran this boot with result success, its log is this boot's, it ran the agent once, the agent applied its catalog, and last_run is from this boot"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
