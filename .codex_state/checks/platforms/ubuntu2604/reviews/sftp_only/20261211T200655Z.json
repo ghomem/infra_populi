@@ -1,0 +1,139 @@
+{
+ "class": "sftp_only",
+ "at": "20261211T200655Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "sftp-works-in-the-jail-and-nothing-else @ manifests/sftp_only.pp:66-71: the deny block (Match User p8testuser, Address *,!127.0.0.1 -> DenyUsers) must refuse a login from ::1; the probe's key login from ::1 expects 'refused', while the same key from 127.0.0.1 gets in, so the refusal is the deny block, not the key or group",
+  "allow-block-from-the-whitelist @ manifests/sftp_only.pp:49-58: under the params fixture (directory /srv/p8test-jail/upload, whitelist 127.0.0.1, umask and password_authentication defaults) the lines give ChrootDirectory=dirname=/srv/p8test-jail, ForceCommand 'internal-sftp -d upload -u 007', PasswordAuthentication no, AllowTcpForwarding/X11Forwarding no: exactly the expected sshd -T output; the mismatch varies only the user (p8testother), which no block matches, so the verdict must change",
+  "sftp-works-in-the-jail-and-nothing-else @ manifests/sftp_only.pp:49-58: the chroot to the parent shows as a jail root listing only /upload, -d upload as the upload landing in /srv/p8test-jail/upload, -u 007 as mode 640 of a curl upload requested 0644, and the forced internal-sftp as an ssh command refused with 'allows sftp connections only'; mutates declares the sessions, the uploaded file and out.txt, and the effect reads the recorded outcomes plus stat, not the action's own output",
+  "purpose covered: The purpose matches the baseline header (lines 1-3, warnings 1-3) and code: an SFTP-only jail for one user from whitelisted addresses. On ubuntu2604 the base run tests it end to end: sshd's effective config for the user from the whitelisted and a non-listed address (allow and deny blocks, both with mismatch controls), a real SFTP upload and listing inside the chroot with the umask applied, a shell command refused, and a key login from ::1 refused. The open variant (ip_whitelist [], password_authentication yes) shows the jail from any address with no deny block and a password-only SFTP login from ::1 reaching the jail while ssh_secure's global PasswordAuthentication is no. No OS branches; all five run-set parameters are shown in effect (directory by the chroot listing and the upload's landing path, despite the tool's NOT SHOWN lead). umask is only at its default 007 (no fixture sets it), shown by the 640 file mode. Not covered and not claimed: a non-default umask and a multi-address whitelist (join with ',' and ',!'). Minor nit: open-an-sftp-user-with-a-password's mutates omits the /run/p8test-jail directory it creates (tmpfs; its output file is declared by the next check). Both my run and the platform's author run were ALL_PASS."
+ ],
+ "review_s": 189.8,
+ "check_file_sha256": "00435dcbd21aa28874840f33b7a8fceb4bae0131e5567918ea5cbecb486f05bb",
+ "content_sha256": "00435dcbd21aa28874840f33b7a8fceb4bae0131e5567918ea5cbecb486f05bb",
+ "reviewer_result": "20261211T200346Z-reviewer",
+ "author_result": "20261211T195816Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "d1ca1a44-093c-453b-ba45-d8d945be2cfa",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "d1ca1a44-093c-453b-ba45-d8d945be2cfa",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "user_name",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: allow-block-from-the-whitelist",
+    "rendering: deny-block-from-other-addresses",
+    "effect: an-sftp-user-and-its-jail",
+    "effect: sftp-works-in-the-jail-and-nothing-else"
+   ]
+  },
+  {
+   "param": "ip_whitelist",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: allow-block-from-the-whitelist",
+    "rendering: deny-block-from-other-addresses",
+    "effect: an-sftp-user-and-its-jail",
+    "effect: sftp-works-in-the-jail-and-nothing-else"
+   ]
+  },
+  {
+   "param": "directory",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "NOT SHOWN",
+   "by": []
+  },
+  {
+   "param": "ip_whitelist",
+   "run": "open",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: open-the-jail-from-any-address-with-passwords-and-no-deny-block",
+    "effect: open-an-sftp-user-with-a-password",
+    "effect: open-a-password-login-from-an-unlisted-address-reaches-the-jail"
+   ]
+  },
+  {
+   "param": "password_authentication",
+   "run": "open",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: open-the-jail-from-any-address-with-passwords-and-no-deny-block",
+    "effect: open-an-sftp-user-with-a-password",
+    "effect: open-a-password-login-from-an-unlisted-address-reaches-the-jail"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base user_name",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "sftp-works-in-the-jail-and-nothing-else",
+    "observes": "p8testuser (the user_name) logging in over SFTP from 127.0.0.1 is chrooted and forced into internal-sftp (jail root lists only /upload, an ssh command gets 'allows sftp connections only'); the block applies to that user, the mismatch of allow-block-from-the-whitelist shows another user is not matched"
+   }
+  },
+  {
+   "item": "param base ip_whitelist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "sftp-works-in-the-jail-and-nothing-else",
+    "observes": "from 127.0.0.1 (the whitelist) the SFTP login works in the jail; from ::1 (not listed) the key login is refused by the deny block"
+   }
+  },
+  {
+   "item": "param base directory",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "sftp-works-in-the-jail-and-nothing-else",
+    "observes": "directory /srv/p8test-jail/upload splits into the chroot /srv/p8test-jail (the jail root lists only /upload) and the start dir upload (the curl upload to /upload/ lands as /srv/p8test-jail/upload/p8test.txt); the tool's NOT SHOWN lead misses this"
+   }
+  },
+  {
+   "item": "param open ip_whitelist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "open-a-password-login-from-an-unlisted-address-reaches-the-jail",
+    "observes": "with ip_whitelist [] a login from ::1 (refused in the base run) gets in and lands in the jail (listing /upload, command refused): any address allowed, no deny block"
+   }
+  },
+  {
+   "item": "param open password_authentication",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "open-a-password-login-from-an-unlisted-address-reaches-the-jail",
+    "observes": "a password-only SFTP login (no key) succeeds while ssh_secure's global PasswordAuthentication is no (baseline ssh_secure.pp:6,43-44,66), so the match block's 'yes' takes effect"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
