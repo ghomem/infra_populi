@@ -1,0 +1,44 @@
+{
+ "class": "linux_policies_common",
+ "at": "20261211T213653Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "autostart-entry-runs-the-runner: manifest 27-31 declares /etc/xdg/autostart/linux-policies-user.desktop root 0644 from autostart.desktop.erb, whose line 4 is Exec=<linux_policies_dir>/COMMON/execute_linux_policies_user.sh autostart; the probe stats owner/mode and greps Exec= expecting root 644 and that path under localdir /opt/puppet-infrastructure with argument autostart",
+  "policies-tree-deployed (manifest 22-23): recurse => true with source puppet:///modules/.../linux-policies/ copies the module tree (COMMON/common, TMP/.placeholder, USER/.placeholder) into <localdir>/linux-policies; the probe hashes COMMON/common and tests both placeholders, which is what the recursive copy produces",
+  "policies-tree-deployed (files/linux-policies/COMMON/common whole file, sha256 96142acf...): the expected digest equals the baseline file's sha256, so the probe's sha256sum checks a byte-for-byte copy of exactly that file",
+  "purpose covered: Purpose (header: common files to execute linux policies, outputs the tree under localdir and the xdg autostart file) matches the baseline manifest's three resources. The checks test the tree deployed (digest + TMP/USER), the autostart entry's Exec line and mode, and the runner doing its job: run as root it executes an executable USER/root.sh (effect file written) and logs Executing under tag linuxint-policies-<caller>; run as nobody with no USER/nobody.sh it logs not found (template lines 8-16, both arms of the -x test). Mutating checks declare what they change, run the baseline's runner, and are judged on effects (file content, journal lines), not action output. Left out: the entry actually firing at a desktop log-in; the uncovered row states it honestly (class's set node is the server kind without a desktop session; a session runs only in a set's base run; lifted by that capability; exercised via linux_policies_user's set on kubuntu). No OS branches and no run parameters, so the coverage file has no items. All 4 checks failed on the clean node and passed after apply on the 26.04 ubuntu kind."
+ ],
+ "review_s": 84.8,
+ "check_file_sha256": "bd2f4929578a9715e951111b8180809cdd3d47e112cc7b355b74e196d7e5cce6",
+ "content_sha256": "bd2f4929578a9715e951111b8180809cdd3d47e112cc7b355b74e196d7e5cce6",
+ "reviewer_result": "20261211T213529Z-reviewer",
+ "author_result": "20261211T213106Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "ddd722bc-58c5-4fe1-8cb6-7c85f3bd808a",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "ddd722bc-58c5-4fe1-8cb6-7c85f3bd808a",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
