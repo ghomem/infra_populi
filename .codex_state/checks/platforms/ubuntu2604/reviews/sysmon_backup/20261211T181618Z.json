@@ -1,0 +1,44 @@
+{
+ "class": "sysmon_backup",
+ "at": "20261211T181618Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-failed-run-is-loud: backup.pp:21-28 is the cron that runs ${bindir}/backup-${title}.sh as root; the action runs exactly that script as root with the backup directory full, and the effect reads the exit code, the stderr file, the journal and the kept 12-day-old archive, not the action's own output; the loud failure itself is local change #15 (template lines 34-41 now), which the baseline cannot cite",
+  "the-backup-directory-exists: template:31 writes the archive into $BACKDIR, so the target directory must exist; root root 755 matches the directory local change #14 declares in backup.pp (owner $user default root, mode 0755); the probe stats {{LOCALDIR}}/backup/sysmon, the rendered sysmon::backdir",
+  "script-carries-the-sysmon-keys: template:15 renders COMPRESSION=<%= @compression %>, and sysmon_backup.pp:10 looks sysmon::compression up with default_value true, which the lab Hiera leaves unset, so COMPRESSION=true is what the code produces; the grep reads the rendered assignments (FILETARGETDIRS quoted per local change #26, NC=10 from sysmon::backdays)",
+  "purpose covered: Purpose (nightly dated gzip tar of sysmon::basedir into sysmon::backdir, keeping backdays days) matches the baseline header and code. On ubuntu2604 the checks test the job itself: the script and root's 23:00 crontab entry, the backup directory, a run that exits 0 and writes a gzip archive restoring p8test.txt byte for byte, retention deleting only the prefix's >9-day archive (NC=10, DAYS=9) and keeping the 5-day one and another prefix's file, and a failed run that is loud and keeps old archives (local change #15). Left out, honestly: cron actually firing at 23:00 (no clock-controlled trigger in the runner) and sysmon::compression false (a Hiera key of a parameterless class; the lab applies against one Hiera and variants carry params fixtures only; the template's uncompressed arm is exercised by the backup define's own set). No OS branches and no run parameters: the coverage file has no items. My reviewer run 20261211T181451Z: clean phase all negatives failed, applied phase all 8 pass."
+ ],
+ "review_s": 87.1,
+ "check_file_sha256": "58cc6bc678aa7a9e3edcb29fd8f12b0172b322f86474e008db8f355cf0a6d96f",
+ "content_sha256": "58cc6bc678aa7a9e3edcb29fd8f12b0172b322f86474e008db8f355cf0a6d96f",
+ "reviewer_result": "20261211T181451Z-reviewer",
+ "author_result": "20261211T181018Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "3e9ce0f8-f9a4-4a4b-a54d-81f97608dab9",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "3e9ce0f8-f9a4-4a4b-a54d-81f97608dab9",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
