@@ -1,0 +1,170 @@
+{
+ "class": "caching_nameserver",
+ "at": "20261211T170638Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "on-redhat-named-runs-ipv4-only-without-global-ipv6 @ manifests/caching_nameserver.pp:7: the RedHat family condition is the arm whose selector (local change #9, line 51) sets OPTIONS=\"-4\" in /etc/sysconfig/named; the probe reads the global-IPv6 count and -4 in the running named's command line, which is what that arm produces on a host without 2000::/3; the check is the rhel variant's, not run on ubuntu2604",
+  "named-runs-with-a-valid-configuration @ manifests/caching_nameserver.pp:33-39: file $conf_file (/etc/bind/named.conf.options on the Debian arm) rendered from named.conf.options.erb, notifying named; the probe checks bind9 installed, named active, named-checkconf accepting the config and the template's allow-query-cache line present once in that file: what the lines declare",
+  "on-redhat-named-runs-ipv4-only-without-global-ipv6 @ manifests/caching_nameserver.pp:28-31: service named ensure running; the probe reads the running service's MainPID command line, so it needs the running named those lines declare (rhel variant, not run on this platform)",
+  "purpose covered: Purpose (a bind caching resolver for the node and the allowed networks, refusing others, restarted on a config change) matches the baseline header and code. On ubuntu2604 my run (20261211T170247Z-reviewer, ALL_PASS, every negative control failed clean) shows: bind9 installed, named active, named-checkconf ok; named IPv4-only (-4 in the cmdline, OPTIONS in /etc/default/named, local change #9); recursion from 127.0.0.1 with a lower TTL on the repeat (cache); www.debian.org/www.kernel.org NOERROR cold after rndc flush; from the peer (ubuntu2) a source inside allowed_networks 192.168.56.0/25 gets NOERROR and one outside gets REFUSED; a drifted options file is restored by the node's agent run (events: File content corrective + Service[named] refresh) with a new MainPID and one start in the journal. Left out: the RedHat arms (lines 7-14 and selector line 51) are the rhel variant's, not run on this platform (rhel9 unmapped), not counted as passing; the global-IPv6 branch is an honest uncovered row (no lab node has a 2000::/3 address, capability-lifted). No NOT COVERED arm; the only parameter (allowed_networks, production count 0) is shown in effect by the peer check."
+ ],
+ "review_s": 231.9,
+ "check_file_sha256": "dd27383c968d08348fc19afa40a93bd9f618134a2bf9dabe43eed143794e1f4c",
+ "content_sha256": "dd27383c968d08348fc19afa40a93bd9f618134a2bf9dabe43eed143794e1f4c",
+ "reviewer_result": "20261211T170247Z-reviewer",
+ "author_result": "20261211T165622Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "48fe14a1-66ff-4c79-89a0-1e45480e2b6e",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "48fe14a1-66ff-4c79-89a0-1e45480e2b6e",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "041af1f1-1ac1-49d1-89a1-60aa826dcd21",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "041af1f1-1ac1-49d1-89a1-60aa826dcd21",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/caching_nameserver.pp",
+   "lines": "7-14",
+   "arm": "if ( $facts['os']['family'] == 'RedHat' )",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/caching_nameserver.pp",
+   "lines": "15-21",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check named-runs-with-a-valid-configuration (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/caching_nameserver.pp",
+   "lines": "51-51",
+   "arm": "$facts['os']['family'] ? 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "by": []
+  },
+  {
+   "path": "manifests/caching_nameserver.pp",
+   "lines": "52-52",
+   "arm": "$facts['os']['family'] ? default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "allowed_networks",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: named-runs-ipv4-only-without-global-ipv6",
+    "effect: the-lab-nat-ipv6-route-is-removed",
+    "effect: the-names-that-failed-resolve-cold",
+    "effect: the-node-resolves-through-it-and-the-cache-answers-again",
+    "effect: the-peer-adds-an-allowed-and-an-outside-address",
+    "effect: an-allowed-client-is-answered-and-an-outside-one-refused"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/caching_nameserver.pp:7-14",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/caching_nameserver.pp:15-21",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "named-runs-with-a-valid-configuration",
+    "observes": "on ubuntu2604 the else arm's package bind9 is installed, the service named is active, and /etc/bind/named.conf.options (the arm's conf_file) holds the class's allow-query-cache and passes named-checkconf"
+   }
+  },
+  {
+   "item": "branch manifests/caching_nameserver.pp:51-51",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/caching_nameserver.pp:52-52",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "named-runs-ipv4-only-without-global-ipv6",
+    "observes": "on ubuntu2604 (no 2000::/3 address: count 0) /etc/default/named holds OPTIONS=\"-u bind -4\" and the running named's command line carries -4"
+   }
+  },
+  {
+   "item": "param base allowed_networks",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "an-allowed-client-is-answered-and-an-outside-one-refused",
+    "observes": "with allowed_networks [192.168.56.0/25], the peer's +100 address inside the /25 gets NOERROR from the node's host-only address and its +150 address outside it gets REFUSED: the effect of the listen-on/allow-query/allow-query-cache entries"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
