@@ -1,0 +1,43 @@
+{
+ "class": "sysmon_puppet_cert_status",
+ "at": "20261211T230343Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "script-and-dependency-installed: manifests/sysmon_puppet_cert_status.pp:3-4 declares package python3-yaml ensure present; the probe's dpkg-query expects 'python3-yaml install ok installed' (plus the script's root:root 755 digest of the module file, current file sha256 67a4d350... matches)",
+  "naemon-runs-it-through-sudo-and-another-account-is-refused: pp:21-24 sudo::conf priority 20 'naemon ALL=NOPASSWD:<localdir>/bin/check_puppet_cert_health.py'; the action runs the script as naemon through sudo -n (no password) and expects the OK line with rc 0, and as nobody (no rule) expects sudo's refusal rc 1: the effect of exactly that rule",
+  "critical-under-10-days: check_puppet_cert_health.py:40-42 prints 'Critical: certificate of %s will expire in %s' and exits 2 when the earliest expiry is under 10 days; with a 5-day fixture cert added the probe expects that line naming p8test-imminent, '4|5 days', rc 2; the local change #19 script (lines 54-56) keeps the threshold, line and exit code, only the expiry source and the 'N days' text are the ruled change",
+  "purpose covered: Purpose (Nagios check on the master for CA-signed cert expiry, run by naemon via sudo) matches the baseline manifest (package, 0755 root script, sudo::conf for naemon) and the script. Checks test it in effect: install + digest, sudoers drop-in valid, naemon actually runs it via sudo -n and gets the OK line while nobody is refused, unprivileged run refuses ('please run as root' rc 1, mismatch as root does not), and against a fixture CA signed dir the four Nagios states: OK 400 days rc 0, Warning 20 days rc 1, Critical 5 days rc 2, Critical has expired rc 2. Reviewer run 20261211T230130Z ALL_PASS, all negatives failed clean. No OS branches (RedHat ruled out of scope, HQ 2026-12-04 ruling 4) and no params set: coverage file is empty. Not tested: the local change's 'no signed certificates' error path and the Puppet<=6 fallback dir, neither part of the baseline purpose; a real puppetserver CA is stood in by fixture certs in the same directory, which is what the script reads."
+ ],
+ "review_s": 133.7,
+ "check_file_sha256": "4eddc5c23d15cffcd949ab63c1e2a3fde04f9e02da87ebcbaca23c3643d8d321",
+ "content_sha256": "4eddc5c23d15cffcd949ab63c1e2a3fde04f9e02da87ebcbaca23c3643d8d321",
+ "reviewer_result": "20261211T230130Z-reviewer",
+ "author_result": "20261211T225645Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "566a20d0-0dc1-46a9-a41d-25f2add5e2e0",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "566a20d0-0dc1-46a9-a41d-25f2add5e2e0",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
