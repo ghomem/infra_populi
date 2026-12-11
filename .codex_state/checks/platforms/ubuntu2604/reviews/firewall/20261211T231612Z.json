@@ -1,0 +1,53 @@
+{
+ "class": "firewall",
+ "at": "20261211T231612Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "an-unmanaged-rule-is-added: manifests/firewall.pp:27 resources{'firewall': purge => true} implies a hand-added INPUT rule is removed at the next run; the action appends exactly one tagged ACCEPT rule and the effect counts it (1) as the setup the purge check then reads as 0 after the agent run",
+  "the-next-agent-run-rebuilds-the-firewall: manifests/firewall.pp:56 '100 accept ssh' (with 30-31 drop policies and 34-37 icmp rule) declares those rules; after the flush and the node's agent run the effect reads INPUT/FORWARD DROP and exactly one '100 accept ssh' and one '000 accept all icmp' rule, which is what the catalog re-establishes",
+  "the-flush-script-clears-every-rule: files/iptables/iptables-flush.sh (sha256 af2e05ea...) sets INPUT/OUTPUT/FORWARD ACCEPT and flushes nat, mangle and filter (-F, -X) for v4 and v6; the action runs the installed script, the effect confirms it is the baseline file (root:root 755, same digest), counts 0 -A rules in filter/mangle/nat and reads INPUT/FORWARD ACCEPT, the script's own result rather than its output",
+  "purpose covered: Purpose matches the baseline header (DROP INPUT and FORWARD, OUTPUT allowed, SSH and ICMP in) and the code (purge, flush script, rules 000-003, 100). On 26.04 the reviewer run (20261211T231311Z) was ALL_PASS: policies read from iptables; from the peer ICMP and SSH get in while a listening port 8888 is dropped; loopback reaches 8888; rule 003's counter rises over an outbound connection whose replies get in; a hand-added rule is purged by the next agent run; the flush script empties every table and the next agent run rebuilds policies and rules; the saved rules.v4 equals the running set with netfilter-persistent enabled. Left out: rule 002 (reject 127.0.0.0/8 on a non-lo interface), an uncovered row whose evidence (firewall_secure_extra's 3 hand-built frames counted none, with route_localnet 0 and 1) shows the lab lacks a frame path, lifted by a named capability; honest. No OS branches and no params fixture parameters: the coverage file has no items."
+ ],
+ "review_s": 181.4,
+ "check_file_sha256": "8e50153fb2d38ddc8ac89c299a3343623dcdaff4ce4294a37d653b5c1d653955",
+ "content_sha256": "8e50153fb2d38ddc8ac89c299a3343623dcdaff4ce4294a37d653b5c1d653955",
+ "reviewer_result": "20261211T231311Z-reviewer",
+ "author_result": "20261211T230716Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "615b3299-a705-4f97-9ff4-5338cf95dcbf",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "615b3299-a705-4f97-9ff4-5338cf95dcbf",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "447fa0fa-011d-4574-9162-2899b08a5b7f",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "447fa0fa-011d-4574-9162-2899b08a5b7f",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
