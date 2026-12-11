@@ -1,0 +1,86 @@
+{
+ "class": "ssl_nginx_domain",
+ "at": "20261211T162233Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-agent-run-restores-the-bundle-and-restarts-nginx-once: ssl_base.pp:10 'The service is restarted if the certificate changes' (with concat notify => Service at 100-107); the effect reads that the hand drift line is gone from the bundle after the agent run, nginx has a new main PID and exactly one 'Started nginx.service' since the noted cursor: that is the restart the line declares",
+  "the-key-is-private-and-matches-the-certificate: ssl_base.pp:77-78 make the key ${ssl_private_dir}/${myprefix}.key from extra_files/ssl/${myprefix}.key; with the Debian default dir and sslprefix p8test that is /etc/ssl/private/p8test.key, the probe reads it there (root:root 0600 from 85-92) and checks its public key is the bundle's first certificate's; the mismatch swaps in the second certificate, which must change the verdict",
+  "the-agent-run-restores-the-key-and-restarts-nginx-once: ssl_base.pp:84-92 file key with source and notify => Service[nginx]; the effect shows the drifted key restored from its source after the agent run and nginx restarted exactly once (new PID, one start in the journal)",
+  "purpose covered: Purpose (nginx gets the domain's key and leaf+intermediate bundle through ssl_base and is restarted when either changes) matches the baseline define and ssl_base. On ubuntu2604 the checks test it end to end: key path/mode and key-cert match, bundle order and chain verification, nginx actually serving the pair over TLS with the chain, and one restart after each of key and bundle drift (agent run). The letsencrypt variant (19 production statements) tests the .pem key/bundle and nginx serving them. The rhel variant (ssl_base's RedHat arm, /etc/pki/tls/private) uses node kind rhel9, which ubuntu2604 does not map: not run on this platform, not counted as a pass. ssl_nginx_domain's own manifest has no OS branches; both parameters are shown in effect by an nginx TLS-serving check of the run that sets them. Nothing the lab can exercise on this platform is left out."
+ ],
+ "review_s": 353.2,
+ "check_file_sha256": "393496f625b3f85c96e6d39d9fe11cbc7e482ab47b6079b33421486c7d8377ae",
+ "content_sha256": "393496f625b3f85c96e6d39d9fe11cbc7e482ab47b6079b33421486c7d8377ae",
+ "reviewer_result": "20261211T161640Z-reviewer",
+ "author_result": "20261210T162823Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "313d055d-4b37-4672-a486-081b21fcc19b",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "313d055d-4b37-4672-a486-081b21fcc19b",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "sslprefix",
+   "run": "base",
+   "production": "18",
+   "status": "effect shown",
+   "by": [
+    "rendering: the-key-is-private-and-matches-the-certificate",
+    "effect: the-bundle-is-the-leaf-then-its-issuer",
+    "effect: nginx-serves-tls-with-the-pair"
+   ]
+  },
+  {
+   "param": "letsencrypt_certificate",
+   "run": "letsencrypt",
+   "production": "19",
+   "status": "effect shown",
+   "by": [
+    "rendering: letsencrypt-key-is-private-and-matches-the-certificate",
+    "effect: letsencrypt-bundle-is-the-leaf-then-its-chain",
+    "effect: letsencrypt-pair-served-by-nginx"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base sslprefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "nginx-serves-tls-with-the-pair",
+    "observes": "nginx, configured with /etc/ssl/certs/p8test.nginx.bundle.crt and /etc/ssl/private/p8test.key (the paths ssl_base builds from sslprefix p8test), serves a two-certificate chain for p8test.invalid that verifies, so the prefix-named key and bundle deployed from the p8test sources are the working pair"
+   }
+  },
+  {
+   "item": "param letsencrypt letsencrypt_certificate",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "letsencrypt-pair-served-by-nginx",
+    "observes": "in the letsencrypt run (letsencrypt_certificate true) nginx, configured with the .pem names that only the true arm of ssl_base produces (p8test.nginx.bundle.pem, p8test-key.pem), serves the leaf then the chain certificate and the chain verifies"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
