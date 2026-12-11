@@ -1,0 +1,324 @@
+{
+ "class": "ssl_nginx_domain",
+ "role": "reviewer",
+ "at": "20261210T163423Z",
+ "platform": "ubuntu2604",
+ "runner": "3afac9e4",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "check_file_sha256": "393496f625b3f85c96e6d39d9fe11cbc7e482ab47b6079b33421486c7d8377ae",
+ "content_sha256": "393496f625b3f85c96e6d39d9fe11cbc7e482ab47b6079b33421486c7d8377ae",
+ "valid": true,
+ "problems": [],
+ "clean": [
+  {
+   "id": "the-key-is-private-and-matches-the-certificate",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "key-matches-certificate\n",
+   "stderr": "stat: cannot statx '/etc/ssl/private/p8test.key': No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "the-bundle-is-the-leaf-then-its-issuer",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "Error loading file /dev/fd/63\n400792F9BE710000:error:05800087:x509 certificate routines:X509_load_cert_file_ex:no certificate found:../crypto/x509/by_file.c:153:\n",
+   "stderr": "stat: cannot statx '/etc/ssl/certs/p8test.nginx.bundle.crt': No such file or directory\ngrep: /etc/ssl/certs/p8test.nginx.bundle.crt: No such file or directory\nawk: fatal: cannot open file `/etc/ssl/certs/p8test.nginx.bundle.crt' for reading: No such file or directory\nCould not find certificate from <stdin>\nawk: fatal: cannot open file `/etc/ssl/certs/p8test.nginx.bundle.crt' for reading: No such file or directory\nCould not find certificate from <stdin>\nawk: fatal: cannot open file `/etc/ssl/certs/p8test.nginx.bundle.crt' for reading: No such file or directory\nawk: fatal: cannot open file `/etc/ssl/certs/p8test.nginx.bundle.crt' for reading: No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "nginx-serves-tls-with-the-pair",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "certificates served: 0\nError loading file /dev/fd/63\n40A7692104730000:error:05800087:x509 certificate routines:X509_load_cert_file_ex:no certificate found:../crypto/x509/by_file.c:153:\n",
+   "stderr": "Could not find certificate from <stdin>\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-bundle-alone-drifts",
+   "control": "negative",
+   "rc": 2,
+   "passed": false,
+   "stdout": "",
+   "stderr": "grep: /etc/ssl/certs/p8test.nginx.bundle.crt: No such file or directory\ngrep: /run/p8test-ssl/before-bundle: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-agent-run-restores-the-bundle-and-restarts-nginx-once",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "0\n",
+   "stderr": "grep: /etc/ssl/certs/p8test.nginx.bundle.crt: No such file or directory\nbash: line 97: /run/p8test-ssl/before-bundle: No such file or directory\nFailed to seek to cursor: Invalid argument\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-key-alone-drifts",
+   "control": "negative",
+   "rc": 2,
+   "passed": false,
+   "stdout": "",
+   "stderr": "grep: /etc/ssl/private/p8test.key: No such file or directory\ngrep: /run/p8test-ssl/before-key: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-agent-run-restores-the-key-and-restarts-nginx-once",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "0\n",
+   "stderr": "grep: /etc/ssl/private/p8test.key: No such file or directory\nbash: line 97: /run/p8test-ssl/before-key: No such file or directory\nFailed to seek to cursor: Invalid argument\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  }
+ ],
+ "apply": {
+  "rc": 0,
+  "green": true,
+  "node_fresh": true,
+  "tail": "0;32mInfo: Concat[/etc/ssl/certs/p8test.nginx.bundle.crt]: Scheduling refresh of Service[nginx]\u001b[0m\n\u001b[mNotice: /Stage[main]/Nginx::Service/Service[nginx]: Triggered 'refresh' from 3 events\u001b[0m\n\u001b[mNotice: Applied catalog in 17.22 seconds\u001b[0m\nRUN1_EVENTS: 12 catalog, 5 pluginsync (rc 2; node NOT reverted first)\n\u001b[0;32mInfo: Using environment 'production'\u001b[0m\n\u001b[0;32mInfo: Retrieving pluginfacts\u001b[0m\n\u001b[0;32mInfo: Retrieving plugin\u001b[0m\n\u001b[0;32mInfo: Loading facts\u001b[0m\n\u001b[mNotice: Requesting catalog from puppet8master.example.com:8140 (192.168.56.10)\u001b[0m\n\u001b[mNotice: Catalog compiled by puppet8master\u001b[0m\n\u001b[0;32mInfo: Caching catalog for p8lab-ubuntu2604\u001b[0m\n\u001b[0;32mInfo: Applying configuration version '1796920525'\u001b[0m\n\u001b[mNotice: Applied catalog in 0.52 seconds\u001b[0m\nCOVERAGE infra_populi::ssl_nginx_domain: 5 concrete resources (+4 defined-type instances)\n  Infra_populi::Ssl_nginx_domain[ssl_nginx_domain]\n  Infra_populi::Ssl_base[ssl_p8test]\n  File[/etc/ssl/private/p8test.key]\n  Concat[/etc/ssl/certs/p8test.nginx.bundle.crt]\n  Concat::Fragment[first_certificate_p8test]\n  Concat::Fragment[intermediate_certificates_p8test]\n  Concat_file[/etc/ssl/certs/p8test.nginx.bundle.crt]\n  Concat_fragment[first_certificate_p8test]\n  Concat_fragment[intermediate_certificates_p8test]\nGREEN: run 2 exited 0 with no change events (gate v2).\nGREEN_STAMP ssl_nginx_domain 0d2b4558f3fd\n\nNODE_FRESH: yes (boot 5faad06a of the latest revert, no agent run since)\nGREEN: run 2 exited 0 with no change events (gate v2).\n\n"
+ },
+ "applied": [
+  {
+   "id": "the-key-is-private-and-matches-the-certificate",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "root:root 600\nkey-matches-certificate\n",
+   "stderr": "",
+   "mismatch": {
+    "varies": "the certificate compared (the bundle's second one, the issuer's, instead of the first)",
+    "rc": 0,
+    "passed": false,
+    "stdout": "root:root 600\nkey-does-not-match\n",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "the-bundle-is-the-leaf-then-its-issuer",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "root:root 644\n2\np8test.invalid\np8test throwaway CA\nOK\n",
+   "stderr": "",
+   "mismatch": {
+    "varies": "the trust anchor (the system CA bundle instead of the bundle's second certificate), which did not sign the server's certificate",
+    "rc": 0,
+    "passed": false,
+    "stdout": "root:root 644\n2\np8test.invalid\np8test throwaway CA\nverification failed\n",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "nginx-serves-tls-with-the-pair",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "certificates served: 2\nserved: p8test.invalid\nchain: OK\n",
+   "stderr": "",
+   "mutating": true,
+   "action": {
+    "mutates": "adds /etc/nginx/conf.d/p8test-tls.conf (a TLS server on 127.0.0.1:8443 with the bundle and key) and reloads nginx",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "the-bundle-alone-drifts",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "1\nnoted\n",
+   "stderr": "",
+   "mutating": true,
+   "action": {
+    "mutates": "notes nginx's main PID and its journal cursor in /run/p8test-ssl/before-bundle, then appends a comment line to /etc/ssl/certs/p8test.nginx.bundle.crt on the node",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "the-agent-run-restores-the-bundle-and-restarts-nginx-once",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "0\nrestarted\n1\n",
+   "stderr": "",
+   "mutating": true,
+   "action": {
+    "mutates": "none beyond reading the bundle, nginx's state and its journal (declared mutating so it runs after the node's agent run)",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "the-key-alone-drifts",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "1\nnoted\n",
+   "stderr": "",
+   "mutating": true,
+   "action": {
+    "mutates": "notes nginx's main PID and its journal cursor in /run/p8test-ssl/before-key, then appends a comment line to /etc/ssl/private/p8test.key on the node",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "the-agent-run-restores-the-key-and-restarts-nginx-once",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "0\nrestarted\n1\n",
+   "stderr": "",
+   "mutating": true,
+   "action": {
+    "mutates": "none beyond reading the key, nginx's state and its journal (declared mutating so it runs after the node's agent run)",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  }
+ ],
+ "findings": [],
+ "not_run": [],
+ "outcome": "ENVIRONMENT_FAILED",
+ "node": "ubuntu2604",
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "5faad06a-5ab2-4285-9a00-cbd2a9f7b364",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "5faad06a-5ab2-4285-9a00-cbd2a9f7b364",
+   "fresh": true
+  }
+ },
+ "node_agent": {
+  "the-bundle-alone-drifts": {
+   "rc": 2,
+   "events": [
+    "\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Ssl_nginx_domain[ssl_nginx_domain]/Infra_populi::Ssl_base[ssl_p8test]/Concat[/etc/ssl/certs/p8test.nginx.bundle.crt]/File[/etc/ssl/certs/p8test.nginx.bundle.crt]/content:",
+    "\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Ssl_nginx_domain[ssl_nginx_domain]/Infra_populi::Ssl_base[ssl_p8test]/Concat[/etc/ssl/certs/p8test.nginx.bundle.crt]/File[/etc/ssl/certs/p8test.nginx.bundle.crt]/content:",
+    "\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Ssl_nginx_domain[ssl_nginx_domain]/Infra_populi::Ssl_base[ssl_p8test]/Concat[/etc/ssl/certs/p8test.nginx.bundle.crt]/File[/etc/ssl/certs/p8test.nginx.bundle.crt]/content: content changed '{sha256}9b9d30b093df8948cb810b53f4ae761accca5a3218709d43e8d05572953cbad7' to '{sha256}64c8e981bfdf7643011046f7595d98ed8526179230964dee98603cedf223dab4' (corrective)\u001b[0m",
+    "\u001b[0;32mInfo: Concat[/etc/ssl/certs/p8test.nginx.bundle.crt]: Scheduling refresh of Service[nginx]\u001b[0m",
+    "\u001b[mNotice: /Stage[main]/Nginx::Service/Service[nginx]: Triggered 'refresh' from 1 event\u001b[0m"
+   ],
+   "errors": [],
+   "tail": "A==\n -----END CERTIFICATE-----\n-# p8test drift\n\u001b[0m\n\u001b[0;32mInfo: Computing checksum on file /etc/ssl/certs/p8test.nginx.bundle.crt\u001b[0m\n\u001b[0;32mInfo: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Ssl_nginx_domain[ssl_nginx_domain]/Infra_populi::Ssl_base[ssl_p8test]/Concat[/etc/ssl/certs/p8test.nginx.bundle.crt]/File[/etc/ssl/certs/p8test.nginx.bundle.crt]: Filebucketed /etc/ssl/certs/p8test.nginx.bundle.crt to puppet with sum 9b9d30b093df8948cb810b53f4ae761accca5a3218709d43e8d05572953cbad7\u001b[0m\n\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Ssl_nginx_domain[ssl_nginx_domain]/Infra_populi::Ssl_base[ssl_p8test]/Concat[/etc/ssl/certs/p8test.nginx.bundle.crt]/File[/etc/ssl/certs/p8test.nginx.bundle.crt]/content: \n\u001b[0m\n\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Ssl_nginx_domain[ssl_nginx_domain]/Infra_populi::Ssl_base[ssl_p8test]/Concat[/etc/ssl/certs/p8test.nginx.bundle.crt]/File[/etc/ssl/certs/p8test.nginx.bundle.crt]/content: content changed '{sha256}9b9d30b093df8948cb810b53f4ae761accca5a3218709d43e8d05572953cbad7' to '{sha256}64c8e981bfdf7643011046f7595d98ed8526179230964dee98603cedf223dab4' (corrective)\u001b[0m\n\u001b[0;32mInfo: Concat[/etc/ssl/certs/p8test.nginx.bundle.crt]: Scheduling refresh of Service[nginx]\u001b[0m\n\u001b[mNotice: /Stage[main]/Nginx::Service/Service[nginx]: Triggered 'refresh' from 1 event\u001b[0m\n\u001b[mNotice: Applied catalog in 0.88 seconds\u001b[0m\nAGENT_RC=2\nCHANGED File[/etc/ssl/certs/p8test.nginx.bundle.crt]\nCHANGED Service[nginx]\n"
+  },
+  "the-key-alone-drifts": {
+   "rc": 2,
+   "events": [
+    "\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Ssl_nginx_domain[ssl_nginx_domain]/Infra_populi::Ssl_base[ssl_p8test]/File[/etc/ssl/private/p8test.key]/content:",
+    "\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Ssl_nginx_domain[ssl_nginx_domain]/Infra_populi::Ssl_base[ssl_p8test]/File[/etc/ssl/private/p8test.key]/content:",
+    "\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Ssl_nginx_domain[ssl_nginx_domain]/Infra_populi::Ssl_base[ssl_p8test]/File[/etc/ssl/private/p8test.key]/content: content changed '{sha256}7708533a6c9866606b1000256ccfdcb6e57e399d6aec100f69d0c0f1a57933ce' to '{sha256}1408355e23bf8f52551c5dc0f4d7781e7797279b8b37a40379d5f1140fcc0854' (corrective)\u001b[0m",
+    "\u001b[0;32mInfo: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Ssl_nginx_domain[ssl_nginx_domain]/Infra_populi::Ssl_base[ssl_p8test]/File[/etc/ssl/private/p8test.key]: Scheduling refresh of Service[nginx]\u001b[0m",
+    "\u001b[mNotice: /Stage[main]/Nginx::Service/Service[nginx]: Triggered 'refresh' from 1 event\u001b[0m"
+   ],
+   "errors": [],
+   "tail": "onfiguration version '1796920545'\u001b[0m\n\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Ssl_nginx_domain[ssl_nginx_domain]/Infra_populi::Ssl_base[ssl_p8test]/File[/etc/ssl/private/p8test.key]/content: \n--- /etc/ssl/private/p8test.key\t2026-12-10 16:35:39.275668550 +0000\n+++ /tmp/puppet-file20261210-2629-37fjwx\t2026-12-10 16:35:45.782586345 +0000\n@@ -26,4 +26,3 @@\n PHE1QTWb+GZaB0BOkb0j8kcCqKsoxhITtRmAqv3WMoQ5ObEJKnCjwVK2KDdwwXMk\n /vz/xblOPqQ6LV4VwXwLVlo=\n -----END PRIVATE KEY-----\n-# p8test drift\n\u001b[0m\n\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Ssl_nginx_domain[ssl_nginx_domain]/Infra_populi::Ssl_base[ssl_p8test]/File[/etc/ssl/private/p8test.key]/content: \n\u001b[0m\n\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Ssl_nginx_domain[ssl_nginx_domain]/Infra_populi::Ssl_base[ssl_p8test]/File[/etc/ssl/private/p8test.key]/content: content changed '{sha256}7708533a6c9866606b1000256ccfdcb6e57e399d6aec100f69d0c0f1a57933ce' to '{sha256}1408355e23bf8f52551c5dc0f4d7781e7797279b8b37a40379d5f1140fcc0854' (corrective)\u001b[0m\n\u001b[0;32mInfo: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Ssl_nginx_domain[ssl_nginx_domain]/Infra_populi::Ssl_base[ssl_p8test]/File[/etc/ssl/private/p8test.key]: Scheduling refresh of Service[nginx]\u001b[0m\n\u001b[mNotice: /Stage[main]/Nginx::Service/Service[nginx]: Triggered 'refresh' from 1 event\u001b[0m\n\u001b[mNotice: Applied catalog in 0.96 seconds\u001b[0m\nAGENT_RC=2\nCHANGED File[/etc/ssl/private/p8test.key]\nCHANGED Service[nginx]\n"
+  }
+ },
+ "variants": {
+  "letsencrypt": {
+   "name": "letsencrypt",
+   "node": "ubuntu",
+   "params": "letsencrypt",
+   "clean": [],
+   "apply": null,
+   "applied": [],
+   "findings": [],
+   "not_run": [],
+   "problems": [
+    "the provider gave no fresh ubuntu2604 node: b-ubuntu2604' (no internet or DNS):   Temporary failure resolving 'security.ubuntu.com'), and so did the fallback mirror http://mirrors.edge.kernel.org/ubuntu/ (apt-get update reported fetch failures on node 'p8lab-ubuntu2604' (no internet or DNS):   Temporary failure resolving 'apt.voxpupuli.org')."
+   ],
+   "valid": true,
+   "outcome": "ENVIRONMENT_FAILED"
+  },
+  "rhel": {
+   "name": "rhel",
+   "node": "rhel9",
+   "params": null,
+   "clean": [],
+   "apply": null,
+   "applied": [],
+   "findings": [],
+   "not_run": [],
+   "problems": [],
+   "valid": true,
+   "outcome": "NOT_RUN",
+   "not_run_reason": "not run on this platform (ubuntu2604): node kind rhel9"
+  }
+ },
+ "manifest_sha256": "234910efd790fcabf4d3741c7f7affe4cdb8c04cbd4a0a1461f4f37ed39acc38",
+ "outcomes": [
+  {
+   "outcome": "on Ubuntu the key is deployed to /etc/ssl/private/<prefix>.key, 0600, and it is the key of the deployed certificate",
+   "checks": [
+    "the-key-is-private-and-matches-the-certificate"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "the bundle /etc/ssl/certs/<prefix>.nginx.bundle.crt is the certificate then its intermediate",
+   "checks": [
+    "the-bundle-is-the-leaf-then-its-issuer"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "nginx serves TLS with the pair, sending the certificate and its intermediate",
+   "checks": [
+    "nginx-serves-tls-with-the-pair"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "nginx is restarted once when the key or certificate changes",
+   "checks": [
+    "the-bundle-alone-drifts",
+    "the-agent-run-restores-the-bundle-and-restarts-nginx-once",
+    "the-key-alone-drifts",
+    "the-agent-run-restores-the-key-and-restarts-nginx-once"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "on RedHat (ssl_base's CentOS/RHEL branch) the key goes to /etc/pki/tls/private",
+   "checks": [
+    "on-redhat-the-key-is-in-pki-tls-private"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "with a Let's Encrypt certificate (letsencrypt_certificate true, passed to ssl_base) the key is <prefix>-key.pem, 0600, the bundle <prefix>.nginx.bundle.pem is the certificate then its chain, and nginx serves that pair",
+   "checks": [
+    "letsencrypt-key-is-private-and-matches-the-certificate",
+    "letsencrypt-bundle-is-the-leaf-then-its-chain",
+    "letsencrypt-pair-served-by-nginx"
+   ],
+   "passed": false
+  }
+ ],
+ "duration_s": 151.9
+}
