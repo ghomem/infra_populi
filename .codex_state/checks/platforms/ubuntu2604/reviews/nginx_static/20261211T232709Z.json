@@ -1,0 +1,82 @@
+{
+ "class": "nginx_static",
+ "at": "20261211T232709Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "package-default-site-removed: nginx_static.pp:49 includes nginx_default_removal, whose baseline file resource (nginx_default_removal.pp:3-4) makes /etc/nginx/sites-enabled/default absent; the probe tests exactly that path is absent, and it is a sound invariant since the clean node has no nginx",
+  "nginx-config-valid: nginx_static.pp:51-53 declares nginx_static_domain for the fixture's domain/www_root, which renders nginx servers; nginx -t succeeding (rc 0, 'test is successful') tests that the generated configuration is accepted; negative on the clean node (no nginx)",
+  "http-serves-www-root-for-the-domain: nginx_static_domain.pp:287-291 declares static_http_<domain> with www_root and listen_port 80, present because ssl=false (141-143); the probe fetches a www_root file with Host p8test.example.com and compares sha256 with the file on disk; the mismatch changes only the Host to one with no server, which the default server answers 404, so the comparison must fail",
+  "purpose covered: Purpose (plain HTTP static serving with the class defaults, 404 default server, no listing, package default site removed) matches the baseline manifest: nginx_static.pp requires nginx_base, includes nginx_default_removal and declares nginx_static_domain with server_default_create=true and everything else defaulted (ssl false, redirects false, autoindex off). The header's 'bundles certificates via ssl_nginx' is not in the code (only via manage_ssl, false by default), so the purpose rightly omits it. Checks test behaviour, not only files: content served byte for byte over HTTP for the domain (with a Host mismatch), any other Host gets 404 for an existing file (with a mismatch on the domain's Host giving 200), a directory without index answers 403 and no 'Index of', nginx -t passes, and the default site is gone. The uncovered accepted_gap row lists the non-default parameter variants (ssl, redirects, listing on, whitelist, adhoc configs, ports, TLS settings); spot shows production sets even domain/www_root 0 times, consistent with the row's fleet evidence, and none of those variants is reachable with the fixture; nginx_static_domain's own set covers HTTPS/redirects of the shared define. No OS branches in nginx_static's manifest (the RedHat arm in nginx_static_domain only picks TLS dirs, unused with ssl false). Both parameters the run sets (domain, www_root) are shown in effect by http-serves-www-root-for-the-domain. My reviewer run on ubuntu2604: clean phase valid, ALL_PASS after apply, both mismatches failed as required."
+ ],
+ "review_s": 121.4,
+ "check_file_sha256": "b28ff3a7ad2bba76d8ee3bc8d45c95d032fd42c73b619e81a675684e7ac5dad7",
+ "content_sha256": "b28ff3a7ad2bba76d8ee3bc8d45c95d032fd42c73b619e81a675684e7ac5dad7",
+ "reviewer_result": "20261211T232508Z-reviewer",
+ "author_result": "20261211T231950Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "033db36a-5e09-45b3-a201-e42af322fbe1",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "033db36a-5e09-45b3-a201-e42af322fbe1",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "domain",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: nginx-config-valid",
+    "effect: http-serves-www-root-for-the-domain"
+   ]
+  },
+  {
+   "param": "www_root",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: nginx-config-valid",
+    "effect: http-serves-www-root-for-the-domain"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base domain",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "http-serves-www-root-for-the-domain",
+    "observes": "a request with Host p8test.example.com (the fixture's domain) is answered by the domain's server with the web root file byte for byte, while the mismatch Host p8test-other.example.com gets the default server's 404: the domain is the server_name nginx matches"
+   }
+  },
+  {
+   "item": "param base www_root",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "http-serves-www-root-for-the-domain",
+    "observes": "the file served over HTTP for the domain has the same sha256 as the file in /var/www/html (the fixture's www_root), so nginx serves from that root"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
