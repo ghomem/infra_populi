@@ -1,0 +1,88 @@
+{
+ "class": "users_sudoers",
+ "at": "20261211T195452Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "managed-user-is-a-sudoer: users_sudoers.pp:18 create_resources(user_sudoer) on the filtered configs; user_sudoer adds 'sudo' on non-RedHat and user_base sets comment=myname and gid=own group, so getent comment 'P8 Test User' and groups 'p8testuser sudo' are what the code produces for the params entry p8testuser",
+  "an-unmanaged-account-made-by-hand: users_sudoers.pp:15 filters p8testuser2 out of configs; the action only creates the hand-made account and snapshots its passwd/shadow digest/groups (3 lines), and the effect reads the account and the snapshot, not the action's output; mutates declares the account and the file",
+  "the-managed-user-becomes-root-with-sudo: line 18 declares user_sudoer for p8testuser, which (user_sudoer.pp:10-11) puts it in sudo with the fixture's password hash; the action runs sudo -S -k id -u with the right password (0), a wrong one and as nobody (both refused), so a verdict that does not depend on the user/password would fail; mutates declares the sudo log lines, the .sudo_as_admin_successful marker and the result file; effect reads the result file",
+  "purpose covered: Purpose matches the baseline header and code (filter configs by unmanaged_users, create_resources user_sudoer for the rest). On 26.04 the checks test that the managed entry becomes a sudoer able to become root with its password (wrong password and non-member refused), that the unmanaged entry is not created, and that a hand-made account of the unmanaged name survives an agent run (rc 0, 0 changed) with passwd, shadow hash and groups unchanged, not in sudo, no key. No OS branches in the define itself (user_sudoer's RedHat wheel arm belongs to user_sudoer's own set). The managed user's ssh key push is user_base behaviour not separately probed here; it is user_sudoer/user_base's own purpose, the define's own logic is lines 15 and 18, both tested in effect. Both parameters shown in effect."
+ ],
+ "review_s": 113.1,
+ "check_file_sha256": "6ad72369194bd38095e346c8ec2a05b2cc23c574c09ca86160a7dfe8bb52ef0e",
+ "content_sha256": "6ad72369194bd38095e346c8ec2a05b2cc23c574c09ca86160a7dfe8bb52ef0e",
+ "reviewer_result": "20261211T195259Z-reviewer",
+ "author_result": "20261211T194817Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "0a048171-dc4a-463e-96d1-fe651b9c4cc3",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "0a048171-dc4a-463e-96d1-fe651b9c4cc3",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "configs",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: managed-user-is-a-sudoer",
+    "state: unmanaged-user-is-left-alone",
+    "effect: the-managed-user-becomes-root-with-sudo",
+    "effect: an-unmanaged-account-made-by-hand",
+    "effect: the-agent-run-leaves-the-unmanaged-account-alone"
+   ]
+  },
+  {
+   "param": "unmanaged_users",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: managed-user-is-a-sudoer",
+    "state: unmanaged-user-is-left-alone",
+    "effect: the-managed-user-becomes-root-with-sudo",
+    "effect: an-unmanaged-account-made-by-hand",
+    "effect: the-agent-run-leaves-the-unmanaged-account-alone"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base configs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-managed-user-becomes-root-with-sudo",
+    "observes": "the configs entry p8testuser (not unmanaged) becomes an account that gets root through sudo with its configured password hash, while a wrong password and nobody are refused"
+   }
+  },
+  {
+   "item": "param base unmanaged_users",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-agent-run-leaves-the-unmanaged-account-alone",
+    "observes": "p8testuser2, listed in unmanaged_users though present in configs, keeps the hand-made passwd line, shadow hash and groups after the node's agent run (rc 0, 0 changed), is not in sudo and gets no authorized_keys"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
