@@ -86,7 +86,7 @@ checks:
   mutates: rewrites /var/tmp/p8test-integrity2.txt with different content (p8test integrity tampered); the effect runs the
     check, which only reads
   probe: |
-    printf 'p8test integrity tampered\n' | install -m 0644 /dev/stdin /var/tmp/p8test-integrity2.txt
+    printf 'p8test integrity tampered\n' > /var/tmp/p8test-integrity2.txt && chmod 0644 /var/tmp/p8test-integrity2.txt
   effect: |
     {{LOCALDIR}}/bin/nagios-integrity.sh; echo "rc=$?"
   expect:

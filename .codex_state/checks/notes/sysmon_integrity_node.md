@@ -14,3 +14,7 @@
   # newline (nagios-integrity.sh.erb:35-36), so the CRITICAL message is followed by an empty line; the expectation now
   # allows it. The behaviour (CRITICAL, exit 2) was as expected.
 ```
+# 2026-12-11, authoring correction (26.04 run 20261211T190916Z): the tamper step rewrote the listed file with
+# `install -m 0644 /dev/stdin <file>`, and 26.04's uutils install cannot replace an existing file from /dev/stdin
+# ("install: No such file or directory", the lead the 26.04 build recorded). The file stayed untouched and the check
+# rightly said OK. The step now writes through a redirection and sets the mode with chmod.
