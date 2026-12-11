@@ -1,0 +1,98 @@
+{
+ "class": "filesystem_base_desktop",
+ "at": "20261211T223112Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "base-directories (pp:21): mode '0644' on the three basedirs at pp:14-22; Puppet adds the search bit for directories, so stat 'directory root root 755' for localdir/bin/etc is what the declaration produces; failed on the clean node (dirs absent), passed after apply",
+  "base-directories (pp:14-22): $basedirs = [localdir, bindir, etcdir] via filesystem::* lookups, file ensure=>directory owner/group root; the probe stats exactly /opt/puppet-infrastructure, its bin and its etc, the rendered lookup values",
+  "the-syslog-file-is-left-alone-by-default (pp:30-37): File[/var/log/syslog] is declared only inside if ($customize_syslog_mode); the default-variant fixture sets it false and the probe counts 0 such resources in the node's cached catalog, with the base directories present to show the class was applied; failed on the clean node",
+  "purpose covered: Purpose (header 'basic filesystem definitions for all desktop machines' and the rsyslog comment pp:4-5) read right. Tested on p8lab-ubuntu2604: the three base dirs root:root 755 in effect; a script placed in bindir runs and a 0644 file in etcdir reads as nobody (usability); with customize_syslog_mode true, the syslog file hand-changed to root:root 0644 is corrected by the next agent run (3 corrective events: owner, group, mode); default variant manages no syslog file; mode variant gives 600. The invariant syslog-file-owner-and-mode held on the clean 26.04 node too (rsyslog creates syslog:adm 640 there as well; its why_invariant names 24.04 only, true on 26.04 by this run). No OS branches in the class. Parameters: customize_syslog_mode base shown in effect by the drift/restore pair, default run is the class default, syslog_mode shown by the file's mode in effect (stat 600 vs 640 clean). Nothing left out."
+ ],
+ "review_s": 221.8,
+ "check_file_sha256": "bbecefef69e44cab7ab29dd508fd090bf6bf0889181e701d4c85d6e230eb8a77",
+ "content_sha256": "bbecefef69e44cab7ab29dd508fd090bf6bf0889181e701d4c85d6e230eb8a77",
+ "reviewer_result": "20261211T222731Z-reviewer",
+ "author_result": "20261211T222055Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "11fe4782-90b8-48c4-90e3-ab58b4b45acc",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "11fe4782-90b8-48c4-90e3-ab58b4b45acc",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "customize_syslog_mode",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: syslog-file-owner-and-mode",
+    "effect: the-syslog-file-drifts",
+    "effect: the-agent-run-restores-the-syslog-file"
+   ]
+  },
+  {
+   "param": "customize_syslog_mode",
+   "run": "default",
+   "production": "1",
+   "status": "the class default",
+   "by": [
+    "rendering: the-syslog-file-is-left-alone-by-default"
+   ]
+  },
+  {
+   "param": "syslog_mode",
+   "run": "mode",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: another-syslog-mode-is-applied"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base customize_syslog_mode",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-agent-run-restores-the-syslog-file",
+    "observes": "with customize_syslog_mode true the File[/var/log/syslog] resource is enforced: after the-syslog-file-drifts set it root:root 0644, the node's agent run corrected owner, group and mode back to syslog:adm 640 (3 corrective events seen in the run)"
+   }
+  },
+  {
+   "item": "param default customize_syslog_mode",
+   "tool_status": "the class default",
+   "entry": {
+    "class_default": true
+   }
+  },
+  {
+   "item": "param mode syslog_mode",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "another-syslog-mode-is-applied",
+    "observes": "the syslog file's mode in effect on the node: 600 after apply with syslog_mode u=rw,g=,o=, against 640 rsyslog leaves on the clean node (the negative control failed there)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
