@@ -1,0 +1,53 @@
+{
+ "class": "firewall_addon_xrdp",
+ "at": "20261211T171757Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-xrdp-rules-are-in-place: lines 13-19 declare an ip6tables accept for tcp dport 5900 on iniface lo with that comment; the probe reads ip6tables -S INPUT and expects exactly '-A INPUT -i lo -p tcp -m tcp --dport 5900 ... -j ACCEPT' (plus the 3389 IPv4 rule of 7-11 and the 5900 ESTABLISHED rule of 35-41), which is what those lines render to",
+  "another-host-reaches-xrdp-but-not-another-port: lines 7-11 accept tcp dport 3389 (IPv4, default provider); from the peer under the IPv4 INPUT DROP set up by the preceding check, 3389 connects and unopened 3390 is dropped, so the probe observes exactly that rule's effect with a control port that no rule opens",
+  "xrdp-reaches-vnc-over-ipv6-loopback-under-a-drop: lines 35-41 accept ip6tables tcp sport 5900 state ESTABLISHED (the VNC replies, per the comment block 20-34); with ip6tables INPUT policy DROP a ::1 connection to 5900 opens, 5901 (no rule) is closed, and both the lo/5900 and established/5900 rules count packets, so the reply path the rule exists for is shown",
+  "purpose covered: Purpose matches the header (lines 1-3) and the comment block (20-34): three firewall rules so helpdesk sysadmins reach xrdp on 3389 and xrdp reaches VNC over IPv6 loopback under the base's IPv6 drop. The checks test it end to end on ubuntu2604: rule state, a peer reaching 3389 while 3390 is dropped under an IPv4 DROP policy, and a ::1 connection to 5900 succeeding (with both IPv6 rules counting) while 5901 is dropped under an IPv6 DROP policy. Not tested: a real xrdp/VNC session (stand-in listeners), which does not change what the class does (it only declares rules). No OS branches and no parameters: the coverage file has no items. Clean phase: all four negatives failed; applied phase: all pass; node ubuntu2604, peer ubuntu2."
+ ],
+ "review_s": 139.5,
+ "check_file_sha256": "1c54bf43891e2196fc20c27e18cf92d24b1bdaed34aafef45b35c8df6e35f843",
+ "content_sha256": "1c54bf43891e2196fc20c27e18cf92d24b1bdaed34aafef45b35c8df6e35f843",
+ "reviewer_result": "20261211T171538Z-reviewer",
+ "author_result": "20261211T171006Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "23e4df65-b7e4-4aaf-b104-12bfe3dd9609",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "23e4df65-b7e4-4aaf-b104-12bfe3dd9609",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "70d6b91e-4478-4aa1-bbc1-245498a3827c",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "70d6b91e-4478-4aa1-bbc1-245498a3827c",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
