@@ -1,0 +1,44 @@
+{
+ "class": "puppet_boot_run",
+ "at": "20261211T180650Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-unit-makes-an-agent-run: puppet_boot_run.sh:19-31 is the wait loop on the three apt/dpkg lock files before the agent run; the action holds lock-frontend 15 s and starts the unit, the effect requires the 'Running puppet agent at' time >= the lock's release time, one agent run with 'Applied catalog', unit Result success and last_run_summary newer than the start. That tests the loop's wait (with local change #13's lsof -t, row 13, deployed file sha 99b6e01a... = the module file), not the action's own output",
+  "the-unit-skips-while-another-run-is-active: puppet_boot_run.sh:10-17 reads agent_catalog_run_lockfile (default $statedir/agent_catalog_run.lock = /opt/puppetlabs/puppet/cache/state/agent_catalog_run.lock) and exits 0 with 'Skipping boot run.' when it exists (-f only, so a dead pid is enough); the effect counts that line once, no 'Running puppet agent at' line, start rc 0 and Result success: exactly what the lines declare",
+  "the-lock-wait-is-bounded: puppet_boot_run.sh:25-29 (with LOCK_WAIT_MAX=120, line 5) breaks out once now-start_ts >= 120 and logs 'Apt/dpkg locks still present after 120s; continuing anyway.'; the lock is held 150 s and bounded-start is taken before the unit's start, so the agent run starts >= 120 s after bounded-start and before the 150 s release: the probe expects that line once and that ordering, which the code produces",
+  "purpose covered: Purpose (oneshot unit enabled for multi-user.target running the boot script: skip if an agent run is active, bounded wait for apt/dpkg locks, agent run under a 900 s timeout) matches the baseline header comment (puppet run in the boot sequence) and the manifest/template/script. Checks test: script content/mode and unit file (script-and-unit-installed), daemon-reload + enable + multi-user.target Wants (unit-enabled-for-boot), skip on the agent lockfile, wait for a held dpkg lock then one real agent run against the master, the 120 s bound, and after a real reboot on the 26.04 node that the unit ran in this boot, succeeded and the agent applied its catalog (the-unit-ran-during-the-boot). The reviewer run 20261211T180152Z on ubuntu2604: all negatives failed clean, all checks passed applied and after reboot. Left out: the 900 s timeout arm, an uncovered row honestly stating the check-action cap of 600 s (lifted by capability); the no-'timeout'-command fallback, which no lab kind takes (coreutils always present); StandardOutput=journal is systemd's default and not probed separately. Spot lists no OS branches and no run parameters, so the coverage file has no items."
+ ],
+ "review_s": 299.0,
+ "check_file_sha256": "2ad9fe0e209d7c51977b2e1921934be67c0693e830c655b99fd9bd9c6d5f8941",
+ "content_sha256": "2ad9fe0e209d7c51977b2e1921934be67c0693e830c655b99fd9bd9c6d5f8941",
+ "reviewer_result": "20261211T180152Z-reviewer",
+ "author_result": "20261211T175344Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "d91f55ad-255f-4990-adb5-cda261faad12",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "e40d9201-24c8-4de9-9c45-1c8ed1b7489b",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
