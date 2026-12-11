@@ -1,0 +1,99 @@
+{
+ "class": "sysmon_mysqldump_health",
+ "at": "20261211T194453Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "check-script-rendered: template line 74 DIRS=\"<%= @dirs %>\" renders the dirs parameter; the probe greps the DIRS line of the installed script (root 0755, bash -n clean) and expects the fixture's two directories, which is what that line produces",
+  "a-failed-create-is-critical-and-drops-nothing: template lines 19-23 call clear_database then print CRITICAL and exit 2 on a non-zero code; with CREATE revoked the create of p8testsrc fails, so the expected 'CRITICAL: Create database p8testsrc' rc=2 follows from those lines plus line 46-48, and the unchanged p8testkeep witness shows clear_database (local change #20: CREATED still empty) dropped nothing",
+  "a-live-database-of-the-dump-name-is-left-intact: template lines 46-48 are the CREATE DATABASE step that the local change #20 pre-check now skips when the dump's database exists; with p8testsrc present the expected OK with the 'restore test skipped ... (file validated)' suffix and rows: 3 match the current template's lines 61-67 and 106, the outcome row cites local change #20",
+  "purpose covered: Purpose (a Nagios check proving the mysqldumps under the configured dirs restore, CRITICAL rc=2 on any create/load/drop failure or a non-dump .sql, OK rc=0 otherwise) matches the define's header comment and the template. On ubuntu2604 all 9 checks failed clean and passed applied: rendering with owner/mode (check-script-rendered), a real MySQL server and dump, good dump restored and dropped with OK rc=0, broken dump in a dated subdir of the second dir CRITICAL Load rc=2 with nothing left behind, empty and comment-less .sql CRITICAL not-a-MySQLDump (local change #18), existing database not restored but validated (and incomplete dump CRITICAL), --databases dump restored and removed, failed CREATE CRITICAL dropping nothing, failed DROP CRITICAL (local change #20 outcomes). No OS branches; the INV arm of handle_error is never called by the template (dead code) and RC_UNKNOWN is unused, so nothing is left out. Parameters: mysqluser, mysqlpassword and dirs (production 0 each) are shown in effect by the running script (revoked grants of p8test_check, successful auth, both dirs scanned). No uncovered rows; nothing the lab can exercise is untested. Minor wording: the mutates text says Ubuntu's MySQL 8.0, which need not be the 26.04 version; the checks do not depend on it."
+ ],
+ "review_s": 141.2,
+ "check_file_sha256": "49cfa87e9d98fb1212e75b9e07313a0158ce74581d5e0450e18b846333bf0ea3",
+ "content_sha256": "49cfa87e9d98fb1212e75b9e07313a0158ce74581d5e0450e18b846333bf0ea3",
+ "reviewer_result": "20261211T194232Z-reviewer",
+ "author_result": "20261211T193716Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "e1d6bab4-a9a1-4eb2-9055-eb03a1ca4e4d",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "e1d6bab4-a9a1-4eb2-9055-eb03a1ca4e4d",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "mysqluser",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-rendered"
+   ]
+  },
+  {
+   "param": "mysqlpassword",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-rendered"
+   ]
+  },
+  {
+   "param": "dirs",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-rendered",
+    "effect: a-mysql-server-with-a-dump",
+    "effect: restores-are-checked"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base mysqluser",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-failed-create-is-critical-and-drops-nothing",
+    "observes": "the script connects as the fixture user p8test_check: revoking CREATE from that user alone turns the run into CRITICAL 'Create database p8testsrc' rc=2 (the tool's lead, check-script-rendered, only greps the rendered line)"
+   }
+  },
+  {
+   "item": "param base mysqlpassword",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "restores-are-checked",
+    "observes": "the script authenticates to MySQL with the fixture password: the run on the good dump creates, loads and drops p8testsrc and reports OK rc=0, which a wrong password would turn into CRITICAL 'Create database'"
+   }
+  },
+  {
+   "item": "param base dirs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "restores-are-checked",
+    "observes": "both configured directories are scanned: the good dump in the first is restored (OK rc=0), and the broken dump in a dated subdirectory of the second is reported CRITICAL 'Load database dump ./2026-11-21/broken.sql' rc=2"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
