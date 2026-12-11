@@ -1,0 +1,100 @@
+{
+ "class": "sysmon_fs_health",
+ "at": "20261211T185056Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "check-reports-critical-on-read-errors (erb:85-88): the probe maps the subdirectory /sub's block to the dm error target, so find $BASEDIR in check_files fails and handle_error prints 'CRITICAL: error listing files on the storage space' exit 2 - exactly what the lines declare; du still totals above the 8 KB threshold so the size test is passed first",
+  "check-reports-critical-on-read-errors (erb:54-60): check_files is 'find $BASEDIR > /dev/null' returning its rc; the dir-error mount makes that rc non-zero and the intact mount of the same image gives 'OK: exit code 0' exit 0, so both outcomes of the function are observed on the run's own volume",
+  "check-reports-ok-on-a-healthy-tree (erb:43-51): du -sk of five 4 KB files plus the directory is 24 KB > SIZE_THRESHOLD 8 (params fixture), so check_size returns RC_OK; with all files readable the script ends at line 96 printing 'OK: exit code 0 ' ($OUTPUT unset, hence the trailing space) and exit 0, matching the expect",
+  "purpose covered: Purpose read against the baseline define and template (the header comment 'trigger and monitor puppet runs, cpu, memory and zimbra' is a copy-paste lead the code does not bear out; the set's purpose follows the code). Every outcome is mapped and tested on 26.04 in effect: the script rendered root 0755 with BASEDIR/SIZE_THRESHOLD/NFILES; the sudo::conf drop-in with sudoers valid by visudo's exit status; empty tree CRITICAL exit 2; healthy tree OK exit 0; file read error (md5sum) and directory listing error CRITICAL exit 2 via dm error target, intact OK; nagios runs it through sudo -n and gets OK while nobody is refused (rc 1). No OS branches; the three parameters' effects are shown by the script runs (coverage file). Unreachable parts are not purpose gaps: handle_error's INV arm is never used and 'error acessing files content' (erb:93) cannot fire since check_files_content returns RC_OK after exiting on any error. My reviewer run 20261211T184919Z on ubuntu2604: clean phase all negatives failed, applied phase all six pass."
+ ],
+ "review_s": 97.5,
+ "check_file_sha256": "c3d34e8f36836d4ea5e057cc95ee0d697384f8afc9e08d065b85689147e7dad6",
+ "content_sha256": "c3d34e8f36836d4ea5e057cc95ee0d697384f8afc9e08d065b85689147e7dad6",
+ "reviewer_result": "20261211T184919Z-reviewer",
+ "author_result": "20261211T184007Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "77400e6d-6b9b-4df8-90fb-f1c9a013d231",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "77400e6d-6b9b-4df8-90fb-f1c9a013d231",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "basedir",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-rendered",
+    "rendering: nagios-may-run-it-through-sudo"
+   ]
+  },
+  {
+   "param": "size_threshold",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-rendered",
+    "rendering: nagios-may-run-it-through-sudo"
+   ]
+  },
+  {
+   "param": "nfiles",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-rendered",
+    "rendering: nagios-may-run-it-through-sudo"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base basedir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "check-reports-critical-on-an-empty-tree",
+    "observes": "the rendered script, run on the node, examines /var/tmp/p8test-fs-health (the fixture's basedir): with that directory created empty it prints 'CRITICAL: storage space is empty' and exits 2 (and check-reports-ok-on-a-healthy-tree gets OK once files are put there), so BASEDIR is the tree it reads"
+   }
+  },
+  {
+   "item": "param base size_threshold",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "check-reports-critical-on-an-empty-tree",
+    "observes": "the threshold's effect in the script's run: an empty directory (4 KB, not above SIZE_THRESHOLD 8) is reported CRITICAL exit 2, while check-reports-ok-on-a-healthy-tree's 24 KB tree (above 8) passes the size test and reports OK exit 0"
+   }
+  },
+  {
+   "item": "param base nfiles",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "check-reports-critical-on-read-errors",
+    "observes": "NFILES 3 equals the image's file count (f1, f2, sub/f3), so the shuffled sample always includes f1: with f1's blocks mapped to the dm error target the run reports 'CRITICAL: error checking md5sum for .../f1' exit 2 every time, i.e. N files really are read"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
