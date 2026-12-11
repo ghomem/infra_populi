@@ -1,0 +1,63 @@
+{
+ "class": "sysmon_integrity_master",
+ "at": "20261211T190550Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "checklist-script-rendered (templates/sysmon/checklist-integrity.sh.erb:3-5): the template renders OUTDIR/OUTFILE/FILELIST from @outdir, @outfile, @filelist; with the params fixture filelist '/etc/hostname /etc/os-release' and Hiera puppet::manifdir (production manifests dir, the /+ tolerating the doubled slash the basedir interpolation gives) the probe's grep of those three lines, after bash -n, tests exactly what the template writes; root/755 from manifest lines 10-13 (group root not probed, minor)",
+  "checklist-written-as-puppet-variable (templates/sysmon/checklist-integrity.sh.erb:9-18): the loop md5sums each FILELIST entry, joins them with ':' and writes $integrity_checklist='...' to $OUTDIR/$OUTFILE; the action runs the rendered script once (after creating the master-only manifests dir, declared in mutates: everything it changes), and the read-only effect recomputes md5sum of both files independently and compares the file's whole content - the script's result, not its own output; passed on 26.04 after apply, failed on the clean node",
+  "checklist-script-rendered (manifests/sysmon_integrity_master.pp:6-8): $outdir = lookup('puppet::manifdir') and $outfile = '97_integrity.pp'; the expected OUTDIR=/etc/puppetlabs/+code/environments/production/manifests and OUTFILE=\"97_integrity.pp\" are those values as the lab Hiera resolves them",
+  "purpose covered: Purpose matches the baseline header (sysmon_integrity_master.pp:2, a script generating checksum lists for sysmon_integrity_node) and the code: one root 0755 file from checklist-integrity.sh.erb, no OS branches. My 26.04 run (p8lab-ubuntu2604, fresh revert, GREEN apply) was valid and ALL_PASS: both negatives failed clean, both passed applied. The checks test the rendered script's settings and exercise it end to end (97_integrity.pp holds the exact md5sum lines of the filelist joined by ':' as $integrity_checklist). Parameter filelist (production 0): its effect is shown by checklist-written-as-puppet-variable (the tool's lead, checklist-script-rendered, only shows its rendering). Left out, honestly: the link into a node's catalog via a site node definition; I verified its evidence - git grep integrity_checklist at cf477c6 finds only template line 18, and phase3.py/probes.py FORBIDDEN[:3] ('runs Puppet') applies to mutating actions too, so no set can compile it; lifted_by names the missing capability."
+ ],
+ "review_s": 100.3,
+ "check_file_sha256": "a42056d0c1287e6bba0e12063c94e2b992cf8ebe6cca13e14b832957e8db3b06",
+ "content_sha256": "a42056d0c1287e6bba0e12063c94e2b992cf8ebe6cca13e14b832957e8db3b06",
+ "reviewer_result": "20261211T190410Z-reviewer",
+ "author_result": "20261211T185941Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "b140d8de-148b-4cd5-b138-29a9daffbc03",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "b140d8de-148b-4cd5-b138-29a9daffbc03",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "filelist",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: checklist-script-rendered"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base filelist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "checklist-written-as-puppet-variable",
+    "observes": "the rendered script, run once, writes 97_integrity.pp whose $integrity_checklist equals the md5sum lines of exactly the fixture filelist (/etc/hostname, /etc/os-release) joined by ':' - the parameter's effect; checklist-script-rendered only greps its rendering (production sets it 0 times)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
