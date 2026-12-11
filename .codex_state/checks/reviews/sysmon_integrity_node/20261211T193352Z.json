@@ -1,0 +1,62 @@
+{
+ "class": "sysmon_integrity_node",
+ "at": "20261211T193352Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "check-skips-a-listed-file-that-is-absent: erb:41-45 runs md5sum only when [ -f $FILE ]; the action removes the tampered second file (effect confirms it is absent and the first present), so the loop skips it, the first line verifies and the script falls through to 'OK: exit code 0', rc 0 as expected",
+  "check-ok-when-the-file-matches: erb:54 prints 'OK: exit code $RC_OK' after every present file passes md5sum -c (erb:46); the action writes the two files whose contents I hashed myself (f9d86128... and 9b8d3245...) matching the params fixture's two lines, so the expected 'OK: exit code 0' rc=0 is what the template produces",
+  "check-script-carries-the-checklist: erb:35 renders @checklist verbatim; the grep matches the params fixture's ':'-joined two lines as one whole line, and manifest lines 9-12 give root 0755, which stat confirms; rendering only, the effect is shown by the mutating checks",
+  "purpose covered: Purpose (a Nagios plugin checking listed files' md5sums: OK exit 0, CRITICAL exit 2 on a mismatch, absent files skipped) matches the baseline header and nagios-integrity.sh.erb. The checks run the installed script itself: both files unchanged -> OK rc 0; second item tampered -> CRITICAL naming that checklist line, rc 2 (the extra blank line in the expect comes from the template's trailing newline after <%= @checklist %>, so the last item carries it); tampered file removed -> skipped, OK rc 0; plus the rendered script root 0755 with the checklist embedded. No OS branches; the one run-set parameter (checklist) is shown in effect by the mutating checks. Left out honestly: the link from the master's generated 97_integrity.pp to this class's checklist is made in a site node definition the single-class runner cannot compile (uncovered row, lifted by a capability). RC_UNKNOWN and the handle_error INV arm are never called in the template, so nothing is missing there. Reviewer run 20261211T193137Z ALL_PASS, clean phase all negatives failed."
+ ],
+ "review_s": 135.9,
+ "check_file_sha256": "c194a9dc45409351d3ded4b38b73ca1540c5552312892743dce781b819466454",
+ "content_sha256": "c194a9dc45409351d3ded4b38b73ca1540c5552312892743dce781b819466454",
+ "reviewer_result": "20261211T193137Z-reviewer",
+ "author_result": "20261211T192138Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "0b003df3-25c7-478f-b8b2-bc8b8df924f0",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "0b003df3-25c7-478f-b8b2-bc8b8df924f0",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "checklist",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-carries-the-checklist"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base checklist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "check-critical-when-a-listed-file-changed",
+    "observes": "the script verifies each ':'-separated md5sum line of the checklist the run sets: with the second listed file tampered it reports CRITICAL naming exactly that checklist line and exits 2 (check-ok-when-the-file-matches shows both lines verified OK); the lead's grep of the rendered script shows only rendering"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
