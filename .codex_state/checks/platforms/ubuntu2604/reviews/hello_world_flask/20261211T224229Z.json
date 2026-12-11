@@ -1,0 +1,152 @@
+{
+ "class": "hello_world_flask",
+ "at": "20261211T224229Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "unit-runs-gunicorn-in-the-app-dir: service.erb:13 renders WorkingDirectory=<%= @app_dir %>, and manifest line 34 sets app_dir to ${localdir}/hello_world_flask/$title; the probe greps the installed unit and expects WorkingDirectory=/opt/puppet-infrastructure/hello_world_flask/hello_world_flask (title hello_world_flask), plus the non-RedHat ExecStart of line 10 with the fixture's 127.0.0.1:8080: exactly what the lines produce under the params fixture",
+  "the-agent-run-restores-and-restarts: manifest 85-89 is the refreshonly restart exec that the app file's notify ($files_notify, line 27) triggers; after a hand change served by a restarted gunicorn, only a restored file plus that restart makes the page serve the configured 'P8 test flask hello' again, which the read-only curl effect checks (the action is only a sleep, declared as such)",
+  "the-app-is-changed-by-hand: manifest 44-52 manages hello_world_flask.py from the template with notify to the restart exec; the setup's mutates declares everything its action does (sed of the message in that file, restart of the service), and the effect is an independent curl of the page showing the drifted heading, not the action's output; it fails on the clean node and passed after apply",
+  "purpose covered: Purpose (deploy the Flask welcome page under localdir and run it with gunicorn as a systemd service on the given address/port, restarting it when its files or unit change) matches the baseline define and its templates and the local header (local change #16, daemon-reload before restart). On ubuntu2604 the checks test it in effect: the service is active and enabled, the unit runs python3 -m gunicorn bound to 127.0.0.1:8080 in the app dir, the page answers on 127.0.0.1:8080 with the fixture's message and nothing answers on the node's primary address, an app hand change is undone and the service restarted by the agent run (page shows the configured message again), and a unit hand change to 8081 is undone with daemon-reload and restart (8080 answers 200, 8081 refused). The RedHat ExecStart arm (template 7-8) and its rhel variant run only on rhel9, which ubuntu2604 does not map: not run on this platform, not counted as a pass. The non-RedHat arm (9-10) is exercised by unit-runs-gunicorn-in-the-app-dir. ip_address, port and welcome_msg are each shown in effect by a check of the base run; uninstall and other address/port/message values are honestly listed as accepted_gap (production sets none). Packages and the parent directory belong to hello_world_flask_common, which has its own set. My reviewer run: clean phase all controls as expected, applied phase ALL_PASS."
+ ],
+ "review_s": 157.6,
+ "check_file_sha256": "517acb5442364279e7ba11b9df0e350c6cc33d3701341f210865f5b3c9700542",
+ "content_sha256": "517acb5442364279e7ba11b9df0e350c6cc33d3701341f210865f5b3c9700542",
+ "reviewer_result": "20261211T223952Z-reviewer",
+ "author_result": "20261211T223438Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "217cc51b-06c0-42f7-bd85-e25b5e6f8d6c",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "217cc51b-06c0-42f7-bd85-e25b5e6f8d6c",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "templates/hello_world_flask/hello-world-flask.service.erb",
+   "lines": "7-8",
+   "arm": "if @facts['os']['family'] == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "templates/hello_world_flask/hello-world-flask.service.erb",
+   "lines": "9-10",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check service-running-and-enabled (base run on ubuntu2604)",
+    "exercised: check unit-runs-gunicorn-in-the-app-dir (base run on ubuntu2604)",
+    "exercised: check not-served-on-another-address (base run on ubuntu2604)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "ip_address",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: service-running-and-enabled",
+    "rendering: unit-runs-gunicorn-in-the-app-dir",
+    "effect: not-served-on-another-address"
+   ]
+  },
+  {
+   "param": "port",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: service-running-and-enabled",
+    "rendering: unit-runs-gunicorn-in-the-app-dir",
+    "effect: not-served-on-another-address"
+   ]
+  },
+  {
+   "param": "welcome_msg",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: app-serves-the-welcome-message"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch templates/hello_world_flask/hello-world-flask.service.erb:7-8",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch templates/hello_world_flask/hello-world-flask.service.erb:9-10",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "unit-runs-gunicorn-in-the-app-dir",
+    "observes": "the installed unit's ExecStart is the non-RedHat 'python3 -m gunicorn --bind 127.0.0.1:8080 wsgi:app' line on ubuntu2604, and the service it starts runs (service-running-and-enabled) and answers (app-serves-the-welcome-message)"
+   }
+  },
+  {
+   "item": "param base ip_address",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "not-served-on-another-address",
+    "observes": "with ip_address 127.0.0.1 nothing answers on port 8080 of the node's primary address (curl rc 7) after apply, while app-serves-the-welcome-message gets the page from 127.0.0.1:8080: the bind is to the configured address, not the 0.0.0.0 default"
+   }
+  },
+  {
+   "item": "param base port",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "app-serves-the-welcome-message",
+    "observes": "an HTTP GET on 127.0.0.1:8080 (the fixture's port) returns the app's page; the-agent-run-restores-the-unit-in-effect also shows 8080 answering 200 and 8081 refused once the unit is restored"
+   }
+  },
+  {
+   "item": "param base welcome_msg",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "app-serves-the-welcome-message",
+    "observes": "the served page's h1 is the fixture's 'P8 test flask hello', not the 'Hello World!' default"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
