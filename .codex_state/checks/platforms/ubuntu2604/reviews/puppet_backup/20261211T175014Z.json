@@ -1,0 +1,44 @@
+{
+ "class": "puppet_backup",
+ "at": "20261211T175014Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-failed-run-is-loud / manifests/backup.pp:21-28: the cron resource runs ${bindir}/backup-${title}.sh as user root (default); the action runs /opt/puppet-infrastructure/bin/backup-puppet.sh as root, exactly the command cron would; the ERROR line, non-zero exit and stop before retention it expects are local change #15 (template lines 34-41, recorded row), not baseline behaviour",
+  "a-failed-run-is-loud / templates/backup/backup.sh.erb:31: tar writes $BACKDIR/$FILEPREFIX-<date>.tar.gz; with a 4 KiB tmpfs over BACKDIR tar cannot write the archive, so the effect (rc file, stderr count, journal count under tag backup-puppet.example.com, the planted 12-day-old archive still present) reads the result of that failed tar line, not the action's own output",
+  "a-run-writes-a-restorable-gzip-tar / templates/backup/backup.sh.erb:31: tar -cvzf (COMPRESSION=true from the lookup default, FLAG z) of FILETARGETDIRS=/etc/puppetlabs/ into BACKDIR/puppet.example.com-%Y-%b-%d-%Hh%Mm.tar.gz; the effect checks rc 0, that name pattern, gzip -t, and that etc/puppetlabs/puppet/puppet.conf extracted from the archive cmp-equals the live file: what the line produces",
+  "purpose covered: Purpose matches the baseline header ('provides puppet backups') and code: puppet_backup looks up puppet::basedir/address/backdir/backdays/compression and filesystem::bindir and declares the backup define (script from backup.sh.erb + root cron at 23:00 daily). Checks test the rendered values (script-carries-the-puppet-hiera-values), the crontab entry (cron-runs-it-at-2300), the backup directory of local change #14 (the-backup-directory-exists), a real run producing a restorable gzip tar of /etc/puppetlabs (a-run-writes-a-restorable-gzip-tar), retention with NC=10 -> DAYS=9 deleting the 12-day-old archive of the prefix and keeping the 5-day-old one and another prefix's 30-day file (a-run-deletes-only-its-own-old-archives), and the loud failure of local change #15 (a-failed-run-is-loud). Left out: cron firing at 23:00 itself, honestly uncovered (the runner cannot advance the node's clock; the crontab entry is checked and the command run by hand); EXCLUDEDIRS and TARGETUSER are hard-coded empty in the template, so the exclude loop and chown branch never act; the uncompressed arm (puppet::compression false) is a Hiera key, not a run parameter, unset by the defaults fixture. spot lists no OS branches and no run parameters, so the coverage file has no items. Reviewer run 20261211T174839Z on node ubuntu2604: clean phase all 7 negatives failed, applied phase ALL_PASS, no findings."
+ ],
+ "review_s": 95.5,
+ "check_file_sha256": "ea4d6c5e2f76d2c955b7d82d428d6ac0c6ca937545fc07a2ff0b1cb1da16b3ef",
+ "content_sha256": "ea4d6c5e2f76d2c955b7d82d428d6ac0c6ca937545fc07a2ff0b1cb1da16b3ef",
+ "reviewer_result": "20261211T174839Z-reviewer",
+ "author_result": "20261211T174404Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "091c2f8f-57d6-44e8-80f0-63e2e8df1f7a",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "091c2f8f-57d6-44e8-80f0-63e2e8df1f7a",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
