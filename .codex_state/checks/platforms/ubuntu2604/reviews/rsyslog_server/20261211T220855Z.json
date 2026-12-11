@@ -1,0 +1,222 @@
+{
+ "class": "rsyslog_server",
+ "at": "20261211T220855Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "retention-script-and-cron: manifests/rsyslog_server.pp:12-13 default retention_hour 3, retention_minute 17; the probe reads root's crontab entry for rsyslog_hosts_retention_cleanup and expects '17 3 * * * <bindir>/rsyslog-hosts-retention.sh', plus the script's root 0755 mode and ROOT_DIR/7/7 values (lines 91-97, template 4-6): exactly what the defaults produce",
+  "a-rotation-reopens-the-host-log: templates/rsyslog/rsyslog-hosts.logrotate.epp:2-12 rotate the per-host logs daily, nocompress, dateext -%Y%m%d, postrotate HUP rsyslog; the action forces that rule and sends a new TLS message; the effect expects the earlier marker in p8test.log-<today> (uncompressed, date-suffixed), the new marker in a fresh p8test.log and not the old one: the rename plus rsyslog reopening after the HUP, the effect read separately from the action's output",
+  "listener-config-rendered: templates/rsyslog/listener_simple.conf.epp:12-14 render port, maxSessions and notifyOnConnectionClose (false -> 'off'); under the defaults (6514, 2000, false) the probe expects port=\"6514\", maxSessions=\"2000\", notifyOnConnectionClose=\"off\" together with the certname cert/key paths (7-8) and the two /var/log/hosts/ constants (19, 27): matches the template",
+  "purpose covered: Purpose (central TLS log server, per-host tree, daily rotation, compression after active period, deletion after retention) matches the baseline header and code. Tested in effect on 26.04: TLS handshake on 6514 with the node's Puppet cert (mismatch name fails); CA-signed client message lands in hosts/<host>/<prog>.log, empty-tag message in unknown.log, self-signed client refused (marker absent, rsyslogd logs signer not found); the server's own logger message lands in its host dir; forced rotation renames date-suffixed uncompressed and rsyslog reopens after HUP; the retention script run as cron would compresses/deletes by the 7/7 defaults; systemd's live logrotate.timer carries the override (1min accuracy, 00:00). Custom variant (port 16514, log_root, 3/30 days, 01:15, 04:45) shows each production-set parameter: TLS on 16514, message under the custom root, retention script by 3/30 days, live timer calendar 01:15 and root's crontab 45 4. Firing at wall-clock times is scheduler behaviour, read from the schedulers' live state, with the jobs themselves exercised. No OS branches. Uncovered: max_sessions and notify_on_connection_close variants, accepted_gap with fleet evidence that no production node sets them; their default rendering is checked by listener-config-rendered, nothing the lab can test hides behind them. rsyslog_base (package, TLS material) is an included class, exercised indirectly by the TLS checks."
+ ],
+ "review_s": 277.5,
+ "check_file_sha256": "0f1b3be21df7a96c6d5e9ba5516e2b6468ed86692d0a82e2522e3ea1b8aec722",
+ "content_sha256": "0f1b3be21df7a96c6d5e9ba5516e2b6468ed86692d0a82e2522e3ea1b8aec722",
+ "reviewer_result": "20261211T220418Z-reviewer",
+ "author_result": "20261211T214942Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "4aabf051-5f0b-4ff6-88ab-e9e2ac71f11f",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "4aabf051-5f0b-4ff6-88ab-e9e2ac71f11f",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "port",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "log_root",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "active_days",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "retention_days",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "rotation_hour",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "rotation_minute",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "retention_hour",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "retention_minute",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param custom port",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-tls-listener-on-the-port",
+    "observes": "a TLS handshake with rsyslogd on 127.0.0.1:16514 (the fixture's port) verifies the node's certificate (verify return code 0, mismatch name fails); custom-remote-message-lands-under-the-root also delivers a message through that port"
+   }
+  },
+  {
+   "item": "param custom log_root",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-remote-message-lands-under-the-root",
+    "observes": "a message sent over TLS to the listener is written by rsyslogd to /var/log/p8test-remote/hosts/p8testremote/p8test.log, under the fixture's log root"
+   }
+  },
+  {
+   "item": "param custom active_days",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-the-retention-script-keeps-to-the-custom-days",
+    "observes": "running the deployed retention script gzips a rotated log dated 5 days ago and leaves one dated 1 day ago plain: active_days 3 (the default 7 would leave the 5-day log plain)"
+   }
+  },
+  {
+   "item": "param custom retention_days",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-the-retention-script-keeps-to-the-custom-days",
+    "observes": "running the deployed retention script deletes a .gz 40 days old and keeps one 20 days old: retention_days 30 (the default 7 would delete the 20-day one)"
+   }
+  },
+  {
+   "item": "param custom rotation_hour",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-rotation-time-and-rule",
+    "observes": "systemd's live logrotate.timer (systemctl show TimersCalendar, the manager's state after the class's daemon-reload, not the drop-in file) is scheduled OnCalendar=*-*-* 01:15:00, hour 01 from the fixture; the firing itself at 01:15 wall-clock is the scheduler's behaviour, and the rotation it runs is exercised by a-rotation-reopens-the-host-log"
+   }
+  },
+  {
+   "item": "param custom rotation_minute",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-rotation-time-and-rule",
+    "observes": "systemd's live logrotate.timer calendar is OnCalendar=*-*-* 01:15:00, minute 15 from the fixture (manager state after daemon-reload, not the file)"
+   }
+  },
+  {
+   "item": "param custom retention_hour",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-retention-values-and-cron",
+    "observes": "root's crontab (what cron executes) holds '45 4 * * * <bindir>/rsyslog-hosts-retention.sh': hour 4 from the fixture; the script it runs is exercised by custom-the-retention-script-keeps-to-the-custom-days"
+   }
+  },
+  {
+   "item": "param custom retention_minute",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-retention-values-and-cron",
+    "observes": "root's crontab holds '45 4 * * * <bindir>/rsyslog-hosts-retention.sh': minute 45 from the fixture"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
