@@ -15,4 +15,4 @@
 
 # 2026-12-04, HQ 2026-12-03 ruling 4 (static review: active_days and retention_days of the custom run shown only in
 # the rendered script): custom-the-retention-script-keeps-to-the-custom-days runs the script with files on both sides of
-# 3 and 30 days (5 and 1 day for compression, 40 and 20 days for deletion), where the defaults (7, 7) would differ.
+# 3 and 30 days (5 and 1 day for compression, 40 and 20 days for deletion), where the defaults (7, 7) would differ.# 2026-12-11, authoring correction (26.04 run 20261211T214014Z): systemd on 26.04 prints the properties asked of systemctl show in another order than 24.04's (values identical); the probe sorts them.
