@@ -1,0 +1,63 @@
+{
+ "class": "sysmon_integrity_node",
+ "at": "20261211T192753Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "check-critical-when-a-listed-file-changed: nagios-integrity.sh.erb:17-21 echo 'CRITICAL: $ACTION' and exit $RC_CRITICAL (2) when CODE != 0, reached via line 49 handle_error $RC 'checksum error for $ITEM'; the action rewrites only the second listed file (md5 of 'p8test integrity tampered' is 6e98f1..., not the listed 9b8d32...), the first still matches, so the loop reaches item 2 and prints CRITICAL naming that line; the extra blank line in expect is the trailing newline the last item keeps from CHECKLIST's closing line 36 echoed unquoted; rc=2 matches RC_CRITICAL",
+  "check-skips-a-listed-file-that-is-absent: lines 41-45 take FILE as awk field 2 of each ':'-separated item and check only when [ -f $FILE ]; with integrity2.txt removed (effect asserts it absent and the first present) the item is skipped, the first matches (f9d861... = md5 of 'p8test integrity fixture\\n', verified), so lines 54-55 print 'OK: exit code 0' and exit 0",
+  "check-ok-when-the-file-matches: line 46 echo $ITEM | md5sum -c --status - per item; the action writes the two files whose md5s I recomputed (f9d861282c581aefc93a5475254cec31, 9b8d32458025f609b05711678efbb7c0) equal to the params fixture's checklist lines, so every item passes and line 54 prints 'OK: exit code 0' with rc 0; the effect only runs the check",
+  "purpose covered: Purpose matches the baseline header (manifest:1-2 'nagios plugin ... integrity checks') and code: one file resource (bindir/nagios-integrity.sh root 0755, template embedding @checklist). The checks test the plugin doing its job on the 26.04 node: the installed script carries the checklist (root 755, bash -n, exact line), reports OK/0 when the listed files match, CRITICAL/2 naming the changed line when the second item is tampered, and skips an absent listed file (OK/0); all four negatives fail on the clean node and pass after apply (reviewer run 20261211T192624Z, ALL_PASS). No OS branches in manifest or template. The single parameter, checklist (production sets it 0 times), is shown in effect by check-critical (the listed lines drive the verdict). The one uncovered row (the checklist being the master-generated 97_integrity.pp variable) is honest: git grep at cf477c6 finds integrity_checklist only in checklist-integrity.sh.erb:18, so the link lives in a site node definition no class declares and a phase3 set cannot compile it; lifted by a capability, not an active node kind. Not covered beyond that: nothing the lab can exercise; the INV branch of handle_error (lines 22-26) is never called with a third argument in the template, so it is dead code, not a gap."
+ ],
+ "review_s": 89.3,
+ "check_file_sha256": "c194a9dc45409351d3ded4b38b73ca1540c5552312892743dce781b819466454",
+ "content_sha256": "c194a9dc45409351d3ded4b38b73ca1540c5552312892743dce781b819466454",
+ "reviewer_result": "20261211T192624Z-reviewer",
+ "author_result": "20261211T191712Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "004baf73-c7bd-4e39-b352-8a34d8d1a395",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "004baf73-c7bd-4e39-b352-8a34d8d1a395",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "checklist",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-carries-the-checklist"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base checklist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "check-critical-when-a-listed-file-changed",
+    "observes": "the installed script verifies the files the checklist parameter lists: with the second listed file tampered it reports CRITICAL naming exactly that checklist line (9b8d... /var/tmp/p8test-integrity2.txt) and exits 2, so the parameter's md5sum lines drive the verdict (the tool's lead, the grep in check-script-carries-the-checklist, shows only the rendering)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
