@@ -1,0 +1,44 @@
+{
+ "class": "sysmon_puppet_cert_status",
+ "at": "20261211T225316Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "naemon-runs-it-through-sudo-and-another-account-is-refused: manifest 21-24 grants naemon NOPASSWD on exactly ${localdir}/bin/check_puppet_cert_health.py; the action runs it as naemon via sudo -n (no password prompt possible) and expects the root-only OK line with rc 0, and as nobody (not granted) expects sudo's refusal rc 1; mutates declares the naemon account, the two runs and their logs; the effect is the saved output of the check, which for a Nagios check is its result",
+  "script-and-dependency-installed: manifest 3-4 and 12-19 install python3-yaml and the module file root:root 0755 at ${localdir}/bin; the whole-file citation resolves to the baseline sha256 dcc07a96..., while the expected digest 67a4d350... is the current file (sha256sum checked), the script changed by local change #19 (rules/local_changes.md row 19), so the probe tests the file the class ships",
+  "warns-under-30-days: baseline 43-45 warn (exit 1) when the earliest expiry is under 30 but not under 10 days; with p8test-long (400 d) and p8test-soon (20 d), abs((now-exp).days) is 20 (Warning, not Critical) and the printed (exp-now).days is 19 (or 20), naming p8test-soon, rc 1: what the lines produce",
+  "purpose covered: Purpose (a root-only Nagios check, run by naemon through sudo, reporting the CA's signed certificates' expiry: Critical expired or <10 d, Warning <30 d, OK otherwise, naming the earliest) matches the baseline manifest (package, file 0755, sudo::conf priority 20 for naemon) and the script with local change #19 (expiry read from the signed certificates instead of the absent certregen). Every outcome is tested in effect on ubuntu2604: install (digest+dpkg), the sudo rule in effect (naemon allowed, nobody refused) plus visudo validity, the root-only refusal with a mismatch that runs as root, and all four verdict lines with their exit codes (OK 399 d rc 0, Warning rc 1, Critical <10 d rc 2, Critical expired 2025-01-02 rc 2) against fixture certificates in /etc/puppetlabs/puppetserver/ca/signed, the OpenVox server path the script reads; my run 20261211T225144Z-reviewer ALL_PASS. No OS branches and no run parameters (spot lists none; coverage file has no items); RedHat is out of scope by HQ 2026-12-04 ruling 4. Left out: the Puppet <= 6 fallback directory and the 'no signed certificates' message, neither a baseline outcome; the fixture CA stands in for a real master CA, which exercises the same code path."
+ ],
+ "review_s": 92.3,
+ "check_file_sha256": "4eddc5c23d15cffcd949ab63c1e2a3fde04f9e02da87ebcbaca23c3643d8d321",
+ "content_sha256": "4eddc5c23d15cffcd949ab63c1e2a3fde04f9e02da87ebcbaca23c3643d8d321",
+ "reviewer_result": "20261211T225144Z-reviewer",
+ "author_result": "20261211T224555Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "f8234140-eb84-46cb-a4df-f9fbae3ac4d6",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "f8234140-eb84-46cb-a4df-f9fbae3ac4d6",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
