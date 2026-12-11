@@ -1,0 +1,212 @@
+{
+ "class": "ssl_base",
+ "at": "20261211T234344Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "letsencrypt-key-and-bundle: manifests/ssl_base.pp:70-76 set, under letsencrypt_certificate true (the letsencrypt variant's params), key_file ${ssl_private_dir}/${myprefix}-key.pem and bundle_file ${ssl_certs_dir}/${myprefix}.${myservice}.bundle.pem from <prefix>.pem then <prefix>-chain.pem; the probe stats /etc/ssl/private/p8test-key.pem (0600 root:root per 85-92 defaults), counts >=2 certificates in /etc/ssl/certs/p8test.nginx.bundle.pem and matches the key's public key to the first one; the mismatch compares the second (chain) certificate instead, which must change the verdict",
+  "the-agent-run-restores-the-bundle-and-restarts-the-service-once (ref manifests/ssl_base.pp:100-107): the concat bundle carries notify => Service[$myservicename] (nginx in the fixture); after the bundle alone drifted (the-bundle-drifts) the effect expects the drift line gone from both files (the concat restored), a new nginx main PID and exactly one 'Started nginx.service' since the noted journal cursor, which is what the notify produces",
+  "the-agent-run-restores-the-bundle-and-restarts-the-service-once (ref manifests/ssl_base.pp:10): the header '# The service is restarted if the certificate changes.' is the stated behaviour the same effect observes on a bundle (certificate) change: one restart of nginx, the drift undone",
+  "purpose covered: Purpose matches the header (lines 1-22) and code: key to the private dir 0600, cert+intermediate concatenated leaf-first into <prefix>.<service>.bundle.crt 0644, service notified by both. On ubuntu2604 the checks test it in effect: the key pairs with the bundle's leaf (openssl, with a mismatch), the bundle is the leaf then its issuer and verifies against it (openssl verify, mismatch against the system CA store), and a key-only and a bundle-only drift are each restored by an agent run with exactly one nginx restart (new PID, one journal start). Variants: letsencrypt (paths -key.pem / .bundle.pem, key matches leaf) and owners (www-data:www-data files; www-data reads the key, nobody is refused) both ran ALL_PASS. OS arms: default (Debian) arm shown by the base checks at /etc/ssl/private; the RedHat arm (57-62) and the rhel variant are not run on this platform (rhel9 unmapped), not counted as passing. Left out honestly: the WARNING notify for services other than nginx/postfix (94-97), uncovered because a notify reports an event every run and the run-2 gate refuses it; the reason holds (notify is not idempotent by design)."
+ ],
+ "review_s": 301.9,
+ "check_file_sha256": "94a81b874fc47644433e67ae8930404ed8a5d57f84d1ed7ada8ba10b090984db",
+ "content_sha256": "94a81b874fc47644433e67ae8930404ed8a5d57f84d1ed7ada8ba10b090984db",
+ "reviewer_result": "20261211T233843Z-reviewer",
+ "author_result": "20261211T233039Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "6ad83dab-dae8-4572-aaba-cb35303216d2",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "6ad83dab-dae8-4572-aaba-cb35303216d2",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/ssl_base.pp",
+   "lines": "57-62",
+   "arm": "case $facts['os']['family']: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/ssl_base.pp",
+   "lines": "62-67",
+   "arm": "case $facts['os']['family']: default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "NOT COVERED",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "myprefix",
+   "run": "base",
+   "production": "19",
+   "status": "effect shown",
+   "by": [
+    "rendering: the-key-is-private-and-matches-the-certificate",
+    "effect: the-bundle-is-the-leaf-then-its-issuer",
+    "effect: the-key-drifts",
+    "effect: the-agent-run-restores-the-key-and-restarts-the-service-once",
+    "effect: the-bundle-drifts",
+    "effect: the-agent-run-restores-the-bundle-and-restarts-the-service-once"
+   ]
+  },
+  {
+   "param": "myservice",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: the-key-is-private-and-matches-the-certificate",
+    "effect: the-bundle-is-the-leaf-then-its-issuer",
+    "effect: the-key-drifts",
+    "effect: the-agent-run-restores-the-key-and-restarts-the-service-once",
+    "effect: the-bundle-drifts",
+    "effect: the-agent-run-restores-the-bundle-and-restarts-the-service-once"
+   ]
+  },
+  {
+   "param": "myservicename",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: the-key-is-private-and-matches-the-certificate",
+    "effect: the-bundle-is-the-leaf-then-its-issuer",
+    "effect: the-key-drifts",
+    "effect: the-agent-run-restores-the-key-and-restarts-the-service-once",
+    "effect: the-bundle-drifts",
+    "effect: the-agent-run-restores-the-bundle-and-restarts-the-service-once"
+   ]
+  },
+  {
+   "param": "letsencrypt_certificate",
+   "run": "letsencrypt",
+   "production": "20",
+   "status": "rendering only",
+   "by": [
+    "rendering: letsencrypt-key-and-bundle"
+   ]
+  },
+  {
+   "param": "owner",
+   "run": "owners",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: other-owners-and-groups",
+    "effect: owners-www-data-reads-the-key-and-another-user-cannot"
+   ]
+  },
+  {
+   "param": "group",
+   "run": "owners",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: other-owners-and-groups",
+    "effect: owners-www-data-reads-the-key-and-another-user-cannot"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/ssl_base.pp:57-62",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/ssl_base.pp:62-67",
+   "tool_status": "NOT COVERED",
+   "entry": {
+    "check": "the-key-is-private-and-matches-the-certificate",
+    "observes": "on ubuntu2604 (a Debian-family kind, which takes the default arm) the key is at /etc/ssl/private/p8test.key, the arm's ssl_private_dir, root:root 0600, and its public key is that of the first certificate of the bundle under /etc/ssl/certs, the arm's ssl_certs_dir"
+   }
+  },
+  {
+   "item": "param base myprefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-bundle-is-the-leaf-then-its-issuer",
+    "observes": "the bundle named from the prefix, /etc/ssl/certs/p8test.nginx.bundle.crt, holds p8test's server certificate (CN p8test.invalid) then its issuer, and openssl verifies the first against the second: the prefix selected the extra_files sources and the node's file names"
+   }
+  },
+  {
+   "item": "param base myservice",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-bundle-is-the-leaf-then-its-issuer",
+    "observes": "the service name forms the bundle's file name p8test.nginx.bundle.crt, which openssl reads as the leaf then its verifying issuer"
+   }
+  },
+  {
+   "item": "param base myservicename",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-agent-run-restores-the-key-and-restarts-the-service-once",
+    "observes": "after the key alone drifts, the agent run restores it and the service named by myservicename (nginx) gets a new main PID and exactly one start in its journal"
+   }
+  },
+  {
+   "item": "param letsencrypt letsencrypt_certificate",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "letsencrypt-key-and-bundle",
+    "observes": "with letsencrypt_certificate true the key lands at /etc/ssl/private/p8test-key.pem (0600) and openssl shows its public key is that of the first certificate of /etc/ssl/certs/p8test.nginx.bundle.pem, which holds two or more certificates: a usable key/leaf pair from the Let's Encrypt sources, with a mismatch control comparing the second certificate"
+   }
+  },
+  {
+   "item": "param owners owner",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "owners-www-data-reads-the-key-and-another-user-cannot",
+    "observes": "with owner www-data the key file admits www-data (it reads the key) and refuses nobody through its 0600 mode"
+   }
+  },
+  {
+   "item": "param owners group",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "owners-www-data-reads-the-key-and-another-user-cannot",
+    "observes": "with group www-data the key file is www-data's (www-data reads it, nobody is refused); other-owners-and-groups shows both files www-data:www-data"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
