@@ -1,0 +1,93 @@
+{
+ "class": "firewall_addon_openvpn_server",
+ "at": "20261211T174037Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-lan-host-reaches-the-wan-masqueraded (pp:21): rule 205 MASQUERADEs everything leaving $wan_iface (fixture p8test0) in nat POSTROUTING, so the WAN server must see the node's p8test0 address 10.252.0.1, not 10.252.1.2; expect matches exactly that",
+  "ipv4-forwarding-on-and-persistent (pp:23-25): sysctl net.ipv4.ip_forward value 1 through the sysctl type; probe reads the live value 1 and the persisted /etc/sysctl.d/net.ipv4.ip_forward.conf line the module writes; failed on the clean node, passed applied",
+  "a-lan-host-reaches-the-wan-masqueraded (pp:17): rule 202 accepts FORWARD -i $lan_bridge_iface -o $wan_iface proto all (p8test1 -> p8test0); with the stand-in drop on -i p8test1 the LAN host's connection to 10.252.0.2:8080 succeeds only through 202 (replies through 203); expect a successful connection",
+  "purpose covered: Purpose (bridge-to-WAN forwarding masqueraded, WAN-to-bridge replies only, hairpin on the bridge, ip_forward on) matches the baseline manifest and its header. All four firewall rules and the sysctl are tested in state (iptables -S with interface/state/proto/jump assertions, sysctl + sysctl.d file) and in effect with a bridge, two LAN namespaces and a WAN namespace: LAN->WAN connection seen masqueraded as 10.252.0.1 (202+205), a new WAN->LAN connection blocked while 203 only admits RELATED,ESTABLISHED (with a wan-present guard so it is not vacuous), a subnet-to-subnet hairpin through p8test1 (204) over the stand-in drop, and counters of 202/203/204/205 and the stand-in drop. The stand-in FORWARD drop stands for the default drop the class itself does not set, needed so the accepts are discriminating. The only uncovered row, client_isolation, is honest: in the baseline the parameter appears only in its declaration (line 11) and the warning comment (lines 4-5); no resource reads it. No OS branches; both parameters the run sets (lan_bridge_iface=p8test1, wan_iface=p8test0) are shown in effect. Reviewer run on ubuntu2604: clean phase all negatives failed, applied phase ALL_PASS."
+ ],
+ "review_s": 116.5,
+ "check_file_sha256": "1a0a3cb4f33bf43acaae0f83aeee82dee81c03340ea1e5c4a04e7ed4b90a6cbf",
+ "content_sha256": "1a0a3cb4f33bf43acaae0f83aeee82dee81c03340ea1e5c4a04e7ed4b90a6cbf",
+ "reviewer_result": "20261211T173841Z-reviewer",
+ "author_result": "20261211T173354Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "64e6942a-7d35-40d6-8738-d413ed990a36",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "64e6942a-7d35-40d6-8738-d413ed990a36",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "lan_bridge_iface",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: forward-bridge-to-wan",
+    "state: forward-wan-to-bridge-established-only",
+    "state: forward-bridge-loopback",
+    "state: nat-masquerade-on-wan",
+    "effect: a-lan-and-a-wan-behind-the-node",
+    "effect: a-lan-host-reaches-the-wan-masqueraded",
+    "effect: a-wan-host-cannot-open-a-connection-into-the-lan",
+    "effect: a-lan-host-reaches-another-subnet-on-the-bridge",
+    "effect: the-forward-rules-counted-the-flows"
+   ]
+  },
+  {
+   "param": "wan_iface",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "state: forward-bridge-to-wan",
+    "state: forward-wan-to-bridge-established-only",
+    "state: nat-masquerade-on-wan",
+    "effect: a-lan-host-reaches-the-wan-masqueraded",
+    "effect: a-wan-host-cannot-open-a-connection-into-the-lan",
+    "effect: the-forward-rules-counted-the-flows"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base lan_bridge_iface",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-lan-host-reaches-another-subnet-on-the-bridge",
+    "observes": "a TCP connection from 10.252.1.2 to 10.252.2.2 routed in and back out of p8test1 (the fixture's lan_bridge_iface) succeeds past the stand-in drop of traffic arriving on p8test1, i.e. rule 204 matches -i/-o p8test1; the-forward-rules-counted-the-flows also shows 202/203/204 counting on that interface"
+   }
+  },
+  {
+   "item": "param base wan_iface",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-lan-host-reaches-the-wan-masqueraded",
+    "observes": "the WAN server behind p8test0 (the fixture's wan_iface) sees the node's p8test0 address 10.252.0.1, i.e. rule 202 forwards out of p8test0 and rule 205 masquerades on -o p8test0"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
