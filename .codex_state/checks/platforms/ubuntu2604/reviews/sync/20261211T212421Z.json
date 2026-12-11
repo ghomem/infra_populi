@@ -1,0 +1,277 @@
+{
+ "class": "sync",
+ "at": "20261211T212421Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "bandwidth-limit-converted: templates/backup/sync.sh.erb:24 declares RSYNCOPTS=\"-av --partial --delete${BWLIMIT_OPT}\" literally; the probe greps that rendered line next to BWLIMIT_OPT, and the expected --bwlimit=1.19m is sync.pp:19-24 on the fixture's bwlimit_mbitps 10 (10e6/(8*1048576)=1.192, sprintf %.2f)",
+  "daily-cron-for-the-local-user: manifests/sync.pp:40-43 declare the cron command ${bindir}/sync-${mytag}.sh for user $localuser at $hour/$minute; with the fixture's localuser root, hour 3, minute 17 and title sync the probe reads root's crontab for '# Puppet Name: cron_sync_sync' followed by '17 3 * * * <bindir>/sync-sync.sh', exactly what the lines produce",
+  "script-carries-the-parameters: templates/backup/sync.sh.erb:13-16 render REMOTEUSER/LOCALDIR/REMOTEDIR/SUFFIX from the parameters (and line 9 HOSTS); the expected values p8testuser, /var/tmp/p8test-sync, /srv/p8test, -p8test and the two-host list are the params fixture's values verbatim",
+  "purpose covered: Purpose (header comment sync.pp:1-2, a multi-host remote-to-local daily sync) read right. On 26.04 both runs pass all checks in both phases: the base run installs the root:root 0755 script with the parameters, root's cron at 03:17, and running it mirrors the peer's /srv/p8test once per listed host on its own port (p8test2 only answers on 2222) into localdir/<host>-p8test as remoteuser, rate-limited (>=9 s for 2x6 MiB at 1.19 MiB/s), and a second run deletes the file removed on the remote (--delete). The other run (localuser p8testsync, port 2222 only, no limit) runs the command from p8testsync's crontab as that user and mirrors at full speed. No OS branches. Left out: cron actually firing at 03:17 (open row, honest: lab clocks are pinned to the laptop's and the runner has no wall-clock step); hour and minute map to that row. Every parameter each run sets has an entry; no gap."
+ ],
+ "review_s": 295.1,
+ "check_file_sha256": "e93b6c976967667c015e98e3a2462cd906204f0b1825361f6361679e0338a463",
+ "content_sha256": "e93b6c976967667c015e98e3a2462cd906204f0b1825361f6361679e0338a463",
+ "reviewer_result": "20261211T211926Z-reviewer",
+ "author_result": "20261211T211209Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "364a3db8-9e1c-41ba-964b-282723230115",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "364a3db8-9e1c-41ba-964b-282723230115",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "324864ad-d4ba-4440-bfca-4dd8e7c9654a",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "324864ad-d4ba-4440-bfca-4dd8e7c9654a",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "localdir",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: script-installed-root-0755",
+    "rendering: script-carries-the-parameters",
+    "effect: script-is-valid-bash"
+   ]
+  },
+  {
+   "param": "remotedir",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: script-installed-root-0755",
+    "rendering: script-carries-the-parameters",
+    "effect: script-is-valid-bash"
+   ]
+  },
+  {
+   "param": "localuser",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "state read only",
+   "by": [
+    "state: daily-cron-for-the-local-user"
+   ]
+  },
+  {
+   "param": "remoteuser",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: script-installed-root-0755",
+    "rendering: script-carries-the-parameters",
+    "effect: script-is-valid-bash"
+   ]
+  },
+  {
+   "param": "hour",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "state read only",
+   "by": [
+    "state: daily-cron-for-the-local-user"
+   ]
+  },
+  {
+   "param": "minute",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "state read only",
+   "by": [
+    "state: daily-cron-for-the-local-user"
+   ]
+  },
+  {
+   "param": "hostlist",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: script-installed-root-0755",
+    "rendering: script-carries-the-parameters",
+    "effect: script-is-valid-bash"
+   ]
+  },
+  {
+   "param": "suffix",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: script-installed-root-0755",
+    "rendering: script-carries-the-parameters",
+    "effect: script-is-valid-bash"
+   ]
+  },
+  {
+   "param": "bwlimit_mbitps",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: bandwidth-limit-converted",
+    "effect: the-script-mirrors-the-remote-dir"
+   ]
+  },
+  {
+   "param": "localuser",
+   "run": "other",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: no-limit-another-port-and-local-user",
+    "effect: other-the-local-users-key-and-the-remote-host-name",
+    "effect: other-the-peer-serves-the-remote-dir-on-2222",
+    "effect: other-the-cron-users-run-mirrors-over-2222-without-a-limit"
+   ]
+  },
+  {
+   "param": "hostlist",
+   "run": "other",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: no-limit-another-port-and-local-user",
+    "effect: other-the-local-users-key-and-the-remote-host-name",
+    "effect: other-the-peer-serves-the-remote-dir-on-2222",
+    "effect: other-the-cron-users-run-mirrors-over-2222-without-a-limit"
+   ]
+  },
+  {
+   "param": "bwlimit_mbitps",
+   "run": "other",
+   "production": "undeterminable",
+   "status": "the class default",
+   "by": [
+    "state: no-limit-another-port-and-local-user",
+    "effect: other-the-local-users-key-and-the-remote-host-name",
+    "effect: other-the-peer-serves-the-remote-dir-on-2222",
+    "effect: other-the-cron-users-run-mirrors-over-2222-without-a-limit"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base localdir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-script-mirrors-the-remote-dir",
+    "observes": "the run creates the mirrors under /var/tmp/p8test-sync (localdir) as <host>-p8test with the peer's files and content"
+   }
+  },
+  {
+   "item": "param base remotedir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-script-mirrors-the-remote-dir",
+    "observes": "the mirrors hold exactly the peer's /srv/p8test files (a.txt, sub/b.txt, gone.txt, big.bin) with their content, so the script pulled remotedir"
+   }
+  },
+  {
+   "item": "param base localuser",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "the-script-mirrors-the-remote-dir",
+    "observes": "the script run as root (localuser, whose crontab holds the job) with root's key mirrors both hosts with rc 0; the cron firing itself is the open 03:17 row"
+   }
+  },
+  {
+   "item": "param base remoteuser",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-script-mirrors-the-remote-dir",
+    "observes": "the peer authorizes root's key only for p8testuser (remoteuser) and the run mirrors through it with rc 0"
+   }
+  },
+  {
+   "item": "param base hour",
+   "tool_status": "state read only",
+   "entry": {
+    "row": "cron itself firing at 03:17"
+   }
+  },
+  {
+   "item": "param base minute",
+   "tool_status": "state read only",
+   "entry": {
+    "row": "cron itself firing at 03:17"
+   }
+  },
+  {
+   "item": "param base hostlist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-script-mirrors-the-remote-dir",
+    "observes": "one mirror per listed host, p8test on 22 and p8test2 on 2222 (the peer rejects its alias on 22), both complete with rc 0"
+   }
+  },
+  {
+   "item": "param base suffix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-script-mirrors-the-remote-dir",
+    "observes": "the mirror directories are named <host>-p8test (suffix -p8test)"
+   }
+  },
+  {
+   "item": "param base bwlimit_mbitps",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-script-mirrors-the-remote-dir",
+    "observes": "2 x 6 MiB take at least 9 s, as the 1.19 MiB/s limit from 10 Mbit/s requires"
+   }
+  },
+  {
+   "item": "param other localuser",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "other-the-cron-users-run-mirrors-over-2222-without-a-limit",
+    "observes": "the command taken from p8testsync's crontab, run as p8testsync with its key, mirrors the peer's files, which end up owned by p8testsync"
+   }
+  },
+  {
+   "item": "param other hostlist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "other-the-cron-users-run-mirrors-over-2222-without-a-limit",
+    "observes": "the mirror of p8test.example.invalid succeeds over 2222 while the peer rejects port 22 from the node"
+   }
+  },
+  {
+   "item": "param other bwlimit_mbitps",
+   "tool_status": "the class default",
+   "entry": {
+    "check": "other-the-cron-users-run-mirrors-over-2222-without-a-limit",
+    "observes": "with 0 the 6 MiB file transfers in under 3 s, where the base run's 10 Mbit/s limit needs about 5 s a host"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
