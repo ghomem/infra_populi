@@ -1,0 +1,250 @@
+{
+ "class": "backup",
+ "at": "20261211T173026Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-run-deletes-only-its-own-old-archives: backup.sh.erb:35-37 runs find $BACKDIR -maxdepth 1 -mtime +$DAYS -type f -name \"$FILEPREFIX*\" and rm -f each; with ndays 7 (DAYS=6, erb:22-23) and prefix p8test-backup, the 8-day p8test-backup-old goes, the 3-day p8test-backup-recent and the 30-day p8test-other-old (another prefix) stay, beside the run's new p8test-backup-DATE.tar.gz: exactly the expected listing",
+  "a-failed-run-is-loud: backup.pp:21-28 makes the cron run ${bindir}/backup-${title}.sh as $user (root by default); the probe runs that same script as root with its backup directory a full 4 KiB tmpfs; the non-zero exit, the ERROR line on stderr and in the journal (tag backup-p8test-backup) and the kept 8-day archive are the behaviour of local change #15 (rc=$? after the erb:31 tar, exit before retention), the class's recorded current template; the expectation matches what that code produces",
+  "cron-runs-it-at-2300: backup.pp:21-28 with defaults user root, hour 23, minute 0, monthday * (backup.pp:5-8) and command ${bindir}/backup-${title}.sh gives root's crontab entry '# Puppet Name: cron_backup_backup' / '0 23 * * * /opt/infra-populi/bin/backup-backup.sh'; the probe reads root's crontab and expects exactly that",
+  "purpose covered: Reviewer run 20261211T172700Z on ubuntu2604 (node ubuntu2604): valid, base and variant plain ALL_PASS, every negative control failed clean. The purpose (header: simple tar-based generic backups) matches the baseline define (script file, cron) and template (tar of FILETARGETDIRS into BACKDIR, gzip unless COMPRESSION false, find/rm retention), plus local changes #14 (backup directory declared), #15 (loud failure) and #26 (quoted directory list). The checks test the job itself: a hand run writes a gzip archive from which /etc/default/cron restores byte for byte, retention deletes only the prefix's archives older than ndays-1, a run that cannot write fails loudly and keeps old archives, and the plain variant's run as the backup user archives two directories uncompressed. No OS branches. Parameters: the tool marked base basedir/prefix/backdir/ndays 'state read only', but a-run-writes-a-restorable-gzip-tar (basedir, backdir, bindir) and a-run-deletes-only-its-own-old-archives (prefix, ndays) show their effect; plain hour/minute/monthday are read in the backup user's loaded crontab, the firing being the open row. EXCLUDEDIRS and TARGETUSER are empty constants in the template, nothing to test. Left out: cron actually firing at its time, uncovered honestly (the runner has no step that advances or waits for the node's cron clock)."
+ ],
+ "review_s": 206.1,
+ "check_file_sha256": "1162d240c1328ebb03d327212d1e806baa0ed94cd62ab5211f3ee97a1f703738",
+ "content_sha256": "1162d240c1328ebb03d327212d1e806baa0ed94cd62ab5211f3ee97a1f703738",
+ "reviewer_result": "20261211T172700Z-reviewer",
+ "author_result": "20261211T172132Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "5e011100-0d1a-4cd3-b728-9b364d48b6a5",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "5e011100-0d1a-4cd3-b728-9b364d48b6a5",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "basedir",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "state read only",
+   "by": [
+    "rendering: script-installed-with-the-parameters",
+    "state: cron-runs-it-at-2300",
+    "rendering: the-backup-directory-is-declared"
+   ]
+  },
+  {
+   "param": "prefix",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "state read only",
+   "by": [
+    "rendering: script-installed-with-the-parameters",
+    "state: cron-runs-it-at-2300",
+    "rendering: the-backup-directory-is-declared"
+   ]
+  },
+  {
+   "param": "backdir",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "state read only",
+   "by": [
+    "rendering: script-installed-with-the-parameters",
+    "state: cron-runs-it-at-2300",
+    "rendering: the-backup-directory-is-declared"
+   ]
+  },
+  {
+   "param": "ndays",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "state read only",
+   "by": [
+    "rendering: script-installed-with-the-parameters",
+    "state: cron-runs-it-at-2300",
+    "rendering: the-backup-directory-is-declared"
+   ]
+  },
+  {
+   "param": "bindir",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: script-installed-with-the-parameters",
+    "state: cron-runs-it-at-2300",
+    "rendering: the-backup-directory-is-declared",
+    "effect: a-failed-run-is-loud"
+   ]
+  },
+  {
+   "param": "basedir",
+   "run": "plain",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: plain-script-and-the-users-cron",
+    "effect: plain-a-run-as-the-user-archives-both-directories-uncompressed"
+   ]
+  },
+  {
+   "param": "user",
+   "run": "plain",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: plain-script-and-the-users-cron",
+    "effect: plain-a-run-as-the-user-archives-both-directories-uncompressed"
+   ]
+  },
+  {
+   "param": "hour",
+   "run": "plain",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: plain-script-and-the-users-cron",
+    "effect: plain-a-run-as-the-user-archives-both-directories-uncompressed"
+   ]
+  },
+  {
+   "param": "minute",
+   "run": "plain",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: plain-script-and-the-users-cron",
+    "effect: plain-a-run-as-the-user-archives-both-directories-uncompressed"
+   ]
+  },
+  {
+   "param": "monthday",
+   "run": "plain",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: plain-script-and-the-users-cron",
+    "effect: plain-a-run-as-the-user-archives-both-directories-uncompressed"
+   ]
+  },
+  {
+   "param": "compression",
+   "run": "plain",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: plain-script-and-the-users-cron",
+    "effect: plain-a-run-as-the-user-archives-both-directories-uncompressed"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base basedir",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "a-run-writes-a-restorable-gzip-tar",
+    "observes": "the run's archive holds etc/default (the fixture's basedir): etc/default/cron extracted from it is byte-identical to /etc/default/cron"
+   }
+  },
+  {
+   "item": "param base prefix",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "a-run-deletes-only-its-own-old-archives",
+    "observes": "the new archive is named p8test-backup-DATE.tar.gz and retention removes only files named with the prefix p8test-backup (the 8-day p8test-backup-old goes, the 30-day p8test-other-old stays)"
+   }
+  },
+  {
+   "item": "param base backdir",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "a-run-writes-a-restorable-gzip-tar",
+    "observes": "the run writes its archive into /opt/infra-populi/backup/p8test (the fixture's backdir), where the probe finds it and gzip -t passes"
+   }
+  },
+  {
+   "item": "param base ndays",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "a-run-deletes-only-its-own-old-archives",
+    "observes": "with ndays 7 (DAYS=6, find -mtime +6) the run deletes the prefix's 8-day-old archive and keeps its 3-day-old one"
+   }
+  },
+  {
+   "item": "param base bindir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-run-writes-a-restorable-gzip-tar",
+    "observes": "the script installed under the fixture's bindir (/opt/infra-populi/bin/backup-backup.sh, the path the cron command names) runs and exits 0"
+   }
+  },
+  {
+   "item": "param plain basedir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "plain-a-run-as-the-user-archives-both-directories-uncompressed",
+    "observes": "the run's archive lists both etc/default/ and etc/skel/ (count 2): both directories of basedir reach tar"
+   }
+  },
+  {
+   "item": "param plain user",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "plain-a-run-as-the-user-archives-both-directories-uncompressed",
+    "observes": "the backup user, the define's $user, can write its archive into the backup directory the define gives it (owner => $user) and the archive is owned by backup; its crontab entry is read by plain-script-and-the-users-cron"
+   }
+  },
+  {
+   "item": "param plain hour",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "plain-script-and-the-users-cron",
+    "observes": "the backup user's crontab as cron loads it runs the script at hour 2 (30 2 1 * *); cron firing itself is the open row 'cron itself firing at 23:00'"
+   }
+  },
+  {
+   "item": "param plain minute",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "plain-script-and-the-users-cron",
+    "observes": "the backup user's crontab as cron loads it runs the script at minute 30 (30 2 1 * *); cron firing itself is the open row"
+   }
+  },
+  {
+   "item": "param plain monthday",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "plain-script-and-the-users-cron",
+    "observes": "the backup user's crontab as cron loads it runs the script on day 1 of the month (30 2 1 * *); cron firing itself is the open row"
+   }
+  },
+  {
+   "item": "param plain compression",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "plain-a-run-as-the-user-archives-both-directories-uncompressed",
+    "observes": "with compression false the run's archive is a plain POSIX tar archive (file -b), not gzip"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
