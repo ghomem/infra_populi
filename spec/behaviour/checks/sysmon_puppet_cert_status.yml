@@ -54,7 +54,7 @@ checks:
     text: content  => "naemon ALL=NOPASSWD:${localdir}/bin/check_puppet_cert_health.py",
   probe: |
     grep -h '^naemon ' /etc/sudoers.d/20_check_puppet_cert_health
-    visudo -c -q && echo sudoers-valid
+    visudo -c -q >/dev/null 2>&1 && echo sudoers-valid
   expect:
     rc: 0
     stdout: \Anaemon ALL=NOPASSWD:{{LOCALDIR}}/bin/check_puppet_cert_health\.py\nsudoers-valid\n\Z

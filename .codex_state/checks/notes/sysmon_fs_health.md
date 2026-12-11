@@ -10,3 +10,4 @@
 # ext4 image remapped through a device-mapper error target: one file's blocks, then the subdirectory's block); nobody
 # refused by sudo next to nagios. Prototyped on the node.
 ```
+# 2026-12-11, authoring correction (26.04 pass, sysmon_fs_health run 20261211T183204Z): sudo-rs's visudo prints '/etc/sudoers: parsed OK' even with -q, which the expectation did not allow; the probe now discards visudo's output and keeps its exit status (the same line in sysmon_fs_health and sysmon_puppet_cert_status). The rule itself was right on 26.04.

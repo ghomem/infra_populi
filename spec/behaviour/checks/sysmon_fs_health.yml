@@ -60,7 +60,7 @@ checks:
       }'
   probe: |
     grep -h '^nagios ' /etc/sudoers.d/10_nagios_fs_health_sysmon_fs_health
-    visudo -c -q && echo sudoers-valid
+    visudo -c -q >/dev/null 2>&1 && echo sudoers-valid
   expect:
     rc: 0
     stdout: \Anagios ALL=NOPASSWD:{{LOCALDIR}}/bin/check-fs-health-sysmon_fs_health\.sh\nsudoers-valid\n\Z

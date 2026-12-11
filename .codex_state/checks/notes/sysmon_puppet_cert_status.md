@@ -20,3 +20,4 @@
 # 2026-12-08, correction round 1 (review 20261208T231102Z FAIL: the sudo rule for naemon shown only by its rendering):
 # naemon-runs-it-through-sudo-and-another-account-is-refused creates naemon if absent (as sysmon_fs_health does for
 # nagios), runs the check through sudo -n as naemon with the 400-day fixture CA (OK, exit 0) and as nobody (refused).
+# 2026-12-11, authoring correction (26.04 pass, sysmon_fs_health run 20261211T183204Z): sudo-rs's visudo prints '/etc/sudoers: parsed OK' even with -q, which the expectation did not allow; the probe now discards visudo's output and keeps its exit status (the same line in sysmon_fs_health and sysmon_puppet_cert_status). The rule itself was right on 26.04.
