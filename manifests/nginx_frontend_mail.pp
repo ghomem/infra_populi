@@ -1,4 +1,4 @@
-# Puppet 8 migration: raw_prepend 'proxy_smtp_auth on;' / 'off;' becomes the mailhost parameter proxy_smtp_auth, which puppet-nginx 8.4.0 renders itself (the raw line was a second directive nginx refuses).
+# Puppet 8 migration: raw_prepend 'proxy_smtp_auth on;' / 'off;' becomes the mailhost parameter proxy_smtp_auth, which puppet-nginx 8.4.0 renders itself (the raw line was a second directive nginx refuses). Plus one local change (policy B; rules/local_changes.md): #35: the three mailhosts send their auth_http requests to 127.0.0.1 instead of localhost, where the local auth servers listen (IPv4 only); on Ubuntu 26.04 localhost resolves to ::1 first.
 # Module dependencies: puppet-nginx 8.4.0 (nginx::resource::mailhost, nginx::resource::streamhost, nginx::resource::server).
 # Expected run-2 events: Notify[Generated Upstream members for *] — nginx_frontend_domain's debug notify (nginx_frontend_domain.pp:256), declared through this class, reports on every agent run without changing the node.
 ### PURPOSE ########
@@ -55,7 +55,7 @@ class infra_populi::nginx_frontend_mail (
   }
 
   nginx::resource::mailhost { "imaps_${domain}":
-    auth_http                => 'localhost:4242/auth',
+    auth_http                => '127.0.0.1:4242/auth', # local change #35: the auth server listens on IPv4 only
     protocol                 => 'imap',
     listen_port              => $imaps_port,
     xclient                  => 'off',
@@ -68,7 +68,7 @@ class infra_populi::nginx_frontend_mail (
   }
 
   nginx::resource::mailhost { "smtps_${domain}":
-    auth_http                => 'localhost:4243/auth',
+    auth_http                => '127.0.0.1:4243/auth', # local change #35: the auth server listens on IPv4 only
     protocol                 => 'smtp',
     listen_port              => $smtps_port,
     xclient                  => 'off',
@@ -82,7 +82,7 @@ class infra_populi::nginx_frontend_mail (
   }
 
   nginx::resource::mailhost { $smtp_helo:
-    auth_http                => 'localhost:4244/auth',
+    auth_http                => '127.0.0.1:4244/auth', # local change #35: the auth server listens on IPv4 only
     xclient                  => 'off',
     protocol                 => 'smtp',
     listen_port              => $smtp_port,
