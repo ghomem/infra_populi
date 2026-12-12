@@ -1,0 +1,205 @@
+{
+ "class": "user_desktop_sudoer",
+ "at": "20261212T100201Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "hashman-the-pushed-passphrase-opens-the-home: user_base.pp:129 decodes the pushed wrapped-passphrase.b64 into wrapped-passphrase; the action unwraps exactly that decoded file with the login password, mounts the encrypted .Private read-only with the Private.sig keys and reads .profile, then unmounts and unlinks the keys; mutates declares the temp files, keyring adds/unlinks and the mount; the effect reads the recorded read result plus that no mount and no keys are left (hashman params set myppsigs and myppwrapped, so the line-108 branch is taken)",
+  "hashman-the-wrapped-passphrase-is-pushed: user_base.pp:122-124 declare mode 0600 owner/group the user for wrapped-passphrase.b64; the probe stats it as 'p8testuser 600', compares its bytes with the given myppwrapped and checks the decoded file beside it, which is what lines 119-129 produce under the hashman fixture",
+  "the-given-key-is-pushed: user_desktop_sudoer.pp:7 defaults ignorekey to false (the base fixture does not set it), so user_base.pp:94-100 declares ssh_authorized_key '<title>@puppet' type ssh-rsa with the given key; the probe reads authorized_keys and expects one ssh-rsa line with the fixture key's prefix and comment p8testuser@puppet",
+  "purpose covered: Purpose (desktop user in own/desktop groups plus adm and sudo, password, key, KDE lock, Hashman encrypted home) matches the baseline define (lines 9-12) and its header. On kubuntu2604 (all three runs) the checks test it in effect: groups and primary group via getent/id, sudo -l and a real sudo -S to root with the password (wrong password and nobody refused, mismatch nobody fails), su login with the password (wrong refused), the key line, the lock-screen script and the kscreenlockerrc settings written by the exec in a live Plasma session (the 26.04 path local change #37 fixed), the sudofirst primary-group branch, and Hashman's exact declaration (hash, no key managed, wrapped passphrase pushed, unwrapped by the login password, opening the encrypted home). No OS branches in manifest or templates (the script's 16.04 arm is taken by no lab kind). The uncovered row (screenlock values, myhomemode, user_shell) is honest: Hashman's mk_info (interface.py.erb 362-371, read) writes only myname, myhash, ignorekey true, myppsigs, myppwrapped, and no repo class sets them; their effects are user_base's and user_kde_lock_screen's outcomes. mykey and mygrouplist are production-unset for the same reason (Hashman never writes them)."
+ ],
+ "review_s": 507.6,
+ "check_file_sha256": "4894f95a572f2bb090e00bc00629c597ae2951cc5f9e1a2d88be961cf2c0bf98",
+ "content_sha256": "4894f95a572f2bb090e00bc00629c597ae2951cc5f9e1a2d88be961cf2c0bf98",
+ "reviewer_result": "20261212T095334Z-reviewer",
+ "author_result": "20261212T094216Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "kubuntu2604",
+   "dest": "p8lab-kubuntu2604",
+   "boot_id": "33398ddd-052a-439a-8b05-2de63ba2fc7d",
+   "snapshot": "P8LAB_KUBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "kubuntu",
+   "boot_id_at_end": "33398ddd-052a-439a-8b05-2de63ba2fc7d",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "myname",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: user-with-own-primary-group",
+    "state: desktop-and-admin-groups",
+    "rendering: the-given-key-is-pushed",
+    "rendering: kde-lock-settings-applied-in-the-session",
+    "effect: the-given-password-logs-in"
+   ]
+  },
+  {
+   "param": "myhash",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: user-with-own-primary-group",
+    "state: desktop-and-admin-groups",
+    "rendering: the-given-key-is-pushed",
+    "rendering: kde-lock-settings-applied-in-the-session",
+    "effect: the-given-password-logs-in"
+   ]
+  },
+  {
+   "param": "mykey",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: user-with-own-primary-group",
+    "state: desktop-and-admin-groups",
+    "rendering: the-given-key-is-pushed",
+    "rendering: kde-lock-settings-applied-in-the-session",
+    "effect: the-given-password-logs-in"
+   ]
+  },
+  {
+   "param": "mygrouplist",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: user-with-own-primary-group",
+    "state: desktop-and-admin-groups",
+    "effect: the-user-may-run-any-command-with-sudo",
+    "rendering: the-given-key-is-pushed",
+    "rendering: kde-lock-settings-applied-in-the-session",
+    "effect: the-user-becomes-root-with-sudo"
+   ]
+  },
+  {
+   "param": "mygrouplist",
+   "run": "sudofirst",
+   "production": "0",
+   "status": "state read only",
+   "by": [
+    "state: sudofirst-the-own-group-stays-primary"
+   ]
+  },
+  {
+   "param": "ignorekey",
+   "run": "hashman",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: hashman-the-account-as-hashman-declares-it",
+    "rendering: hashman-the-wrapped-passphrase-is-pushed",
+    "effect: hashman-the-login-password-unwraps-the-mount-passphrase",
+    "effect: hashman-the-pushed-passphrase-opens-the-home"
+   ]
+  },
+  {
+   "param": "myppsigs",
+   "run": "hashman",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: hashman-the-account-as-hashman-declares-it",
+    "rendering: hashman-the-wrapped-passphrase-is-pushed",
+    "effect: hashman-the-login-password-unwraps-the-mount-passphrase",
+    "effect: hashman-the-pushed-passphrase-opens-the-home"
+   ]
+  },
+  {
+   "param": "myppwrapped",
+   "run": "hashman",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: hashman-the-account-as-hashman-declares-it",
+    "rendering: hashman-the-wrapped-passphrase-is-pushed",
+    "effect: hashman-the-login-password-unwraps-the-mount-passphrase",
+    "effect: hashman-the-pushed-passphrase-opens-the-home"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base myname",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "user-with-own-primary-group",
+    "observes": "getent passwd shows the account's GECOS field as the given name 'P8 Test User' (user_base's comment => $myname, passed through by the wrapper)"
+   }
+  },
+  {
+   "item": "param base myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-given-password-logs-in",
+    "observes": "su to p8testuser by an unprivileged account succeeds with the test password whose hash the fixture passes and is refused with a wrong one: the given hash is the account's working password"
+   }
+  },
+  {
+   "item": "param base mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base mygrouplist",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param sudofirst mygrouplist",
+   "tool_status": "state read only",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param hashman ignorekey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "hashman-the-account-as-hashman-declares-it",
+    "observes": "with ignorekey true the applied catalog holds 0 ssh_authorized_key resources and the home at rest has no authorized_keys file: no key is managed, so the encrypted home is not touched"
+   }
+  },
+  {
+   "item": "param hashman myppsigs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "hashman-the-pushed-passphrase-opens-the-home",
+    "observes": "myppsigs (with myppwrapped) non-empty takes user_base's ecryptfs branch (line 108); the passphrase that branch pushed, unwrapped with the login password, mounts and opens the encrypted home (home-readable), so the branch it enables did its job"
+   }
+  },
+  {
+   "item": "param hashman myppwrapped",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "hashman-the-login-password-unwraps-the-mount-passphrase",
+    "observes": "the wrapped passphrase written from myppwrapped and decoded beside it unwraps with the login password to the mount passphrase p8test-mount-not-a-secret, and the Private directory carries the matching signature"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
