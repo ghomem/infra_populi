@@ -147,14 +147,14 @@ checks:
   - path: templates/shares/shares.sh.erb
     lines: 161-165
     text: $EXPLORER_CMD "$MDIR" &
-  mutates: 'installs a dolphin stand-in, /run/p8test-shares/bin/dolphin (root, 0755), that writes its arguments to
+  mutates: 'installs a dolphin stand-in, /usr/local/lib/p8test-shares/bin/dolphin (root, 0755), that writes its arguments to
     /tmp/p8test-explorer.args (the file manager''s window is dolphin''s job, the class''s is to start it on the mounts); runs
     the mount script as p8testuser with the right $PASSWORD and that directory first on PATH (its sudo mounts the share;
     sudo logs to the journal and /var/log/auth.log); output in /tmp/p8test-mount.out'
   probe: |
-    install -d -m 0755 /run/p8test-shares/bin
-    printf '#!/bin/sh\necho "$@" > /tmp/p8test-explorer.args\n' > /run/p8test-shares/bin/dolphin; chmod 0755 /run/p8test-shares/bin/dolphin
-    cd /tmp && runuser -u p8testuser -- env USER=p8testuser PASSWORD=p8test-share-not-a-secret PATH="/run/p8test-shares/bin:$PATH" bash /home/p8testuser/Desktop/shares-mount.sh > /tmp/p8test-mount.out 2>&1; echo "rc $?" >> /tmp/p8test-mount.out
+    install -d -m 0755 /usr/local/lib/p8test-shares/bin
+    printf '#!/bin/sh\necho "$@" > /tmp/p8test-explorer.args\n' > /usr/local/lib/p8test-shares/bin/dolphin; chmod 0755 /usr/local/lib/p8test-shares/bin/dolphin
+    cd /tmp && runuser -u p8testuser -- env USER=p8testuser PASSWORD=p8test-share-not-a-secret PATH="/usr/local/lib/p8test-shares/bin:$PATH" bash /home/p8testuser/Desktop/shares-mount.sh > /tmp/p8test-mount.out 2>&1; echo "rc $?" >> /tmp/p8test-mount.out
     sleep 2
   effect: |
     tail -1 /tmp/p8test-mount.out
