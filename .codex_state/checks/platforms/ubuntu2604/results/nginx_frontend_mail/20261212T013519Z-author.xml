@@ -1,0 +1,68 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="phase3.nginx_frontend_mail"><testsuite name="phase3.nginx_frontend_mail.clean" tests="15" failures="0"><testcase classname="phase3.nginx_frontend_mail.clean" name="nginx-config-valid-and-running" /><testcase classname="phase3.nginx_frontend_mail.clean" name="mail-ports-listen" /><testcase classname="phase3.nginx_frontend_mail.clean" name="auth-servers-point-each-protocol-at-its-stream" /><testcase classname="phase3.nginx_frontend_mail.clean" name="streams-listen-and-stream-access-log-off" /><testcase classname="phase3.nginx_frontend_mail.clean" name="smtp-25-greets-with-the-helo-name" /><testcase classname="phase3.nginx_frontend_mail.clean" name="streams-leave-the-backend-certificate-unverified" /><testcase classname="phase3.nginx_frontend_mail.clean" name="smtps-and-imaps-serve-the-frontend-certificate" /><testcase classname="phase3.nginx_frontend_mail.clean" name="the-peer-serves-the-mail-backend" /><testcase classname="phase3.nginx_frontend_mail.clean" name="smtp-25-delivers-through-the-proxy" /><testcase classname="phase3.nginx_frontend_mail.clean" name="smtps-465-relays-the-client-login-to-the-backend" /><testcase classname="phase3.nginx_frontend_mail.clean" name="imaps-993-logs-in-at-the-backend-and-sees-the-mail" /><testcase classname="phase3.nginx_frontend_mail.clean" name="smtps-465-wrong-password-is-refused-by-the-backend" /><testcase classname="phase3.nginx_frontend_mail.clean" name="imaps-993-wrong-password-is-refused-by-the-backend" /><testcase classname="phase3.nginx_frontend_mail.clean" name="https-443-proxies-to-the-backend-web-interface" /><testcase classname="phase3.nginx_frontend_mail.clean" name="the-backend-received-the-sessions-from-the-proxy" /></testsuite><testsuite name="phase3.nginx_frontend_mail.applied" tests="16" failures="4"><testcase classname="phase3.nginx_frontend_mail.applied" name="nginx-config-valid-and-running" /><testcase classname="phase3.nginx_frontend_mail.applied" name="mail-ports-listen" /><testcase classname="phase3.nginx_frontend_mail.applied" name="auth-servers-point-each-protocol-at-its-stream" /><testcase classname="phase3.nginx_frontend_mail.applied" name="streams-listen-and-stream-access-log-off" /><testcase classname="phase3.nginx_frontend_mail.applied" name="smtp-25-greets-with-the-helo-name" /><testcase classname="phase3.nginx_frontend_mail.applied" name="streams-leave-the-backend-certificate-unverified" /><testcase classname="phase3.nginx_frontend_mail.applied" name="smtps-and-imaps-serve-the-frontend-certificate" /><testcase classname="phase3.nginx_frontend_mail.applied" name="smtps-and-imaps-serve-the-frontend-certificate.mismatch" /><testcase classname="phase3.nginx_frontend_mail.applied" name="the-peer-serves-the-mail-backend" /><testcase classname="phase3.nginx_frontend_mail.applied" name="smtp-25-delivers-through-the-proxy"><failure message="check failed after the class was applied (finding)">rc 0
+MAIL 250
+RCPT 451
+Traceback (most recent call last):
+  File "&lt;stdin&gt;", line 6, in &lt;module&gt;
+  File "/usr/lib/python3.14/smtplib.py", line 574, in data
+    (code, repl) = self.getreply()
+                   ~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/smtplib.py", line 412, in getreply
+    raise SMTPServerDisconnected("Connection unexpectedly closed")
+smtplib.SMTPServerDisconnected: Connection unexpectedly closed
+
+</failure></testcase><testcase classname="phase3.nginx_frontend_mail.applied" name="smtps-465-relays-the-client-login-to-the-backend"><failure message="check failed after the class was applied (finding)">rc 0
+Traceback (most recent call last):
+  File "&lt;stdin&gt;", line 5, in &lt;module&gt;
+  File "/usr/lib/python3.14/smtplib.py", line 751, in login
+    (code, resp) = self.auth(
+                   ~~~~~~~~~^
+        authmethod, getattr(self, method_name),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        initial_response_ok=initial_response_ok)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/smtplib.py", line 649, in auth
+    (code, resp) = self.docmd("AUTH", mechanism + " " + response)
+                   ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/smtplib.py", line 439, in docmd
+    return self.getreply()
+           ~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/smtplib.py", line 412, in getreply
+    raise SMTPServerDisconnected("Connection unexpectedly closed")
+smtplib.SMTPServerDisconnected: Connection unexpectedly closed
+
+</failure></testcase><testcase classname="phase3.nginx_frontend_mail.applied" name="imaps-993-logs-in-at-the-backend-and-sees-the-mail"><failure message="check failed after the class was applied (finding)">rc 0
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/imaplib.py", line 1174, in _command_complete
+    typ, data = self._get_tagged_response(tag, expect_bye=logout)
+                ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/imaplib.py", line 1315, in _get_tagged_response
+    self._get_response()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/imaplib.py", line 1217, in _get_response
+    resp = self._get_line()
+  File "/usr/lib/python3.14/imaplib.py", line 1327, in _get_line
+    raise self.abort('socket error: EOF')
+imaplib.IMAP4.abort: socket error: EOF
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "&lt;stdin&gt;", line 3, in &lt;module&gt;
+  File "/usr/lib/python3.14/imaplib.py", line 707, in login
+    typ, dat = self._simple_command('LOGIN', user, self._quote(password))
+               ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/imaplib.py", line 1372, in _simple_command
+    return self._command_complete(name, self._command(name, *args))
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/imaplib.py", line 1176, in _command_complete
+    raise self.abort('command: %s =&gt; %s' % (name, val))
+imaplib.IMAP4.abort: command: LOGIN =&gt; socket error: EOF
+
+</failure></testcase><testcase classname="phase3.nginx_frontend_mail.applied" name="smtps-465-wrong-password-is-refused-by-the-backend" /><testcase classname="phase3.nginx_frontend_mail.applied" name="imaps-993-wrong-password-is-refused-by-the-backend" /><testcase classname="phase3.nginx_frontend_mail.applied" name="https-443-proxies-to-the-backend-web-interface" /><testcase classname="phase3.nginx_frontend_mail.applied" name="the-backend-received-the-sessions-from-the-proxy"><failure message="check failed after the class was applied (finding)">rc 1
+0
+0
+0
+
+grep: /var/mail/p8testuser: No such file or directory
+</failure></testcase></testsuite></testsuites>
