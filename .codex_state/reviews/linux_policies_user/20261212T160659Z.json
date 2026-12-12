@@ -1,0 +1,103 @@
+{
+ "schema": 1,
+ "class": "linux_policies_user",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-12T16:06:59Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "2d684358dcd9",
+ "migrate_subject": "P8: migrate infra_populi::linux_policies_user",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit 2d684358dcd9; 4 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "3 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/linux_policies_user.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `linux_policies_user Done [from: release-0.9.10; upstream defect fixed: policy exec guarded by the script login check; local changes: #38]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims [('puppetlabs-stdlib', '9.7.0')] match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 20 catalog events; run 2: 3 event(s) only from expected_run2_events File[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp] File_line[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp_0] File_line[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp_1] Exec[Execute linux policies for: p8testuser] [own: File[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp], File_line[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp_0], File_line[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp_1], Exec[Execute linux policies for: p8testuser]; inherited: none] (judge the header justification); COVERAGE infra_populi::linux_policies_user: 6 concrete resources (+1 defined-type instances)"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A manifest lines 1-3: header comment (purpose, local change #38, module dependency puppetlabs-stdlib 9.7.0, expected run-2 events) only",
+   "DIFF A manifest exec hunk (+onlyif loginctl show-user ${username} -p State --value | grep -qx -e active -e online, plus a comment): the ruled upstream-defect guard (upstream_defects.md linux_policies_user: onlyif with the script's own login predicate; command, user, environment unchanged, as the diff shows) with its predicate replaced by local change #38's logind test, which row 38 names explicitly for the exec's guard; it is the identical predicate to the new template test, so the ruling's meaning (exec only when the script's own login check passes) is kept; runs as $username, loginctl show-user works for the own user",
+   "DIFF A puppet_header.sh.erb:9: who|awk|grep logged-in test replaced by USER_STATE from loginctl show-user \"$USERNAME\" -p State --value, true when active or online (excludes lingering/offline: a user without a session), same && {logger loged in} || {logger not loged in; exit 0} structure, plus a 2-line comment: exactly row #38, minimal for policies-run-on-an-agent-run-while-logged-in (who prints UIDs on 26.04); records=ok confirms its after results passed on the current code",
+   "DIFF B (2d684358, re-migration): replaces the earlier migrated onlyif '/usr/bin/who | awk | grep' (the ruled defect fix) with the loginctl guard and changes the template line 9, plus the header's local-change sentence; no other hunk",
+   "idempotent: run-2 events verified against baseline manifest: File[...p8testuser.sh.tmp] content is the header template only while file_line resources append policy lines to the same path each run (and tidy does not remove a file another resource manages), so file + file_lines change every run by upstream design; the exec is unguarded upstream (runs every run) and here runs because p8testuser has a session on the kubuntu node, as upstream's own design while logged in; not caused by the migration"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 9,
+  "removed": 1,
+  "non_comment_changes": 4,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: per-user Linux policies; exec uses the policy script's existing login check (HQ ruling). Plus one local change (policy B; rules/local_changes.md): #38: the script's login check and the exec's guard read logind's user state instead of `who`, which on Ubuntu 26.04 (no utmp) prints UIDs.",
+  "# Module dependencies: puppetlabs-stdlib 9.7.0 (file_line).",
+  "# Expected run-2 events: File[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp]; File_line[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp_0]; File_line[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp_1] \u2014 upstream resets the temporary script to its header and re-appends policy lines on every run; tidy skips the managed file. Exec[Execute linux policies for: p8testuser] \u2014 while the user is logged in, upstream runs the policies on every agent run."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 20,
+  "coverage": [
+   "COVERAGE infra_populi::linux_policies_user: 6 concrete resources (+1 defined-type instances)"
+  ],
+  "revert": {
+   "node": "kubuntu",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "total_s": 40.607,
+   "master_check_s": 0.379,
+   "poweroff_s": 0.625,
+   "restore_s": 0.419,
+   "boot_to_ssh_s": 13.277,
+   "apt_update_s": 25.53,
+   "verify_s": 0.377,
+   "nic1_rx_bytes": 18601591,
+   "apt_mirror": "primary",
+   "apt_proxy": "DIRECT"
+  },
+  "log": ".codex_state/logs/reviews/linux_policies_user.20261212T160458Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": "RUN2_EXPECTED_EVENTS: 3 from File[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp] File_line[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp_0] File_line[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp_1] Exec[Execute linux policies for: p8testuser] [own: File[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp], File_line[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp_0], File_line[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp_1], Exec[Execute linux policies for: p8testuser]; inherited: none] (plan"
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "kubuntu"
+}
