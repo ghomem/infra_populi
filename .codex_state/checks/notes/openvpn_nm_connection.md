@@ -18,3 +18,4 @@
   # permission prints as `user\:p8testuser`; the profile file holds `permissions=user:p8testuser:;` as the template
   # renders it. The expectation now matches the escaped form; the behaviour is unchanged.
 ```
+# 2026-12-12, authoring correction (26.04 run 20261212T141106Z: nmcli up rc=4, no tap0): NetworkManager 1.54.3 on 26.04 refuses to activate a profile restricted to user:p8testuser when that account does not exist ('Failed to set effective user 'p8testuser': error getting user entry', measured on p8lab-gnome2604; with the account created openvpn starts). 24.04's NetworkManager did not look the user up, and neither GNOME baseline has the account. In production the profile names a real desktop user, so a-test-vpn-pki-and-route now creates p8testuser.

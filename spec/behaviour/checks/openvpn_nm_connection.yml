@@ -138,18 +138,20 @@ checks:
     rc: 0
     stdout: \Adf2d3b4d-5aa3-564f-92d4-fd9bac9644f9\ndf2d3b4d-5aa3-564f-92d4-fd9bac9644f9\n\Z
 - id: a-test-vpn-pki-and-route
-  what: setup for the connection, a throwaway CA and server certificate on the node, the profile's CA file replaced with that
-    CA, and 203.0.113.50 routed on-link over the host-only interface
+  what: setup for the connection, the profile's local user as an account (as the desktop user it names in production), a
+    throwaway CA and server certificate on the node, the profile's CA file replaced with that CA, and 203.0.113.50 routed
+    on-link over the host-only interface
   control: negative
   derived_from:
   - path: templates/openvpn/connection_file.erb
     lines: 12-19
     text: ca=<%= @ca_crt %>
-  mutates: creates /run/p8test-nmvpn (0700) with a throwaway CA (CN p8test-vpn-ca) and a server key and certificate it signs
+  mutates: creates the account p8testuser (useradd -m) if absent; creates /run/p8test-nmvpn (0700) with a throwaway CA (CN p8test-vpn-ca) and a server key and certificate it signs
     (CN p8test-vpn-server); copies the CA over the fixture file /etc/p8test-vpn/ca.crt (node fixture p8test_vpn_ca); adds
     the route 203.0.113.50/32 dev enp0s8
   probe: |
     set -e
+    id p8testuser >/dev/null 2>&1 || useradd -m -s /bin/bash p8testuser
     d=/run/p8test-nmvpn; install -d -m 0700 $d; cd $d
     openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=p8test-vpn-ca -keyout ca.key -out ca.crt 2>/dev/null
     openssl req -newkey rsa:2048 -nodes -subj /CN=p8test-vpn-server -keyout server.key -out server.csr 2>/dev/null
