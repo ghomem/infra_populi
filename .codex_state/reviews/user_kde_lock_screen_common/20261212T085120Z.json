@@ -1,0 +1,103 @@
+{
+ "schema": 1,
+ "class": "user_kde_lock_screen_common",
+ "verdict": "FAIL",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-12T08:51:20Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "385df26a6612",
+ "migrate_subject": "P8: migrate infra_populi::user_kde_lock_screen_common",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit 385df26a6612; 7 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "3 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/user_kde_lock_screen_common.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "fail",
+   "detail": [
+    "local change #37 names no after result (`PASS after (results/...)`): its after-check must pass before the Phase 1 PASS (HQ batch-15 ruling 2)"
+   ]
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims none match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 8 catalog events; COVERAGE infra_populi::user_kde_lock_screen_common: 1 concrete resources (+0 defined-type instances)"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A files/user_kde_lock_screen/configure_lock_screen.sh:16: the only code hunk replaces the baseline logged-in test (who | awk | grep -q ^USERNAME) with loginctl show-user State in {active, online}, plus a 2-line comment; this is exactly local change #37 and minimal (same && { logger } || { logger; exit 0 } structure, POSIX sh, rest of the script incl. --check mode, k*config selection and qdbus unchanged vs the baseline)",
+   "DIFF A manifests/user_kde_lock_screen_common.pp: header comment only (2 lines: migration + local change #37, module deps none); no resource, attribute or logic change; comments_preserved ok",
+   "DIFF B (re-migration 385df26a6612): same script hunk; the manifest change replaces the earlier header 'release-0.9.8 manifest validated unchanged' with the #37 header, expected drift",
+   "records=fail is mechanical: rules/local_changes.md row 37's description cell contains unescaped '|' characters (the quoted 'who | awk ... | grep' pipeline), so review_class.py's cell split (cells[3]) reads a fragment of the description instead of the check column and finds no 'PASS after (results/...)'; the row's after-result is not machine-readable until that cell is fixed"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 6,
+  "removed": 1,
+  "non_comment_changes": 3,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: release-0.9.10 manifest, plus one local change (policy B; rules/local_changes.md): #37: configure_lock_screen.sh tells a logged-in user from logind's user state instead of `who`, which on Ubuntu 26.04 (no utmp) prints UIDs.",
+  "# Module dependencies: none (uses Puppet built-in file resources and lookup())."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 8,
+  "coverage": [
+   "COVERAGE infra_populi::user_kde_lock_screen_common: 1 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "total_s": 41.877,
+   "master_check_s": 0.338,
+   "poweroff_s": 0.87,
+   "restore_s": 0.416,
+   "boot_to_ssh_s": 13.391,
+   "apt_update_s": 26.495,
+   "verify_s": 0.367,
+   "nic1_rx_bytes": 14669725,
+   "apt_mirror": "primary",
+   "apt_proxy": "DIRECT"
+  },
+  "log": ".codex_state/logs/reviews/user_kde_lock_screen_common.20261212T084942Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": null
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu"
+}
