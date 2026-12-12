@@ -1,0 +1,90 @@
+{
+ "class": "node_base_domain_desktop",
+ "at": "20261212T010258Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "ipv6-input-and-forward-dropped: node_base_domain_desktop.pp:12 includes firewall_ipv6_drop, whose baseline rules 600 (chain INPUT) and 601 (chain FORWARD) are proto all, action drop, provider ip6tables; the probe counts exactly those two comments with -j DROP in ip6tables -S INPUT / FORWARD, expecting 1 and 1",
+  "apt-helpers-in-desktop-mode: filesystem_apt.pp:72-81 declares, only when server_mode is false (the profile passes false), the link apt-update-surface-desktop.sh -> ${localdir}/bin/apt-update-surface.sh; the probe readlinks it to that target, and with the empty default list lines 53-58 select the desktop list (firefox, no nginx-core/postfix), which the SURFACE= grep checks; apt-update-relevant.sh root 0755 is lines 185-191",
+  "the-agent-daemon-runs-the-catalog: node_base_domain_desktop.pp:24-28 declares service puppet running and enabled (desktops run puppet directly); the mutating action is a restart of that same service (declared in mutates), and the read-only effect reads the main PID's cmdline (agent --no-daemonize), the journal's 'Applied catalog in' after the restart time and the count of resource events other than the plan's expected Exec[apt_update], i.e. the daemon's result, not the action's output",
+  "purpose covered: Every declaration of the manifest is an outcome row with a check of the base run (ubuntu2604 on this platform; no variants, no params set): packages_base's unattended_upgrades=>true (package kept, invariant), ssh_secure's password_authentication=>true and its KEX (sshd -T), firewall_secure (INPUT/FORWARD DROP policies, SSH whitelist rule, LIMIT_OVERALL), firewall_ipv6_drop (rules 600/601), filesystem_base_desktop's directories (0644 rendered 0755 for directories by Puppet; customize_syslog_mode false declares no syslog resource, so nothing to observe there), filesystem_apt in desktop mode (desktop surface list, compatibility link, relevant-updates script), ntp (daemon active; on 26.04 through local change #34's true arm, ntpsec), and the puppet service enabled, running, and as the real agent daemon applying the catalog with no events beyond Exec[apt_update]. OS branches: the >24.04 true arm (line 29) is taken by ubuntu2604 and shown by ntp-daemon-running; the default arm (line 30) is not run on this platform. All checks passed in my reviewer run 20261212T005702Z (clean phase: 8 negatives failed, the invariant passed)."
+ ],
+ "review_s": 356.9,
+ "check_file_sha256": "5df8253bd712522d5ecdda88894e82e55c119d9ec965a7d34b4d5e4c02f90c33",
+ "content_sha256": "5df8253bd712522d5ecdda88894e82e55c119d9ec965a7d34b4d5e4c02f90c33",
+ "reviewer_result": "20261212T005702Z-reviewer",
+ "author_result": "20261212T002723Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "026f7715-fd54-4848-bbbc-696a0dd2e2bf",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "026f7715-fd54-4848-bbbc-696a0dd2e2bf",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/node_base_domain_desktop.pp",
+   "lines": "29-29",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? true",
+   "taken_on": [
+    "gnome2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "ubuntu2604"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": []
+  },
+  {
+   "path": "manifests/node_base_domain_desktop.pp",
+   "lines": "30-30",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "kubuntu",
+    "puppetserver",
+    "rhel9",
+    "ubuntu",
+    "ubuntu2"
+   ],
+   "status": "not run on this platform (taken only on dc, gnome, kubuntu, puppetserver, rhel9, ubuntu, ubuntu2, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "by": []
+  }
+ ],
+ "variant_params": [],
+ "coverage": [
+  {
+   "item": "branch manifests/node_base_domain_desktop.pp:29-29",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "ntp-daemon-running",
+    "observes": "on ubuntu2604 (the base run's kind on this platform, which takes the >24.04 arm) the arm's ntpsec package and /etc/ntpsec/ntp.conf let the ntp class apply, and systemctl is-active ntp reads active (ntpsec under its ntp unit alias); without the arm the module's Debian default Package[ntp] fails to install on 26.04 and the apply fails"
+   }
+  },
+  {
+   "item": "branch manifests/node_base_domain_desktop.pp:30-30",
+   "tool_status": "not run on this platform (taken only on dc, gnome, kubuntu, puppetserver, rhel9, ubuntu, ubuntu2, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "entry": {
+    "not_on_platform": true
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
