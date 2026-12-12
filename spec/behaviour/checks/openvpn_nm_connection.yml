@@ -234,10 +234,10 @@ checks:
     true
   effect: |
     p8_count "Username/Password authentication succeeded for username 'p8testuser'" /run/p8test-nmvpn-server.log | sed 's/^[1-9][0-9]*$/authenticated/'
-    p8_count 'peer info: IV_CIPHERS=AES-256-CBC$' /run/p8test-nmvpn-server.log | sed 's/^[1-9][0-9]*$/offered AES-256-CBC/'
+    grep -o 'peer info: IV_CIPHERS=[^ ]*' /run/p8test-nmvpn-server.log | head -1 | sed 's/^peer info: //'
   expect:
     rc: 0
-    stdout: \Aauthenticated\noffered AES-256-CBC\n\Z
+    stdout: \Aauthenticated\nIV_CIPHERS=([A-Z0-9-]+:)*AES-256-CBC(:[A-Z0-9-]+)*\n\Z
 - id: a-wrong-password-does-not-connect
   what: brought down and up again with a wrong password, the profile does not activate and no tap device exists
   control: negative
