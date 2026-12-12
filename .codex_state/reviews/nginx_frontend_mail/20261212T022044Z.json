@@ -1,0 +1,103 @@
+{
+ "schema": 1,
+ "class": "nginx_frontend_mail",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-12T02:20:44Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "8cf922222e32",
+ "migrate_subject": "P8: migrate infra_populi::nginx_frontend_mail",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit 8cf922222e32; 4 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "2 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/nginx_frontend_mail.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `nginx_frontend_mail Done [from: release-0.9.10; local changes: #35]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims [('puppet-nginx', '8.4.0'), ('puppet-nginx', '8.4.0')] match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 35 catalog events; run 2: 1 event(s) only from expected_run2_events Notify[Generated Upstream members for *] [own: Notify[Generated Upstream members for *]; inherited: none] (judge the header justification); COVERAGE infra_populi::nginx_frontend_mail: 74 concrete resources (+57 defined-type instances)"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A @@ -1,2 +1,5: header only (migration note, module deps puppet-nginx 8.4.0, expected run-2 events line); no baseline comment removed (comments_preserved ok).",
+   "DIFF A @@ -76,11 +79,9 and @@ -89,7 +90,5: raw_prepend ['proxy_smtp_auth          on;'] / ['... off;'] -> proxy_smtp_auth => 'on' / 'off' is a module API translation with identical rendered directive: on the master puppet-nginx 8.4.0 mailhost.pp:165 declares Enum['on','off'] $proxy_smtp_auth = 'off' and mailhost_common.epp:28 always renders 'proxy_smtp_auth <value>;' (nginx >= 1.19.4), so the raw line would be a second, duplicate directive; the new parameter yields the same single value per mailhost as the baseline intended. No resource added/removed/retitled, no other attribute changed.",
+   "DIFF A @@ -53,5 +56,5, @@ -66,5 +69,5 and the auth_http line in @@ -76/-89 region (baseline lines 55, 68, 84): 'localhost:4242/4243/4244/auth' -> '127.0.0.1:...' with an inline comment = exactly local change #35, nothing more. Minimal for its cited failing checks: the auth servers (nginx::resource::server imap/smtps/smtp_auth_server, baseline :126-160) take module defaults listen_ip '*' and ipv6_enable false (server.pp:340,349 on the master), i.e. IPv4-only, so 127.0.0.1 is the socket they listen on; where localhost resolves to 127.0.0.1 (24.04) the request reaches the same socket as at the baseline. Before result platforms/ubuntu2604 20261212T013519Z-author outcome FINDINGS on smtp-25/smtps-465/imaps-993/backend-received; after 20261212T015838Z-author (26.04) and 20261212T020530Z-author (24.04) ALL_PASS. Note: the row cites baseline ':58, :71, :85' but the baseline lines are :55, :68, :84 (row-text inaccuracy only, the change itself matches).",
+   "idempotent: run-2 event Notify[Generated Upstream members for *] verified independently: baseline nginx_frontend_domain.pp:252 (local :256) declares notify {\"Generated Upstream members for ${title} ...\": loglevel => 'debug'} in the Array branch of backend_hosts_and_ports, which this class takes (baseline :48 passes an Array); a notify reports an event on every run by upstream design, not caused by the migration.",
+   "DIFF B (re-migration, migrate commit 8cf92222): only adds the #35 sentence to the header and the three auth_http changes; the earlier migrated content (proxy_smtp_auth translation, header) is expected drift and judged in full via DIFF A."
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 8,
+  "removed": 9,
+  "non_comment_changes": 14,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: raw_prepend 'proxy_smtp_auth on;' / 'off;' becomes the mailhost parameter proxy_smtp_auth, which puppet-nginx 8.4.0 renders itself (the raw line was a second directive nginx refuses). Plus one local change (policy B; rules/local_changes.md): #35: the three mailhosts send their auth_http requests to 127.0.0.1 instead of localhost, where the local auth servers listen (IPv4 only); on Ubuntu 26.04 localhost resolves to ::1 first.",
+  "# Module dependencies: puppet-nginx 8.4.0 (nginx::resource::mailhost, nginx::resource::streamhost, nginx::resource::server).",
+  "# Expected run-2 events: Notify[Generated Upstream members for *] \u2014 nginx_frontend_domain's debug notify (nginx_frontend_domain.pp:256), declared through this class, reports on every agent run without changing the node."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 35,
+  "coverage": [
+   "COVERAGE infra_populi::nginx_frontend_mail: 74 concrete resources (+57 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "total_s": 87.691,
+   "master_check_s": 0.334,
+   "poweroff_s": 0.869,
+   "restore_s": 0.431,
+   "boot_to_ssh_s": 12.661,
+   "apt_update_s": 72.94,
+   "verify_s": 0.456,
+   "nic1_rx_bytes": 14660889,
+   "apt_mirror": "primary",
+   "apt_proxy": "DIRECT"
+  },
+  "log": ".codex_state/logs/reviews/nginx_frontend_mail.20261212T021619Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": "RUN2_EXPECTED_EVENTS: 1 from Notify[Generated Upstream members for *] [own: Notify[Generated Upstream members for *]; inherited: none] (plan"
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu"
+}
