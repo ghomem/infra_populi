@@ -1,0 +1,74 @@
+{
+ "class": "hashman_base",
+ "at": "20261212T053710Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "admin-sets-a-key-and-revokes-users @ templates/hashman/pp_auth.py.erb:380: the setecryptfs case calls setecryptfs(username, ppsigs, ppwrapped), which (dbutils.py.erb:400-425) writes the b64 wrapped value to DBFILE_PPWRAPPED = ppwrapped.pp with SUFFIX_PPWRAPPED '_ppwrapped' (config.py.erb:35,44); the action runs setecryptfs p8testuser with the throwaway values and the effect greps ppwrapped.pp for exactly $p8testuser_ppwrapped = '<that value>'",
+  "admin-sets-a-key-and-revokes-users @ templates/hashman/libhashman/dbutils.py.erb:431-445: setpubkey validates user and b64 key, then setent(username, index, pubkey, DBFILE_KEY) into keys.pp (config.py.erb:33) with SUFFIX_KEY '_ssh_key' (:41); the action runs pp_auth setpubkey p8hashuser with a fresh key's b64 field (pp_auth.py.erb:383-392) and the effect grep -cxF's $p8hashuser_ssh_key = '<that field>' in keys.pp, expecting 1",
+  "the-stored-passphrase-opens-the-client-home @ templates/hashman/libhashman/interface.py.erb:371: printinfo's user_desktop line passes myppwrapped => $::<user>_ppwrapped, which user_base.pp:119-133 writes as wrapped-passphrase.b64 and decodes to wrapped-passphrase in /home/.ecryptfs/<user>/.ecryptfs; the probe unwraps that file on the peer with the login passphrase, adds the keys, mounts the encrypted home read-only and reads .profile, so it shows the stored value is the usable wrapped passphrase; cleanup (umount, key unlink) is declared in mutates and checked by the effect",
+  "purpose covered: Purpose (header: Puppet-based user directory + CLI; outputs pp_auth.py CLI and empty usable DB after first run) matches the baseline manifest. Checks test the class doing its job end to end: config rendered from Hiera, packages, the wrapper starting the CLI, the seven empty 0644 DB files, an admin adding/unlocking/setting a password and auth accepting only it, replace=>no surviving the server's agent run, a second machine (peer agent run against the node as server) getting the user, password (pamtester) and key, locked/expired users refused and the locked key replaced by the placeholder, a deleted user absent, support-team mails per notifying command from the Hiera sender, the hashman_web-only commands refused, and the encrypted-home data reaching the peer and opening the home. Uncovered rows are honest: user mails need hashman_web's template (not declared by this class; the refusal is itself tested), debug_mode is an accepted_gap parameter variant (DEBUG_MODE only), and minpasswordlen/relaxpassword are Hiera keys a variant run cannot vary (variants vary node kind and class params only). The one OS arm (manifests/hashman_base.pp:177-179, local change #36's python3-crypt-r on Ubuntu >= 26.04) is taken only on 26.04 kinds, which the default platform does not map: not run here, judged on the 26.04 platform. No params fixture sets a parameter. My reviewer run 20261212T053100Z: CLEAN all 13 negatives failed, APPLIED all 13 passed, no findings."
+ ],
+ "review_s": 370.1,
+ "check_file_sha256": "ee437299615ebc9bf2c5b02c90b337f75f7061f351a4059e796f674c0d597e4b",
+ "content_sha256": "ee437299615ebc9bf2c5b02c90b337f75f7061f351a4059e796f674c0d597e4b",
+ "reviewer_result": "20261212T053100Z-reviewer",
+ "author_result": "20261212T045947Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver",
+   "dest": "p8lab-puppetserver",
+   "boot_id": "71d58351-3a89-47e2-97ca-5897962d03fc",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "71d58351-3a89-47e2-97ca-5897962d03fc",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "090f4f54-9895-4309-b3fa-5d084edb056f",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "090f4f54-9895-4309-b3fa-5d084edb056f",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/hashman_base.pp",
+   "lines": "177-179",
+   "arm": "if $facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '26.04') >= 0",
+   "taken_on": [
+    "gnome2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "ubuntu2604"
+   ],
+   "status": "not run on this platform (taken only on gnome2604, kubuntu2604, puppetserver2604, ubuntu2604, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "by": []
+  }
+ ],
+ "variant_params": [],
+ "coverage": [
+  {
+   "item": "branch manifests/hashman_base.pp:177-179",
+   "tool_status": "not run on this platform (taken only on gnome2604, kubuntu2604, puppetserver2604, ubuntu2604, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "entry": {
+    "not_on_platform": true
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
