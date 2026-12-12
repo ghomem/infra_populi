@@ -1,0 +1,82 @@
+{
+ "class": "linux_policies_user",
+ "at": "20261212T161612Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "no-policy-runs-before-the-session: linux_policies_user.pp:70-76 runs the policies on an agent run only if the user is logged in (the header's check); the probe counts p8testpolicy lines before logind's first p8testuser session (expects 0) and after it (some), which is what those lines declare under the params fixture",
+  "policies-run-on-an-agent-run-while-logged-in (execute_linux_policies_user.sh.erb:9-12): the runner sets SYSLOG_TAG linuxint-policies-<caller> and logs 'Executing <script>' when the script is executable; the exec passes caller puppet-agent, so the probe's grep of 'Executing /opt/puppet-infrastructure/linux-policies/USER/p8testuser.sh' under tag linuxint-policies-puppet-agent tests exactly that",
+  "policies-run-on-an-agent-run-while-logged-in (puppet_header.sh.erb:9-10): the header logs 'User <user> loged in, executing policies' under tag linuxint-policies when the user is logged in (the test itself is local change #38's logind state on this code, the message unchanged); the probe requires that line after the first agent-run execution and the fixture's policy 1 logging 'as p8testuser', i.e. the policies really ran as the user",
+  "purpose covered: Reviewer run 20261212T161038Z on ubuntu2604 (kubuntu2604): clean phase all four negatives failed, applied phase ALL_PASS. The checks test every outcome of the purpose: the composed USER/p8testuser.sh (owner, 0700, header sourcing COMMON/common, the policy lines), the policies executing as the user on agent runs while the Plasma session is up (runner tag, logged-in line, the policy's own output as p8testuser), the XDG autostart entry running them at login (runner tag autostart, policy output between session start and the first agent run), and no policy running before the session. No OS branches in manifest or templates. The parameter variants (other usernames/policy lists) are an accepted_gap row with production count 0; both parameters' fixture values are shown in effect by policies-run-on-an-agent-run-while-logged-in. The TMP file/tidy plumbing is not a purpose outcome. Nothing the lab can exercise is left untested."
+ ],
+ "review_s": 334.6,
+ "check_file_sha256": "d7610b3f90321329af6ecb9fe5b40378808cedecab8ddadaa2c4fb6826672e6a",
+ "content_sha256": "d7610b3f90321329af6ecb9fe5b40378808cedecab8ddadaa2c4fb6826672e6a",
+ "reviewer_result": "20261212T161038Z-reviewer",
+ "author_result": "20261212T154400Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "kubuntu2604",
+   "dest": "p8lab-kubuntu2604",
+   "boot_id": "c4686e95-6b29-4d7f-b3a6-496dc3c71941",
+   "snapshot": "P8LAB_KUBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "kubuntu",
+   "boot_id_at_end": "c4686e95-6b29-4d7f-b3a6-496dc3c71941",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "username",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: user-policy-script-composed",
+    "effect: policies-run-on-an-agent-run-while-logged-in",
+    "effect: no-policy-runs-before-the-session"
+   ]
+  },
+  {
+   "param": "policies",
+   "run": "base",
+   "production": "0",
+   "status": "accepted gap",
+   "by": [
+    "rendering: user-policy-script-composed"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base username",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "policies-run-on-an-agent-run-while-logged-in",
+    "observes": "the runner logs Executing .../USER/p8testuser.sh under the puppet-agent tag, the header logs p8testuser logged in, and the policy line logs 'as p8testuser' (id -un): the exec runs that user's script as that user"
+   }
+  },
+  {
+   "item": "param base policies",
+   "tool_status": "accepted gap",
+   "entry": {
+    "check": "policies-run-on-an-agent-run-while-logged-in",
+    "observes": "the fixture's first policy line itself runs: the journal holds 'p8test policy 1 as p8testuser' under tag p8testpolicy after the first agent run's execution"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
