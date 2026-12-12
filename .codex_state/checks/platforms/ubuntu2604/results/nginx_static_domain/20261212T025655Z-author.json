@@ -1,0 +1,317 @@
+{
+ "class": "nginx_static_domain",
+ "role": "author",
+ "at": "20261212T025655Z",
+ "platform": "ubuntu2604",
+ "runner": "b0d62340",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "check_file_sha256": "836be3240993cf7211ed01804d4bae72e1b563b20824e1c2c2446b5f227e9ce3",
+ "content_sha256": "836be3240993cf7211ed01804d4bae72e1b563b20824e1c2c2446b5f227e9ce3",
+ "valid": true,
+ "problems": [],
+ "clean": [
+  {
+   "id": "nginx-config-valid",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "bash: line 96: nginx: command not found\n",
+   "stderr": "",
+   "ok": true
+  },
+  {
+   "id": "http-redirects-to-https-same-host",
+   "control": "negative",
+   "rc": 7,
+   "passed": false,
+   "stdout": "000 \n",
+   "stderr": "curl: (7) Failed to connect to 127.0.0.1 port 80 after 0 ms: Could not connect to server\n",
+   "ok": true
+  },
+  {
+   "id": "https-serves-www-root",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "no file in www_root\n",
+   "stderr": "",
+   "ok": true
+  },
+  {
+   "id": "https-no-directory-listing",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "status 000\n0\n",
+   "stderr": "",
+   "ok": true
+  },
+  {
+   "id": "served-certificate-is-the-bundle",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "Could not find certificate from <stdin>\nCould not open file or uri for loading certificate from /etc/ssl/certs/p8test.nginx.bundle.crt: No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "https-name-verifies",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "",
+   "ok": true
+  },
+  {
+   "id": "tls12-only",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "tls13-refused\n",
+   "stderr": "",
+   "ok": true
+  },
+  {
+   "id": "server-cipher-order-and-dh-group",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "",
+   "ok": true
+  },
+  {
+   "id": "ecdh-curve-prime256v1",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "",
+   "ok": true
+  }
+ ],
+ "apply": {
+  "rc": 1,
+  "green": false,
+  "node_fresh": true,
+  "tail": "efresh of Class[Nginx::Service]\u001b[0m\n\u001b[0;32mInfo: Class[Nginx::Service]: Scheduling refresh of Service[nginx]\u001b[0m\n\u001b[mNotice: /Stage[main]/Nginx::Service/Service[nginx]: Triggered 'refresh' from 1 event\u001b[0m\n\u001b[mNotice: Applied catalog in 0.81 seconds\u001b[0m\n\nNODE_FRESH: yes (boot c306d835 of the latest revert, no agent run since)\nRun 2 events:\n\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Nginx_static_domain[nginx_static_domain]/Nginx::Resource::Server[static_https_p8test.example.com]/Concat[/etc/nginx/sites-available/static_https_p8test.example.com.conf]/File[/etc/nginx/sites-available/static_https_p8test.example.com.conf]/content:\n\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Nginx_static_domain[nginx_static_domain]/Nginx::Resource::Server[static_https_p8test.example.com]/Concat[/etc/nginx/sites-available/static_https_p8test.example.com.conf]/File[/etc/nginx/sites-available/static_https_p8test.example.com.conf]/content: content changed '{sha256}48ae1185bcb31ed552e91b9aa98d62c4ab3901ed1d9e4b5ab8244a776d9a889d' to '{sha256}0bcefad3987e03a18ac01a45239a13f203f353a604bdb16fbb545540f0e844fe'\u001b[0m\n\u001b[0;32mInfo: Concat[/etc/nginx/sites-available/static_https_p8test.example.com.conf]: Scheduling refresh of Class[Nginx::Service]\u001b[0m\n\u001b[0;32mInfo: Class[Nginx::Service]: Scheduling refresh of Service[nginx]\u001b[0m\n\u001b[mNotice: /Stage[main]/Nginx::Service/Service[nginx]: Triggered 'refresh' from 1 event\u001b[0m\nERROR: Run 2 still applied changes (not idempotent).\n\n"
+ },
+ "applied": [],
+ "findings": [],
+ "not_run": [],
+ "outcome": "APPLY_FAILED",
+ "node": "ubuntu2604",
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "c306d835-373b-48b8-9240-056d215705c6",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "c306d835-373b-48b8-9240-056d215705c6",
+   "fresh": true
+  }
+ },
+ "variants": {
+  "prod": {
+   "name": "prod",
+   "node": "ubuntu",
+   "params": "prod",
+   "clean": [
+    {
+     "id": "prod-an-unknown-host-gets-404-from-the-default-server",
+     "control": "negative",
+     "rc": 7,
+     "passed": false,
+     "stdout": "http 000\nhttps 000\n",
+     "stderr": "",
+     "ok": true
+    },
+    {
+     "id": "prod-serves-the-letsencrypt-shaped-files",
+     "control": "negative",
+     "rc": 1,
+     "passed": false,
+     "stdout": "",
+     "stderr": "Could not find certificate from <stdin>\nCould not open file or uri for loading certificate from /etc/ssl/certs/p8test.nginx.bundle.pem: No such file or directory\n",
+     "ok": true
+    },
+    {
+     "id": "prod-the-domain-still-redirects-to-https",
+     "control": "negative",
+     "rc": 7,
+     "passed": false,
+     "stdout": "000 \n",
+     "stderr": "curl: (7) Failed to connect to 127.0.0.1 port 80 after 0 ms: Could not connect to server\n",
+     "ok": true
+    }
+   ],
+   "apply": {
+    "rc": 1,
+    "green": false,
+    "node_fresh": true,
+    "tail": "est.example.com.conf]/content: content changed '{sha256}ca87237ec92bcf1cc24d32fdfab5d80c87ec925f91d899653fdeb8dd71114576' to '{sha256}a89917334c4d41dcc9f19e9ec13dffea586ec747ccac0acf3fe11f0fa2d4b9d3'\u001b[0m\n\u001b[0;32mInfo: Concat[/etc/nginx/sites-available/static_default_p8test.example.com.conf]: Scheduling refresh of Class[Nginx::Service]\u001b[0m\n\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Nginx_static_domain[nginx_static_domain]/Nginx::Resource::Server[static_https_p8test.example.com]/Concat[/etc/nginx/sites-available/static_https_p8test.example.com.conf]/File[/etc/nginx/sites-available/static_https_p8test.example.com.conf]/content:\n\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Nginx_static_domain[nginx_static_domain]/Nginx::Resource::Server[static_https_p8test.example.com]/Concat[/etc/nginx/sites-available/static_https_p8test.example.com.conf]/File[/etc/nginx/sites-available/static_https_p8test.example.com.conf]/content: content changed '{sha256}76be95d3751822b90c1438af78945dabc990c8eaf5db76b0774539530ffb8535' to '{sha256}6acf883382bfb9be5537417ab2504e630a9a21e958bb83f94863f866187d2419'\u001b[0m\n\u001b[0;32mInfo: Concat[/etc/nginx/sites-available/static_https_p8test.example.com.conf]: Scheduling refresh of Class[Nginx::Service]\u001b[0m\n\u001b[0;32mInfo: Class[Nginx::Service]: Scheduling refresh of Service[nginx]\u001b[0m\n\u001b[mNotice: /Stage[main]/Nginx::Service/Service[nginx]: Triggered 'refresh' from 1 event\u001b[0m\nERROR: Run 2 still applied changes (not idempotent).\n\n"
+   },
+   "applied": [],
+   "findings": [],
+   "not_run": [],
+   "problems": [],
+   "valid": true,
+   "outcome": "APPLY_FAILED",
+   "nodes": {
+    "node": {
+     "kind": "ubuntu2604",
+     "dest": "p8lab-ubuntu2604",
+     "boot_id": "05cdac39-ea89-49b9-87bc-b764c350bd67",
+     "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+     "apt_mirror": "primary",
+     "set_kind": "ubuntu",
+     "boot_id_at_end": "05cdac39-ea89-49b9-87bc-b764c350bd67",
+     "fresh": true
+    }
+   },
+   "values": {
+    "NODE_NAME": "p8lab-ubuntu2604",
+    "NODE_ADDR": "192.168.56.28",
+    "LOCALDIR": "/opt/infra-populi",
+    "NODE_NETWORK": "192.168.56.0",
+    "SERVER_NAME": "puppet8master.example.com",
+    "SERVER_HOST": "puppet8master",
+    "SERVER_ADDR": "192.168.56.10",
+    "CONTROLLER_ADDR": "192.168.56.1",
+    "NODE_PRIMARY_ADDR": "10.0.2.15",
+    "PEER_NAME": "peer.invalid",
+    "PEER_ADDR": "198.51.100.1",
+    "NODE:ubuntu": "p8lab-ubuntu2604",
+    "ADDR:ubuntu": "192.168.56.28",
+    "NODE:rhel9": "p8lab-rhel9",
+    "ADDR:rhel9": "192.168.56.21",
+    "NODE:kubuntu": "p8lab-kubuntu",
+    "ADDR:kubuntu": "192.168.56.22",
+    "NODE:gnome": "p8lab-gnome",
+    "ADDR:gnome": "192.168.56.23",
+    "NODE:ubuntu2": "p8lab-ubuntu2",
+    "ADDR:ubuntu2": "192.168.56.24",
+    "NODE:dc": "p8lab-dc",
+    "ADDR:dc": "192.168.56.25",
+    "NODE:puppetserver": "p8lab-puppetserver",
+    "ADDR:puppetserver": "192.168.56.26",
+    "NODE:ubuntu2604": "p8lab-ubuntu2604",
+    "ADDR:ubuntu2604": "192.168.56.28",
+    "NODE:puppetserver2604": "p8lab-puppetserver2604",
+    "ADDR:puppetserver2604": "192.168.56.30",
+    "NODE:kubuntu2604": "p8lab-kubuntu2604",
+    "ADDR:kubuntu2604": "192.168.56.31",
+    "NODE:gnome2604": "p8lab-gnome2604",
+    "ADDR:gnome2604": "192.168.56.32",
+    "FIXTURE_B64:p8test-throwaway-private-sig": "M2RlYzQ1NTNjZjIyYmNjNQphMTYxZDlmYmFhYTg4YTM3Cg==",
+    "FIXTURE_B64:p8test-throwaway-rsa": "LS0tLS1CRUdJTiBPUEVOU1NIIFBSSVZBVEUgS0VZLS0tLS0KYjNCbGJuTnphQzFyWlhrdGRqRUFBQUFBQkc1dmJtVUFBQUFFYm05dVpRQUFBQUFBQUFBQkFBQUJsd0FBQUFkemMyZ3RjbgpOaEFBQUFBd0VBQVFBQUFZRUFzZzNuR2JmSnQ5ZzZPNXQ1SGhrM0JrQS9EYnlXRTFQV09WS0NVbGhNZnlSNVdHZ2JRQ1kwCjM3Yk5INU5yeDhPbDZyTW8rVmx3Z0RBZm8vTU40TzdDdTcwbUtVUjNuTjZaM2h1VXEwYld6bDdBN1loWEFCeUdON1ZZMVMKbVZEZmhMeUFhTzB2OXg1cDBNQ0hYWTBiRlNZZENWZi9zU1Z1ckxUWWpvdkVLdDBXYVJrd3BqVTB2aHh0S1g2TEZaWWVubgozU0dzbkRGKzN1ejBUWVhOeU81TW1zUUExVlppLzk0TVl4QmwwNmU0MXBKSEcyQjVKeDVScm0zN0RaSzRjaEFscForTlpKCmFScnBVNVlJWGVFMXJWc01ZUUdIQ0RpY2FML1JwcTZueEJBcUZWN1lKdnpMOGJybTJXd0VpZlRIRERoMTBkMHVBMS9WbC8KRmxvQ2F5Z3ZhVm1KdXZPUGEwc1pIU2tLZnZpVXhTb1lXM0ZhL3B5aWkyeXI1VlMzSGZyKzQxRTEvaVc5cVJtUDN3eUNBUwpMRXM5WTBaTmpqTlBIcWFzS25IR3hyZGZGN0x0ZDhEU1paY3Jsak5NVUJudmhscXNoMUpTQzNWYTV6YWUrOURCbDAvMThPCmtiSkxIZGhIM3orM1ZjaFRicFNYZ0ZkdUtVUWJJZ0s3bytiZDBDalZBQUFGbUVOMGtLRkRkSkNoQUFBQUIzTnphQzF5YzIKRUFBQUdCQUxJTjV4bTN5YmZZT2p1YmVSNFpOd1pBUHcyOGxoTlQxamxTZ2xKWVRIOGtlVmhvRzBBbU5OKzJ6UitUYThmRApwZXF6S1BsWmNJQXdINlB6RGVEdXdydTlKaWxFZDV6ZW1kNGJsS3RHMXM1ZXdPMklWd0FjaGplMVdOVXBsUTM0UzhnR2p0CkwvY2VhZERBaDEyTkd4VW1IUWxYLzdFbGJxeTAySTZMeENyZEZta1pNS1kxTkw0Y2JTbCtpeFdXSHA1OTBockp3eGZ0N3MKOUUyRnpjanVUSnJFQU5WV1l2L2VER01RWmRPbnVOYVNSeHRnZVNjZVVhNXQrdzJTdUhJUUphV2ZqV1NXa2E2Vk9XQ0YzaApOYTFiREdFQmh3ZzRuR2kvMGFhdXA4UVFLaFZlMkNiOHkvRzY1dGxzQkluMHh3dzRkZEhkTGdOZjFaZnhaYUFtc29MMmxaCmlicnpqMnRMR1IwcENuNzRsTVVxR0Z0eFd2NmNvb3RzcStWVXR4MzYvdU5STmY0bHZha1pqOThNZ2dFaXhMUFdOR1RZNHoKVHg2bXJDcHh4c2EzWHhleTdYZkEwbVdYSzVZelRGQVo3NFphcklkU1VndDFXdWMybnZ2UXdaZFA5ZkRwR3lTeDNZUjk4Lwp0MVhJVTI2VWw0QlhiaWxFR3lJQ3U2UG0zZEFvMVFBQUFBTUJBQUVBQUFHQUM1OEExM1YwSkR4bjRwWTlhUTQrd0k1R3YwClFHTElsRExtSERwcEc0ODhSdGxNR291UDYxWXBPVHRFSk5pQ1V0ZEtjbHRHUHNHenNUaEVKeEdiT2pxMEt5RlZmd3ZFdVkKRWRQTmdvSDJDUDZpQzI3T1g0Vm52NFk3SDhzemFBMFlaSEZaekRlR3dpL21XNUtyZmRZeERtTE1NSHFkTEx0QzNTZzQwOAo3QXBGaVVNRVlVTmxra2RETUZzMWJkN1ZncHFBMjlBOE1aazMyMk1wZ2FMQW1IbjVpaTJ2Umsza0VxZGFNWjdrbWdYMXJUCjZzWVl2NG1lVGFydWRqNlRyTUxWRjZWSHhLdlF5WnpyT3pTS3Y4THp2dC9sdTBiSnF4c3dNNG56RFdjWTJEdnNzUWM2VUIKR2M2YzBoNDZUT1BUNzl3TlprUTBXamlYNlVuQ3RGSEM2ZWFFQVdzWHVCdFFBc29BakMxTVRtYlNwS2NRa25QWWYvTVhYagpTRm9oOEMrcnpBVWd6VnA4d1dFWTU3ODZwSTdBd3hCUDhSVWp2RjVxUFRKQWtiVXJJVXd4Q1pxMTE4eHZEUlhqS1VCUHZaCkZkWlJleERMRnRONmtpY0ZoaVVNRWJ5UTM4d05OY3VMb2d5L3dXdUtIUElQQ1NrR05OazNJam9aUkpodVZETDJyNUFBQUEKd0dLNHlzditRRDFWQTZDMWxGVDJwcUxPMkh0eEQ0c1dmWkl2Vjd2YzQvQ2Z0RFgxUlZTUkNYYVFSU01EMXJFK2JtTlJLYwo1Z09zMTFvY2ZyT2RVeUZTTWt3YUFQNUZuV1pPWjNXUUx5cTRXZ2RDWU15MG8wS3VYZGhHSmRtVmhxNXRRN0VHcGIzYTVNCitZMDJMNzFIWnVWQlM5N1c3OVQ2UndOd0FIbVd1SHZVaGJMcDU5SEZod2xLbU9jL2ZQcEloWXpUblhNY2tvelU0azgzaHgKRkNrNGpNYWlBTkF4aTNJK1hwR3JNajdRckpsMVJlSzRNMHMwKzB4NFN6dE9ibG93QUFBTUVBM09meFVoR1FTUkJIZFl4TgpqaVg1NHhqMG5vempIdk15YWRYWWNTNVFoZDNDUnJpUXVXc2J3QXdnbisycWFQNFBrN0x2ZStvS01MK1V6ZDN2MllzZVJiCm9hcVdmdkxlMU52YUI2eXlSM2RvNG40TmV1RENma056RDZ2dmdCNnhGbEdybldabmdLeEN1NDF1V2JONDZFczlUQ1VrbGYKTG40aTU3ZU52ZjRoWi9oUXNwdDZQQU9QQVRBV3JvcDdQakpWZmY3b09tczB2NkdJNlA3anFtRkZHSndmVWFSbEttRkFGSwpkNFVLcEZhV1NLV3ZEa0pzaWk0QWtxU1ZDbndVSlpBQUFBd1FET1Z6ZTZZdmExTVBJcmQwcGVicDRlaGgvS01oZWRBMEsvCnlCcjBMNVlHZ1hwTzVsdnhidGZhTUZnQUwwWVBrL3Fvc0tJODVLZ2JwNjNoWHlUSDRoRlhiQ3FhRGZJN2tXcTBTQ0J6Y1MKSFRwcUdMRHVJNkRuQVJteTZMWmMxdkJrVDlvSTVTSkM4S0dxOVdFVTF6bU5STUlTQWRoS09YRlhTZE0vWFEyN2FiclU2VwpLZ2taR2x4dDlZTHdYT09LWUthamJ1VTAwRkZqelFwK2labUNaRWY0a2ZxOHpFNUF2VUhPOWVobnJCbnFWVko5SDF4UW5NCittUUlybmRaK1lzdDBBQUFBZGNEaDBaWE4wTFhSb2NtOTNZWGRoZVMxT1QxUXRRUzFUUlVOU1JWUUJBZ01FQlFZPQotLS0tLUVORCBPUEVOU1NIIFBSSVZBVEUgS0VZLS0tLS0K",
+    "FIXTURE_B64:p8test-throwaway-rsa.pub": "c3NoLXJzYSBBQUFBQjNOemFDMXljMkVBQUFBREFRQUJBQUFCZ1FDeURlY1p0OG0zMkRvN20za2VHVGNHUUQ4TnZKWVRVOVk1VW9KU1dFeC9KSGxZYUJ0QUpqVGZ0czBmazJ2SHc2WHFzeWo1V1hDQU1CK2o4dzNnN3NLN3ZTWXBSSGVjM3BuZUc1U3JSdGJPWHNEdGlGY0FISVkzdFZqVktaVU4rRXZJQm83Uy8zSG1uUXdJZGRqUnNWSmgwSlYvK3hKVzZzdE5pT2k4UXEzUlpwR1RDbU5UUytIRzBwZm9zVmxoNmVmZElheWNNWDdlN1BSTmhjM0k3a3lheEFEVlZtTC8zZ3hqRUdYVHA3aldra2NiWUhrbkhsR3ViZnNOa3JoeUVDV2xuNDFrbHBHdWxUbGdoZDRUV3RXd3hoQVljSU9KeG92OUdtcnFmRUVDb1ZYdGdtL012eHV1YlpiQVNKOU1jTU9IWFIzUzREWDlXWDhXV2dKcktDOXBXWW02ODQ5clN4a2RLUXArK0pURktoaGJjVnIrbktLTGJLdmxWTGNkK3Y3alVUWCtKYjJwR1kvZkRJSUJJc1N6MWpSazJPTTA4ZXBxd3FjY2JHdDE4WHN1MTN3TkpsbHl1V00weFFHZStHV3F5SFVsSUxkVnJuTnA3NzBNR1hUL1h3NlJza3NkMkVmZlA3ZFZ5Rk51bEplQVYyNHBSQnNpQXJ1ajV0M1FLTlU9IHA4dGVzdC10aHJvd2F3YXktTk9ULUEtU0VDUkVUCg==",
+    "FIXTURE_B64:p8test-throwaway-wrapped-passphrase": "OgLD7cOD4lefVTA0YzMxOTM5OWFhNzA3Y2LnKercRt+UGWJfPQaw9+xVCYg47pOXzfS23L0ATBC+qA=="
+   },
+   "manifest_sha256": "5adac86edec8e80720bb4fd3bfc0eda58a6df69e4127f8e150080608337ee935"
+  },
+  "rhel": {
+   "name": "rhel",
+   "node": "rhel9",
+   "params": "rhel",
+   "clean": [],
+   "apply": null,
+   "applied": [],
+   "findings": [],
+   "not_run": [],
+   "problems": [],
+   "valid": true,
+   "outcome": "NOT_RUN",
+   "not_run_reason": "not run on this platform (ubuntu2604): node kind rhel9"
+  }
+ },
+ "manifest_sha256": "46bde7de6542576e731805a7c76ebb3394e0b80a62d2bb331e3ae1fdd6fac041",
+ "outcomes": [
+  {
+   "outcome": "nginx accepts the configuration, and plain HTTP for the domain is redirected to HTTPS keeping the path and query",
+   "checks": [
+    "nginx-config-valid",
+    "http-redirects-to-https-same-host"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "HTTPS for the domain serves the www_root files byte for byte and never lists a directory",
+   "checks": [
+    "https-serves-www-root",
+    "https-no-directory-listing"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the HTTPS server presents the domain's certificate bundle, and a client trusting its CA verifies the name",
+   "checks": [
+    "served-certificate-is-the-bundle",
+    "https-name-verifies"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "on RedHat the key is read from /etc/pki/tls/private, and HTTPS serves the domain's files with it",
+   "checks": [
+    "on-redhat-https-is-served-with-the-key-from-pki-tls-private",
+    "on-redhat-https-serves-www-root"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the TLS policy holds (TLS 1.2 only, the server's cipher order, the 2048-bit DH group, the prime256v1 curve)",
+   "checks": [
+    "tls12-only",
+    "server-cipher-order-and-dh-group",
+    "ecdh-curve-prime256v1"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "a default server for other hosts (server_default_create) and Let's Encrypt-shaped certificate files (letsencrypt_certificate), as production sets them",
+   "checks": [
+    "prod-an-unknown-host-gets-404-from-the-default-server",
+    "prod-serves-the-letsencrypt-shaped-files",
+    "prod-the-domain-still-redirects-to-https"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the other parameter values: redirect to www, a redirecting default server, directory listing, an IP whitelist, extra or other base TLS protocols, ciphers and curve, no servers, ad hoc configuration, other ports (plain HTTP of the same define is nginx_static's set)",
+   "uncovered": {
+    "why": "parameter variants no production node uses (the fixture: no www, no listing, no whitelist, the base TLS settings, the default ports)",
+    "accepted_gap": [
+     "redirect_to_www",
+     "redirect_default",
+     "allow_directory_listing",
+     "ip_whitelist",
+     "additional_ssl_protocols",
+     "additional_ssl_ciphers",
+     "servers_create",
+     "adhoc_configs",
+     "http_port",
+     "https_port",
+     "base_ssl_protocols_prefix",
+     "base_ssl_ciphers_prefix",
+     "base_ssl_ciphers_suffix",
+     "base_ssl_ecdh_curve"
+    ],
+    "evidence": "diagnosis/fleet_variant_usage.md (2026-11-23): production sets domain, letsencrypt_certificate, manage_ssl, redirect_to_https, server_default_create, ssl, static_sslprefix and www_root on nginx_static_domain, none of these"
+   }
+  },
+  {
+   "outcome": "a certificate Let's Encrypt actually issued (the prod variant serves the Let's Encrypt-shaped files of a stand-in certificate)",
+   "uncovered": {
+    "why": "a Let's Encrypt certificate needs an ACME endpoint the lab can reach and that can validate the domain",
+    "lifted_by": "capability: an ACME test endpoint in the lab (as for letsencrypt_certificate's stand-in)",
+    "evidence": "the prod variant sets letsencrypt_certificate true and its checks pass on the .pem/-key.pem paths; issuing a real certificate needs an ACME endpoint the lab lacks (status.py --standins: letsencrypt_certificate)"
+   }
+  }
+ ],
+ "duration_s": 342.4
+}
