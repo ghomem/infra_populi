@@ -1,0 +1,101 @@
+{
+ "schema": 1,
+ "class": "user_kde_lock_screen_common",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-12T09:02:26Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "385df26a6612",
+ "migrate_subject": "P8: migrate infra_populi::user_kde_lock_screen_common",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit 385df26a6612; 9 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "3 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/user_kde_lock_screen_common.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `user_kde_lock_screen_common Done [from: release-0.9.10; local changes: #37]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims none match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 8 catalog events; COVERAGE infra_populi::user_kde_lock_screen_common: 1 concrete resources (+0 defined-type instances)"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A files/user_kde_lock_screen/configure_lock_screen.sh:16: exactly local change #37 and nothing else: 'who | awk | grep -q ^USERNAME$' becomes USER_STATE=`loginctl show-user \"$USERNAME\" -p State --value 2>/dev/null || true` tested for 'active' or 'online' (a user with a session, SSH included, as who listed them); '|| true' keeps set -e from aborting when logind knows no such user (empty state -> the same 'not loged in' branch and exit 0 as before); the && / || logger branches and the rest of the script are byte-identical to the baseline; minimal fix for the row's cited check kde-lock-settings-applied-in-the-session (26.04 who prints UIDs, so the exec's --check guard always exited 0)",
+   "DIFF A configure_lock_screen.sh:16-17: two added comment lines naming local change #37 and its reason; no baseline comment removed (comments_preserved ok)",
+   "DIFF A manifests/user_kde_lock_screen_common.pp: 2-line migration header only (release-0.9.10 + local change #37; module dependencies none); class body, file resource, owner/group/mode/source and lookup('filesystem::bindir') identical to baseline",
+   "DIFF B (re-migration 385df26a): replaces the earlier header 'release-0.9.8 manifest validated unchanged' with the release-0.9.10 + #37 header and applies the same script hunk; earlier content expected drift, DIFF A carries the claim"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 6,
+  "removed": 1,
+  "non_comment_changes": 3,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: release-0.9.10 manifest, plus one local change (policy B; rules/local_changes.md): #37: configure_lock_screen.sh tells a logged-in user from logind's user state instead of `who`, which on Ubuntu 26.04 (no utmp) prints UIDs.",
+  "# Module dependencies: none (uses Puppet built-in file resources and lookup())."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 8,
+  "coverage": [
+   "COVERAGE infra_populi::user_kde_lock_screen_common: 1 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "total_s": 44.418,
+   "master_check_s": 0.344,
+   "poweroff_s": 0.904,
+   "restore_s": 0.435,
+   "boot_to_ssh_s": 13.61,
+   "apt_update_s": 28.705,
+   "verify_s": 0.42,
+   "nic1_rx_bytes": 14670607,
+   "apt_mirror": "primary",
+   "apt_proxy": "DIRECT"
+  },
+  "log": ".codex_state/logs/reviews/user_kde_lock_screen_common.20261212T090044Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": null
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu"
+}
