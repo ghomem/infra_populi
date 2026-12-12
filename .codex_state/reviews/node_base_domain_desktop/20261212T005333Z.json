@@ -1,0 +1,102 @@
+{
+ "schema": 1,
+ "class": "node_base_domain_desktop",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-12T00:53:33Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "70e82c95c18d",
+ "migrate_subject": "P8: migrate infra_populi::node_base_domain_desktop",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit 70e82c95c18d; 4 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "2 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/node_base_domain_desktop.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `node_base_domain_desktop Done [from: release-0.9.10; local changes: #34]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims [('puppetlabs-ntp', '11.2.0')] match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 51 catalog events; run 2: 1 event(s) only from expected_run2_events Exec[apt_update] [own: Exec[apt_update]; inherited: none] (judge the header justification); COVERAGE infra_populi::node_base_domain_desktop: 68 concrete resources (+2 defined-type instances)"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A @@ -1,2 +1,5: header comment only (migration header naming local change #34, module dependency puppetlabs-ntp 11.2.0 confirmed by header_modules, expected run-2 events line)",
+   "DIFF A @@ -20,5 +23,16 (baseline :22 'include ::ntp'): exactly local change #34 and nothing else: $ntp_release_params is {} unless os.name == 'Ubuntu' and versioncmp(os.release.major,'24.04') > 0, and an empty hash keeps 'include ::ntp' as at the baseline (24.04, Debian, RedHat unchanged); on later Ubuntu 'class { ntp: * => {package_name => [ntpsec], config => /etc/ntpsec/ntp.conf} }' gives the module its own data, which I read on the master in ntp 11.2.0's data/Ubuntu-24.04.yaml (ntp::package_name [ntpsec], ntp::config /etc/ntpsec/ntp.conf; data/ has no file for a later Ubuntu release, so it falls back to Debian-family's ntp package). Minimal fix for the 26.04 failure the row cites (Package[ntp] install returned 100), identical in form to node_base #30 (node_base.pp:153-159); the added comment marks it for removal; no baseline comment removed. No other resource, attribute or logic changed; service puppet and the other class declarations as at the baseline",
+   "DIFF B (re-migration 70e82c95): replaces the earlier 'validated unchanged' header line with the #34 header and adds the same ntp hunk as DIFF A; nothing else",
+   "idempotent: run 2's only event Exec[apt_update] is from packages_base, whose baseline manifest (:19) declares class { 'apt': update => { frequency => 'always' } }, so apt update runs every agent run by upstream design, not caused by the migration"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 15,
+  "removed": 1,
+  "non_comment_changes": 10,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: release-0.9.10 manifest, plus one local change (policy B; rules/local_changes.md): #34: on Ubuntu releases after 24.04 the ntp class gets the ntp module's own Ubuntu 24.04 data (package ntpsec, /etc/ntpsec/ntp.conf), which the module ships for 24.04 only; remove it once the module covers those releases.",
+  "# Module dependencies: puppetlabs-ntp 11.2.0 (ntp).",
+  "# Expected run-2 events: Exec[apt_update] \u2014 node_base_domain_desktop declares packages_base, whose `class { 'apt': update => { frequency => 'always' } }` runs apt update on every agent run by upstream design (justified on packages_base)."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 51,
+  "coverage": [
+   "COVERAGE infra_populi::node_base_domain_desktop: 68 concrete resources (+2 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "total_s": 43.149,
+   "master_check_s": 0.338,
+   "poweroff_s": 0.932,
+   "restore_s": 0.462,
+   "boot_to_ssh_s": 14.203,
+   "apt_update_s": 26.866,
+   "verify_s": 0.348,
+   "nic1_rx_bytes": 14657725,
+   "apt_mirror": "primary",
+   "apt_proxy": "DIRECT"
+  },
+  "log": ".codex_state/logs/reviews/node_base_domain_desktop.20261212T004923Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": "RUN2_EXPECTED_EVENTS: 1 from Exec[apt_update] [own: Exec[apt_update]; inherited: none] (plan"
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu"
+}
