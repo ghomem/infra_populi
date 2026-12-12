@@ -140,3 +140,29 @@ The pass continues through these; each is escalated here in full and listed in t
   2. A rule accepting UDP from source port 53 on lo.
   3. Leave it; add a cutover check that hosting nodes use a static resolv.conf.
 - **Recommended:** 1, with a before/after on both releases. No production statement declares the class, but it changes the class's rule set, so it waits for HQ.
+
+## 8. nginx SSL servers on 26.04 converge in two agent runs (puppet-nginx's `nginx_version` fact), so the run-2 gate refuses them
+- **Found** in nginx_frontend's 26.04 run (20261212T024143Z, APPLY_FAILED: "Run 2 still applied changes"). Reproduced
+  on p8lab-ubuntu2604 with the harness:
+  - Run 2 changes /etc/nginx/sites-available/default.conf and https_www.p8test.example.com.conf: it adds one line,
+    `http2 off;`, after server_name, and nginx is reloaded.
+  - puppet-nginx 8.4.0, init.pp:447: `String[1] $nginx_version = pick(fact('nginx_version'), '1.16.0')`.
+    templates/server/server_ssl_settings.erb:4-5 render `http2 <%= @http2 %>;` only when that version is 1.25.1 or
+    later. Run 1 compiles before nginx is installed, so the fact is absent and the module assumes 1.16.0. On run 2 the
+    fact reports 1.28.3 (`nginx -v`: nginx/1.28.3 (Ubuntu)), and the line appears.
+  - A third agent run changed nothing (rc 2, no resource notice; the plan's expected debug Notify only).
+  - The two renderings behave the same: `http2 off` is nginx 1.28's default, and the listen lines are identical.
+- **Why 24.04 passes:** its nginx is 1.24, below 1.25.1, so both runs render the same file.
+- **Scope:** every class whose catalog has an SSL nginx::resource::server and installs nginx in the same run, on a
+  release whose nginx is 1.25.1 or later. A node that already has nginx (every production frontend at cutover) gets
+  the line on its first 26.04 run and stays converged. Classes found so far: nginx_frontend. Classes that fail only on
+  this are listed below as blocked by it.
+- **Options:**
+  1. The gate allows run-2 changes that come only from a fact the first run's own packages create, on a named
+     platform, with the third run clean. That is a tool change to gate v2, and the gate's meaning is HQ's.
+  2. nginx_base passes `nginx_version` to `class { 'nginx': }` from a per-release value (1.28.3 on 26.04).
+     That edits a shared class beyond the target, and the value must follow Ubuntu's nginx updates.
+  3. Leave the classes not run on 26.04 and record the two-run convergence on the documentation list.
+- **Recommended:** 1, scoped to the module fact with a third-run check. Two runs are how puppet-nginx is designed to
+  converge on a fresh node; 2 adds a value that someone must maintain.
+- **Blocked by it on 26.04:** nginx_frontend.
