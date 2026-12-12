@@ -87,3 +87,11 @@ accepted it as known on 2026-11-27 (rules/salatiel_decisions.yml). The set chang
 then review rounds 1-2 of 2026-11-30): the internal_forward row is an accepted gap (no production node sets it), and two
 checks were added: the listed variant shows the acl bypassing the SSH limits, and the plain variant shows every ICMP
 packet accepted.
+
+## 2026-12-12, Ubuntu 26.04 (HQ 2026-12-09 ruling 3 pass): finding 2 unchanged
+- 26.04 author run platforms/ubuntu2604/results/firewall_secure_extra/20261212T031146Z-author and review
+  platforms/ubuntu2604/reviews/firewall_secure_extra/20261212T040856Z (PASS with this finding reproduced): rules 519/520
+  counted 0 and 0, as on every 24.04 run. The 24.04 set re-run 20261212T033459Z-author gives the same 0 and 0.
+- Measured by hand on both releases with the class applied (counters zeroed; the peer's +100 address opened 3 connections
+  to port 22 and reset them with SO_LINGER 0): rule 003 (RELATED,ESTABLISHED) counted 31 packets, rules 519 and 520 counted 0,
+  on 26.04 (kernel 7.0.0-43) and on 24.04 (kernel 6.8.0-151) alike. That confirms the ruled cause on both. Nothing new to rule.
