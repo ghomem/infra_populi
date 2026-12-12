@@ -185,17 +185,19 @@ checks:
   - path: files/user_kde_lock_screen/configure_lock_screen.sh
     lines: 98-106
     text: qdbus org.kde.screensaver /ScreenSaver configure || {
-  mutates: none beyond reading the user's file, the journal and the session (declared mutating so it runs after the node's
-    agent run)
+  mutates: none beyond reading the session's lock state until it locks (at most 180 s) and writing the seconds waited to
+    /run/p8test-kde-lock/wait (declared mutating so it runs after the node's agent run)
   probe: |
-    true
+    sid=$(loginctl list-sessions --no-legend | awk '$3=="p8testuser"{print $1; exit}')
+    install -d -m 0755 /run/p8test-kde-lock
+    w=0; while [ "$w" -lt 180 ] && [ "$(loginctl show-session "$sid" -p LockedHint --value)" != yes ]; do sleep 5; w=$((w + 5)); done
+    echo "$w" > /run/p8test-kde-lock/wait
   effect: |
     sid=$(loginctl list-sessions --no-legend | awk '$3=="p8testuser"{print $1; exit}')
     sed -n '/^\[Daemon\]/,/^\[/p' /home/p8testuser/.config/kscreenlockerrc | grep -E '^Autolock='
     journalctl -t linuxint-screenlocker -o cat --no-pager | p8_count 'DBus service unavailable'
-    w=0; while [ "$w" -lt 180 ] && [ "$(loginctl show-session "$sid" -p LockedHint --value)" != yes ]; do sleep 5; w=$((w + 5)); done
     echo "locked $(loginctl show-session "$sid" -p LockedHint --value)"
-    echo "waited $w s"
+    echo "waited $(cat /run/p8test-kde-lock/wait) s"
   expect:
     rc: 0
     stdout: \AAutolock=true\n0\nlocked yes\nwaited \d+ s\n\Z
