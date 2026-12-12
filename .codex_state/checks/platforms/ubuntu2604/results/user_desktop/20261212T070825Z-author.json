@@ -1,0 +1,152 @@
+{
+ "class": "user_desktop",
+ "role": "author",
+ "at": "20261212T070825Z",
+ "platform": "ubuntu2604",
+ "runner": "ceb31c4f",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "check_file_sha256": "3d4b37259fac9534681382faeebc1529e57698711d0a10a073043ffbae77607e",
+ "content_sha256": "3d4b37259fac9534681382faeebc1529e57698711d0a10a073043ffbae77607e",
+ "valid": true,
+ "problems": [
+  "the p8testuser session did not come up: SESSION_DOWN"
+ ],
+ "clean": [
+  {
+   "id": "user-with-own-primary-group",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "|||\nprimary group: \n",
+   "stderr": "",
+   "ok": true
+  },
+  {
+   "id": "desktop-groups",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "",
+   "stderr": "id: 'p8testuser': no such user\n",
+   "ok": true
+  },
+  {
+   "id": "the-given-key-is-pushed",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "grep: /home/p8testuser/.ssh/authorized_keys: No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "lock-screen-script-installed",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "stat: cannot statx '/opt/infra-populi/bin/configure_lock_screen.sh': No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "kde-lock-settings-applied-in-the-session",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "",
+   "stderr": "stat: cannot statx '/home/p8testuser/.config/kscreenlockerrc': No such file or directory\nsed: can't read /home/p8testuser/.config/kscreenlockerrc: No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "the-given-password-logs-in",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-user/pw.txt: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  }
+ ],
+ "apply": {
+  "rc": 0,
+  "green": true,
+  "node_fresh": true,
+  "tail": "ra_populi::User_base[p8testuser]/Ssh_authorized_key[p8testuser@puppet]/ensure: created\u001b[0m\n\u001b[mNotice: /Stage[main]/Infra_populi::User_kde_lock_screen_common/File[/opt/infra-populi/bin/configure_lock_screen.sh]/ensure: defined content as '{sha256}8bc3f286c0ea1b4142e10e2cf14bffa38ab099bc7e71265248d49ebe402d5e9d'\u001b[0m\n\u001b[mNotice: Applied catalog in 0.49 seconds\u001b[0m\nRUN1_EVENTS: 11 catalog, 5 pluginsync (rc 2; node NOT reverted first)\n\u001b[0;32mInfo: Using environment 'production'\u001b[0m\n\u001b[0;32mInfo: Retrieving pluginfacts\u001b[0m\n\u001b[0;32mInfo: Retrieving plugin\u001b[0m\n\u001b[0;32mInfo: Loading facts\u001b[0m\n\u001b[mNotice: Requesting catalog from puppet8master.example.com:8140 (192.168.56.10)\u001b[0m\n\u001b[mNotice: Catalog compiled by puppet8master\u001b[0m\n\u001b[0;32mInfo: Caching catalog for p8lab-kubuntu2604\u001b[0m\n\u001b[0;32mInfo: Applying configuration version '1797059368'\u001b[0m\n\u001b[mNotice: Applied catalog in 0.16 seconds\u001b[0m\nCOVERAGE infra_populi::user_desktop: 5 concrete resources (+3 defined-type instances)\n  Infra_populi::User_desktop[p8testuser]\n  Infra_populi::User_base[p8testuser]\n  Infra_populi::User_kde_lock_screen[p8testuser]\n  Group[p8testuser]\n  User[p8testuser]\n  Ssh_authorized_key[p8testuser@puppet]\n  File[/opt/infra-populi/bin/configure_lock_screen.sh]\n  Exec[configure_lock_screen.sh p8testuser]\nGREEN: run 2 exited 0 with no change events (gate v2).\nGREEN_STAMP user_desktop b70aa68d3edb\n\nNODE_FRESH: yes (boot fd9d5ad7 of the latest revert, no agent run since)\nGREEN: run 2 exited 0 with no change events (gate v2).\n\n"
+ },
+ "applied": [],
+ "findings": [],
+ "not_run": [],
+ "outcome": "ENVIRONMENT_FAILED",
+ "node": "kubuntu2604",
+ "nodes": {
+  "node": {
+   "kind": "kubuntu2604",
+   "dest": "p8lab-kubuntu2604",
+   "boot_id": "fd9d5ad7-7d1c-4926-b14d-6d547e7b4f69",
+   "snapshot": "P8LAB_KUBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "kubuntu",
+   "boot_id_at_end": "fd9d5ad7-7d1c-4926-b14d-6d547e7b4f69",
+   "fresh": true
+  }
+ },
+ "session": {
+  "user": "p8testuser",
+  "up": false,
+  "runs": []
+ },
+ "manifest_sha256": "fc528625c878c9184d57bfec008e4b17d4c2c14f5be3be82fb3f06f77dc50aa4",
+ "outcomes": [
+  {
+   "outcome": "the given groups (mygrouplist) are prepended to the user's own group and the desktop groups, and the first given group becomes the primary group, unless it is sudo or wheel (then the user's own group stays primary)",
+   "checks": [
+    "user-with-own-primary-group",
+    "desktop-groups",
+    "sudofirst-the-own-group-stays-primary"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "a desktop user declared as Hashman declares it (myname, myhash, ignorekey true, myppsigs, myppwrapped) on an encrypted home: the account with its name and the given password hash, no SSH key managed, the given wrapped passphrase written and decoded in the user's ecryptfs directory, unwrapped by the login password, and opening the encrypted home",
+   "checks": [
+    "hashman-the-account-as-hashman-declares-it",
+    "hashman-the-wrapped-passphrase-is-pushed",
+    "hashman-the-login-password-unwraps-the-mount-passphrase",
+    "hashman-the-pushed-passphrase-opens-the-home"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the parameters Hashman does not write (non-default lock-screen values, a managed home mode, another shell) as they reach user_base and user_kde_lock_screen",
+   "uncovered": {
+    "why": "parameter variants production does not use on user_desktop: Hashman's generator, which declares production's desktop users, never writes them, and no production node statement sets them; their effects are user_base's and user_kde_lock_screen's outcomes, tested in their own sets",
+    "accepted_gap": [
+     "screenlock_timeout_minutes",
+     "screenlock_grace_seconds",
+     "myhomemode",
+     "user_shell"
+    ],
+    "evidence": "templates/hashman/libhashman/interface.py.erb mk_info writes `user_desktop { '<user>': myname, myhash, ignorekey => true, myppsigs, myppwrapped }` and nothing else for a desktop user; diagnosis/fleet_variant_usage.md (2026-11-23): no production node statement sets screenlock_timeout_minutes, screenlock_grace_seconds, myhomemode or user_shell, and no class of the repository sets them on user_desktop"
+   }
+  },
+  {
+   "outcome": "the given password logs the user in (a wrong one is refused), and the given key is pushed",
+   "checks": [
+    "the-given-password-logs-in",
+    "the-given-key-is-pushed"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the KDE screen-lock settings are applied in the user's Plasma session",
+   "checks": [
+    "lock-screen-script-installed",
+    "kde-lock-settings-applied-in-the-session"
+   ],
+   "passed": false
+  }
+ ],
+ "duration_s": 390.7
+}
