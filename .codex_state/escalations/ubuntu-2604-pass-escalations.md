@@ -174,8 +174,8 @@ The pass continues through these; each is escalated here in full and listed in t
 
 ## 9. mount_shares_desktop's set: past its correction cap, with the kdialog row judged two ways
 - **Rounds used** (the class has prod 0 in the order file, so its cap is two, HQ batch-12 ruling 3):
-  1. The 26.04 review FAILED (checks/platforms/ubuntu2604/reviews/mount_shares_desktop/20261212T135927Z's predecessor,
-     20261212T131146Z): coverage gap, the explorer default untested. Correction: the params fixture keeps explorer's
+  1. The first 26.04 review FAILED (checks/platforms/ubuntu2604/reviews/mount_shares_desktop/20261212T131146Z): coverage
+     gap, the explorer default untested. Correction: the params fixture keeps explorer's
      default, and a dolphin stand-in on PATH records the file manager started on the mounts.
   2. The stand-in sat under /run, which is noexec ("Permission denied", measured on puppet8node). Correction: it moved to
      /usr/local/lib/p8test-shares/bin. Both platforms are ALL_PASS (20261212T134052Z on 26.04, 20261212T134711Z on 24.04).
