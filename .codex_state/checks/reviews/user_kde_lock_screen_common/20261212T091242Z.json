@@ -1,0 +1,43 @@
+{
+ "class": "user_kde_lock_screen_common",
+ "at": "20261212T091242Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-script-is-the-modules-file (manifests/user_kde_lock_screen_common.pp:8-15): the baseline declares ${bindir}/configure_lock_screen.sh owner root, group root, mode 0755, source the module's file; the probe reads owner:group, mode and sha256 of {{LOCALDIR}}/bin/configure_lock_screen.sh (bindir = filesystem::bindir) and expects root:root 755 and 48648f78..., which I confirmed is the sha256 of the current files/user_kde_lock_screen/configure_lock_screen.sh (baseline 8bc3f286 plus local change #37, rows' loginctl hunk only, diffed against the baseline)",
+  "a-logged-out-user-runs-it (files/user_kde_lock_screen/configure_lock_screen.sh:14-21): the baseline logs 'User ${USERNAME} not loged in, skipping screenlock settings update' under tag linuxint-screenlocker and exits 0 when the user has no login; the action runs the script as a fresh never-logged-in account with the define's defaults 5 0 (manifests/user_kde_lock_screen.pp:5-6,15-16, user => $myusername), mutates declares the account, the run, the note and the rc file; the effect reads the recorded exit code, counts exactly one such journal note and the absence of kscreenlockerrc, i.e. the script's result rather than its output; after #37 the loginctl state of a user without session is empty, so the same arm is taken",
+  "the-script-is-the-modules-file (files/user_kde_lock_screen/configure_lock_screen.sh whole file): the whole-file citation backs the content part of the digest; the expected digest is the module's current file, which differs from the baseline only by local change #37 (who -> loginctl show-user State active|online, with a comment), so the probe tests the file the source attribute delivers",
+  "purpose covered: Purpose (deliver configure_lock_screen.sh in bindir, root:root 0755, for the define to run per user) matches the baseline header 'This class provides the screen locker settings script' and its single file resource. Tested: the file's owner, mode and exact content (the-script-is-the-modules-file) and that an ordinary user can run it, and while not logged in it exits 0, logs its skip note and writes no settings (a-logged-out-user-runs-it, exercising the #37 logged-in test's negative arm). Left out, honestly in the uncovered row: the logged-in run that writes kscreenlockerrc and reloads over D-Bus needs a KDE session, which the class's plan node (ubuntu, server) lacks; that row is unchanged since its approval (the last set change only updated the digest) and the behaviour is exercised by user_kde_lock_screen's set on kubuntu (lock-settings-in-the-users-kscreenlockerrc, applied-in-the-session-and-reloaded-live), which includes this class. No OS branches and no run parameters: the coverage file has no items. My run 20261212T091106Z-reviewer: CLEAN both negatives failed, APPLIED ALL_PASS, no findings."
+ ],
+ "review_s": 96.7,
+ "check_file_sha256": "0bb8416b0625cc24b196e7374cb5bdd3b9f4eb0fc93fce6b425d2a4bbadc75df",
+ "content_sha256": "0bb8416b0625cc24b196e7374cb5bdd3b9f4eb0fc93fce6b425d2a4bbadc75df",
+ "reviewer_result": "20261212T091106Z-reviewer",
+ "author_result": "20261212T081758Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "67a7c903-672a-43b5-a24d-7c7fbf6b6bb1",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "67a7c903-672a-43b5-a24d-7c7fbf6b6bb1",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
