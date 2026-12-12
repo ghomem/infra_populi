@@ -224,6 +224,7 @@ class Applier:
     def __init__(self, mode: str, shell: Shell, command: list[str] | None = None, modulepath: str = "",
                  hiera_config: str = ""):
         self.mode, self.shell, self.command = mode, shell, command
+        self.platform: str | None = None  # the run's platform name, set by Run (None: every kind is its own)
         self.modulepath, self.hiera_config = modulepath, hiera_config
         self.manifest = ""
 
@@ -260,9 +261,13 @@ class Applier:
                 return {"rc": p.returncode, "green": False, "node_fresh": True,
                         "tail": f"classify hook failed: {(p.stdout + p.stderr)[-1400:]}"}
         first, second = self.once(node), self.once(node)
-        v = verdict(first, second, expected)
-        return {"rc": second["rc"], "green": v["green"], "gate": v["reason"], "node_fresh": True,
-                "runs": [first, second], "tail": second["tail"]}
+        runs = [first, second]
+        v = verdict(first, second, expected, self.platform)
+        if v["needs_run3"]:  # first-run convergence on this platform (HQ 2026-12-12 ruling 1): run 3 must be clean
+            runs.append(self.once(node))
+            v = verdict(first, second, expected, self.platform, runs[2])
+        return {"rc": runs[-1]["rc"], "green": v["green"], "gate": v["reason"], "node_fresh": True,
+                "runs": runs, "tail": runs[-1]["tail"]}
 
 
 # ------------------------------------------------------------------ the run
@@ -273,6 +278,7 @@ class Run:
         self.path, self.cls = path, path.stem
         # {"name": <platform>, "map": {<set kind>: <kind on the platform>}}, or None (every kind is its own)
         self.platform = platform
+        applier.platform = platform["name"] if platform else None
         self.provider, self.applier, self.shell = provider, applier, shell
         self.server, self.localdir, self.others = server, localdir, others or {}
         self.data, self.raw = setfile.load(path)
@@ -432,8 +438,12 @@ class Run:
             record["outcome"] = "ENVIRONMENT_FAILED"
             return False
         runs = [self.applier.again(node), self.applier.again(node)]
+        platform = self.platform["name"] if self.platform else None
+        v = verdict(runs[0], runs[1], expected, platform)
+        if v["needs_run3"]:  # first-run convergence on this platform (HQ 2026-12-12 ruling 1)
+            runs.append(self.applier.again(node))
+            v = verdict(runs[0], runs[1], expected, platform, runs[2])
         record["session"]["runs"] = runs
-        v = verdict(runs[0], runs[1], expected)
         if not v["green"]:
             record["problems"].append(f"with {user} logged in the class did not apply cleanly and idempotently: "
                                       f"{v['reason']}")

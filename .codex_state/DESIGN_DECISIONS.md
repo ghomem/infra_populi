@@ -3792,3 +3792,25 @@ needs its own rhel variant, or whether the dependency's set covers it.
   plasmashell condition is unchanged. On 24.04 logind gives the same answer as `who` did.
 - Tests: test_runner's test_the_session_test_reads_logind_not_who (a session and shell: up; a shell without a
   graphical session: down; a session before its shell: not yet; `who` never called).
+
+## 2026-12-12 — first-run convergence: platform-qualified expected run-2 events, and run 3 (HQ 2026-12-12 ruling 1)
+- **Ruling:** item 8 (nginx on 26.04) is accepted through expected_run2_events, for platform 26.04 only. The class
+  header names the cause and the exact resources that change on run 2. Run 3 must be clean. 24.04 and RHEL 9 still need
+  a clean run 2.
+- **The form:** an expected_run2_events ref may name a platform of nodes.yml, `<platform>:<Type>[<title>]` (a lowercase
+  name, then the ref, which starts with a capital). The plan's parser refuses an unknown platform.
+- **The gate** (spec/behaviour/lib/behaviour/gate.py, one code path for the harness and the runner) takes the run's
+  platform:
+  - A qualified ref allows an event only on its platform. Elsewhere it allows nothing, so run 2 must be clean there.
+  - When a run-2 event is allowed only by a qualified ref, the gate is not green on two runs and says `needs_run3`.
+  - With a third run it is green only if run 3 shows no event but the unqualified expected refs.
+- **The harness** (test_class.sh) tells its node kind's platform from nodes.yml (the platform that maps the kind, else
+  the default) and makes run 3 when the gate asks. The runner's own agent and local modes and its desktop-session runs
+  do the same.
+- **Also in the harness:** a failed agent run now prints its `Error:` lines before stopping. node_base's rhel run failed
+  twice (2026-12-10 06:20Z, and the review 20261212T191227Z) with no resource on record, and passed twice.
+- **Tests:**
+  - test_gate: seven cases (the qualified ref on and off its platform, run 3 asked for, clean, dirty, unqualified refs
+    allowed in run 3, four runs refused);
+  - test_gen_migration_order: an unknown platform is refused;
+  - test_harness_platform: kinds to platforms on the real inventory.

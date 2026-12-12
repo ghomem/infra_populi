@@ -12,10 +12,12 @@ APPLIED = "Notice: Applied catalog in 3.10 seconds\n"
 CHANGE = "Notice: /Stage[main]/X/File[/etc/p8test]/ensure: created\n"
 
 
-def cli(runs, expected=()):
+def cli(runs, expected=(), platform=None):
+    data = {"runs": [{"rc": rc, "out": out} for rc, out in runs], "expected": list(expected)}
+    if platform:
+        data["platform"] = platform
     p = subprocess.run([sys.executable, "-m", "behaviour.gate"], cwd=SUITE / "lib", capture_output=True, text=True,
-                       input=json.dumps({"runs": [{"rc": rc, "out": out} for rc, out in runs],
-                                         "expected": list(expected)}))
+                       input=json.dumps(data))
     return p.returncode, json.loads(p.stdout)
 
 
@@ -60,3 +62,51 @@ def test_bad_input_is_exit_2():
     p = subprocess.run([sys.executable, "-m", "behaviour.gate"], cwd=SUITE / "lib", capture_output=True, text=True,
                        input="{}")
     assert p.returncode == 2 and not json.loads(p.stdout)["green"]
+
+
+# HQ 2026-12-12 ruling 1: first-run convergence, a platform-qualified expected ref
+SITE = ("Notice: /Stage[main]/X/Concat[/etc/nginx/sites-available/s.conf]/File[/etc/nginx/sites-available/s.conf]/content:"
+        " content changed\n")
+QUALIFIED = ["ubuntu2604:File[/etc/nginx/sites-available/s.conf]"]
+
+
+def test_a_platform_ref_allows_nothing_on_another_platform():
+    for platform in (None, "ubuntu2404"):
+        rc, v = cli([(2, CHANGE + APPLIED), (2, SITE + APPLIED)], QUALIFIED, platform)
+        assert rc == 1 and not v["green"] and v["reason"] == "run 2 still applied changes (not idempotent)"
+        assert not v["needs_run3"]
+
+
+def test_on_its_platform_a_converging_run_2_asks_for_run_3():
+    rc, v = cli([(2, CHANGE + APPLIED), (2, SITE + APPLIED)], QUALIFIED, "ubuntu2604")
+    assert rc == 1 and not v["green"] and v["needs_run3"] and v["expected_hits"] == 1
+    assert v["converging"] and "run 3 must be clean" in v["reason"]
+
+
+def test_a_clean_run_3_makes_the_convergence_green():
+    rc, v = cli([(2, CHANGE + APPLIED), (2, SITE + APPLIED), (0, APPLIED)], QUALIFIED, "ubuntu2604")
+    assert rc == 0 and v["green"] and v["run3"] == {"rc": 0, "events": 0}
+
+
+def test_a_run_3_that_changes_the_same_resource_again_fails():
+    rc, v = cli([(2, CHANGE + APPLIED), (2, SITE + APPLIED), (2, SITE + APPLIED)], QUALIFIED, "ubuntu2604")
+    assert rc == 1 and not v["green"]
+    assert v["reason"] == "run 3 still applied changes (first-run convergence did not settle)"
+
+
+def test_run_3_may_show_only_the_unqualified_expected_events():
+    apt = "Notice: /Stage[main]/Apt::Update/Exec[apt_update]/returns: executed successfully\n"
+    expected = QUALIFIED + ["Exec[apt_update]"]
+    rc, v = cli([(2, CHANGE + APPLIED), (2, SITE + apt + APPLIED), (2, apt + APPLIED)], expected, "ubuntu2604")
+    assert rc == 0 and v["green"]
+
+
+def test_an_unqualified_ref_needs_no_run_3():
+    rc, v = cli([(2, CHANGE + APPLIED), (2, SITE + APPLIED)], ["File[/etc/nginx/sites-available/s.conf]"],
+                "ubuntu2604")
+    assert rc == 0 and v["green"] and not v["needs_run3"]
+
+
+def test_four_runs_are_bad_input():
+    rc, v = cli([(2, APPLIED)] * 4)
+    assert rc == 2 and not v["green"]

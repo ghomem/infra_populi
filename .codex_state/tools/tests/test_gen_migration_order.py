@@ -392,3 +392,26 @@ def test_the_node_inventory_is_read_once_per_version(gen, tmp_path, monkeypatch)
     assert len(reads) == 1
     inv.write_text("default: rhel9\nnodes:\n  ubuntu: {os_family: Debian}\n  rhel9: {os_family: RedHat}\n  x: {}\n")
     assert gen.node_family("") == "RedHat" and len(reads) == 2, "a changed file is read again"
+
+
+def test_a_platform_qualified_run2_ref_must_name_a_platform(gen, tmp_path, monkeypatch):
+    """HQ 2026-12-12 ruling 1: `<platform>:<Type>[<title>]` allows a run-2 event on that platform only; the platform
+    must be one of nodes.yml's."""
+    lines = gen.PLAN_PATH.read_text().splitlines(keepends=True)
+    i = next(i for i, l in enumerate(lines) if l.startswith("| `infra_populi::packages_base` |"))
+    old = "Exec[apt_update];Exec[dnf-makecache]"
+    assert old in lines[i]
+    plan = tmp_path / "plan.md"
+    monkeypatch.setattr(gen, "PLAN_PATH", plan)
+
+    def with_ref(ref):
+        plan.write_text("".join(lines[:i] + [lines[i].replace(old, f"{old};{ref}")] + lines[i + 1:]))
+
+    with_ref("ubuntu2604:Service[nginx]")
+    assert gen.parse_plan()["packages_base"].expected_run2_events[-1] == "ubuntu2604:Service[nginx]"
+    with_ref("solaris11:Service[nginx]")
+    with pytest.raises(SystemExit):
+        gen.parse_plan()
+    with_ref("ubuntu2604:service")  # a platform prefix still needs a Type[title] after it
+    with pytest.raises(SystemExit):
+        gen.parse_plan()

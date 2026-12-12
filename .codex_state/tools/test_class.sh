@@ -110,7 +110,18 @@ select_node() {
   eval "$env"
   NODE_HOST="$NODE_ALIAS"
   MASTER_NODE_FILE="${MASTER_NODES_DIR}/${NODE_CERTNAME}.pp"
+  HARNESS_PLATFORM="$(node_platform "$NODE_KIND")" || die "Could not tell the platform of node kind ${NODE_KIND} (nodes.yml)."
   echo "==> Lab node: ${NODE_KIND} (${NODE_HOST}, certname ${NODE_CERTNAME}, ${NODE_OS_FAMILY})"
+  echo "==> Platform: ${HARNESS_PLATFORM}"
+}
+
+# The platform a node kind belongs to (nodes.yml `platforms`): the one whose map names the kind, else the default one.
+# A platform-qualified expected_run2_events ref (`<platform>:<Type>[<title>]`, HQ 2026-12-12 ruling 1) counts only there.
+node_platform() {
+  python3 "$NODES_TOOL" platforms | awk -v k="$1" '
+    $2 == "default" { d = $1 }
+    { for (i = 2; i <= NF; i++) { n = split($i, a, "="); if (n == 2 && a[2] == k) { p = $1 } } }
+    END { if (p != "") print p; else if (d != "") print d; else exit 1 }'
 }
 
 classify_target() {
@@ -205,7 +216,7 @@ if not isinstance(node_fixture, str) or (node_fixture and not re.fullmatch(r"[a-
 print(f"OWNER_VALIDATED={owner_validated}")
 print(f"NODE_FIXTURE={node_fixture}")
 expected = data.get("expected_run2_events", [])
-if not isinstance(expected, list) or any(not isinstance(e, str) or not re.fullmatch(r"[A-Z][A-Za-z0-9_:]*\[[^\]\[\n]+\]", e) for e in expected):
+if not isinstance(expected, list) or any(not isinstance(e, str) or not re.fullmatch(r"(?:[a-z][a-z0-9_]*:)?[A-Z][A-Za-z0-9_:]*\[[^\]\[\n]+\]", e) for e in expected):
     fail(f"expected_run2_events is invalid: {expected!r}")
 for e in expected:
     print(f"EXPECTED_RUN2={e}")
@@ -548,7 +559,11 @@ daemon_log_between() {
 }
 
 die_agent_rc() {
-  local run="$1" rc="$2"
+  # $3 (optional): the run's output, whose logged `Error:` lines go to stderr first, so a failed run names its resource
+  # in every record that keeps the harness's tail (2026-12-12: node_base's rhel run failed with no resource on record).
+  local run="$1" rc="$2" out="${3:-}" errs
+  errs="$(sed 's/\x1b\[[0-9;]*m//g' <<<"$out" | grep -E '^Error: ' | tail -n 8 || true)"
+  [[ -z "$errs" ]] || printf 'Errors logged by agent run %s:\n%s\n' "$run" "$errs" >&2
   if [[ $rc -eq 124 || $rc -eq 137 ]]; then
     die "Agent run ${run} timed out after ${AGENT_TIMEOUT_SECONDS}s (node severed or hung?)."
   fi
@@ -726,8 +741,9 @@ RB
 # HQ review of the behaviour suite (2026-11-27) ruling 1: the gate is the behaviour suite's own
 # (spec/behaviour/lib/behaviour/gate.py), one code path for this harness and the public runner. Either run's logged
 # `Error:` line fails it, run 2's changes come from its console and its last-run report, and only the plan's
-# expected_run2_events may remain. $1/$2 = run 1's exit code and output, $3/$4 = run 2's (with report_changed's lines).
-# Prints the verdict as JSON.
+# expected_run2_events may remain. $1/$2 = run 1's exit code and output, $3/$4 = run 2's (with report_changed's lines),
+# and optionally $5/$6 = run 3's, made when the gate asks for it (first-run convergence on HARNESS_PLATFORM, HQ
+# 2026-12-12 ruling 1). Prints the verdict as JSON.
 apply_gate() {
   # The runs' outputs go through files: an agent run's output can exceed what one environment variable or argument
   # may hold (128 KiB on Linux; node_base's run 1 does), and the gate would then get no input at all.
@@ -735,13 +751,14 @@ apply_gate() {
   gate_dir="$(mktemp -d)"
   printf '%s' "$2" >"${gate_dir}/out1"
   printf '%s' "$4" >"${gate_dir}/out2"
+  if [[ $# -ge 6 ]]; then printf '%s' "$6" >"${gate_dir}/out3"; fi
   printf '%s\n' "${EXPECTED_RUN2_REFS[@]-}" >"${gate_dir}/expected"
-  python3 - "$1" "$3" "$gate_dir" <<'PY' | PYTHONPATH="${LOCAL_REPO}/spec/behaviour/lib" python3 -m behaviour.gate || rc=$?
+  python3 - "$gate_dir" "${HARNESS_PLATFORM:-}" "$1" "$3" "${5:-}" <<'PY' | PYTHONPATH="${LOCAL_REPO}/spec/behaviour/lib" python3 -m behaviour.gate || rc=$?
 import json, sys
 from pathlib import Path
-rc1, rc2, d = int(sys.argv[1]), int(sys.argv[2]), Path(sys.argv[3])
-print(json.dumps({"runs": [{"rc": rc1, "out": (d / "out1").read_text(errors="replace")},
-                           {"rc": rc2, "out": (d / "out2").read_text(errors="replace")}],
+d, platform, rcs = Path(sys.argv[1]), sys.argv[2], [r for r in sys.argv[3:] if r != ""]
+runs = [{"rc": int(rc), "out": (d / f"out{i}").read_text(errors="replace")} for i, rc in enumerate(rcs, 1)]
+print(json.dumps({"runs": runs, "platform": platform or None,
                   "expected": [r for r in (d / "expected").read_text().splitlines() if r]}))
 PY
   rm -r "$gate_dir"
@@ -927,7 +944,7 @@ main() {
   out1="$(run_agent)" && rc1=0 || rc1=$?
   echo "$out1"
   agent_run_summary
-  [[ $rc1 -eq 0 || $rc1 -eq 2 ]] || die_agent_rc 1 "$rc1"
+  [[ $rc1 -eq 0 || $rc1 -eq 2 ]] || die_agent_rc 1 "$rc1" "$out1"
   # Catalog events only: pluginsync writes /File[/opt/puppetlabs/puppet/cache/...] outside Stage[main].
   run1_events="$(grep -E 'Notice: /Stage\[main\]/' <<<"$out1" | grep -cE "$RUN2_FORBIDDEN_RE" || true)"
   run1_plugins="$(grep -cE 'Notice: /File\[/opt/puppetlabs/puppet/cache/' <<<"$out1" || true)"
@@ -944,13 +961,29 @@ main() {
   out2="$(run_agent)" && rc2=0 || rc2=$?
   echo "$out2"
   agent_run_summary
-  [[ $rc2 -eq 0 || $rc2 -eq 2 ]] || die_agent_rc 2 "$rc2"
+  [[ $rc2 -eq 0 || $rc2 -eq 2 ]] || die_agent_rc 2 "$rc2" "$out2"
 
   collect_expected_run2 "${classes[@]}"
   local changed2 verdict gate_rc=0
   changed2="$(report_changed)" || die "Run 2's report could not be read from the node (the gate fails closed)."
   verdict="$(apply_gate "$rc1" "$out1" "$rc2" "${out2}"$'\n'"${changed2}")" || gate_rc=$?
   [[ $gate_rc -le 1 ]] || die "The gate could not judge the runs: ${verdict}"
+  local needs_run3 out3 rc3 changed3 run3_made=0
+  needs_run3="$(python3 -c 'import json, sys; print(int(bool(json.load(sys.stdin).get("needs_run3"))))' <<<"$verdict")"
+  if [[ "$needs_run3" == "1" ]]; then
+    # First-run convergence on this platform (HQ 2026-12-12 ruling 1): run 2's changes are the platform-qualified
+    # expected refs only, so run 3 must be clean.
+    echo "RUN2_CONVERGENCE: run 2 changed only ${HARNESS_PLATFORM}'s first-run convergence refs; making run 3, which must be clean"
+    out3="$(run_agent)" && rc3=0 || rc3=$?
+    echo "$out3"
+    agent_run_summary
+    [[ $rc3 -eq 0 || $rc3 -eq 2 ]] || die_agent_rc 3 "$rc3" "$out3"
+    changed3="$(report_changed)" || die "Run 3's report could not be read from the node (the gate fails closed)."
+    gate_rc=0
+    verdict="$(apply_gate "$rc1" "$out1" "$rc2" "${out2}"$'\n'"${changed2}" "$rc3" "${out3}"$'\n'"${changed3}")" || gate_rc=$?
+    [[ $gate_rc -le 1 ]] || die "The gate could not judge the runs: ${verdict}"
+    run3_made=1
+  fi
   EXPECTED_RUN2_HITS="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["expected_hits"])' <<<"$verdict")"
   if [[ ${#EXPECTED_RUN2_REFS[@]} -gt 0 ]]; then
     echo "RUN2_EXPECTED_EVENTS: ${EXPECTED_RUN2_HITS} from ${EXPECTED_RUN2_REFS[*]} [$(describe_expected_run2)] (plan expected_run2_events)"
@@ -991,7 +1024,9 @@ if v["unexpected"]:
     coverage_check "${classes[@]}"
   fi
 
-  if [[ ${EXPECTED_RUN2_HITS:-0} -gt 0 ]]; then
+  if [[ $run3_made -eq 1 ]]; then
+    echo "GREEN: run 2 events limited to the plan's expected_run2_events (${EXPECTED_RUN2_REFS[*]}), ${HARNESS_PLATFORM}'s first-run convergence settled: run 3 clean (gate v2)."
+  elif [[ ${EXPECTED_RUN2_HITS:-0} -gt 0 ]]; then
     echo "GREEN: run 2 events limited to the plan's expected_run2_events (${EXPECTED_RUN2_REFS[*]}) (gate v2)."
   else
     echo "GREEN: run 2 exited 0 with no change events (gate v2)."

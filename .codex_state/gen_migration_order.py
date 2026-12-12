@@ -136,6 +136,16 @@ def parse_int(value: str, column: str, class_name: str) -> int:
         fail(f"invalid integer in {column} for {class_name}: {value!r}")
 
 
+def lab_platforms() -> set[str]:
+    """Platform names of the lab node inventory (.codex_state/lab/nodes.yml `platforms`), for a platform-qualified
+    expected_run2_events ref (`<platform>:<Type>[<title>]`, HQ 2026-12-12 ruling 1)."""
+    path = Path(os.environ.get("P8_NODES") or SCRIPT_DIR / "lab" / "nodes.yml")
+    if not path.is_file():
+        return set()
+    import yaml  # noqa: PLC0415
+    return set((yaml.safe_load(path.read_text()) or {}).get("platforms") or {})
+
+
 def lab_node_kinds() -> set[str]:
     """Kinds of the lab node inventory (.codex_state/lab/nodes.yml), for the plan's `node` column."""
     path = Path(os.environ.get("P8_NODES") or SCRIPT_DIR / "lab" / "nodes.yml")
@@ -271,8 +281,11 @@ def parse_plan() -> dict[str, ClassRow]:
         run2_cell = cells[run2_index] if run2_index is not None else ""
         expected_run2 = tuple(r.strip() for r in run2_cell.split(";") if r.strip())
         for ref in expected_run2:
-            if not re.fullmatch(r"[A-Z][A-Za-z0-9_:]*\[[^\]\[]+\]", ref):
-                fail(f"invalid expected_run2_events entry for {name}: {ref!r} (want Type[title])")
+            m = re.fullmatch(r"(?:([a-z][a-z0-9_]*):)?[A-Z][A-Za-z0-9_:]*\[[^\]\[]+\]", ref)
+            if not m:
+                fail(f"invalid expected_run2_events entry for {name}: {ref!r} (want Type[title] or <platform>:Type[title])")
+            if m.group(1) and m.group(1) not in lab_platforms():
+                fail(f"expected_run2_events entry for {name} names no platform of .codex_state/lab/nodes.yml: {ref!r}")
         node = cells[node_index] if node_index is not None else ""
         if node and node not in node_kinds:
             fail(f"node for {name} is not a kind in .codex_state/lab/nodes.yml: {node!r}")
