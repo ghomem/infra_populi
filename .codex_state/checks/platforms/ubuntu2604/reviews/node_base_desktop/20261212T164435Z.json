@@ -1,0 +1,95 @@
+{
+ "class": "node_base_desktop",
+ "at": "20261212T164435Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-apt-helpers-are-in-desktop-mode: node_base_desktop.pp:65-68 passes server_mode => false and an empty apt_surface_list to filesystem_apt, whose baseline lines 53-58 then join the desktop list (firefox, no nginx-core/postfix) into SURFACE= of apt-update-surface.sh and lines 72-81 add the apt-update-surface-desktop.sh link to it; the probe reads exactly that list membership, the link target, and the relevant script's mode",
+  "the-common-packages: packages_base.pp:27 on Debian sets iptables-persistent, monitoring-plugins-standard (line 26), ecryptfs-utils, vim, wget, aptitude, acl ensure present and line 51 supervisor and cloud-init absent; the probe's dpkg db:Status-Abbrev ii test per package expects exactly those nine states",
+  "unattended-upgrades-removed: node_base_desktop.pp:39-41 passes unattended_upgrades => false, and packages_base.pp:59-61 then declares unattended-upgrades ensure absent on Debian; the probe counts 'install ok installed' and expects 0",
+  "purpose covered: Purpose matches the baseline header (desktop base: packages/update helpers, firewall, rsyslog client, optional KDE/GNOME lock) and code. The checks test each composed component with the profile's arguments in effect on gnome2604: sshd -T refuses password and root login, unattended-upgrades gone and the package set present, IPv4 INPUT/FORWARD drop with the SSH whitelist and limit chain, IPv6 drop with lo accepted, desktop-mode APT helpers and root's 02:00 relevant-updates cron, dconf answering the GNOME lock policy (with a profile mismatch control), the puppet service enabled/active and, restarted, making a clean catalog run against the master. Log forwarding is checked as the rendered @@target:6514 rule only; end-to-end delivery to a TLS log server is the rsyslog_client set's outcome, so this profile set rightly checks the argument it passes. No OS branches in the manifest or templates. The per-user KDE lock and the other parameter variants are an accepted_gap row: fleet_class_usage.md shows node_base_desktop declared by no production node (desktops use meaningful_desktop), so every parameter, including the fixture's log_target, log_target_ip and manage_gnome_screenlock, has production count 0. My run 20261212T163833Z-reviewer on 26.04: clean phase all negatives failed, applied phase ALL_PASS, no findings."
+ ],
+ "review_s": 362.1,
+ "check_file_sha256": "6becc2cf3b3a3900f8d7f66c5cff07026667256c98c28189950369cc6b6114fb",
+ "content_sha256": "6becc2cf3b3a3900f8d7f66c5cff07026667256c98c28189950369cc6b6114fb",
+ "reviewer_result": "20261212T163833Z-reviewer",
+ "author_result": "20261212T162947Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "gnome2604",
+   "dest": "p8lab-gnome2604",
+   "boot_id": "56f1af13-7e8c-4b70-b258-6f4a20983707",
+   "snapshot": "P8LAB_GNOME2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "gnome",
+   "boot_id_at_end": "56f1af13-7e8c-4b70-b258-6f4a20983707",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "log_target",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: logs-forwarded-to-the-log-target"
+   ]
+  },
+  {
+   "param": "log_target_ip",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: logs-forwarded-to-the-log-target"
+   ]
+  },
+  {
+   "param": "manage_gnome_screenlock",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: gnome-lock-policy-served"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base log_target",
+   "tool_status": "rendering only",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base log_target_ip",
+   "tool_status": "rendering only",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base manage_gnome_screenlock",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "gnome-lock-policy-served",
+    "observes": "with manage_gnome_screenlock on, dconf read through the user profile answers the system-db:local policy gnome_lock_screen compiles (idle-delay uint32 300, lock-enabled true, lock-delay uint32 0); the mismatch with an absent profile fails"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
