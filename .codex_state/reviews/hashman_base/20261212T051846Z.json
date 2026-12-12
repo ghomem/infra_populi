@@ -1,0 +1,102 @@
+{
+ "schema": 1,
+ "class": "hashman_base",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-12T05:18:46Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "badbb61690a2",
+ "migrate_subject": "P8: migrate infra_populi::hashman_base",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit badbb61690a2; 4 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "5 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/hashman_base.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `hashman_base Done [from: release-0.9.10; local changes: #36]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims none match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 42 catalog events; COVERAGE infra_populi::hashman_base: 32 concrete resources (+0 defined-type instances)"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A manifests/hashman_base.pp:1-2: the 2-line migration header (names local change #36; module dependencies: none), comment only",
+   "DIFF A manifests/hashman_base.pp:175-179 (after baseline :173, the python3-* package list): the comment and 'if Ubuntu and versioncmp(os.release.major, 26.04) >= 0 { package python3-crypt-r ensure present }', exactly local change #36's manifest part. On 24.04 the arm is not taken (versioncmp 24.04 < 26.04), so nothing changes there. No baseline resource is added, removed or changed, and git grep finds no other declaration of python3-crypt-r",
+   "DIFF A templates/hashman/pp_auth.py.erb:10, libhashman/dbutils.py.erb:7, libhashman/interface.py.erb:7: 'import crypt' -> 'try: import crypt / except ModuleNotFoundError: import crypt_r as crypt' plus an inline comment, exactly row #36's template part. These are the only three crypt imports in the repo (git grep). Where crypt exists (24.04) the import is the baseline's, so the change is the minimal fix for the cited failing check cli-wrapper-starts-the-cli on 26.04. The tool confirms the row's after-check passed on the current code",
+   "DIFF B (re-migration badbb61): replaces the earlier 'validated unchanged' header line and adds the same #36 hunks. It is the same content as DIFF A, so there is no other drift. No ignored migrate commits",
+   "first check run (20261212T051507Z) had fixtures=error: the tool's identity read of the lab VM ran before the harness's revert had started it (the VM's uptime was 2 min at 05:15:34). The check was re-run once (20261212T051816Z), giving fixtures=ok (real NICs enp0s3/enp0s8 not used), idempotent GREEN and the same DIFF A"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 19,
+  "removed": 3,
+  "non_comment_changes": 18,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: release-0.9.10 manifest, plus one local change (policy B; rules/local_changes.md): #36: on Ubuntu 26.04 and later the class installs python3-crypt-r, and its three Python templates fall back to crypt_r where Python (3.13+) no longer has the crypt module.",
+  "# Module dependencies: none (core file/package resources only)."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 42,
+  "coverage": [
+   "COVERAGE infra_populi::hashman_base: 32 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "puppetserver",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "total_s": 42.074,
+   "master_check_s": 0.328,
+   "poweroff_s": 0.902,
+   "restore_s": 0.426,
+   "boot_to_ssh_s": 13.578,
+   "apt_update_s": 26.429,
+   "verify_s": 0.411,
+   "nic1_rx_bytes": 14658042,
+   "apt_mirror": "primary",
+   "apt_proxy": "DIRECT"
+  },
+  "log": ".codex_state/logs/reviews/hashman_base.20261212T051545Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": null
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "puppetserver"
+}
