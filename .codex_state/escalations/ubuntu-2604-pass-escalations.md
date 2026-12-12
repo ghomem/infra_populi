@@ -165,7 +165,10 @@ The pass continues through these; each is escalated here in full and listed in t
   3. Leave the classes not run on 26.04 and record the two-run convergence on the documentation list.
 - **Recommended:** 1, scoped to the module fact with a third-run check. Two runs are how puppet-nginx is designed to
   converge on a fresh node; 2 adds a value that someone must maintain.
-- **Blocked by it on 26.04:** nginx_frontend; nginx_static_domain (20261212T025655Z, APPLY_FAILED in the base and prod runs;
+- **Ruled (HQ 2026-12-12 ruling 1):** accepted through ubuntu2604-only expected_run2_events, with a clean run 3. Done for
+  nginx_frontend, nginx_frontend_domain and nginx_static_domain (plan, headers, sets; the gate change 88d1267c).
+  hashman_web's run 2 has a second cause, so it went back to HQ as item 10.
+- **Blocked by it on 26.04 (before the ruling):** nginx_frontend; nginx_static_domain (20261212T025655Z, APPLY_FAILED in the base and prod runs;
   reproduced: run 2's only diff is `+  http2 off;` in the static_https server).
   nginx_frontend_domain (20261212T041230Z, APPLY_FAILED in the base, prod and dyn runs, run 2 changing the
   https_www server's file only: the same define whose diff nginx_frontend's reproduction showed).
@@ -191,3 +194,34 @@ The pass continues through these; each is escalated here in full and listed in t
   wrong password and records the --error box; the unmount check records the closing --msgbox. The uncovered row goes.
 - **Asked:** a third round for this set, or the set to the approval report as it stands (26.04 PASS, 24.04 FAIL on that
   row). Production does not run this class (prod 0).
+
+## 10. hashman_web on 26.04: gunicorn 25's control socket in the managed tree restarts hashman on every agent run
+- **Found** while confirming item 8's cause for hashman_web (HQ 2026-12-12 ruling 1: "if the cause is anything other
+  than the nginx version fact appearing after the first install, come back"). Harness run on p8lab-puppetserver2604,
+  2026-12-12:
+  - Run 2 changes the two SSL servers as item 8 describes (`+  http2 off;`, then nginx's refresh).
+  - It also changes `File[/opt/infra-populi/hashman/httpserver/gunicorn.ctl]`: "mode changed '0600' to '0644'", and
+    refreshes `Service[hashman]`.
+  - A third agent run did the same again (rc 2, "mode changed '0600' to '0644' (corrective)", Service[hashman] refreshed),
+    and the socket was recreated (`srw------- root root`, a new time).
+- **Cause:**
+  - 26.04 ships gunicorn 25.1.0 (python3-gunicorn 25.1.0-1). It opens a control socket, `--control-socket PATH`
+    (default `gunicorn.ctl`, relative to the working directory), with `--control-socket-mode` 384 (0600).
+  - hashman's unit runs gunicorn with `WorkingDirectory=/opt/infra-populi/hashman/httpserver`
+    (templates/hashman/hashman.service.erb:7).
+  - hashman_web manages that directory recursively: `source => 'puppet:///modules/infra_populi/hashman/httpserver'`,
+    `recurse => true`, `mode => '0644'`, `notify => Service['hashman']` (manifests/hashman_web.pp:62-70).
+  - So every agent run sets the socket to 0644 and restarts hashman, and gunicorn opens a new socket at 0600. It is not
+    first-run convergence. On every 26.04 run hashman restarts and the run reports a change.
+- **24.04:** gunicorn 20.1 has no control socket; the 24.04 set passes (review 20261212T070455Z).
+- **Options:**
+  1. hashman's unit gives gunicorn `--control-socket /run/hashman/gunicorn.ctl` (outside the managed tree, with a
+     RuntimeDirectory), on Ubuntu after 24.04. A policy-B change to the unit template.
+  2. The recursive file resource ignores the socket: `ignore => ['gunicorn.ctl']`. A policy-B change to the manifest, on
+     every release (harmless on 24.04, where the file never exists).
+  3. `--control-socket-mode` 420 (0644), so Puppet's mode matches. It changes the socket's permissions to suit the file
+     resource: not recommended.
+- **Recommended:** 2. It is one line, keeps gunicorn's defaults, and says what the file resource should not manage. 1 is
+  equally sound and keeps the code tree free of runtime files; it needs a unit change and a new runtime directory.
+- **Meanwhile:** hashman_web stays blocked on 26.04, now by this item (its item-8 part would be covered by ruling 1 like
+  nginx_frontend's, which it declares).
