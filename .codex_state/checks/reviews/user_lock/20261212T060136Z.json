@@ -1,0 +1,43 @@
+{
+ "class": "user_lock",
+ "at": "20261212T060136Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "user-entry-locked-by-hashman @ config.py.erb:59 (EXPIREPREFIX = '!'): cited because the fixture ran pp_auth.py unexpire; the expected entry '!$6$salt$hash' has the '!' only before the entry (LOCKPREFIX, config.py.erb:58) and none inside the salt type where hashman puts EXPIREPREFIX, so the probe distinguishes the lock from expiry; probe greps hashes.pp, hashman's DB, after the exec runs pp_auth.py lock",
+  "the-samba-hash-is-locked-too @ dbutils.py.erb:804-807: lockpw() sets pwentry = LOCKPREFIX + pwentry, then smbhashentry = mk_smb_lockness(), which (miscutils.py.erb:129-148) returns LOCKPREFIX + the current hash for a locked entry, and writes both via setpw; the probe shows the fixture's pre-lock record 'valid' (unlocked and unexpired via hashman's CLI) and exactly one hashes_smb.pp line '!<base64 NT hash>', which is what that code produces",
+  "user-entry-locked-by-hashman @ user_lock.pp:11-14: the exec runs ${hashmandir}/common/pp_auth.py lock <title> DUMMYARG (lookup hashman::bindir); with title p8testuser the probe expects that user's hashes.pp line in hashman's $<user>_pwd_hash = '<value>' format with the lock prefix; it failed on the clean node (no entry) and passed after apply",
+  "purpose covered: Purpose (lock an existing user in hashman, header 'This class locks an existing user', the exec running pp_auth.py lock) matches the baseline define. Outcome 1 (entry locked in place, Samba hash locked) is shown by user-entry-locked-by-hashman, exactly-one-entry (one line, no duplicate) and the-samba-hash-is-locked-too (pre-lock 'valid' then '!' prefix). Outcome 2 (refusal) is shown by the-locked-user-is-refused-by-hashman: hashman's own pp_auth auth exits 1 for the initial password while crypt of that password with the entry's salt equals the entry minus the lock prefix; per dbutils.py.erb:168-206 auth compares crypt(pw,'$6$salt$') with the stored '!$6$...' entry, so the refusal is the lock, not a wrong password. The mutating check declares its change (one auth attempt, syslog, /run/p8test-lock) and its effect file records hashman's exit code, which is the only result an auth attempt has. Node fixture hashman_user_via_hashman (test asset) only creates p8testuser through hashman's CLI (useradd, unlock, unexpire) before the class's exec and records the pre-lock Samba state; it touches no resource of the class. No OS branches and no run-set parameters (coverage file has no items). Left out: a real Samba login refusal; the hash prefix is the mechanism Samba reads, and no Samba service consumes hashes_smb.pp on the lab node; not an outcome the class itself delivers beyond the hash."
+ ],
+ "review_s": 193.2,
+ "check_file_sha256": "734d9b994c44c9dc01d2192f3f43cb714b5960a8576d3dd3c2d1f465cea04361",
+ "content_sha256": "734d9b994c44c9dc01d2192f3f43cb714b5960a8576d3dd3c2d1f465cea04361",
+ "reviewer_result": "20261212T055823Z-reviewer",
+ "author_result": "20261212T055219Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver",
+   "dest": "p8lab-puppetserver",
+   "boot_id": "d64b5225-10be-4135-b350-3e7d94b6949f",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "d64b5225-10be-4135-b350-3e7d94b6949f",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
