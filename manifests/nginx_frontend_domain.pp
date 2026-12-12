@@ -1,6 +1,7 @@
 # Puppet 8 migration: explicitly convert backend port strings to Integer for nginx upstream members.
 # Module dependencies: puppet-nginx 8.4.0 (nginx::resource::*), puppetlabs-stdlib 9.7.0 (concat/merge helpers).
 # Expected run-2 events: Notify[Generated Upstream members for *] — the baseline debug notification reports upstream members on every run without changing node configuration.
+# Expected run-2 events: ubuntu2604:Concat[/etc/nginx/sites-available/https_www.p8test.example.com.conf] ubuntu2604:Service[nginx] — on Ubuntu 26.04 only (HQ 2026-12-12 ruling 1), first-run convergence: puppet-nginx 8.4.0 renders `http2 off;` in an SSL server only when nginx::nginx_version (the nginx_version fact, 1.16.0 while nginx is absent) is 1.25.1 or later; run 1 compiles before it installs nginx, run 2 sees 26.04's nginx 1.28.3, so the server's file gains `http2 off;` (nginx's default: no behaviour change) and nginx is refreshed; run 3 is clean (the gate requires it). On 24.04 (nginx 1.24) and RHEL 9 both runs render the same and run 2 must be clean.
 ### Purpose ########
 # Here 'domain' denotes this define type can be used to
 # set up a set of servers (aka vhosts in apache) for a given domain
