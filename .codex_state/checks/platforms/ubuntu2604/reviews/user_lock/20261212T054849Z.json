@@ -1,0 +1,44 @@
+{
+ "class": "user_lock",
+ "at": "20261212T054849Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-locked-user-is-refused-by-hashman: user_lock.pp:11-14 runs pp_auth.py lock on the title; dbutils auth (168-206) splits the entry on '$', so a '!'-prefixed entry never equals crypt(password, '$6$salt$'), giving E_ERR; the probe runs hashman's auth wrapper (hashman_base's ${localdir}/bin/pp_auth.sh) with the fixture's initial password expecting rc=1, and shows that the same password matches the entry with the lock prefix removed, so the refusal is the lock",
+  "the-samba-hash-is-locked-too: miscutils mk_smb_lockness (129-148) returns LOCKPREFIX + currentsmbhash when the Unix entry is locked and the Samba hash is not; lockpw passes it to setpw; the probe shows the fixture recorded the Samba hash valid before the lock and the single hashes_smb.pp line now starts with '!'",
+  "user-entry-locked-by-hashman: config.py.erb:59 EXPIREPREFIX='!' (beside LOCKPREFIX='!' at 58, also cited); lockpw prepends LOCKPREFIX to the entry; the expect requires exactly '!$6$salt$hash' (one '!' before the $6$ marker, so not expired and not double-locked after the gate's second run), consistent with the fixture's unexpire before the lock",
+  "purpose covered: Purpose (lock an existing hashman user so hashman refuses it) matches the baseline define: one exec of pp_auth.py lock <title>, with '; exit 0' for already locked users. The checks test the effect on 26.04 (ubuntu2604 maps puppetserver to its 26.04 kind; run ALL_PASS, all four negatives failed clean): the Unix entry locked in place (one line, single '!' prefix even after the gate's repeat apply, which covers the already-locked path), the Samba hash invalidated, and hashman's own auth refusing the correct password. The user is created by hashman itself through the node fixture hashman_user_via_hashman (listed test asset: useradd SILENT, unlock, unexpire, before user_lock's exec; it changes no resource of the class). No OS branches and no parameters (coverage file empty). Not tested: services downstream of hashman (web UI, Samba) refusing the user; the auth path they use is what the CLI check exercises."
+ ],
+ "review_s": 156.6,
+ "check_file_sha256": "734d9b994c44c9dc01d2192f3f43cb714b5960a8576d3dd3c2d1f465cea04361",
+ "content_sha256": "734d9b994c44c9dc01d2192f3f43cb714b5960a8576d3dd3c2d1f465cea04361",
+ "reviewer_result": "20261212T054613Z-reviewer",
+ "author_result": "20261212T054043Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver2604",
+   "dest": "p8lab-puppetserver2604",
+   "boot_id": "d3a8ff93-6e93-4438-8a90-66357c1e0f6f",
+   "snapshot": "P8LAB_PUPPETSERVER2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "puppetserver",
+   "boot_id_at_end": "d3a8ff93-6e93-4438-8a90-66357c1e0f6f",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
