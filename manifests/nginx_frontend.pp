@@ -1,6 +1,7 @@
 # Puppet 8 migration: release-0.9.10 manifest validated unchanged.
 # Module dependencies: puppet-nginx 8.4.0 (nginx::resource::*), puppetlabs-host_core 1.3.0 (vendored with Puppet 8.24.2; host).
 # Expected run-2 events: Notify[Generated Upstream members for *] — declared by the infra_populi::nginx_frontend_domain this class declares (baseline `notify { ...: loglevel => 'debug' }`); a notify reports its message on every run.
+# Expected run-2 events: ubuntu2604:Concat[/etc/nginx/sites-available/default.conf] ubuntu2604:Concat[/etc/nginx/sites-available/https_www.p8test.example.com.conf] ubuntu2604:Service[nginx] — on Ubuntu 26.04 only (HQ 2026-12-12 ruling 1), first-run convergence: puppet-nginx 8.4.0 renders `http2 off;` in an SSL server only when nginx::nginx_version (the nginx_version fact, 1.16.0 while nginx is absent) is 1.25.1 or later; run 1 compiles before it installs nginx, run 2 sees 26.04's nginx 1.28.3, so the server's file gains `http2 off;` (nginx's default: no behaviour change) and nginx is refreshed; run 3 is clean (the gate requires it). On 24.04 (nginx 1.24) and RHEL 9 both runs render the same and run 2 must be clean.
 ### Purpose ########
 # Our nginx frontend class does three things:
 # - it installs nginx servers for the given domain (using our defined type
