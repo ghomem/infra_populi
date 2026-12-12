@@ -1,0 +1,95 @@
+{
+ "class": "openvpn_set_vpn_passwd_file",
+ "at": "20261212T125807Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-mismatch-is-asked-again: template lines 44-45 show the BLANK_PASSWD msgbox when either answer is blank (unquoted [ -z $PASSWORD ] is true for an empty answer), and the loop (27-57) asks again; with answers blank,blank / x,y / pass-b,pass-b the script must prompt 6 times, show the blank then the mismatch message (52), then CONF_FINISHED (59) and set VPN2 via update_vpn_con_passwd: exactly the expected stdout",
+  "the-peer-serves-openvpn-accepting-pass-a: lines 18-23 set the listed connection's secret with nmcli modify vpn.secrets; this setup check supplies the server that accepts only p8testuser/p8test-pass-a, so VPN1 connecting in matching-answers-set-the-listed-connection proves the secret the script set is the one used; its effect (UDP 1194 listening on 203.0.113.50 and the accepted password file) is setup evidence, not a claim about the class",
+  "script-installed-with-the-list: manifest lines 29-34 declare the file at $file_path with mode 0755 and owner/group $file_owner (default root, the fixture does not set it), content from the template whose line 16 renders VPN_LIST as ' VPN1 VPN2 VPN4' for the fixture's vpn_list [VPN1, VPN2, VPN4]; stat root:root 755 and the grep of the VPN_LIST line test exactly that",
+  "purpose covered: Purpose (header: placement of a script that sets the password of several OpenVPN connections) matches the baseline manifest and template. On kubuntu2604 (peer ubuntu2) the checks run the installed script with a kdialog stub and observe its job: matching answers set the secret on listed present VPN1 and leave unlisted VPN3 alone, and VPN1 then connects to a peer OpenVPN server accepting only that password (ping through the tunnel); cancel at either dialog shows the cancel message and keeps VPN1's password; blank and mismatched answers show their messages and ask again before a match sets VPN2; a second run changes VPN1's password and VPN1 connects with the new one (local change #21's after-check, which on Ubuntu passes although NetworkManager moves the profile). The one uncovered outcome, agent-owned (password-flags=1) profiles of openvpn_nm_connection set inside a desktop user's session, is stated honestly: it needs a fixture user logged in to Plasma with a secret agent and wallet, which this define and its plan do not provide (lifted by that capability). No OS branches; both params the run sets (file_path, vpn_list) are shown in effect. My reviewer run 20261212T125458Z on ubuntu2604: valid, ALL_PASS, every negative failed clean, every check passed applied; no findings."
+ ],
+ "review_s": 189.8,
+ "check_file_sha256": "81646f6b022249a960ac128d5fde378c1a42d7f199a350f26878d0bd05e9a61d",
+ "content_sha256": "81646f6b022249a960ac128d5fde378c1a42d7f199a350f26878d0bd05e9a61d",
+ "reviewer_result": "20261212T125458Z-reviewer",
+ "author_result": "20261212T124911Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "kubuntu2604",
+   "dest": "p8lab-kubuntu2604",
+   "boot_id": "81885e5a-f51a-4db2-8bf5-55f127b02b0e",
+   "snapshot": "P8LAB_KUBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "kubuntu",
+   "boot_id_at_end": "81885e5a-f51a-4db2-8bf5-55f127b02b0e",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "dbd1a10f-4b65-4ee6-aefb-3cc72cc2cb61",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "dbd1a10f-4b65-4ee6-aefb-3cc72cc2cb61",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "file_path",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: script-installed-with-the-list"
+   ]
+  },
+  {
+   "param": "vpn_list",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: script-installed-with-the-list",
+    "effect: a-test-vpn-pki-and-route",
+    "effect: vpn-profiles-and-a-dialog-stub",
+    "effect: the-peer-serves-openvpn-accepting-pass-a",
+    "effect: matching-answers-set-the-listed-connection",
+    "effect: the-peer-now-accepts-pass-c",
+    "effect: a-second-run-changes-the-password"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base file_path",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "matching-answers-set-the-listed-connection",
+    "observes": "the fixture's file_path /usr/local/bin/set_vpn_passwd.sh is executed and does its job: rc=0, two password prompts, 'Configuration finished.', VPN1's secret set to p8test-pass-a and VPN1 connecting to the peer's server through the tunnel"
+   }
+  },
+  {
+   "item": "param base vpn_list",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "matching-answers-set-the-listed-connection",
+    "observes": "the rendered list decides which connections get the password: VPN1 (listed) gets p8test-pass-a and connects, VPN3 (not listed, present) keeps an empty secret, VPN2 (listed, absent) is skipped without error; a-mismatch-is-asked-again then shows VPN2 (listed, now present) set to p8test-pass-b"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
