@@ -15,7 +15,8 @@ outcomes:
   - scripts-on-the-desktop-root-owned-executable
   - scripts-render-the-share-and-options
 - outcome: run as the user with the right password, the mount script mounts the share, private to the user, with the server's
-    files readable; a wrong password mounts nothing and fails
+    files readable, and opens the file manager on the mounts (explorer, the class default); a wrong password mounts nothing
+    and fails
   from: templates/shares/shares.sh.erb:1-165
   checks:
   - the-server-serves-the-test-share
@@ -25,14 +26,13 @@ outcomes:
   from: templates/shares/unmount-shares.sh.erb:1-15
   checks:
   - the-unmount-script-unmounts-it
-- outcome: the password asked in a kdialog box and the file manager opened on the mount (explorer)
-  from: manifests/mount_shares_desktop.pp:5
+- outcome: the password asked in a kdialog box when none is given
+  from: templates/shares/shares.sh.erb:1-165
   uncovered:
-    why: the dialog waits for typed input and the file manager opens in the user's desktop session; a run sends no desktop
-      input, and a session runs in a set's base run only
+    why: the dialog waits for typed input; a run sends no desktop input
     lifted_by: 'capability: input injection into the node''s desktop session inside a run'
-    evidence: the fixture sets explorer False and passes the password in $PASSWORD (the script asks kdialog only when it is
-      empty); the runner's session logs the user in and makes agent runs, and sends no keyboard or mouse input
+    evidence: the fixture passes the password in $PASSWORD (the script asks kdialog only when it is empty); the runner's
+      session logs the user in and makes agent runs, and sends no keyboard or mouse input
 - outcome: symlinks to the mounts, and the cache and delay options
   from: manifests/mount_shares_desktop.pp:5
   uncovered:
@@ -61,7 +61,7 @@ checks:
     stdout: \Aroot root 755 /home/p8testuser/Desktop/shares-mount\.sh\nroot root 755 /home/p8testuser/Desktop/shares-unmount\.sh\n\Z
 - id: scripts-render-the-share-and-options
   what: the mount script mounts the fixture's share with its CIFS version as $USER (auth_user default), with the explorer
-    off; the unmount script unmounts the same share
+    on (the class default); the unmount script unmounts the same share
   control: negative
   derived_from:
   - path: templates/shares/shares.sh.erb
@@ -73,13 +73,16 @@ checks:
   - path: templates/shares/unmount-shares.sh.erb
     lines: 10-12
     text: $SUDO umount $MDIR/<%=share['share_name']%>
+  - path: templates/shares/shares.sh.erb
+    lines: '12'
+    text: EXPLORER="<%= @explorer %>"
   probe: |
     m=/home/p8testuser/Desktop/shares-mount.sh; u=/home/p8testuser/Desktop/shares-unmount.sh
     grep -c -x 'USERNAME=\$USER' $m
     grep -c -x 'SHARENAME=p8share' $m
     grep -c -x 'CIFSVERSION="3.0"' $m
     grep -c -x 'mountshare \$SERVER \$SHARENAME \$USERNAME "" true "\$DOMAIN" \$CIFSVERSION' $m
-    grep -c -x 'EXPLORER="False"' $m
+    grep -c -x 'EXPLORER="True"' $m
     grep -c -x '\$SUDO umount \$MDIR/p8share' $u
   expect:
     rc: 0
@@ -131,7 +134,8 @@ checks:
     stdout: \A1\nrc 1\nnot-mounted\n\Z
 - id: the-mount-script-mounts-the-share
   what: run by the user with the right password, the mount script mounts the share as CIFS under /tmp/<user>/mnt-manual, a
-    directory the user owns (0700); the user reads the server's file there, and another account (nobody) cannot
+    directory the user owns (0700); the user reads the server's file there, and another account (nobody) cannot; then it
+    opens the file manager (dolphin) on /tmp/<user>/mnt-manual
   control: negative
   derived_from:
   - path: templates/shares/shares.sh.erb
@@ -140,19 +144,28 @@ checks:
   - path: templates/shares/shares.sh.erb
     lines: '125'
     text: $SUDO /sbin/mount.cifs "//$SERVER/$SHARE" "$TDIR"
-  mutates: runs the mount script as p8testuser with the right $PASSWORD (its sudo mounts the share; sudo logs to the journal
-    and /var/log/auth.log); output in /tmp/p8test-mount.out
+  - path: templates/shares/shares.sh.erb
+    lines: 161-165
+    text: $EXPLORER_CMD "$MDIR" &
+  mutates: 'installs a dolphin stand-in, /run/p8test-shares/bin/dolphin (root, 0755), that writes its arguments to
+    /tmp/p8test-explorer.args (the file manager''s window is dolphin''s job, the class''s is to start it on the mounts); runs
+    the mount script as p8testuser with the right $PASSWORD and that directory first on PATH (its sudo mounts the share;
+    sudo logs to the journal and /var/log/auth.log); output in /tmp/p8test-mount.out'
   probe: |
-    cd /tmp && runuser -u p8testuser -- env USER=p8testuser PASSWORD=p8test-share-not-a-secret bash /home/p8testuser/Desktop/shares-mount.sh > /tmp/p8test-mount.out 2>&1; echo "rc $?" >> /tmp/p8test-mount.out
+    install -d -m 0755 /run/p8test-shares/bin
+    printf '#!/bin/sh\necho "$@" > /tmp/p8test-explorer.args\n' > /run/p8test-shares/bin/dolphin; chmod 0755 /run/p8test-shares/bin/dolphin
+    cd /tmp && runuser -u p8testuser -- env USER=p8testuser PASSWORD=p8test-share-not-a-secret PATH="/run/p8test-shares/bin:$PATH" bash /home/p8testuser/Desktop/shares-mount.sh > /tmp/p8test-mount.out 2>&1; echo "rc $?" >> /tmp/p8test-mount.out
+    sleep 2
   effect: |
     tail -1 /tmp/p8test-mount.out
     findmnt -n -o FSTYPE /tmp/p8testuser/mnt-manual/p8share
     stat -c '%U %a' /tmp/p8testuser/mnt-manual
     runuser -u p8testuser -- cat /tmp/p8testuser/mnt-manual/p8share/p8test-share.txt
     runuser -u nobody -- cat /tmp/p8testuser/mnt-manual/p8share/p8test-share.txt 2>&1 | p8_count 'Permission denied'
+    cat /tmp/p8test-explorer.args 2>/dev/null || echo "file manager not started"
   expect:
     rc: 0
-    stdout: \Arc 0\ncifs\np8testuser 700\np8test share content\n1\n\Z
+    stdout: \Arc 0\ncifs\np8testuser 700\np8test share content\n1\n/tmp/p8testuser/mnt-manual\n\Z
 - id: the-unmount-script-unmounts-it
   what: the unmount script unmounts the share it lists (its closing kdialog message fails on GNOME; the unmount is the behaviour)
   control: negative

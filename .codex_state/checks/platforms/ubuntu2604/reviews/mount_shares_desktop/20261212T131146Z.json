@@ -1,0 +1,137 @@
+{
+ "class": "mount_shares_desktop",
+ "at": "20261212T131146Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail",
+  "coverage": "fail"
+ },
+ "evidence": [
+  "scripts-render-the-share-and-options: shares.sh.erb:9 renders USERNAME=<%= @auth_user %>; the fixture leaves auth_user at its default '$USER' (manifest line 5), so the rendered line is exactly USERNAME=$USER, which the probe's grep -c -x counts once",
+  "scripts-render-the-share-and-options: unmount-shares.sh.erb:10-12 emits '$SUDO umount $MDIR/<share_name>' per share; the fixture's one share p8share gives exactly '$SUDO umount $MDIR/p8share', counted once",
+  "scripts-on-the-desktop-root-owned-executable: mount_shares_desktop.pp:16-19 declares ${desktop_dir}/shares${suffix}-unmount.sh mode 0755 owner root group root (the mount script the same at 9-12), desktop_dir /home/<username>/Desktop, suffix ''; the stat expects root root 755 for both paths under /home/p8testuser/Desktop",
+  "purpose gap: Tested on gnome2604 with the ubuntu2 peer serving p8share: the scripts land on the user's Desktop root:root 0755 and render the share, version, $USER and unmount line; run as the user with the right password the mount script mounts the share as cifs under /tmp/p8testuser/mnt-manual (0700, user-owned), the user reads the server's file and nobody cannot; a wrong password mounts nothing and exits 1 with the script's message; the unmount script unmounts it. All six checks failed clean and passed applied in my run (20261212T130747Z). No OS branches. Left out: the file manager opening on $MDIR (shares.sh.erb:161-165), which is the class default explorer='True' (manifest line 5) and part of the stated purpose; the run's fixture overrides it to False and no check shows it. The open row 'the password asked in a kdialog box and the file manager opened on the mount (explorer)' is honest for the kdialog password prompt (needs typed input), but its reason does not hold for the explorer: opening dolphin needs no desktop input, and the lab can exercise it (kubuntu2604 is active on this platform with dolphin and the runner's desktop session; user_kde_lock_screen's set already runs commands as the user in that live Plasma session). That is a part the lab can exercise left untested: gap. symlinks/cache/delay: accepted_gap, production sets none (fleet_variant_usage.md lists no parameter of this define), and each is a parameter variant hiding nothing else the lab can test."
+ ],
+ "review_s": 239.4,
+ "check_file_sha256": "3336b61a1c2caf6118967cf13410703325776415d8be1f2e067095652a08c84f",
+ "content_sha256": "3336b61a1c2caf6118967cf13410703325776415d8be1f2e067095652a08c84f",
+ "reviewer_result": "20261212T130747Z-reviewer",
+ "author_result": "20261212T130135Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "gnome2604",
+   "dest": "p8lab-gnome2604",
+   "boot_id": "a3cae2ee-6db0-4b24-aa57-424726adeb37",
+   "snapshot": "P8LAB_GNOME2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "gnome",
+   "boot_id_at_end": "a3cae2ee-6db0-4b24-aa57-424726adeb37",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "045154a2-5a64-4f3a-a52b-0e9b60ed2e3f",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "045154a2-5a64-4f3a-a52b-0e9b60ed2e3f",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "username",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: scripts-on-the-desktop-root-owned-executable",
+    "rendering: scripts-render-the-share-and-options"
+   ]
+  },
+  {
+   "param": "shares",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: scripts-on-the-desktop-root-owned-executable",
+    "rendering: scripts-render-the-share-and-options",
+    "effect: the-server-serves-the-test-share",
+    "effect: a-wrong-password-does-not-mount",
+    "effect: the-mount-script-mounts-the-share",
+    "effect: the-unmount-script-unmounts-it"
+   ]
+  },
+  {
+   "param": "explorer",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: scripts-on-the-desktop-root-owned-executable",
+    "rendering: scripts-render-the-share-and-options",
+    "effect: the-server-serves-the-test-share",
+    "effect: a-wrong-password-does-not-mount",
+    "effect: the-mount-script-mounts-the-share"
+   ]
+  },
+  {
+   "param": "symlinks",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: scripts-on-the-desktop-root-owned-executable",
+    "rendering: scripts-render-the-share-and-options",
+    "effect: the-server-serves-the-test-share",
+    "effect: a-wrong-password-does-not-mount",
+    "effect: the-mount-script-mounts-the-share"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base username",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "the-mount-script-mounts-the-share",
+    "observes": "the script the define placed under /home/p8testuser/Desktop (username's home) runs as p8testuser and mounts the share under /tmp/p8testuser/mnt-manual, 0700 owned by p8testuser"
+   }
+  },
+  {
+   "item": "param base shares",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-mount-script-mounts-the-share",
+    "observes": "the fixture's share //<peer>/p8share (vers 3.0) is mounted as cifs at /tmp/p8testuser/mnt-manual/p8share and the server's file is readable by the user, not by nobody"
+   }
+  },
+  {
+   "item": "param base explorer",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "the run sets explorer False, a value no production statement sets; the class default 'True' (shares.sh.erb:161-165: dolphin opened on $MDIR in the user's session) is what the define does unless overridden, and no check shows it. Opening the file manager needs no desktop input, so the open row's reason (no input injection) does not hold for it: the active kubuntu2604 node on this platform carries dolphin and the runner's session, and user_kde_lock_screen's set already runs commands as the user in that live Plasma session"
+   }
+  },
+  {
+   "item": "param base symlinks",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "param base explorer"
+ ]
+}

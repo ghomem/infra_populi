@@ -20,3 +20,4 @@
 # the session's xdg-user-dirs creates ~/Desktop with the other XDG directories, owned by the user. The checks are
 # unchanged: they never relied on how ~/Desktop came to exist.
 ```
+# 2026-12-12, correction round 1 after the 26.04 review FAIL (checks/platforms/ubuntu2604/reviews/mount_shares_desktop/20261212T131146Z: coverage gap, the explorer default untested and its uncovered reason not holding for it): the params fixture no longer sets explorer (the class default True renders, as in production, which sets no parameter of this define); scripts-render-the-share-and-options expects EXPLORER="True"; the-mount-script-mounts-the-share runs the script with a dolphin stand-in first on PATH that records its arguments, and its effect expects the mount directory /tmp/p8testuser/mnt-manual (as openvpn_set_vpn_passwd_file's set stands kdialog in); the uncovered row keeps the kdialog password prompt only.
