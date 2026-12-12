@@ -165,4 +165,5 @@ The pass continues through these; each is escalated here in full and listed in t
   3. Leave the classes not run on 26.04 and record the two-run convergence on the documentation list.
 - **Recommended:** 1, scoped to the module fact with a third-run check. Two runs are how puppet-nginx is designed to
   converge on a fresh node; 2 adds a value that someone must maintain.
-- **Blocked by it on 26.04:** nginx_frontend.
+- **Blocked by it on 26.04:** nginx_frontend; nginx_static_domain (20261212T025655Z, APPLY_FAILED in the base and prod runs;
+  reproduced: run 2's only diff is `+  http2 off;` in the static_https server).
