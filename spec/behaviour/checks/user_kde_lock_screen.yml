@@ -175,9 +175,9 @@ checks:
     stdout: \Alocked no\nAutolock=false\n\Z
 - id: the-agent-run-turns-the-lock-back-on
   what: after the node's agent run, the user's kscreenlockerrc has Autolock=true again, the script reloaded the session without
-    a fallback, and the session (idle past the timeout) locks within 60 s
+    a fallback, and the session locks within 180 s (one 2-minute timeout after the reload, with margin)
   control: negative
-  timeout: 120
+  timeout: 240
   derived_from:
   - path: files/user_kde_lock_screen/configure_lock_screen.sh
     lines: 64-68
@@ -193,11 +193,12 @@ checks:
     sid=$(loginctl list-sessions --no-legend | awk '$3=="p8testuser"{print $1; exit}')
     sed -n '/^\[Daemon\]/,/^\[/p' /home/p8testuser/.config/kscreenlockerrc | grep -E '^Autolock='
     journalctl -t linuxint-screenlocker -o cat --no-pager | p8_count 'DBus service unavailable'
-    for i in $(seq 12); do [ "$(loginctl show-session "$sid" -p LockedHint --value)" = yes ] && break; sleep 5; done
+    w=0; while [ "$w" -lt 180 ] && [ "$(loginctl show-session "$sid" -p LockedHint --value)" != yes ]; do sleep 5; w=$((w + 5)); done
     echo "locked $(loginctl show-session "$sid" -p LockedHint --value)"
+    echo "waited $w s"
   expect:
     rc: 0
-    stdout: \AAutolock=true\n0\nlocked yes\n\Z
+    stdout: \AAutolock=true\n0\nlocked yes\nwaited \d+ s\n\Z
 - id: timing-the-user-logs-in
   control: negative
   timeout: 180

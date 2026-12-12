@@ -18,3 +18,4 @@
 # over D-Bus, it locked within 5 s (it had been idle longer than the timeout).
 ```
 # 2026-12-12, authoring correction (26.04 pass, before the class's 26.04 run): timing-the-user-logs-in tells the session from logind's Display property instead of who, as the runner's session login now does (DESIGN_DECISIONS 2026-12-12): Ubuntu 26.04 keeps no utmp and its who prints UIDs.
+# 2026-12-12, authoring correction (26.04 run 20261212T103609Z): the-agent-run-turns-the-lock-back-on waited 60 s for the lock, assuming the session, idle past the timeout, locks at once when the script reloads the screenlocker (Plasma 5). On 26.04 (Plasma 6.6) Autolock was back to true and the reload ran without the fallback, but the session was not locked 60 s later. Hypothesis: Plasma 6 re-arms the idle timer at configure, so the lock comes one timeout (120 s) after the reload. The check now waits up to 180 s and prints the wait it measured.
