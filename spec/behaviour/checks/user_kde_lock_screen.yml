@@ -216,12 +216,12 @@ checks:
     printf '[Autologin]\nUser=%s\nSession=plasma\nRelogin=false\n' "$u" > /etc/sddm.conf.d/zz-p8test-autologin.conf
     systemctl restart sddm
     for i in $(seq 120); do
-      if who | awk '{print $1}' | grep -qx "$u" && pgrep -u "$u" -x plasmashell >/dev/null; then echo SESSION_UP; exit 0; fi
+      if [ -n "$(loginctl show-user "$u" -p Display --value 2>/dev/null)" ] && pgrep -u "$u" -x plasmashell >/dev/null; then echo SESSION_UP; exit 0; fi
       sleep 1
     done
     echo SESSION_DOWN
   effect: |
-    who | awk '{print $1}' | grep -cx p8testuser | sed 's/^[1-9][0-9]*$/logged-in/'
+    [ -n "$(loginctl show-user p8testuser -p Display --value 2>/dev/null)" ] && echo logged-in || echo "not logged in"
   expect:
     rc: 0
     stdout: \Alogged-in\n\Z

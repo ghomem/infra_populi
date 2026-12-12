@@ -17,3 +17,4 @@
 # session locked 71 s after login; with Autolock off it stayed unlocked 90 s past the timeout; restored and reloaded
 # over D-Bus, it locked within 5 s (it had been idle longer than the timeout).
 ```
+# 2026-12-12, authoring correction (26.04 pass, before the class's 26.04 run): timing-the-user-logs-in tells the session from logind's Display property instead of who, as the runner's session login now does (DESIGN_DECISIONS 2026-12-12): Ubuntu 26.04 keeps no utmp and its who prints UIDs.
