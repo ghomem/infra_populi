@@ -30,3 +30,4 @@ serves the Let's Encrypt-shaped files; what stays uncovered is a certificate act
 # for byte (mismatch: /etc/hostname). The RedHat catalog is nginx_base and the define, as nginx_frontend's. And the
 # default arm's citation (63-72) is added to the certificate row at this run (ruling 5: the five arms tested in effect
 # without a citation get it at the set's next run).
+# 2026-12-12, authoring correction (26.04 run 20261212T220507Z): OpenSSL 3.5 (26.04) labels the key exchange 'Peer Temp Key:' where 3.0 (24.04) says 'Server Temp Key:' (measured on p8lab-ubuntu2604 with the class applied: Peer Temp Key: DH, 2048 bits / ECDH, prime256v1, 256 bits; secp384r1 alone still refused); the four TLS probes accept either label and print it as Server Temp Key.

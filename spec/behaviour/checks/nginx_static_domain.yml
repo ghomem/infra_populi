@@ -246,12 +246,12 @@ checks:
     lines: '36'
     text: $dh_params_bits = 2048,
   probe: |
-    openssl s_client -connect 127.0.0.1:443 -servername p8test.example.com -tls1_2 -cipher 'ECDHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES128-GCM-SHA256' </dev/null 2>&1 | grep -oE '^(New, TLSv1\.2, Cipher is \S+|Server Temp Key: [^,]+, [0-9]+ bits)$'
+    openssl s_client -connect 127.0.0.1:443 -servername p8test.example.com -tls1_2 -cipher 'ECDHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES128-GCM-SHA256' </dev/null 2>&1 | grep -oE '^(New, TLSv1\.2, Cipher is \S+|(Server|Peer) Temp Key: [^,]+, [0-9]+ bits)$' | sed 's/^Peer Temp Key/Server Temp Key/'
   mismatch:
     varies: 'the offered suites (only ECDHE-RSA-AES128-GCM-SHA256): without DHE on offer neither the DHE cipher nor the DH
       temp key may appear'
     probe: |
-      openssl s_client -connect 127.0.0.1:443 -servername p8test.example.com -tls1_2 -cipher 'ECDHE-RSA-AES128-GCM-SHA256' </dev/null 2>&1 | grep -oE '^(New, TLSv1\.2, Cipher is \S+|Server Temp Key: [^,]+, [0-9]+ bits)$'
+      openssl s_client -connect 127.0.0.1:443 -servername p8test.example.com -tls1_2 -cipher 'ECDHE-RSA-AES128-GCM-SHA256' </dev/null 2>&1 | grep -oE '^(New, TLSv1\.2, Cipher is \S+|(Server|Peer) Temp Key: [^,]+, [0-9]+ bits)$' | sed 's/^Peer Temp Key/Server Temp Key/'
   expect:
     rc: 0
     stdout: '\AServer Temp Key: DH, 2048 bits\nNew, TLSv1\.2, Cipher is DHE-RSA-AES128-GCM-SHA256\n\Z'
@@ -266,11 +266,11 @@ checks:
     lines: 314-316
     text: '''ssl_ecdh_curve'' => $base_ssl_ecdh_curve,'
   probe: |
-    openssl s_client -connect 127.0.0.1:443 -servername p8test.example.com -tls1_2 -cipher 'ECDHE-RSA-AES128-GCM-SHA256' </dev/null 2>&1 | grep -oE '^Server Temp Key: .*$'
+    openssl s_client -connect 127.0.0.1:443 -servername p8test.example.com -tls1_2 -cipher 'ECDHE-RSA-AES128-GCM-SHA256' </dev/null 2>&1 | grep -oE '^(Server|Peer) Temp Key: .*$' | sed 's/^Peer Temp Key/Server Temp Key/'
   mismatch:
     varies: 'the offered curve (only secp384r1): the server allows prime256v1 only, so no prime256v1 temp key may appear'
     probe: |
-      openssl s_client -connect 127.0.0.1:443 -servername p8test.example.com -tls1_2 -cipher 'ECDHE-RSA-AES128-GCM-SHA256' -curves secp384r1 </dev/null 2>&1 | grep -oE '^Server Temp Key: .*$'
+      openssl s_client -connect 127.0.0.1:443 -servername p8test.example.com -tls1_2 -cipher 'ECDHE-RSA-AES128-GCM-SHA256' -curves secp384r1 </dev/null 2>&1 | grep -oE '^(Server|Peer) Temp Key: .*$' | sed 's/^Peer Temp Key/Server Temp Key/'
   expect:
     rc: 0
     stdout: '\AServer Temp Key: ECDH, prime256v1, 256 bits\n\Z'
@@ -431,6 +431,7 @@ apply:
     - class: nginx_static_domain
   expected_run2_events:
   - ubuntu2604:Concat[/etc/nginx/sites-available/static_https_p8test.example.com.conf]
+  - ubuntu2604:Concat[/etc/nginx/sites-available/static_default_p8test.example.com.conf]
   - ubuntu2604:Service[nginx]
   requires:
   - server
