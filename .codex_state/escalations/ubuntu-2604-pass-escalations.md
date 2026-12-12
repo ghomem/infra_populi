@@ -171,3 +171,23 @@ The pass continues through these; each is escalated here in full and listed in t
   https_www server's file only: the same define whose diff nginx_frontend's reproduction showed).
   hashman_web (20261212T062230Z, APPLY_FAILED: it declares nginx_frontend, and run 2 changes the default and https_www
   servers' files, as in nginx_frontend's reproduction).
+
+## 9. mount_shares_desktop's set: past its correction cap, with the kdialog row judged two ways
+- **Rounds used** (the class has prod 0 in the order file, so its cap is two, HQ batch-12 ruling 3):
+  1. The 26.04 review FAILED (checks/platforms/ubuntu2604/reviews/mount_shares_desktop/20261212T135927Z's predecessor,
+     20261212T131146Z): coverage gap, the explorer default untested. Correction: the params fixture keeps explorer's
+     default, and a dolphin stand-in on PATH records the file manager started on the mounts.
+  2. The stand-in sat under /run, which is noexec ("Permission denied", measured on puppet8node). Correction: it moved to
+     /usr/local/lib/p8test-shares/bin. Both platforms are ALL_PASS (20261212T134052Z on 26.04, 20261212T134711Z on 24.04).
+- **Now:** the 26.04 review PASSED (20261212T135927Z). The 24.04 review FAILED (checks/reviews/mount_shares_desktop/
+  20261212T140706Z), purpose gap. It reads the uncovered row "the password asked in a kdialog box when none is given" as
+  testable: a kdialog stand-in that prints the password and records its arguments, run with $PASSWORD unset, would show
+  get_password (shares.sh.erb:36-45, 124) and the mount with its answer, as the dolphin stand-in shows the explorer. It
+  adds that the failure box (shares.sh.erb:129) and the unmount script's closing message (unmount-shares.sh.erb:15) are
+  in no outcome row. The 26.04 reviewer accepted the same row as uncovered.
+- **The fix I would make** (a third round, past the cap): a kdialog stand-in in /usr/local/lib/p8test-shares/bin that
+  answers --password with the fixture's password and records every call; the mount check runs with PASSWORD unset and
+  expects the password prompt for the user, the mount, and the explorer; the wrong-password check's stand-in answers a
+  wrong password and records the --error box; the unmount check records the closing --msgbox. The uncovered row goes.
+- **Asked:** a third round for this set, or the set to the approval report as it stands (26.04 PASS, 24.04 FAIL on that
+  row). Production does not run this class (prod 0).
