@@ -1,0 +1,154 @@
+{
+ "class": "nginx_base",
+ "at": "20261212T013149Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "on-redhat-nginx-comes-from-the-distribution: nginx_base.pp:96 ('we install nginx from the distribution repository', with manage_repo false at :78) supports a probe that finds no nginx.org file in /etc/yum.repos.d and the vendor 'Red Hat, Inc.' on the nginx rpm; a rhel9 variant check, not run on this platform",
+  "nginx-comes-from-the-ubuntu-archive: nginx_base.pp:96 with manage_repo false (:78) supports 0 apt sources naming nginx.org and the installed version matching an ubuntu.com/ubuntu madison line; failed clean (no nginx), passed applied on ubuntu2604",
+  "the-server-header-names-no-version: nginx_base.pp:84 server_tokens => 'off' means the Server header carries no version, so 'Server: nginx' is the expected value; the mismatch appends nginx -v's version (the value server_tokens off must keep out) and failed after apply as required",
+  "purpose covered: Purpose matches the baseline header (base nginx install + config common to all servers) and code. On ubuntu2604 the base run shows nginx from the Ubuntu archive with no nginx.org repo, nginx -t valid and the service active with a dynamic module loaded once (modules-enabled include at :86), worker_processes auto and server_tokens off with the Server header carrying no version (mismatch control), both log formats, the 2048-bit DH group at mode 640, and the ad-hoc file absent by default; the stream variant shows stream access_log off and a stream server proxying TCP; the custom variant shows ad_hoc_configs (22 MB body 413, 20 MB not) and my_configs worker_connections 2048 (connections above the default held without the 'not enough' log) in effect. The RedHat else arm (:106-110) and the rhel variant's five checks are not run on this platform (rhel9 is not mapped by ubuntu2604) and are not counted as passing. log_formats_additional and dh_params_bits are an accepted_gap row, parameter variants production sets nowhere per the fleet-usage record; nothing the lab can test hides behind them beyond the defaults already checked. Coverage: 5 items, 4 shown by a check, 1 not run on this platform."
+ ],
+ "review_s": 328.3,
+ "check_file_sha256": "2b1d66488f35cbfbe4b6f3fb124e517de070898a7af2c802c2249b3a78fde6ff",
+ "content_sha256": "2b1d66488f35cbfbe4b6f3fb124e517de070898a7af2c802c2249b3a78fde6ff",
+ "reviewer_result": "20261212T012621Z-reviewer",
+ "author_result": "20261212T011649Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "aaa0cd2e-dbf9-446c-9a93-f2fd7299e44f",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "aaa0cd2e-dbf9-446c-9a93-f2fd7299e44f",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/nginx_base.pp",
+   "lines": "101-106",
+   "arm": "if ( $facts['os']['name'] == 'Ubuntu' )",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check nginx-config-valid (base run on ubuntu2604)",
+    "exercised: check a-dynamic-module-is-loaded-once-and-nginx-runs (base run on ubuntu2604)",
+    "exercised: check with-stream-enabled-the-stream-block-logs-nothing (stream run on ubuntu2604)",
+    "exercised: check stream-a-stream-server-in-the-block-proxies-tcp (stream run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/nginx_base.pp",
+   "lines": "106-110",
+   "arm": "else",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "my_configs",
+   "run": "stream",
+   "production": "7",
+   "status": "effect shown",
+   "by": [
+    "state: with-stream-enabled-the-stream-block-logs-nothing",
+    "effect: stream-a-stream-server-in-the-block-proxies-tcp"
+   ]
+  },
+  {
+   "param": "my_configs",
+   "run": "custom",
+   "production": "7",
+   "status": "effect shown",
+   "by": [
+    "rendering: my-configs-and-ad-hoc-lines-reach-nginx",
+    "effect: custom-a-body-over-the-ad-hoc-limit-is-refused",
+    "effect: custom-more-connections-than-the-default-allows-are-held"
+   ]
+  },
+  {
+   "param": "ad_hoc_configs",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: my-configs-and-ad-hoc-lines-reach-nginx",
+    "effect: custom-a-body-over-the-ad-hoc-limit-is-refused",
+    "effect: custom-more-connections-than-the-default-allows-are-held"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/nginx_base.pp:101-106",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "a-dynamic-module-is-loaded-once-and-nginx-runs",
+    "observes": "the Ubuntu arm's class nginx on the base run (ubuntu2604): with libnginx-mod-stream enabled, nginx.conf includes modules-enabled once, nginx -t passes and the service is active"
+   }
+  },
+  {
+   "item": "branch manifests/nginx_base.pp:106-110",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "param stream my_configs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "stream-a-stream-server-in-the-block-proxies-tcp",
+    "observes": "my_configs stream true gives a working stream block: a server dropped into conf.stream.d proxies a TCP line to a local echo service and it comes back"
+   }
+  },
+  {
+   "item": "param custom my_configs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-more-connections-than-the-default-allows-are-held",
+    "observes": "worker_connections 2048 in force: 768 x workers + 64 connections held open with no 'worker_connections are not enough' and nginx still serving"
+   }
+  },
+  {
+   "item": "param custom ad_hoc_configs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-a-body-over-the-ad-hoc-limit-is-refused",
+    "observes": "client_max_body_size 21m in force: a 22 MB body gets 413, a 20 MB body does not"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
