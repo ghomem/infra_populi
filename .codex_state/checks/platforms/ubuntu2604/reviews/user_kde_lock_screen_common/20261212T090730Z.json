@@ -1,0 +1,44 @@
+{
+ "class": "user_kde_lock_screen_common",
+ "at": "20261212T090730Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-script-is-the-modules-file (manifests/user_kde_lock_screen_common.pp:8-15): the baseline declares ${bindir}/configure_lock_screen.sh owner root, group root, mode 0755 from the module's file; p8_digest checks root:root 755 and the content digest 48648f78..., which I measured as the sha256 of the current files/user_kde_lock_screen/configure_lock_screen.sh (baseline 8bc3f286 plus exactly local change #37's lines 15-19, the loginctl user-state test, as diffed against baseline.py show)",
+  "a-logged-out-user-runs-it (manifests/user_kde_lock_screen.pp:15-17): the define's exec runs ${bindir}/configure_lock_screen.sh with its defaults 5 0 as the user; the action runs exactly that as p8testkde via runuser, mutates declares the useradd, the run and the rc file; the effect reads the syslog note the script's not-logged-in arm logs (script lines 21-23 now, baseline 14-21) and the absence of kscreenlockerrc, i.e. the script's result, beside the recorded exit code",
+  "the-script-is-the-modules-file (files/user_kde_lock_screen/configure_lock_screen.sh, whole file): the whole-file citation backs the content digest; the expect pins the current module file (baseline + local change #37), which is what the class installs",
+  "purpose covered: Purpose (the class installs configure_lock_screen.sh in bindir, root-owned, executable by all, for the define to run) matches the baseline manifest and its header comment. Checks test the installed file's owner/mode/content and that an ordinary user can run it, the logged-out arm exiting 0 with its note and writing no settings (exercising #37's loginctl test on 26.04: p8testkde has no session). Left out: the logged-in arm (writing and reloading KDE lock settings), honestly uncovered: the set's node kind maps to ubuntu2604, capabilities [server] in nodes.yml, no KDE session; that arm is the define's job, checked in user_kde_lock_screen's set on kubuntu (applied-in-the-session-and-reloaded-live) and user_desktop's kde-lock-settings-applied-in-the-session. No OS branches in the manifest and no params fixture: the coverage template has no items. My run 20261212T090602Z-reviewer on ubuntu2604: both negatives failed clean, both passed applied, ALL_PASS."
+ ],
+ "review_s": 88.5,
+ "check_file_sha256": "0bb8416b0625cc24b196e7374cb5bdd3b9f4eb0fc93fce6b425d2a4bbadc75df",
+ "content_sha256": "0bb8416b0625cc24b196e7374cb5bdd3b9f4eb0fc93fce6b425d2a4bbadc75df",
+ "reviewer_result": "20261212T090602Z-reviewer",
+ "author_result": "20261212T081335Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "13a7cc6e-8598-4b39-9f45-a6252c6b727b",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "13a7cc6e-8598-4b39-9f45-a6252c6b727b",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
