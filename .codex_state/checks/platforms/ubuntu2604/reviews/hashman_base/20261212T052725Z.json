@@ -1,0 +1,76 @@
+{
+ "class": "hashman_base",
+ "at": "20261212T052725Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-support-team-is-notified-of-each-command: files/hashman/common/hashman_utils.py:45 sends with s.sendmail(email_from, email_to, msg_str) and :37-38/52 set From, To and the 'Hashman <ACTIONS[action]> <result> for <user> at <time>' subject from notif_email(MAIL_FROM, SUPPORT_TEAM, ...); the effect reads the queued mails' subjects (ACTIONS' friendly names for each command run) and compares header From/To and envelope sender/recipients with config.py's MAIL_FROM and SUPPORT_TEAM: exactly what those lines produce",
+  "the-next-agent-run-keeps-the-database: manifests/hashman_base.pp:160-167 declares the seven db files ensure present, replace => 'no', content ''; after the node's own agent run (rc 0, 0 changed) the effect finds p8hashuser's $6$ hash and key and the client's node file still there, which is what replace no implies (an empty content would otherwise overwrite them)",
+  "admin-adds-a-user-with-a-password: templates/hashman/pp_auth.py.erb:202-215 useradd with SILENT sets mailnotif False and creates the user with a generated initial password (no hashman_web needed); the probe uses SILENT, then unlock, setpw (137-148: auth with the old password then setpw) and auth (111-120); expect auth rc 0 for the set password and non-zero for a wrong one plus a $6$ hash in hashes.pp and printinfo's infra_populi::user line (interface.py.erb:343), all what the cited code yields",
+  "purpose covered: Purpose matches the class's header (CLI interface; empty usable database after first run) and baseline code. My reviewer run on ubuntu2604 (puppetserver2604 node, kubuntu2604 peer) is ALL_PASS: all 13 negatives fail clean and pass applied. The checks test the job end to end: config rendered from Hiera, packages, the CLI starting, add/unlock/setpw/auth through the CLI, key set, lock/expire/delete, replace-no surviving the server's next agent run, another machine's agent run against the server applying the user (PAM accepts the set password, key in authorized_keys), refusing locked/expired users and lacking the deleted one, ecryptfs data reaching the client and opening its home, notifications to the support team, and the hashman_web-only mail commands refused. OS branch hashman_base.pp:177-179 (local change #36, python3-crypt-r on Ubuntu >= 26.04) is taken by puppetserver2604 and exercised by admin-adds-a-user-with-a-password and cli-wrapper-starts-the-cli (the CLI imports and hashes with crypt_r on Python 3.14). No run sets a parameter. Uncovered rows are honest: user-facing mails need hashman_web's email template (not installed by this class; user-mail-commands-need-hashman-web shows the refusal); debug_mode is an accepted_gap parameter variant production never sets; minpasswordlen/relaxpassword are Hiera keys a variant cannot vary (the default rendering is checked by config-rendered-from-hiera). The empty plugins directories and test.py carry no observable outcome of their own."
+ ],
+ "review_s": 305.2,
+ "check_file_sha256": "ee437299615ebc9bf2c5b02c90b337f75f7061f351a4059e796f674c0d597e4b",
+ "content_sha256": "ee437299615ebc9bf2c5b02c90b337f75f7061f351a4059e796f674c0d597e4b",
+ "reviewer_result": "20261212T052220Z-reviewer",
+ "author_result": "20261212T045202Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver2604",
+   "dest": "p8lab-puppetserver2604",
+   "boot_id": "3910563e-0165-4e83-8a16-ed8890c2fdf7",
+   "snapshot": "P8LAB_PUPPETSERVER2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "puppetserver",
+   "boot_id_at_end": "3910563e-0165-4e83-8a16-ed8890c2fdf7",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "d1a6776b-9f90-4ecf-b41d-3ae5edb30fed",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "d1a6776b-9f90-4ecf-b41d-3ae5edb30fed",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/hashman_base.pp",
+   "lines": "177-179",
+   "arm": "if $facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '26.04') >= 0",
+   "taken_on": [
+    "gnome2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "ubuntu2604"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": []
+  }
+ ],
+ "variant_params": [],
+ "coverage": [
+  {
+   "item": "branch manifests/hashman_base.pp:177-179",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "admin-adds-a-user-with-a-password",
+    "observes": "on puppetserver2604 (Python 3.14, no crypt module) the CLI, whose templates import crypt_r from the python3-crypt-r package this arm installs, runs useradd/unlock/setpw: hashes.pp gets p8hashuser's $6$ hash and auth accepts the set password and refuses a wrong one (cli-wrapper-starts-the-cli also shows the CLI's imports loading); passed in my reviewer run 20261212T052220Z"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
