@@ -50,6 +50,11 @@ REBOOT = "nohup sh -c 'sleep 2; systemctl reboot' >/dev/null 2>&1 &\necho REBOOT
 BOOT_ID = "cat /proc/sys/kernel/random/boot_id"
 MARKER = "/var/lib/behaviour-suite/used"
 EXECUTED = setfile.EXECUTED
+# The user is logged in when logind names a graphical session of theirs (show-user's Display) and their plasmashell runs.
+# logind, not `who`: Ubuntu 26.04 keeps no utmp, and its `who` prints the UID instead of the name (measured 2026-12-12 on
+# a Kubuntu 26.04 node; logind answers the same on 24.04).
+SESSION_IS_UP = ('[ -n "$(loginctl show-user "$u" -p Display --value 2>/dev/null)" ] '
+                 '&& pgrep -u "$u" -x plasmashell >/dev/null')
 SESSION_LOGIN = """set -e
 u={user}
 id "$u" >/dev/null
@@ -57,7 +62,7 @@ install -d -m 0755 /etc/sddm.conf.d
 printf '[Autologin]\\nUser=%s\\nSession=plasma\\nRelogin=false\\n' "$u" > /etc/sddm.conf.d/zz-p8test-autologin.conf
 systemctl restart sddm
 for i in $(seq 120); do
-  if who | awk '{{print $1}}' | grep -qx "$u" && pgrep -u "$u" -x plasmashell >/dev/null; then echo SESSION_UP; exit 0; fi
+  if """ + SESSION_IS_UP.replace("{", "{{").replace("}", "}}") + """; then echo SESSION_UP; exit 0; fi
   sleep 1
 done
 echo SESSION_DOWN

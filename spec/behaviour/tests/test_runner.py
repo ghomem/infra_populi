@@ -436,3 +436,27 @@ def test_combined_ignores_runs_not_on_the_platform():
     assert results.combined(["FINDINGS", "NOT_RUN"]) == "FINDINGS"
     assert results.combined(["NOT_RUN", "NOT_RUN"]) == "NOT_RUN"
     assert results.combined([None, "NOT_RUN"]) == "ENVIRONMENT_FAILED"
+
+
+@pytest.mark.parametrize("display, plasma, up", [
+    ("7", True, True),     # a graphical session and plasmashell: logged in
+    ("", True, False),     # plasmashell without a graphical session (e.g. a stale process): not logged in
+    ("7", False, False),   # a graphical session whose shell has not started yet: not yet
+])
+def test_the_session_test_reads_logind_not_who(tmp_path, display, plasma, up):
+    """Ubuntu 26.04 keeps no utmp and its `who` prints UIDs, so the session is read from logind's Display property."""
+    import subprocess
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    (bin_ / "loginctl").write_text(
+        '#!/bin/sh\n[ "$1 $2 $3 $4 $5" = "show-user p8testuser -p Display --value" ] || exit 9\n'
+        f'echo "{display}"\n')
+    (bin_ / "pgrep").write_text(f'#!/bin/sh\nexit {0 if plasma else 1}\n')
+    (bin_ / "who").write_text('#!/bin/sh\necho "who must not be called" >&2; exit 7\n')
+    for f in bin_.iterdir():
+        f.chmod(0o755)
+    script = f'u=p8testuser\nif {runner.SESSION_IS_UP}; then echo UP; else echo DOWN; fi\n'
+    out = subprocess.run(["sh", "-c", script], capture_output=True, text=True,
+                         env={"PATH": f"{bin_}:/usr/bin:/bin"}).stdout
+    assert out == ("UP\n" if up else "DOWN\n")
+    assert "who" not in runner.SESSION_LOGIN.format(user="p8testuser").split()

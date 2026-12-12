@@ -3779,3 +3779,16 @@ needs its own rhel variant, or whether the dependency's set covers it.
   - On the default platform, the reverse.
   - No other set changes.
 - Tests: test_not_on_platform (the boolean selector decided; the default platform's kinds).
+
+## 2026-12-12 — the runner reads a desktop session from logind, not `who` (26.04 pass)
+- **Found:** user_desktop's 26.04 run (20261212T070825Z) ended ENVIRONMENT_FAILED ("the p8testuser session did not come
+  up: SESSION_DOWN") after a GREEN apply. Measured on p8lab-kubuntu2604 with the runner's own steps: plasmashell ran 4 s
+  after `systemctl restart sddm`. `who` listed `1001 seat0` and `1001 tty1`, the UID and not the name, because 26.04
+  keeps no utmp. `loginctl show-user p8testuser -p Sessions` listed 8 7. The runner's test `who | awk '{print $1}' |
+  grep -qx "$u"` could never match there. Every set with a `session:` fails the same way on 26.04: user_desktop,
+  user_desktop_sudoer, user_kde_lock_screen and linux_policies_user.
+- **Fix:** spec/behaviour/lib/behaviour/runner.py's SESSION_LOGIN waits for `SESSION_IS_UP`: logind names a graphical
+  session of the user (`loginctl show-user <u> -p Display --value` is not empty), and the user's plasmashell runs. The
+  plasmashell condition is unchanged. On 24.04 logind gives the same answer as `who` did.
+- Tests: test_runner's test_the_session_test_reads_logind_not_who (a session and shell: up; a shell without a
+  graphical session: down; a session before its shell: not yet; `who` never called).
