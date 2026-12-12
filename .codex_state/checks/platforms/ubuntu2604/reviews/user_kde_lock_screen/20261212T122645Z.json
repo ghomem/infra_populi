@@ -1,0 +1,100 @@
+{
+ "class": "user_kde_lock_screen",
+ "at": "20261212T122645Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "timing-the-user-logs-in: configure_lock_screen.sh:15-17 apply the settings only when the user is logged in (else the not-logged-in note and exit 0); the action logs p8testuser in to Plasma through an SDDM autologin drop-in and the read-only effect reads logind's Display for the user (logged-in), the precondition the variant's following agent run needs; it is setup evidence, not a claim of the class's own effect",
+  "applied-in-the-session-and-reloaded-live: configure_lock_screen.sh:15-17 log 'User <name> loged in, updating screenlock settings if needed' for a logged-in user (lines 102-105 log 'DBus service unavailable' only when qdbus configure fails); the probe counts the exact note for p8testuser (logged-in-run) and zero fallback notes, which is what the script writes on a run inside the live session",
+  "the-idle-session-locks-after-the-timeout: configure_lock_screen.sh:80-87 write kscreenlockerrc [Daemon] Timeout=${LOCK_TIMEOUT}, the class's screenlock_timeout_minutes (fixture 2); the effect reads LockedHint=yes and the kscreenlocker_greet start time 120-290 s after the session start, which the 2-minute timeout produces and KDE's 5-minute default (300 s) does not; the action only waits (mutates declares the wait), the effect is read-only and is what expect matches",
+  "purpose covered: Purpose matches the define's header ('updates the screen locker settings for a specific user') and the baseline manifest + configure_lock_screen.sh: the script installed root 0755 (script-installed-root-executable), the logged-out run skipping with its note (a-run-while-logged-out-skips), Autolock/LockOnResume/Timeout/LockGrace written in the user's own kscreenlockerrc and reloaded live without fallback (lock-settings-in-the-users-kscreenlockerrc, applied-in-the-session-and-reloaded-live), the idle session really locking at the class's 2-minute timeout (the-idle-session-locks-after-the-timeout), and the enforcement purpose: a user turning Autolock off stays unlocked 150 s, then the agent run restores Autolock=true and the session locks (waited 120 s) (the-user-turns-the-lock-off, the-agent-run-turns-the-lock-back-on). Timing variant: 5 min (class default) and 30 s grace reach the user's kscreenlockerrc after a logged-in agent run. Uncovered rows are honest: the grace's effect needs keyboard/mouse input into the locked session, which no lab kind can inject (the runner only autologins and runs the agent) - this also covers the timing run's 30 s grace, whose check shows the rendered value only; lock-on-resume needs a suspend/resume the runner lacks (LockOnResume=true is still read in the file). OS BRANCHES: none in manifest/templates; the script's lsb_release 16.04 arm (kwriteconfig) is taken by no lab kind, the else arm (kwriteconfig5/kreadconfig5/qdbus) is the one kubuntu2604 ran. Runs judged: base and timing variant, both on kubuntu2604 (the platform's kubuntu), ALL_PASS, valid; negative controls all failed on the clean node."
+ ],
+ "review_s": 999.1,
+ "check_file_sha256": "afce5aa43211e4d9c83a42ccfa4747867637a3189f1ba9e40ba5538132db5dd5",
+ "content_sha256": "afce5aa43211e4d9c83a42ccfa4747867637a3189f1ba9e40ba5538132db5dd5",
+ "reviewer_result": "20261212T121006Z-reviewer",
+ "author_result": "20261212T112452Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "kubuntu2604",
+   "dest": "p8lab-kubuntu2604",
+   "boot_id": "f99971bc-73d0-4e31-98b0-aadf88db42e2",
+   "snapshot": "P8LAB_KUBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "kubuntu",
+   "boot_id_at_end": "f99971bc-73d0-4e31-98b0-aadf88db42e2",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "screenlock_timeout_minutes",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: lock-settings-in-the-users-kscreenlockerrc",
+    "effect: applied-in-the-session-and-reloaded-live",
+    "effect: the-idle-session-locks-after-the-timeout",
+    "effect: the-user-turns-the-lock-off",
+    "effect: the-agent-run-turns-the-lock-back-on"
+   ]
+  },
+  {
+   "param": "screenlock_timeout_minutes",
+   "run": "timing",
+   "production": "1",
+   "status": "the class default",
+   "by": [
+    "effect: timing-the-user-logs-in",
+    "effect: timing-the-settings-reach-the-users-kscreenlockerrc"
+   ]
+  },
+  {
+   "param": "screenlock_grace_seconds",
+   "run": "timing",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: timing-the-settings-reach-the-users-kscreenlockerrc"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base screenlock_timeout_minutes",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-idle-session-locks-after-the-timeout",
+    "observes": "the fixture's 2 minutes in effect: p8testuser's idle Plasma session is locked (logind LockedHint yes, kscreenlocker_greet running) and the greeter started between 120 and 290 s after the login, before KDE's 5-minute default could lock it (run: locked 120-290 s after the login)"
+   }
+  },
+  {
+   "item": "param timing screenlock_timeout_minutes",
+   "tool_status": "the class default",
+   "entry": {
+    "class_default": true
+   }
+  },
+  {
+   "item": "param timing screenlock_grace_seconds",
+   "tool_status": "effect shown",
+   "entry": {
+    "row": "the grace period (0 seconds) takes effect, so input right after the lock does not unlock without a password"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
