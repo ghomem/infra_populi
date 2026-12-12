@@ -1,0 +1,115 @@
+{
+ "class": "mount_shares_desktop",
+ "at": "20261212T135927Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-mount-script-mounts-the-share: shares.sh.erb:125 runs $SUDO /sbin/mount.cifs //$SERVER/$SHARE $TDIR with uid=$UID,forceuid,file_mode=0600,dir_mode=0700 after chmod 700 $MDIR (88-93), and 161-165 starts $EXPLORER_CMD (dolphin) on $MDIR; the check runs the script as p8testuser with the right PASSWORD and expects rc 0, fstype cifs, $MDIR p8testuser 700, the server's file readable by the user and Permission denied for nobody, and the dolphin stand-in called with /tmp/p8testuser/mnt-manual: exactly what the lines produce; mutates declares the stand-in, the run and its output file; the effect reads mount state, not the action's own output (except the rc line the script itself returns)",
+  "scripts-render-the-share-and-options: shares.sh.erb:12 EXPLORER=\"<%= @explorer %>\" with explorer's default 'True' (pp:5) renders EXPLORER=\"True\"; the probe greps that line exactly, beside USERNAME=$USER (auth_user default), the fixture's p8share/3.0 and the mountshare and umount lines: rendering the template would produce each once",
+  "a-wrong-password-does-not-mount: shares.sh.erb:125-131 on a failed mount.cifs echoes 'Problem mounting //$SERVER/$SHARE on $TDIR.' and exits 1 (the kdialog error between them fails on GNOME without affecting the exit); the check expects that line once for /tmp/p8testuser/mnt-manual/p8share, rc 1 and nothing mounted: supported; it also serves as the password mismatch for the mount check (only $PASSWORD differs and the verdict flips)",
+  "purpose covered: Purpose (desktop user's mount/unmount scripts for CIFS shares under /tmp with own credentials) matches the baseline header (pp:1-2) and the define + both templates. On gnome2604 (26.04) with the 24.04 peer ubuntu2 serving p8share, the checks test the job itself: scripts placed root:root 0755 in ~/Desktop (created by a real GDM login, fixture p8test_desktop_login, test asset only), a real CIFS mount as the user, private (0700 dir, nobody denied), the file manager started on the mounts, a wrong password failing with rc 1 and no mount, and the unmount script unmounting. Clean phase: all 6 negatives failed; applied: all 6 passed, gate v2 GREEN on a fresh node. Not covered, honestly listed: the kdialog password box (needs desktop input injection; the same capability would show the kdialog error/unmounted message boxes, which are notifications only), and symlinks/cache/delay as accepted_gap (production sets none; the fixture's symlinks='False' equals the class default, so no symlink effect to show). OS BRANCHES: none in manifest or templates (the script's runtime DISTRIB_RELEASE test is overridden by VERIFYSUDO=true on every mountshare call, so sudo is always used, which the checks exercise). Parameters: username (effect: the script runs from /home/p8testuser/Desktop), shares (effect: real mount/unmount), symlinks (production sets it nowhere). Not tested and not a stated outcome: the 'already mounted, will not remount' re-run path, a robustness detail."
+ ],
+ "review_s": 258.1,
+ "check_file_sha256": "3e5b6aea374c3936af9e1d0c11524020fbf76326ce1bd1a536b28c7b5bd8d6ff",
+ "content_sha256": "3e5b6aea374c3936af9e1d0c11524020fbf76326ce1bd1a536b28c7b5bd8d6ff",
+ "reviewer_result": "20261212T135509Z-reviewer",
+ "author_result": "20261212T134052Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "gnome2604",
+   "dest": "p8lab-gnome2604",
+   "boot_id": "35c6fa6a-9d4d-4546-8e01-825a43d72e01",
+   "snapshot": "P8LAB_GNOME2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "gnome",
+   "boot_id_at_end": "35c6fa6a-9d4d-4546-8e01-825a43d72e01",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "158bc2c4-879a-4837-b457-f64d6e7cf84f",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "158bc2c4-879a-4837-b457-f64d6e7cf84f",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "username",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: scripts-on-the-desktop-root-owned-executable",
+    "rendering: scripts-render-the-share-and-options"
+   ]
+  },
+  {
+   "param": "shares",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: scripts-on-the-desktop-root-owned-executable",
+    "rendering: scripts-render-the-share-and-options",
+    "effect: the-server-serves-the-test-share",
+    "effect: a-wrong-password-does-not-mount",
+    "effect: the-mount-script-mounts-the-share",
+    "effect: the-unmount-script-unmounts-it"
+   ]
+  },
+  {
+   "param": "symlinks",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: scripts-on-the-desktop-root-owned-executable",
+    "rendering: scripts-render-the-share-and-options",
+    "effect: the-server-serves-the-test-share",
+    "effect: a-wrong-password-does-not-mount",
+    "effect: the-mount-script-mounts-the-share"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base username",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "the-mount-script-mounts-the-share",
+    "observes": "the scripts sit where username puts them: the check runs /home/p8testuser/Desktop/shares-mount.sh as p8testuser and the share mounts (rc 0, cifs) under /tmp/p8testuser/mnt-manual"
+   }
+  },
+  {
+   "item": "param base shares",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-mount-script-mounts-the-share",
+    "observes": "the share entry's server 192.168.56.24, share p8share and cifs_version 3.0 drive a real mount: findmnt shows cifs at /tmp/p8testuser/mnt-manual/p8share and the server's file reads back; the-unmount-script-unmounts-it shows the same entry unmounted"
+   }
+  },
+  {
+   "item": "param base symlinks",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
