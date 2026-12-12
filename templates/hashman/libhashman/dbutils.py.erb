@@ -4,7 +4,10 @@ import time
 import shutil
 import logging
 import subprocess
-import crypt
+try:
+    import crypt
+except ModuleNotFoundError:  # local change #36: Python 3.13+ removed crypt; crypt_r is the same module (python3-crypt-r)
+    import crypt_r as crypt
 from libhashman.config import *
 from libhashman.miscutils import *
 from libhashman.typeutils import *
