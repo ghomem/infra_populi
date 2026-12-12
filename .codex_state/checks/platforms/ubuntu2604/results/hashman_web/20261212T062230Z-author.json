@@ -1,0 +1,311 @@
+{
+ "class": "hashman_web",
+ "role": "author",
+ "at": "20261212T062230Z",
+ "platform": "ubuntu2604",
+ "runner": "b21c7ac5",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "check_file_sha256": "7e1160c779bcd2b396613c878e3566a965bd1d5d560b51a6f1107bc78c47f5de",
+ "content_sha256": "7e1160c779bcd2b396613c878e3566a965bd1d5d560b51a6f1107bc78c47f5de",
+ "valid": true,
+ "problems": [],
+ "clean": [
+  {
+   "id": "hashman-service-on-8080",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "not-found\ninactive\n",
+   "stderr": "",
+   "ok": true
+  },
+  {
+   "id": "other-machines-reach-hashman-only-through-nginx",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "8080-refused\n",
+   "stderr": "curl: (7) Failed to connect to puppet.example.com port 443 after 0 ms: Couldn't connect to server\n",
+   "host": "peer",
+   "ok": true
+  },
+  {
+   "id": "the-password-strength-api-answers-through-nginx",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "\n",
+   "stderr": "curl: (7) Failed to connect to puppet.example.com port 443 after 1 ms: Couldn't connect to server\n",
+   "host": "peer",
+   "ok": true
+  },
+  {
+   "id": "backend-serves-the-portal",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "",
+   "stderr": "curl: (7) Failed to connect to 127.0.0.1 port 8080 after 0 ms: Could not connect to server\n",
+   "ok": true
+  },
+  {
+   "id": "frontend-proxies-the-domain-over-tls",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "",
+   "stderr": "curl: (7) Failed to connect to puppet.example.com port 443 after 0 ms: Could not connect to server\n",
+   "ok": true
+  },
+  {
+   "id": "logos-copied-from-hiera-sources",
+   "control": "negative",
+   "rc": 2,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cmp: /path/to/logo.png: No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "admin-adds-the-user-and-assigns-its-role",
+   "control": "negative",
+   "rc": 2,
+   "passed": false,
+   "stdout": "\n",
+   "stderr": "grep: /etc/puppetlabs/code/environments/production/manifests/01_hashman/hashes.pp: No such file or directory\ngrep: /etc/puppetlabs/code/environments/production/manifests/01_hashman/*.pp: No such file or directory\nsed: can't read /etc/puppetlabs/code/environments/production/manifests/nodes/p8test-hashman-client.pp: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-user-changes-the-password-in-a-browser",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-hashman/browser.txt: No such file or directory\n",
+   "host": "peer",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-record-holds-the-new-password",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "grep: /etc/puppetlabs/code/environments/production/manifests/01_hashman/hashes.pp: No such file or directory\nTraceback (most recent call last):\n  File \"<string>\", line 2, in <module>\n    import crypt, re, sys\nModuleNotFoundError: No module named 'crypt'\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-client-accepts-the-new-password-after-its-agent-run",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "Authentication failure\nAuthentication failure\n",
+   "stderr": "",
+   "host": "peer",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "an-old-unit-binds-every-address",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "",
+   "stderr": "",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-next-agent-run-rebinds-the-backend-to-localhost",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "",
+   "stderr": "grep: /lib/systemd/system/hashman.service: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "signing-and-verifying-through-nginx-with-a-lab-key-pair",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-hashman/sign.txt: No such file or directory\nCould not open file or uri for loading private key of public key from /opt/infra-populi/hashman/ssl/hashman-pubkey.pem: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-peer-plays-the-relay-for-hashmans-mail",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "inactive\n",
+   "stderr": "",
+   "host": "peer",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "a-help-request-and-a-password-mail-leave-through-the-relay",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 97: postqueue: command not found\ncat: /run/p8test-mail/cursor: No such file or directory\nFailed to seek to cursor: Invalid argument\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-relay-received-the-help-request-and-the-password-mail",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "grep: /var/mail/p8testuser: No such file or directory\nbash: line 97: [: : integer expression expected\ngrep: /var/mail/p8testuser: No such file or directory\nbash: line 98: [: : integer expression expected\n",
+   "host": "peer",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  }
+ ],
+ "apply": {
+  "rc": 1,
+  "green": false,
+  "node_fresh": true,
+  "tail": "able/default.conf]/File[/etc/nginx/sites-available/default.conf]/content: content changed '{sha256}cd469e6766b29cb4d8d58fba3ed69f40f63ff6169e567dc7fdbf73e960038bc2' to '{sha256}b254ee6c04d51b71ad208354eb989e1a0aacc72a2a9a7c89a516415e4d399082'\u001b[0m\n\u001b[0;32mInfo: Concat[/etc/nginx/sites-available/default.conf]: Scheduling refresh of Class[Nginx::Service]\u001b[0m\n\u001b[mNotice: /Stage[main]/Infra_populi::Nginx_frontend/Infra_populi::Nginx_frontend_domain[puppet.example.com]/Nginx::Resource::Server[https_www.puppet.example.com]/Concat[/etc/nginx/sites-available/https_www.puppet.example.com.conf]/File[/etc/nginx/sites-available/https_www.puppet.example.com.conf]/content:\n\u001b[mNotice: /Stage[main]/Infra_populi::Nginx_frontend/Infra_populi::Nginx_frontend_domain[puppet.example.com]/Nginx::Resource::Server[https_www.puppet.example.com]/Concat[/etc/nginx/sites-available/https_www.puppet.example.com.conf]/File[/etc/nginx/sites-available/https_www.puppet.example.com.conf]/content: content changed '{sha256}8c25d27efd10380ae2179824326c88313c221821080403c5d64b93310c74ce6a' to '{sha256}840020c3bf5a17fdd70c110c617629848a6f406ed4db493a26bbdcfbf5160aa1'\u001b[0m\n\u001b[0;32mInfo: Concat[/etc/nginx/sites-available/https_www.puppet.example.com.conf]: Scheduling refresh of Class[Nginx::Service]\u001b[0m\n\u001b[0;32mInfo: Class[Nginx::Service]: Scheduling refresh of Service[nginx]\u001b[0m\n\u001b[mNotice: /Stage[main]/Nginx::Service/Service[nginx]: Triggered 'refresh' from 1 event\u001b[0m\nERROR: Run 2 still applied changes (not idempotent).\n\n"
+ },
+ "applied": [],
+ "findings": [],
+ "not_run": [],
+ "outcome": "APPLY_FAILED",
+ "node": "puppetserver2604",
+ "nodes": {
+  "node": {
+   "kind": "puppetserver2604",
+   "dest": "p8lab-puppetserver2604",
+   "boot_id": "bbf32101-414e-4e6b-b41f-c4fa787356d1",
+   "snapshot": "P8LAB_PUPPETSERVER2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "puppetserver",
+   "boot_id_at_end": "bbf32101-414e-4e6b-b41f-c4fa787356d1",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "075b5e22-ad88-4727-b590-51f9f4a9f90e",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "075b5e22-ad88-4727-b590-51f9f4a9f90e",
+   "fresh": true
+  }
+ },
+ "peer": "ubuntu2",
+ "manifest_sha256": "d0e0807cda53a92fd3cc5ca542a0e623f6a015e7d183fc3c4bab0832b829d47e",
+ "outcomes": [
+  {
+   "outcome": "the hashman web service runs and its backend listens on the local machine only",
+   "checks": [
+    "hashman-service-on-8080",
+    "backend-serves-the-portal"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "other machines reach hashman only through nginx over HTTPS, never the backend port",
+   "checks": [
+    "other-machines-reach-hashman-only-through-nginx",
+    "frontend-proxies-the-domain-over-tls"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "a master still running the old unit gets the localhost bind at its next agent run",
+   "checks": [
+    "an-old-unit-binds-every-address",
+    "the-next-agent-run-rebinds-the-backend-to-localhost"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the site's logos are copied from the paths in Hiera",
+   "checks": [
+    "logos-copied-from-hiera-sources"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "an administrator adds a user with hashman's CLI and the role line it prints declares the user from the database",
+   "checks": [
+    "admin-adds-the-user-and-assigns-its-role"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the user changes the password on the web page, through nginx, in a browser",
+   "checks": [
+    "the-user-changes-the-password-in-a-browser"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "hashman's database holds the new password, and only the new one verifies",
+   "checks": [
+    "the-record-holds-the-new-password"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "another machine accepts the new password after its agent run against the master",
+   "checks": [
+    "the-client-accepts-the-new-password-after-its-agent-run"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the password-strength API answers OK for a strong password and NOK for a weak one, through nginx",
+   "checks": [
+    "the-password-strength-api-answers-through-nginx"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "help requests and password e-mails reach the team and the user",
+   "checks": [
+    "the-peer-plays-the-relay-for-hashmans-mail",
+    "a-help-request-and-a-password-mail-leave-through-the-relay",
+    "the-relay-received-the-help-request-and-the-password-mail"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "users sign data and verify signatures with the portal's key",
+   "checks": [
+    "signing-and-verifying-through-nginx-with-a-lab-key-pair"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "with server-side session expiry on, an idle session is ended after the timeout",
+   "uncovered": {
+    "why": "off under the default, which the lab Hiera keeps; server-side session expiry is the Hiera key hashman::active_session_expiration, which a variant run does not vary",
+    "lifted_by": "capability: a Hiera variant per run (phase3.py variants vary the node kind and the class's params fixture)",
+    "evidence": "manifests/hashman_web.pp:36 reads it with lookup(); phase3.py variant_problems (2026-11-23): a variant takes node and/or params only"
+   }
+  }
+ ],
+ "duration_s": 223.6
+}
