@@ -167,3 +167,5 @@ The pass continues through these; each is escalated here in full and listed in t
   converge on a fresh node; 2 adds a value that someone must maintain.
 - **Blocked by it on 26.04:** nginx_frontend; nginx_static_domain (20261212T025655Z, APPLY_FAILED in the base and prod runs;
   reproduced: run 2's only diff is `+  http2 off;` in the static_https server).
+  nginx_frontend_domain (20261212T041230Z, APPLY_FAILED in the base, prod and dyn runs, run 2 changing the
+  https_www server's file only: the same define whose diff nginx_frontend's reproduction showed).
