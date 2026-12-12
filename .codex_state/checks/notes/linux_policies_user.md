@@ -26,3 +26,4 @@
   # policy line are counted from the first agent-run line (t1) on, as the autostart check bounds its own window, so the
   # login's autostart run alone cannot satisfy this check.
 ```
+# 2026-12-12, authoring correction (26.04 run 20261212T151647Z): systemd 259's logind writes "New session '8' of user 'p8testuser' with class 'user' and type 'wayland'." (measured on p8lab-kubuntu2604; it also logs a class 'manager' session); the two session-time probes match that form too, the user-class session only.

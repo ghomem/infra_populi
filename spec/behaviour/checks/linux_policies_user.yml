@@ -101,7 +101,7 @@ checks:
     text: SYSLOG_TAG="linuxint-policies-${CALLER}"
   probe: |
     journalctl -t linuxint-policies-autostart -o cat --no-pager | grep -c -x 'Executing {{LOCALDIR}}/linux-policies/USER/p8testuser.sh' | sed 's/^[1-9][0-9]*$/ran-at-login/'
-    t0=$(journalctl -u systemd-logind -o short-unix --no-pager | awk '/New session .* of user p8testuser\./ {print int($1); exit}')
+    t0=$(journalctl -u systemd-logind -o short-unix --no-pager | awk '/New session .* of user p8testuser\./ || /New session .* of user .p8testuser. with class .user./ {print int($1); exit}')
     t1=$(journalctl -t linuxint-policies-puppet-agent -o short-unix --no-pager | awk 'NR==1 {print int($1)}')
     [ -n "$t0" ] && [ -n "$t1" ] || { echo "no session or no agent run"; exit 1; }
     journalctl -t p8testpolicy --since "@$t0" --until "@$t1" -o cat --no-pager | p8_count '^p8test policy 1 as p8testuser$' | sed 's/^[1-9][0-9]*$/policies-ran-at-login-as-p8testuser/'
@@ -120,7 +120,7 @@ checks:
     lines: 70-76
     text: '#Execute the policies on agent run if the user is logged in'
   probe: |
-    t=$(journalctl -u systemd-logind -o short-unix --no-pager | awk '/New session .* of user p8testuser\./ {print int($1); exit}')
+    t=$(journalctl -u systemd-logind -o short-unix --no-pager | awk '/New session .* of user p8testuser\./ || /New session .* of user .p8testuser. with class .user./ {print int($1); exit}')
     [ -n "$t" ] || { echo "no session"; exit 1; }
     journalctl -t p8testpolicy --until "@$t" -o cat --no-pager | p8_count 'p8test'
     journalctl -t p8testpolicy --since "@$t" -o cat --no-pager | p8_count 'p8test' | sed 's/^[1-9][0-9]*$/after the session: some/'
