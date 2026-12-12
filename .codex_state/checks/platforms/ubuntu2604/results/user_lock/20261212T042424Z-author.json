@@ -1,0 +1,95 @@
+{
+ "class": "user_lock",
+ "role": "author",
+ "at": "20261212T042424Z",
+ "platform": "ubuntu2604",
+ "runner": "d9684700",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "check_file_sha256": "734d9b994c44c9dc01d2192f3f43cb714b5960a8576d3dd3c2d1f465cea04361",
+ "content_sha256": "734d9b994c44c9dc01d2192f3f43cb714b5960a8576d3dd3c2d1f465cea04361",
+ "valid": true,
+ "problems": [],
+ "clean": [
+  {
+   "id": "user-entry-locked-by-hashman",
+   "control": "negative",
+   "rc": 2,
+   "passed": false,
+   "stdout": "",
+   "stderr": "grep: /etc/puppetlabs/code/environments/production/manifests/01_hashman/hashes.pp: No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "exactly-one-entry",
+   "control": "negative",
+   "rc": 2,
+   "passed": false,
+   "stdout": "",
+   "stderr": "grep: /etc/puppetlabs/code/environments/production/manifests/01_hashman/hashes.pp: No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "the-locked-user-is-refused-by-hashman",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-lock/auth.txt: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-samba-hash-is-locked-too",
+   "control": "negative",
+   "rc": 2,
+   "passed": false,
+   "stdout": "",
+   "stderr": "sed: can't read /root/p8test-hashman-smb-before-lock: No such file or directory\ngrep: /etc/puppetlabs/code/environments/production/manifests/01_hashman/hashes_smb.pp: No such file or directory\n",
+   "ok": true
+  }
+ ],
+ "apply": {
+  "rc": 1,
+  "green": false,
+  "node_fresh": true,
+  "tail": "6}e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'\u001b[0m\n\u001b[mNotice: /Stage[main]/Infra_populi::Hashman_base/Package[python3-cracklib]/ensure: created\u001b[0m\n\u001b[mNotice: /Stage[main]/Infra_populi::Hashman_base/Package[python3-setproctitle]/ensure: created\u001b[0m\n\u001b[mNotice: /Stage[main]/Infra_populi::Hashman_base/Package[python3-rsa]/ensure: created\u001b[0m\n\u001b[mNotice: /Stage[main]/Infra_populi::Hashman_base/Package[python3-prettytable]/ensure: created\u001b[0m\n\u001b[1;31mError: '/usr/local/sbin/p8test-create-hashman-user' returned 1 instead of one of [0]\u001b[0m\n\u001b[1;31mError: /Stage[main]/Main/Node[p8lab-puppetserver2604]/Exec[p8test create p8testuser through hashman]/returns: change from 'notrun' to ['0'] failed: '/usr/local/sbin/p8test-create-hashman-user' returned 1 instead of one of [0]\u001b[0m\n\u001b[mNotice: /Stage[main]/Main/Node[p8lab-puppetserver2604]/Infra_populi::User_lock[p8testuser]/Exec[user_lock_p8testuser]: Dependency Exec[p8test create p8testuser through hashman] has failures: true\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Main/Node[p8lab-puppetserver2604]/Infra_populi::User_lock[p8testuser]/Exec[user_lock_p8testuser]: Skipping because of failed dependencies\u001b[0m\n\u001b[0;32mInfo: Node[p8lab-puppetserver2604]: Unscheduling all events on Node[p8lab-puppetserver2604]\u001b[0m\n\u001b[0;32mInfo: Stage[main]: Unscheduling all events on Stage[main]\u001b[0m\n\u001b[mNotice: Applied catalog in 46.48 seconds\u001b[0m\n\nNODE_FRESH: yes (boot 2acde896 of the latest revert, no agent run since)\nERROR: Agent run 1 failed (exit 6).\n\n"
+ },
+ "applied": [],
+ "findings": [],
+ "not_run": [],
+ "outcome": "APPLY_FAILED",
+ "node": "puppetserver2604",
+ "nodes": {
+  "node": {
+   "kind": "puppetserver2604",
+   "dest": "p8lab-puppetserver2604",
+   "boot_id": "2acde896-0ff9-4410-8ca8-8497897c1b19",
+   "snapshot": "P8LAB_PUPPETSERVER2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "puppetserver",
+   "boot_id_at_end": "2acde896-0ff9-4410-8ca8-8497897c1b19",
+   "fresh": true
+  }
+ },
+ "manifest_sha256": "c70efafab06247d4dbfe9f8badfab875e4a5d55dd0b0b49ab79cb66f75046141",
+ "outcomes": [
+  {
+   "outcome": "hashman's pp_auth.py lock marks the user's entry locked, in place (one entry, not a duplicate), and invalidates the user's Samba hash the same way",
+   "checks": [
+    "user-entry-locked-by-hashman",
+    "exactly-one-entry",
+    "the-samba-hash-is-locked-too"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the locked user is refused by hashman's authentication (pp_auth auth, which hashman's web interface and services use), although the password matches the entry under the lock prefix",
+   "checks": [
+    "the-locked-user-is-refused-by-hashman"
+   ],
+   "passed": false
+  }
+ ],
+ "duration_s": 104.1
+}
