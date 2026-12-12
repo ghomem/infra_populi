@@ -251,7 +251,11 @@ def test_expected_run2_events_parse(gen):
     assert {n for n, r in rows.items() if r.expected_run2_events} == {"packages_base", "node_base", "nginx_frontend_domain",
                                                                       "nginx_frontend", "hashman_web", "linux_policies_user",
                                                                       "node_base_domain_desktop", "mariadb_server",
-                                                                      "node_base_desktop", "nginx_frontend_mail"}
+                                                                      "node_base_desktop", "nginx_frontend_mail",
+                                                                      "nginx_static_domain"}  # 26.04 only (HQ 2026-12-12 r1)
+    # first-run convergence on 26.04 (HQ 2026-12-12 ruling 1): each named exactly, on that platform only
+    assert rows["nginx_static_domain"].expected_run2_events == (
+        "ubuntu2604:Concat[/etc/nginx/sites-available/static_https_p8test.example.com.conf]", "ubuntu2604:Service[nginx]")
     assert rows["node_base"].expected_run2_events == ("Exec[apt_update]", "Exec[dnf-makecache]")
     # HQ batch-7 ruling 1: each resource named exactly (the p8testuser fixture's titles), no glob
     tmp = "/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp"

@@ -340,7 +340,9 @@ def test_expected_silent_event_with_a_glob_title_is_green(lab):
     import json
     h = [json.loads(l) for l in (lab.root / "metrics" / "events.jsonl").read_text().splitlines()
          if json.loads(l)["kind"] == "harness"][-1]["data"]
-    assert h["run2_expected"]["own"] == ["Notify[Generated Upstream members for *]"]  # a ref with spaces, whole
+    assert h["run2_expected"]["own"][0] == "Notify[Generated Upstream members for *]"  # a ref with spaces, whole
+    # its 26.04-only refs (HQ 2026-12-12 ruling 1) are listed too, and allow nothing on this (default) platform
+    assert all(r.startswith("ubuntu2604:") for r in h["run2_expected"]["own"][1:])
 
 
 def test_an_event_on_console_and_in_the_report_counts_once(lab):
@@ -438,3 +440,65 @@ def test_zero_coverage_is_green_only_for_a_params_variant_that_declares_nothing(
     agent_runs(lab, *CLEAN)
     proc = lab.run([SCRIPT, "infra_populi::puppet_backup"], env=env)  # no opt-in: still RED
     assert proc.returncode == 1 and "no concrete resources" in proc.stderr
+
+
+# --- first-run convergence (HQ 2026-12-12 ruling 1): a platform-qualified ref and run 3
+NSD = "infra_populi::nginx_static_domain"
+NSD_FILE = "/etc/nginx/sites-available/static_https_p8test.example.com.conf"
+NSD_RUN2 = (f"Notice: /Stage[main]/Main/Node[puppet8node]/Infra_populi::Nginx_static_domain[nginx_static_domain]/"
+            f"Nginx::Resource::Server[static_https_p8test.example.com]/Concat[{NSD_FILE}]/File[{NSD_FILE}]/content: "
+            "content changed '{sha256}aa' to '{sha256}bb'\n"
+            f"Info: Concat[{NSD_FILE}]: Scheduling refresh of Class[Nginx::Service]\n"
+            "Info: Class[Nginx::Service]: Scheduling refresh of Service[nginx]\n"
+            "Notice: /Stage[main]/Nginx::Service/Service[nginx]: Triggered 'refresh' from 1 event\n")
+
+
+def nsd_lab(lab, tmp_path, platform_of_default):
+    import yaml
+    from conftest import TOOLS as T
+    data = yaml.safe_load((T.parent / "lab" / "nodes.yml").read_text())
+    if platform_of_default:  # the default node kind stands in for a kind of that platform
+        data["platforms"][platform_of_default].setdefault("nodes", {})["ubuntu"] = "ubuntu"
+    inv = tmp_path / "nodes-convergence.yml"
+    inv.write_text(yaml.safe_dump(data))
+    params = lab.root / "home" / ".config" / "infra_populi" / "params"
+    params.mkdir(parents=True)
+    (params / f"{NSD}.json").write_text('{"domain": "p8test.example.com", "www_root": "/var/www/p8test"}')
+    lab.world["ssh"].insert(0, {"match": rf"python3 - puppet8node {NSD}$", "stdout":
+                                f"COVERAGE {NSD}: 12 concrete resources (+4 defined-type instances)\n"})
+    return {"HOME": str(lab.root / "home"), "P8_NODES": str(inv)}
+
+
+def test_on_its_platform_a_converging_run_2_gets_a_clean_run_3(lab, tmp_path):
+    env = nsd_lab(lab, tmp_path, "ubuntu2604")
+    agent_runs(lab, {"rc": 2, "stdout": APPLIED}, {"rc": 2, "stdout": NSD_RUN2 + APPLIED}, {"rc": 0, "stdout": APPLIED})
+    proc = lab.run([SCRIPT, NSD], env=env)
+    assert proc.returncode == 0, proc.stderr
+    assert "==> Platform: ubuntu2604" in proc.stdout
+    assert "RUN2_CONVERGENCE: run 2 changed only ubuntu2604's first-run convergence refs" in proc.stdout
+    assert "first-run convergence settled: run 3 clean" in proc.stdout
+
+
+def test_a_run_3_that_changes_again_is_red(lab, tmp_path):
+    env = nsd_lab(lab, tmp_path, "ubuntu2604")
+    agent_runs(lab, {"rc": 2, "stdout": APPLIED}, {"rc": 2, "stdout": NSD_RUN2 + APPLIED},
+               {"rc": 2, "stdout": NSD_RUN2 + APPLIED})
+    proc = lab.run([SCRIPT, NSD], env=env)
+    assert proc.returncode == 1 and "run 3 still applied changes" in proc.stderr.lower()
+    assert "GREEN" not in proc.stdout
+
+
+def test_off_its_platform_the_same_run_2_is_red(lab, tmp_path):
+    env = nsd_lab(lab, tmp_path, None)  # the real inventory: the default node is on the default platform
+    agent_runs(lab, {"rc": 2, "stdout": APPLIED}, {"rc": 2, "stdout": NSD_RUN2 + APPLIED})
+    proc = lab.run([SCRIPT, NSD], env=env)
+    assert proc.returncode == 1 and "not idempotent" in proc.stderr
+    assert "==> Platform: ubuntu2404" in proc.stdout and "RUN2_CONVERGENCE" not in proc.stdout
+
+
+def test_a_failed_agent_run_prints_its_errors(lab):
+    err = "\x1b[1;31mError: /Stage[main]/X/Package[p8test]/ensure: change from 'purged' to 'present' failed\x1b[0m\n"
+    agent_runs(lab, {"rc": 6, "stdout": err + APPLIED})
+    proc = harness(lab)
+    assert proc.returncode == 1
+    assert "Errors logged by agent run 1:\nError: /Stage[main]/X/Package[p8test]/ensure" in proc.stderr
