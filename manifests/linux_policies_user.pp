@@ -1,4 +1,4 @@
-# Puppet 8 migration: per-user Linux policies; exec uses the policy script's existing login check (HQ ruling).
+# Puppet 8 migration: per-user Linux policies; exec uses the policy script's existing login check (HQ ruling). Plus one local change (policy B; rules/local_changes.md): #38: the script's login check and the exec's guard read logind's user state instead of `who`, which on Ubuntu 26.04 (no utmp) prints UIDs.
 # Module dependencies: puppetlabs-stdlib 9.7.0 (file_line).
 # Expected run-2 events: File[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp]; File_line[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp_0]; File_line[/opt/infra-populi/linux-policies/TMP/p8testuser.sh.tmp_1] — upstream resets the temporary script to its header and re-appends policy lines on every run; tidy skips the managed file. Exec[Execute linux policies for: p8testuser] — while the user is logged in, upstream runs the policies on every agent run.
 ### Purpose ########
@@ -73,7 +73,8 @@ define infra_populi::linux_policies_user (
   #Execute the policies on agent run if the user is logged in
   exec { "Execute linux policies for: ${username}" :
     command     => "${policies_script_exec} puppet-agent",
-    onlyif      => "/usr/bin/who | /usr/bin/awk '{print \$1}' | /bin/grep -q '^${username}\$'",
+    # Local change #38: the script's login check, read from logind as the script now does (who prints UIDs on 26.04).
+    onlyif      => "/usr/bin/loginctl show-user ${username} -p State --value 2>/dev/null | /bin/grep -qx -e active -e online",
     user        => $username,
     environment => [ "HOME=/home/${username}" ],
   }

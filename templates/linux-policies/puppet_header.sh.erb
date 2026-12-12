@@ -6,7 +6,10 @@
 # check if the user is logged in
 USERNAME=`whoami`
 SYSLOG_TAG='linuxint-policies'
-who | awk '{print $1}' | grep -q "^$USERNAME\$" && {
+# Local change #38: logind's user state (active or online: the user has a session), not `who`, which on Ubuntu 26.04
+# (no utmp) prints UIDs instead of names.
+USER_STATE=`loginctl show-user "$USERNAME" -p State --value 2>/dev/null || true`
+{ [ "$USER_STATE" = 'active' ] || [ "$USER_STATE" = 'online' ]; } && {
   logger -p local1.notice -t $SYSLOG_TAG "User ${USERNAME} loged in, executing policies"
 } || {
   logger -p local1.notice -t $SYSLOG_TAG "User ${USERNAME} not loged in, skipping policies execution"
