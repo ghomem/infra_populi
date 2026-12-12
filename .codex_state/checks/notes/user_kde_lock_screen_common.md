@@ -9,3 +9,4 @@
 # logged in (every server and every desktop between logins), leaving its note and changing nothing.
 # 2026-11-20, backfill batch 6: first set.
 ```
+# 2026-12-12, local change #37 (rules/local_changes.md): the-script-is-the-modules-file expects the changed file's digest (48648f78543364c603faf7dc64be3a0ee5a647606f2d27100d162de6439b1637); its derived_from keeps the baseline file's sha256, which resolves at the baseline commit.
