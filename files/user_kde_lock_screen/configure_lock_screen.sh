@@ -12,8 +12,11 @@ USERNAME=`whoami`
 export HOME="/home/${USERNAME}"
 
 # Check if the user is loged in
+# Local change #37: logind's user state (active or online: the user has a session), not `who`, which on Ubuntu 26.04
+# (no utmp) prints UIDs instead of names.
 SYSLOG_TAG='linuxint-screenlocker'
-who | awk '{print $1}' | grep -q "^$USERNAME\$" && {
+USER_STATE=`loginctl show-user "$USERNAME" -p State --value 2>/dev/null || true`
+{ [ "$USER_STATE" = 'active' ] || [ "$USER_STATE" = 'online' ]; } && {
   logger -p local1.notice -t $SYSLOG_TAG "User ${USERNAME} loged in, updating screenlock settings if needed"
 } || {
   logger -p local1.notice -t $SYSLOG_TAG "User ${USERNAME} not loged in, skipping screenlock settings update"
