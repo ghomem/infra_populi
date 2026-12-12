@@ -169,3 +169,5 @@ The pass continues through these; each is escalated here in full and listed in t
   reproduced: run 2's only diff is `+  http2 off;` in the static_https server).
   nginx_frontend_domain (20261212T041230Z, APPLY_FAILED in the base, prod and dyn runs, run 2 changing the
   https_www server's file only: the same define whose diff nginx_frontend's reproduction showed).
+  hashman_web (20261212T062230Z, APPLY_FAILED: it declares nginx_frontend, and run 2 changes the default and https_www
+  servers' files, as in nginx_frontend's reproduction).
