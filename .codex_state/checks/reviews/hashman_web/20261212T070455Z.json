@@ -1,0 +1,53 @@
+{
+ "class": "hashman_web",
+ "at": "20261212T070455Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-password-strength-api-answers-through-nginx: httpserver.py.erb:230-239 returns TECH_OK ('OK', line 38) when checkstr_pwd and checkpw accept the password, else TECH_ERR ('NOK'); the probe POSTs a strong whitelisted password (symbol, digit, letters, length 11 >= minpasswordlen 6) to /checkpwd through nginx from the peer and expects exactly OK; the mismatch varies only the password to the weak 'abcdef', which must flip the answer to NOK, and it failed as required",
+  "a-help-request-and-a-password-mail-leave-through-the-relay: postfix_smtp_node main.cf:53 sets relayhost = <relayhost>:<relayport>; with hashman's reqhelp (httpserver.py.erb:213-221, reqhelp_email to SUPPORT_TEAM) and the non-SILENT useradd (pp_auth.py.erb:211-216, mailnotif) handing mail to the local postfix (mailutils.py.erb:68 smtplib 127.0.0.1), the effect reads the queue (empty) and the postfix/smtp journal after the noted cursor for relay=mailserver.mycompany.com[...]:587 status=sent, i.e. the result of the action, not its own output; mutates declares the /etc/hosts pin, the OUTPUT fence, the resolv.conf switch, the queue flush, the help request and the p8hashmail user",
+  "other-machines-reach-hashman-only-through-nginx: hashman_web.pp:186-188 gives nginx_frontend the single backend 127.0.0.1:8080, and httpserver.py.erb:27-28 builds TITLE from customname and company (lab Hiera: Hashman, My Company); from the peer the probe finds 8080 refused and the index title 'Hashman @ My Company' over HTTPS through nginx; the mismatch varies only the path to a stylesheet without a title, so the title must come from the backend's index route, and it failed as required",
+  "whole set read: no invariants; every mutating check declares its change (node file p8test-hashman-client.pp on the master-role node under review, peer postfix/dovecot stand-in relay, lab key pair, unit rebind) and its effect reads resulting state (hashes.pp records, crypt verification, PAM via pamtester on the peer after its agent run, ss listeners, postfix journal, the peer mailbox, openssl dgst -verify of the returned signature); the browser check's effect is its page transcript, but the state it claims is read independently by the-record-holds-the-new-password and the-client-accepts-the-new-password-after-its-agent-run; no probe reaches a host other than the node and its declared peer",
+  "purpose covered: Purpose matches the baseline manifest and templates: Flask/gunicorn portal behind nginx_frontend over HTTPS, login and self-service password change via pp_auth.py writing the 01_hashman database that catalogs hand to nodes. Tested end to end in my run (ALL_PASS, clean phase all negatives failed): unit enabled and running bound to 127.0.0.1:8080 only (local change #2) and the old 0.0.0.0 unit rebound by the next agent run; 8080 refused from the peer while nginx serves the portal over TLS; logos copied from the Hiera paths (else arms 117-126/138-147, the lab Hiera's values); admin useradd/unlock/printinfo and the printed role line compiled for a client; a real browser login and password change through nginx; the database record holding only the new password; the peer accepting it via PAM after its agent run; /checkpwd OK/NOK; help request and useradd mail leaving through the relay and arriving in the peer mailbox; /sign and /verify with openssl confirmation. Uncovered row: server-side (and the client-side timer in next.html.erb:210, also gated on session_expiration) session expiry is off under the default and is a Hiera key (hashman_web.pp:36 lookup), which a variant run cannot vary; honest, lifted by the stated capability. OS BRANCHES: none in the manifest or templates. PARAMETERS: no run's fixture sets one; letsencrypt_certificate is only passed through to nginx_frontend. Noted, not a gap: the default-logo arms (if branches 107-116/128-137, module-shipped logos when hashman::companylogo is unset) are not taken under the lab Hiera, which a run cannot vary either; they are cosmetic and production sets the keys per the documented site practice (documentation_list row 5); an uncovered row naming them would be more complete."
+ ],
+ "review_s": 566.4,
+ "check_file_sha256": "7e1160c779bcd2b396613c878e3566a965bd1d5d560b51a6f1107bc78c47f5de",
+ "content_sha256": "7e1160c779bcd2b396613c878e3566a965bd1d5d560b51a6f1107bc78c47f5de",
+ "reviewer_result": "20261212T065529Z-reviewer",
+ "author_result": "20261212T064452Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver",
+   "dest": "p8lab-puppetserver",
+   "boot_id": "4f6795c0-340a-4f73-b7f5-843fb7900ed0",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "4f6795c0-340a-4f73-b7f5-843fb7900ed0",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "4e157ec0-add4-423f-9a09-d1dfe8105af9",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "4e157ec0-add4-423f-9a09-d1dfe8105af9",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
