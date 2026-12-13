@@ -1,0 +1,276 @@
+{
+ "class": "nginx_static_domain",
+ "at": "20261213T020729Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "https-no-directory-listing: line 303 passes $autoindex to the https server; with allow_directory_listing at its default false (lines 118-121: autoindex off) the document root without an index file answers 200/403 and never 'Index of /'; the mismatch's 404 path cannot satisfy 200|403",
+  "prod-the-domain-still-redirects-to-https: lines 252-260 declare the main_redirector on http_port with server_name $redirect_names ([domain] for redirect_to_https without www) returning $redirect_string (301 https://domain$request_uri); under the prod fixture the default server takes other hosts, so Host p8test.example.com must get 301 https://p8test.example.com/p8/phase3 and another host (mismatch) the 404",
+  "server-cipher-order-and-dh-group: lines 94-95 set ssl_prefer_server_ciphers on and ssl_dhparam /etc/nginx/dhparams.pem (nginx_base dh_params_bits 2048); the server's cipher prefix starts with DHE-RSA-AES128-GCM-SHA256, so a client preferring ECDHE-RSA-AES128-GCM-SHA256 gets the DHE suite with a 2048-bit DH temp key; offering ECDHE only (mismatch) cannot produce it",
+  "purpose covered: Purpose (static content for a domain over nginx with the redirect and TLS options) matches the define's header and code. Base run (ubuntu, ssl+manage_ssl+redirect_to_https): nginx -t, the HTTP->HTTPS 301 keeping path/query, www_root served byte for byte, no directory listing, the served cert is the prefix bundle and verifies by name, TLS 1.2 only, server cipher order with the 2048-bit DH group, prime256v1. prod variant: default server 404s other hosts over HTTP and HTTPS, Let's Encrypt-shaped .pem/-key.pem files served, domain still redirected. rhel variant on rhel9: the RedHat arm's /etc/pki/tls/private key actually used in the handshake and www_root served. Both OS arms exercised, all 9 run parameters shown in effect. Left out honestly: parameter variants no production node sets (accepted_gap row: www redirect, redirect_default, listing, whitelist, TLS overrides, servers_create, adhoc_configs, ports) and a real ACME-issued certificate (capability: ACME endpoint in the lab). My run: all checks pass on base, prod and rhel, no findings."
+ ],
+ "review_s": 772.1,
+ "check_file_sha256": "3bae7fa7c0052e8d8766d4ed829e6167e02b35f9390d9524603a088c6d24acaf",
+ "content_sha256": "3bae7fa7c0052e8d8766d4ed829e6167e02b35f9390d9524603a088c6d24acaf",
+ "reviewer_result": "20261213T015437Z-reviewer",
+ "author_result": "20261213T002501Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "e41ce60e-01de-47df-a72b-f98e57e72c6d",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "e41ce60e-01de-47df-a72b-f98e57e72c6d",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/nginx_static_domain.pp",
+   "lines": "63-67",
+   "arm": "case $::facts['os']['family']: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-https-is-served-with-the-key-from-pki-tls-private (rhel run on rhel9)",
+    "exercised: check on-redhat-https-serves-www-root (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/nginx_static_domain.pp",
+   "lines": "67-71",
+   "arm": "case $::facts['os']['family']: default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check served-certificate-is-the-bundle (base run on ubuntu)",
+    "exercised: check https-name-verifies (base run on ubuntu)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "domain",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: nginx-config-valid",
+    "effect: http-redirects-to-https-same-host",
+    "effect: https-serves-www-root",
+    "effect: https-no-directory-listing",
+    "effect: served-certificate-is-the-bundle",
+    "effect: https-name-verifies",
+    "effect: tls12-only",
+    "effect: server-cipher-order-and-dh-group",
+    "effect: ecdh-curve-prime256v1"
+   ]
+  },
+  {
+   "param": "www_root",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: nginx-config-valid",
+    "effect: https-serves-www-root",
+    "effect: https-no-directory-listing",
+    "effect: served-certificate-is-the-bundle",
+    "effect: https-name-verifies",
+    "effect: tls12-only",
+    "effect: server-cipher-order-and-dh-group",
+    "effect: ecdh-curve-prime256v1"
+   ]
+  },
+  {
+   "param": "static_sslprefix",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: served-certificate-is-the-bundle",
+    "effect: https-name-verifies"
+   ]
+  },
+  {
+   "param": "ssl",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: https-serves-www-root",
+    "effect: served-certificate-is-the-bundle",
+    "effect: https-name-verifies"
+   ]
+  },
+  {
+   "param": "manage_ssl",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: served-certificate-is-the-bundle",
+    "effect: https-name-verifies"
+   ]
+  },
+  {
+   "param": "redirect_to_https",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: nginx-config-valid",
+    "effect: http-redirects-to-https-same-host",
+    "effect: https-name-verifies"
+   ]
+  },
+  {
+   "param": "letsencrypt_certificate",
+   "run": "prod",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: prod-an-unknown-host-gets-404-from-the-default-server",
+    "effect: prod-serves-the-letsencrypt-shaped-files",
+    "effect: prod-the-domain-still-redirects-to-https"
+   ]
+  },
+  {
+   "param": "server_default_create",
+   "run": "prod",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: prod-an-unknown-host-gets-404-from-the-default-server",
+    "effect: prod-serves-the-letsencrypt-shaped-files",
+    "effect: prod-the-domain-still-redirects-to-https"
+   ]
+  },
+  {
+   "param": "www_root",
+   "run": "rhel",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: on-redhat-https-is-served-with-the-key-from-pki-tls-private",
+    "effect: on-redhat-https-serves-www-root"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/nginx_static_domain.pp:63-67",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-https-is-served-with-the-key-from-pki-tls-private",
+    "observes": "on rhel9 nginx -T names /etc/pki/tls/private/p8test.key as ssl_certificate_key and the certificate served over HTTPS carries that key's public key (the RedHat arm's ssl_private_dir in effect)"
+   }
+  },
+  {
+   "item": "branch manifests/nginx_static_domain.pp:67-71",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "https-name-verifies",
+    "observes": "on ubuntu the HTTPS handshake completes and verifies as p8test.example.com against the bundle, which needs nginx to load the key the default arm places at /etc/ssl/private/p8test.key"
+   }
+  },
+  {
+   "item": "param base domain",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "http-redirects-to-https-same-host",
+    "observes": "HTTP for Host p8test.example.com is answered 301 https://p8test.example.com/p8/phase3?q=1, the domain in the redirect target"
+   }
+  },
+  {
+   "item": "param base www_root",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "https-serves-www-root",
+    "observes": "a file of /var/www/html is served over HTTPS byte for byte (sha256 equal)"
+   }
+  },
+  {
+   "item": "param base static_sslprefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "served-certificate-is-the-bundle",
+    "observes": "the certificate served on 443 has the fingerprint of /etc/ssl/certs/p8test.nginx.bundle.crt, the prefix-named bundle"
+   }
+  },
+  {
+   "item": "param base ssl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "https-serves-www-root",
+    "observes": "the HTTPS server exists and serves www_root content on 443 (https_ensure present because ssl is true)"
+   }
+  },
+  {
+   "item": "param base manage_ssl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "https-name-verifies",
+    "observes": "the bundle ssl_nginx_domain installs verifies the served chain and name; without manage_ssl no cert/key would exist and the handshake fails (it fails on the clean node)"
+   }
+  },
+  {
+   "item": "param base redirect_to_https",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "http-redirects-to-https-same-host",
+    "observes": "plain HTTP answers 301 to https://<domain> keeping path and query, the main_redirector the parameter creates"
+   }
+  },
+  {
+   "item": "param prod letsencrypt_certificate",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-serves-the-letsencrypt-shaped-files",
+    "observes": "nginx uses /etc/ssl/certs/p8test.nginx.bundle.pem and /etc/ssl/private/p8test-key.pem, and the served certificate's fingerprint equals the .pem bundle's"
+   }
+  },
+  {
+   "item": "param prod server_default_create",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-an-unknown-host-gets-404-from-the-default-server",
+    "observes": "an unknown Host gets 404 over HTTP and HTTPS from the default server, while the domain itself still redirects (mismatch)"
+   }
+  },
+  {
+   "item": "param rhel www_root",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "on-redhat-https-serves-www-root",
+    "observes": "on rhel9 a file of /usr/share/nginx/html is served over HTTPS byte for byte"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
