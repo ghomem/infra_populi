@@ -48,7 +48,8 @@ checks:
     rc: 0
     stdout: \A-P OUTPUT DROP\n\Z
 - id: related-established-dns-ntp-accepted
-  what: OUTPUT accepts RELATED/ESTABLISHED, DNS (udp/53) and NTP (udp/123)
+  what: 'OUTPUT accepts RELATED/ESTABLISHED replies of every protocol (rule 149, proto all by local change #43), DNS
+    (udp/53) and NTP (udp/123)'
   control: negative
   derived_from:
   - path: manifests/firewall_addon_hosting.pp
@@ -62,7 +63,7 @@ checks:
     iptables -S OUTPUT | grep -E -- '--comment "(149|150|151) ' | sed -E 's/ -m comment --comment "[^"]*"//'
   expect:
     rc: 0
-    stdout: \A-A OUTPUT -p tcp -m state --state RELATED,ESTABLISHED -j ACCEPT\n-A OUTPUT -p udp -m udp --dport 53 -j ACCEPT\n-A
+    stdout: \A-A OUTPUT -m state --state RELATED,ESTABLISHED -j ACCEPT\n-A OUTPUT -p udp -m udp --dport 53 -j ACCEPT\n-A
       OUTPUT -p udp -m udp --dport 123 -j ACCEPT\n\Z
 - id: master-rule-follows-the-nodes-resolution
   what: the ruled rule 152 accepts tcp/8140 to exactly the address the node resolves for the server it is configured to use

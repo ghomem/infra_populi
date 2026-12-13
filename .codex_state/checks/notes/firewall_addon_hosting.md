@@ -12,3 +12,7 @@
 # Correction round 1, 2026-11-21 (review 20261121T000538Z, purpose): purge => true exercised (an unmanaged OUTPUT rule
 # inserted before the agent run is gone after it); the purpose says IPv4 (the class leaves ip6tables alone).
 ```
+# 2026-12-13, local change #43 (HQ 2026-12-13 (3) ruling 6): rule 149 now carries proto all, so iptables lists it with no
+# protocol (`-A OUTPUT -m state --state RELATED,ESTABLISHED -j ACCEPT`); related-established-dns-ntp-accepted expects
+# that (its first after-runs, 26.04 20261213T215850Z and 24.04 20261213T220945Z, failed only on the old `-p tcp`, with
+# dns-still-resolves and ntp-still-answers passing on 26.04 for the first time).
