@@ -1,6 +1,7 @@
-# Puppet 8 migration: release-0.9.10 manifest, plus one local change (policy B, HQ batch-10 ruling 6; rules/local_changes.md #2): the backend binds 127.0.0.1:8080, nginx's only upstream, and the unit file notifies the service so a running master is rebound.
+# Puppet 8 migration: release-0.9.10 manifest, plus two local changes (policy B; rules/local_changes.md #2, #40): the backend binds 127.0.0.1:8080, nginx's only upstream, and the unit file notifies the service so a running master is rebound (#2, HQ batch-10 ruling 6); the recursive copy of the web code leaves gunicorn's control socket alone, which gunicorn 25 (Ubuntu 26.04) creates in that directory (#40, HQ 2026-12-13 ruling 1).
 # Module dependencies: none of its own; through infra_populi::nginx_frontend: puppet-nginx 8.4.0 (nginx::resource::*), puppetlabs-host_core 1.3.0 (vendored with Puppet 8.24.2; host).
 # Expected run-2 events: Notify[Generated Upstream members for *] — declared by the infra_populi::nginx_frontend_domain that the infra_populi::nginx_frontend this class declares declares (baseline `notify { ...: loglevel => 'debug' }`); a notify reports its message on every run.
+# Expected run-2 events: ubuntu2604:Concat[/etc/nginx/sites-available/default.conf]; ubuntu2604:Concat[/etc/nginx/sites-available/https_www.puppet.example.com.conf]; ubuntu2604:Service[nginx] — on Ubuntu 26.04 only (HQ 2026-12-12 ruling 1), first-run convergence: the infra_populi::nginx_frontend this class declares renders `http2 off;` in its SSL servers once puppet-nginx 8.4.0's nginx_version fact exists (run 2; init.pp:447, server_ssl_settings.erb:4-5), and nginx reloads; run 3 is clean.
 ### Purpose ########
 # This class provides the web interface to Hashman
 
@@ -62,6 +63,9 @@ class infra_populi::hashman_web (
     ensure  => directory,
     source  => 'puppet:///modules/infra_populi/hashman/httpserver',
     recurse => true,
+    # Local change #40 (HQ 2026-12-13 ruling 1): gunicorn 25 (Ubuntu 26.04) opens its control socket gunicorn.ctl (0600)
+    # in its working directory, this tree; managed, it got 0644 and restarted hashman on every agent run
+    ignore  => ['gunicorn.ctl'],
     mode    => '0644',
     owner   => 'root',
     group   => 'root',
