@@ -1,0 +1,121 @@
+{
+ "schema": 1,
+ "class": "openvpn_nm_connection",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-13T02:51:25Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "fd4a5be3b561",
+ "migrate_subject": "P8: migrate infra_populi::openvpn_nm_connection",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit fd4a5be3b561; 4 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "3 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/openvpn_nm_connection.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `openvpn_nm_connection Done [from: release-0.9.10; upstream defect fixed: fqdn_rand_uuid replaced by stdlib fqdn_uuid; local changes: #39; mock-apply: p8test_vpn_ca synthetic CA file]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims [('puppetlabs-stdlib', '9.7.0')] match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 3 catalog events; COVERAGE infra_populi::openvpn_nm_connection: 2 concrete resources (+1 defined-type instances)"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A manifest :1-2: the 2-line migration header (purpose, local change #39, puppetlabs-stdlib 9.7.0); comment only",
+   "DIFF A manifest :30-31 (baseline :28-29): fqdn_rand_uuid($connection_name) -> fqdn_uuid($connection_name), the same seed argument: exactly the ruled upstream-defect change (upstream_defects.md, HQ ck1 ruling 3); the added comment line above it is comment only, no baseline comment removed",
+   "DIFF A manifest :33-39 (new, before the file resource): local change #39, $data_ciphers = unique(['AES-256-GCM','AES-128-GCM','CHACHA20-POLY1305',$cipher]).join(':') only when os.name == Ubuntu and versioncmp(os.release.major,'24.04') > 0, else undef, with a 3-line comment; exactly the row's 'on Ubuntu after 24.04 ... each once'; on 24.04 and earlier and on non-Ubuntu it is undef; the file resource, its attributes, the exec and the parameters are unchanged",
+   "DIFF A template connection_file.erb after baseline :13: '<% if @data_ciphers -%>data-ciphers=<%= @data_ciphers %><% end -%>', the row's template half: with undef the rendered profile is byte-identical to the baseline's; minimal for row #39's failing check the-server-accepted-the-user (26.04 client offered IV_CIPHERS without AES-256-CBC); records confirms the row's after-check passed on the current code",
+   "DIFF B (re-migration fd4a5be3b561): replaces the earlier migrated content (header line 1 extended, $data_ciphers block and template lines added); the earlier content's header + fqdn_uuid are carried unchanged and DIFF A carries the whole claim; no ignored migrate commits",
+   "check note: the first check run (draft 20261213T024900Z) had fixtures=error, the gnome node's NIC/account read failing before the harness's revert had booted it; a second full check run (draft 20261213T025049Z, the one recorded) read the node (enp0s3, enp0s8) with fixtures=ok and identical diffs; params use p8testuser and 203.0.113.50"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 14,
+  "removed": 1,
+  "non_comment_changes": 9,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: configure NetworkManager OpenVPN connections; UUID function per HQ ck1 ruling 3. Plus one local change (policy B; rules/local_changes.md): #39: on Ubuntu after 24.04 the profile adds the configured cipher to OpenVPN 2.7's default data-ciphers.",
+  "# Module dependencies: puppetlabs-stdlib 9.7.0."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 3,
+  "coverage": [
+   "COVERAGE infra_populi::openvpn_nm_connection: 2 concrete resources (+1 defined-type instances)"
+  ],
+  "revert": {
+   "node": "gnome",
+   "snapshot": "P8LAB_GNOME_BASELINE_v1",
+   "total_s": 33.765,
+   "master_check_s": 0.335,
+   "poweroff_s": 0.687,
+   "restore_s": 0.412,
+   "boot_to_ssh_s": 9.372,
+   "apt_update_s": 22.605,
+   "verify_s": 0.354,
+   "nic1_rx_bytes": 9090905,
+   "apt_mirror": "primary",
+   "apt_proxy": "DIRECT (the lab cache failed)"
+  },
+  "log": ".codex_state/logs/reviews/openvpn_nm_connection.20261213T024936Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": null
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "gnome",
+ "mock_apply": "p8test_vpn_ca synthetic CA file (node fixture p8test_vpn_ca: behaviour NOT verified)",
+ "node_fixture": {
+  "name": "p8test_vpn_ca",
+  "header": [
+   "# MOCK-APPLY node fixture `p8test_vpn_ca` (HQ 2026-10-27 ruling 7; HQ batch-8 ruling 5) for openvpn_nm_connection. The",
+   "# define requires File[$ca_crt] (openvpn_nm_connection.pp:36) but never declares it: production delivers the VPN's CA",
+   "# certificate to desktops elsewhere (no class of the code tree declares it; 0 production node statements). This declares",
+   "# that file from the lab master's throwaway p8test PKI (extra_files/openvpn/keys/ca.crt, master_fixtures.sh pki) at the",
+   "# path the params fixture hands the define. The connection's behaviour against a real VPN server is NOT verified by a",
+   "# GREEN with it.",
+   "# Lifted by: a class or node definition that ships the VPN CA to desktops (none in the code tree)"
+  ],
+  "resources": [
+   "file[/etc/p8test-vpn]",
+   "file[/etc/p8test-vpn/ca.crt]"
+  ],
+  "scope_evidence": "p8test_vpn_ca (.codex_state/tools/tests/fixtures/node/p8test_vpn_ca.pp) declares file[/etc/p8test-vpn] (root directory 0755) and file[/etc/p8test-vpn/ca.crt] (root 0644 from puppet:///extra_files/openvpn/keys/ca.crt, the lab's throwaway p8test PKI): the CA file the define requires through File[$ca_crt] (manifest :47) at the params fixture's ca_crt path /etc/p8test-vpn/ca.crt; within its stated stand-in (production ships the VPN CA elsewhere); it touches neither the NetworkManager connection file nor the reload exec the define declares, nor anything else"
+ }
+}
