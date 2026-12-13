@@ -30,3 +30,11 @@ Recommended: 1. It restores the baseline's meaning of the parameter. The class i
 Two corrections of the set before this finding, both in checks/notes/openvpn_nm_connection.md: the profile's local user
 created as an account (NetworkManager 1.54 looks it up), and the cipher check reading the offered list instead of one exact
 line (it showed the list above).
+
+## 2026-12-13: resolved by local change #39 (HQ 2026-12-12 ruling 2)
+- Ruled: add the configured cipher to what the client offers, not as the only one.
+- On Ubuntu after 24.04 the profile carries `data-ciphers=AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305:<cipher>`;
+  NetworkManager-openvpn 1.12.5 passes it on. The 26.04 client now offers
+  `IV_CIPHERS=AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305:AES-256-CBC` (20261213T022628Z-author); 24.04 still offers
+  `IV_CIPHERS=AES-256-CBC` (20261213T023532Z-author).
+- Reviews PASS: Phase 1 20261213T025125Z, 26.04 20261213T030052Z, 24.04 20261213T030934Z.
