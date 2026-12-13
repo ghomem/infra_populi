@@ -26,6 +26,23 @@ outcomes:
   from: templates/shares/unmount-shares.sh.erb:1-15
   checks:
   - the-unmount-script-unmounts-it
+- outcome: run a second time while its share is mounted, the mount script says the share is already mounted and leaves
+    it as it is
+  from: templates/shares/shares.sh.erb:22-34, 100-110
+  uncovered:
+    why: the set runs the mount script once, on a share that is not mounted; the review of 2026-12-13 (24.04) named this
+      path as one the lab can exercise by running the script twice
+    accepted: 'Salatiel, HQ 2026-12-13 ruling 5: accepted as a gap, left untested; the class is not used in production'
+    evidence: '{{SITE:fleet-usage}}: no production node statement declares mount_shares_desktop'
+- outcome: a share with a domain mounts with that domain, and a share with no cifs_version mounts with CIFS 1.0
+  from: templates/shares/shares.sh.erb:4, 55-57, 118-122
+  uncovered:
+    why: 'share data variants the fixture does not use: its one share has no domain and cifs_version 3.0 (the review of
+      2026-12-13 named both)'
+    accepted_gap:
+    - shares
+    evidence: '{{SITE:fleet-usage}}: no production node statement declares mount_shares_desktop, so no production share
+      list sets either'
 - outcome: symlinks to the mounts, and the cache and delay options
   from: manifests/mount_shares_desktop.pp:5
   uncovered:
