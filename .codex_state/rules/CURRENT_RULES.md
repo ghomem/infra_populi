@@ -2,7 +2,10 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-183 entries; 6 marked superseded (in whole or part); newest first.
+184 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-13 — HQ 2026-12-12 rulings 4, 5 and 7: recorded
+- (no numbered/Rule/Decision lines; read the entry)
 
 ## 2026-12-12 — first-run convergence: platform-qualified expected run-2 events, and run 3 (HQ 2026-12-12 ruling 1)
 - (no numbered/Rule/Decision lines; read the entry)

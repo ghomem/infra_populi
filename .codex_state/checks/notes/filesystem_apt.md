@@ -69,3 +69,4 @@ made pending. The observation went to escalations/filesystem_apt.behaviour.md fo
 #   apt_surface_list) get their accepted_gap row now (Salatiel, HQ 2026-12-09 ruling 5).
 # - the pre-24.04 libopenscap8 arm is not changed here: its open row waits on HQ 2026-12-09 (2) ruling 3 (the 18.04/22.04
 #   entries, decided from production's OS counts).
+# 2026-12-13, HQ 2026-12-12 ruling 5: an open row for the pre-24.04 openscap arm (baseline :123-126, local change 29's :127-130), lifted by the planned, not built kind ubuntu2204; it says that by version number RHEL 9 would take the arm too, while no composite declares the class on RedHat. os_branches: 4 arms, 0 NOT COVERED.

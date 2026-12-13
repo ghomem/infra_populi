@@ -13,3 +13,4 @@
 # common.yaml, first in the hierarchy; the p8test_fixtures.yaml keys of the same names come after it and never win).
 # Probes run as root, so the mysql client authenticates as root@localhost through /root/.my.cnf (puppetlabs-mysql).
 ```
+# 2026-12-13, HQ 2026-12-12 ruling 5: an open row for the 18.04 client package (:68-71), lifted by the planned, not built kind ubuntu1804; the-users-log-in-with-their-grants also cites the libmariadb3 arm (:72-75): its logins from the node's own client authenticate ed25519 users, which is what that package is for. os_branches: 2 arms, 0 NOT COVERED.

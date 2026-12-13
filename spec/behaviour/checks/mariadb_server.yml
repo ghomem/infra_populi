@@ -38,6 +38,14 @@ outcomes:
   from: manifests/mariadb_server.pp:5-12, 53
   checks:
   - another-host-logs-in-over-tls
+- outcome: on Ubuntu 18.04 the client package for ed25519 logins is libmariadbclient18 (every other release
+    takes libmariadb3, shown in effect by the-users-log-in-with-their-grants)
+  from: manifests/mariadb_server.pp:68-71
+  uncovered:
+    why: no lab node runs Ubuntu 18.04; the planned kind ubuntu1804 is an inventory entry, not built (HQ 2026-12-12
+      ruling 5)
+    lifted_by: ubuntu1804
+    evidence: '{{SITE:node-inventory}}: ubuntu1804 has status planned and no baseline snapshot'
 - outcome: custom mysqld or mariadb options, certificates not generated, a single user or none
   from: manifests/mariadb_server.pp:30-37, 89
   uncovered:
@@ -214,6 +222,9 @@ checks:
   - path: manifests/mariadb_server.pp
     lines: '149'
     text: privileges => ['SELECT','SHOW VIEW'], table => '*.*'
+  - path: manifests/mariadb_server.pp
+    lines: 72-75
+    text: $client_pkg_name = 'libmariadb3'
   mutates: 'six TCP logins to 127.0.0.1:3306; as p8test_mrw creates and drops the database p8test_mrwdb, as p8test_mro one
     refused CREATE DATABASE; the server records them in its data directory (/var/lib/mysql: system tables, logs); the answers
     go to /run/p8test-mariadb/answers.txt'

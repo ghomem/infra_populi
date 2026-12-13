@@ -82,11 +82,24 @@ LIFT_GROUPS = [
 OTHER_GROUP = "other (no group matches: add one to LIFT_GROUPS)"
 
 
+PLANNED_GROUP = "a node kind the lab plans but has not built (HQ 2026-12-12 ruling 5)"
+
+
+def planned_kinds() -> set[str]:
+    """The node kinds of nodes.yml with status planned (inventory entries, not built)."""
+    import os  # noqa: PLC0415
+    path = Path(os.environ.get("P8_NODES") or Path(__file__).resolve().parents[1] / "lab" / "nodes.yml")
+    nodes = (yaml.safe_load(path.read_text()) or {}).get("nodes") or {} if path.is_file() else {}
+    return {k for k, n in nodes.items() if (n or {}).get("status") == "planned"}
+
+
 def lift_group(row: dict) -> str:
     """The group of what would lift an open row (HQ 2026-12-01 item 5)."""
     if row.get("accepted_gap"):
         return "Salatiel's acceptance (parameter variants production does not use)"
     lifted = row.get("lifted_by") or ""
+    if lifted.strip() in planned_kinds():
+        return PLANNED_GROUP
     for name, pattern in LIFT_GROUPS:
         if re.search(pattern, lifted, re.I):
             return name

@@ -51,6 +51,16 @@ outcomes:
   - method-0-installs-no-relevant-updates-script
   - no-kernel-and-a-custom-surface-list
   - the-no-kernel-job-lists-no-kernel-package
+- outcome: on Ubuntu before 24.04 the openscap package is libopenscap8 (the else arm of local change 29; at the baseline
+    the else arm of the 24.04 test)
+  from: manifests/filesystem_apt.pp:123-130
+  uncovered:
+    why: no lab node runs Ubuntu before 24.04; the planned kind ubuntu2204 is an inventory entry, not built (HQ
+      2026-12-12 ruling 5). By version number alone RHEL 9 would take the arm too, but no composite declares this
+      apt class on RedHat (node_base declares it only outside its RedHat branch)
+    lifted_by: ubuntu2204
+    evidence: '{{SITE:node-inventory}}: ubuntu2204 has status planned and no baseline snapshot; node_base.pp declares
+      filesystem_apt in the else of `if $os_family == ''RedHat''`'
 - outcome: the parameter variants production does not use, in effect beyond their rendering (relevant_updates_method 0,
     relevant_updates_no_kernel true, a custom apt_surface_list)
   from: manifests/filesystem_apt.pp:12-18, 52-61

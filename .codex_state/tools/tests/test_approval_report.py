@@ -216,3 +216,14 @@ def test_each_other_platform_gets_its_own_column_and_line(tmp_path, monkeypatch)
     assert "| class | prod | node | behaviour | 26.04 | proven |" in text
     assert "- **Behaviour on 26.04:** pass — rhel: not run on this platform" in text
     assert "- Behaviour on 26.04 (its own runs and reviews; HQ 2026-12-02 ruling 4): 1 pass." in text
+
+
+def test_an_open_row_lifted_by_a_planned_kind_has_its_own_group(tmp_path, monkeypatch):
+    """HQ 2026-12-12 ruling 5: planned, not built kinds (ubuntu1804, ubuntu2204) lift open rows; the table names them."""
+    import approval_report as a  # noqa: PLC0415
+    from conftest import planned_inventory  # noqa: PLC0415
+    monkeypatch.setenv("P8_NODES", planned_inventory(tmp_path))
+    assert a.lift_group({"lifted_by": "future"}) == a.PLANNED_GROUP  # conftest's synthetic planned kind
+    assert a.lift_group({"lifted_by": "rhel9"}) == a.OTHER_GROUP  # an active kind is not a planned one
+    monkeypatch.delenv("P8_NODES")
+    assert a.lift_group({"lifted_by": "ubuntu2204"}) == a.PLANNED_GROUP  # the real inventory's

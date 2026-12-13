@@ -3814,3 +3814,17 @@ needs its own rhel variant, or whether the dependency's set covers it.
     allowed in run 3, four runs refused);
   - test_gen_migration_order: an unknown platform is refused;
   - test_harness_platform: kinds to platforms on the real inventory.
+
+## 2026-12-13 — HQ 2026-12-12 rulings 4, 5 and 7: recorded
+- **Ruling 4:** #38's edit of linux_policies_user's ruled exec guard (class_rulings.txt line 9: the `onlyif` now reads
+  logind's user state, as the policy script's own login check does) is confirmed.
+- **Ruling 5:** nodes.yml gains two planned, not built kinds, ubuntu1804 and ubuntu2204 (inventory entries only; building
+  one is Salatiel's). The open rows that name them: mariadb_server's 18.04 client package (:68-71) and filesystem_apt's
+  pre-24.04 openscap package (baseline :123-126, local change 29's :127-130). The re-runs no longer wait on the
+  production counts. mariadb_server's libmariadb3 arm (:72-75) is cited by its local login check, which authenticates
+  ed25519 users through the node's own client. os_branches then shows 0 NOT COVERED for both classes.
+  - approval_report.py: an open row lifted by a planned kind has its own lift group ("a node kind the lab plans but has
+    not built"); the standing test that every open row has a group found the two rows otherwise. Test:
+    test_an_open_row_lifted_by_a_planned_kind_has_its_own_group.
+- **Ruling 7:** cutover list row 17: Ubuntu 26.04 keeps no login records, so the monitoring repository's readers of
+  who, w or last need #37's change.
