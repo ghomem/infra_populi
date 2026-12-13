@@ -225,3 +225,12 @@ The pass continues through these; each is escalated here in full and listed in t
   equally sound and keeps the code tree free of runtime files; it needs a unit change and a new runtime directory.
 - **Meanwhile:** hashman_web stays blocked on 26.04, now by this item (its item-8 part would be covered by ruling 1 like
   nginx_frontend's, which it declares).
+- **HQ 2026-12-12 ruling 3, round 3 run:** the kdialog stand-in (password prompt, error box, unmount message). Author runs
+  ALL_PASS on both platforms (26.04 20261213T031801Z, 24.04 20261213T032519Z). The 24.04 review FAILED
+  (checks/reviews/mount_shares_desktop/20261213T033635Z), purpose gap, on a new item: the mount script's "already
+  mounted, will not remount" path (shares.sh.erb:100-110, check_mount at 22-34), which the lab can exercise by running
+  the script twice; and two share-data variants the table does not list (a share's `domain`, lines 118-122, and an
+  empty cifs_version falling back to 1.0, lines 4 and 55-57). The kdialog row is closed.
+- **As ruled, the set goes to the approval report as it stands:** 26.04 author run ALL_PASS (its last 26.04 review,
+  20261212T135927Z, PASS, predates round 3 and is now stale; no new 26.04 review was run, since the set will not
+  change), 24.04 review FAIL on the gap above.
