@@ -460,3 +460,38 @@ def test_the_session_test_reads_logind_not_who(tmp_path, display, plasma, up):
                          env={"PATH": f"{bin_}:/usr/bin:/bin"}).stdout
     assert out == ("UP\n" if up else "DOWN\n")
     assert "who" not in runner.SESSION_LOGIN.format(user="p8testuser").split()
+
+
+# HQ 2026-12-13 (3) ruling 4: values only one OS release needs come from a release overlay, by the node's own release
+def overlay_case(tmp_path):
+    (tmp_path / "releases" / "ubuntu-26.04").mkdir(parents=True)
+    (tmp_path / "x.json").write_text(json.dumps({"version": "8.0", "base_dir": "/srv"}))
+    (tmp_path / "releases" / "ubuntu-26.04" / "x.json").write_text(json.dumps({"version": "8.4"}))
+    return {"class": "x", "apply": {"resource_type": "class", "node": "ubuntu", "catalog": {"Debian": [{"class": "x"}]}}}
+
+
+def test_a_release_overlay_overrides_the_keys_it_names_on_its_release_only(tmp_path):
+    data = overlay_case(tmp_path)
+    on = lambda release: mf.build(data, "ubuntu", setfile.kinds(), [tmp_path], tmp_path, release=release)  # noqa: E731
+    assert on("ubuntu-26.04").splitlines() == ["class { 'infra_populi::x':", "  version => '8.4',",
+                                               "  base_dir => '/srv',", "}"]
+    assert "version => '8.0'" in on("ubuntu-24.04") and "version => '8.0'" in on(None)
+
+
+def test_an_overlay_alone_declares_the_class_with_its_keys(tmp_path):
+    data = overlay_case(tmp_path)
+    (tmp_path / "x.json").unlink()
+    assert mf.build(data, "ubuntu", setfile.kinds(), [tmp_path], tmp_path, release="ubuntu-26.04").splitlines() == [
+        "class { 'infra_populi::x':", "  version => '8.4',", "}"]
+
+
+def test_param_values_name_the_run_s_parameters_the_class_under_test_first(tmp_path):
+    data = overlay_case(tmp_path)
+    data["apply"]["catalog"]["Debian"] = [{"class": "b"}, {"class": "x"}]
+    (tmp_path / "b.json").write_text(json.dumps({"version": "9", "root_pw": "p8test", "list": [1]}))
+    v = mf.param_values(data, "ubuntu", setfile.kinds(), [tmp_path], release="ubuntu-26.04")
+    assert v == {"PARAM:root-pw": "p8test", "PARAM:base-dir": "/srv"}  # version: x says 8.4, b 9: two values, so none
+    (tmp_path / "b.json").write_text(json.dumps({"version": "8.4", "on": True}))
+    v = mf.param_values(data, "ubuntu", setfile.kinds(), [tmp_path], release="ubuntu-26.04")
+    assert v == {"PARAM:version": "8.4", "PARAM:base-dir": "/srv", "PARAM:on": "true"}
+

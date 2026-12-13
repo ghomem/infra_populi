@@ -128,3 +128,19 @@ def test_a_phase3_params_variant_wins_and_a_missing_one_stops_the_harness(lab, t
     assert "variantonly" in out and "shared" not in out
     proc = lab.run([SCRIPT, "--render-only", cls], env={"HOME": str(home), "P8_PARAMS_VARIANT": "absent"})
     assert proc.returncode != 0 and "params variant absent" in proc.stderr
+
+
+def test_a_release_overlay_overrides_the_named_keys_for_the_node_s_release(lab, tmp_path):
+    # HQ 2026-12-13 (3) ruling 4: params/releases/<os name>-<os release>/<class>.json, as the public runner does
+    home = tmp_path / "home"
+    shared = home / ".config" / "infra_populi" / "params"
+    cls = "infra_populi::backup_rsnapshot"
+    (shared / "releases" / "ubuntu-24.04").mkdir(parents=True)
+    (shared / f"{cls}.json").write_text('{"basedir": "/etc", "prefix": "shared", "backdir": "/b", "ndays": 1}\n')
+    (shared / "releases" / "ubuntu-24.04" / f"{cls}.json").write_text('{"prefix": "noble"}\n')
+    out = lab.run([SCRIPT, "--render-only", cls], env={"HOME": str(home)}).stdout
+    assert "prefix => 'noble'," in out and "backdir => '/b'," in out and "'shared'" not in out
+    (shared / "releases" / "ubuntu-24.04").rename(shared / "releases" / "ubuntu-26.04")
+    out = lab.run([SCRIPT, "--render-only", cls], env={"HOME": str(home)}).stdout
+    assert "prefix => 'shared'," in out and "noble" not in out
+

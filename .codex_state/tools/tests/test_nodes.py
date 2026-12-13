@@ -97,7 +97,7 @@ def test_env_is_shell_safe_and_complete(tmp_path):
     proc = run(tmp_path, REAL, "env")
     env = dict(line.split("=", 1) for line in proc.stdout.splitlines())
     assert set(env) == {"NODE_KIND", "NODE_VM", "NODE_ALIAS", "NODE_CERTNAME", "NODE_HOSTNAME", "NODE_HOSTONLY_IP",
-                        "NODE_SNAPSHOT", "NODE_OS_FAMILY", "NODE_PARAVIRT"}
+                        "NODE_SNAPSHOT", "NODE_OS_FAMILY", "NODE_OS_NAME", "NODE_OS_RELEASE", "NODE_PARAVIRT"}
     out = subprocess.run(["bash", "-c", proc.stdout + 'echo "$NODE_VM|$NODE_SNAPSHOT|$NODE_OS_FAMILY"'],
                          capture_output=True, text=True).stdout
     assert out.strip() == "ubuntu24-puppet8-Node|P8NODE_BASELINE_GREEN_v6|Debian"

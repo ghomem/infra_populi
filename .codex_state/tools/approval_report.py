@@ -83,6 +83,7 @@ OTHER_GROUP = "other (no group matches: add one to LIFT_GROUPS)"
 
 
 PLANNED_GROUP = "a node kind the lab plans but has not built (HQ 2026-12-12 ruling 5)"
+ACCEPTED_GROUP = "Salatiel's acceptance (a path left untested, HQ 2026-12-13 ruling 5)"
 
 
 def planned_kinds() -> set[str]:
@@ -97,6 +98,8 @@ def lift_group(row: dict) -> str:
     """The group of what would lift an open row (HQ 2026-12-01 item 5)."""
     if row.get("accepted_gap"):
         return "Salatiel's acceptance (parameter variants production does not use)"
+    if row.get("accepted"):
+        return ACCEPTED_GROUP
     lifted = row.get("lifted_by") or ""
     if lifted.strip() in planned_kinds():
         return PLANNED_GROUP
@@ -117,6 +120,8 @@ def lift_table(rows: list[dict], dec: dict) -> list[str]:
             if o.get("accepted_gap"):
                 known = dec["gaps"].get(r["class"], {})
                 lift = "accepted" if all(p in known for p in o["accepted_gap"]) else "for acceptance"
+            elif o.get("accepted"):
+                lift = o["accepted"]
             else:
                 lift = o["lifted_by"].removeprefix("capability: ")
             g["lifts"][lift] = g["lifts"].get(lift, 0) + 1
@@ -236,7 +241,8 @@ def class_row(cls: str, plan_row, tracker_entry, prod: int, standin: tuple[str, 
             u = r["uncovered"] or {}
             open_rows.append({"outcome": one_line(r.get("outcome")), "why": one_line(u.get("why")),
                               "lifted_by": one_line(u.get("lifted_by")),
-                              "accepted_gap": list(u.get("accepted_gap") or [])})
+                              "accepted_gap": list(u.get("accepted_gap") or []),
+                              **({"accepted": one_line(u.get("accepted"))} if u.get("accepted") else {})})
         else:
             proven.append({"outcome": one_line(r.get("outcome")), "checks": list(r.get("checks") or [])})
     escalation = ESCALATIONS / f"{cls}.behaviour.md"
@@ -450,6 +456,7 @@ def render(rows: list[dict], meta: dict) -> str:
             L.append("- **Open rows:**")
             L += [f"  - {o['outcome']} — why: {o['why']} — "
                   + (f"accepted gap (production does not use {', '.join(o['accepted_gap'])})" if o.get("accepted_gap")
+                     else f"accepted untested: {o['accepted']}" if o.get("accepted")
                      else f"lifted by: {o['lifted_by']}") for o in r["open"]]
         if r["standin"]:
             L.append(f"- **Stand-in:** `{r['standin'][0]}` — lifted by: {r['standin'][1]}. Plan: "

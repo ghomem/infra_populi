@@ -308,6 +308,15 @@ class Run:
                     v[f"NODE:{k}"], v[f"ADDR:{k}"] = m.name or "", m.addr
         return v
 
+    def release(self, node: Machine) -> str | None:
+        """The node's release as the params overlays name it, `<os.name lower>-<os.release.major>` (Facter's)."""
+        rc, out, _ = self.shell.run(node, "/opt/puppetlabs/bin/facter -j os.name os.release.major 2>/dev/null")
+        try:
+            facts = json.loads(out) if rc == 0 else {}
+            return f"{facts['os.name'].lower()}-{facts['os.release.major']}"
+        except (ValueError, KeyError, AttributeError):
+            return None
+
     def rendered(self, check: dict, values: dict) -> dict:
         missing = render.needed(check, only=EXECUTED) - set(values)
         if missing:
@@ -372,7 +381,10 @@ class Run:
             record["nodes"]["peer"] = {"kind": peer.kind, "dest": peer.dest, "boot_id": peer.boot, **peer.info}
         try:
             values = self.values(node, peer, base_peer)
-            record["values"] = values
+            release = self.release(node)
+            values.update(mf.param_values(self.data, kind, self.kinds, self.params_dirs, params, release,
+                                          lambda t: render.render(t, values)))
+            record["release"], record["values"] = release, values
             setup = (self.data.get("peer") or {}).get("setup")
             if peer and setup:  # the peer is prepared before the clean phase (a service the class uses, e.g. a registry)
                 say("==> Preparing the peer (peer.setup)")
@@ -400,7 +412,7 @@ class Run:
             mine = next((v for v in self.data.get("variants") or [] if v.get("name") == record.get("name")), {})
             text = mf.build(self.data, kind, self.kinds, self.params_dirs, SUITE / "fixtures",
                             variant=params, render=lambda t: render.render(t, values),
-                            variant_fixture=mine.get("node_fixture"))
+                            variant_fixture=mine.get("node_fixture"), release=release)
             record["manifest_sha256"] = hashlib.sha256(text.encode()).hexdigest()
             record["apply"] = self.applier.apply(self.cls, node, text, expected, record.get("name") or "",
                                                  params or "")

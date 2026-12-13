@@ -30,7 +30,8 @@ outcomes:                       # the purpose as things you can observe
   from: manifests/x.pp:3
   uncovered:
     why: why it cannot be checked here
-    lifted_by: 'capability: a mail relay'   # or a node kind from kinds.yml, or accepted_gap: <reason>
+    lifted_by: 'capability: a mail relay'   # or a node kind from kinds.yml, or accepted_gap: <parameter names>,
+                                            # or accepted: <who accepted it untested, when, why it may stay>
 checks:
 - id: lib64-nagios-is-a-link-to-lib-nagios
   what: what the check shows, in words
@@ -82,6 +83,7 @@ A set never names a real machine. It writes the run's values as placeholders, an
 | `{{CONTROLLER_ADDR}}` | the address the node sees the runner's ssh connection come from |
 | `{{LOCALDIR}}` | the site's local directory on the node |
 | `{{NODE:<kind>}}`, `{{ADDR:<kind>}}` | another machine of that kind (`--other`) |
+| `{{PARAM:<key>}}` | the value the run declares a parameter with (its key's `_` written `-`): the class under test's, else another class's in the catalog, the release overlay included. A key two classes give different values has none. |
 | `{{SITE:<name>}}` | a site's own record, cited in prose only. A run never needs it. |
 
 Forms: `{{NAME|re}}` is the value escaped for a regular expression, and `{{ADDR+N}}` is an address N above it in the
@@ -163,6 +165,11 @@ wins, in any params directory):
 4. `<class>.json`
 
 A file or directory may also carry the module prefix (`infra_populi::<class>.json`).
+
+Then a release overlay, `releases/<release>/<class>.json`, overrides the keys it names: values only one OS release needs,
+such as a package version only that release has. `<release>` is the node's own `<os.name>-<os.release.major>` as Facter
+reports it, the name in lower case (`ubuntu-26.04`, `redhat-9`). A check that depends on such a value names it as
+`{{PARAM:<key>}}` instead of writing it out.
 Within a level, directories given with `--params` are searched before the suite's own. Use them for values that cannot be committed,
 such as a real resolver or a password hash.
 

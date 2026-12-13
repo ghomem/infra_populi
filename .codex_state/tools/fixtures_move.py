@@ -100,6 +100,8 @@ def uses(rel: Path, all_sets: dict) -> list[tuple[str, str, dict]]:
             declared = [e["class"] for e in data["apply"]["catalog"].get(family, []) if "class" in e]
             if parts[0] == "for":
                 hit = parts[1] == target and parts[2][:-5] in declared
+            elif parts[0] == "releases":  # a release overlay: every run that declares its class may take it
+                hit = parts[2][:-5] in declared
             elif parts[0] == "variants":
                 hit = parts[1] == slug and parts[2][:-5] == target
             else:

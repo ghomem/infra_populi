@@ -22,7 +22,7 @@ CLASS = re.compile(r"[a-z][a-z0-9_]*")
 # The values a run supplies (README.md, "Placeholders"); NODE:<kind> and ADDR:<kind> name a machine of another kind.
 RUN_VALUES = {"NODE_NAME", "NODE_ADDR", "NODE_PRIMARY_ADDR", "NODE_NETWORK", "PEER_NAME", "PEER_ADDR", "SERVER_NAME",
               "SERVER_HOST", "SERVER_ADDR", "CONTROLLER_ADDR", "LOCALDIR"}
-RUN_FAMILIES = {"NODE", "ADDR", "FIXTURE_B64"}
+RUN_FAMILIES = {"NODE", "ADDR", "FIXTURE_B64", "PARAM"}  # PARAM:<key>: a parameter the run declares (manifest.py)
 # Throwaway test material the suite carries (HQ 2026-11-27 item 5): a file here is not a secret by construction (a
 # test keypair, a wrapped passphrase of a test passphrase), named p8test-throwaway-*; a probe or a params fixture names
 # it as {{FIXTURE_B64:<file name>}}, its content in base64.
@@ -134,6 +134,10 @@ def uncovered_problems(u, where: str, known: dict) -> list[str]:
         gap = u["accepted_gap"]
         if not isinstance(gap, list) or not gap or not all(isinstance(g, str) and re.fullmatch(r"\w+", g) for g in gap):
             return [f"{where}: accepted_gap lists the class's parameter names"]
+        return []
+    if "accepted" in u:  # a path the site's owner accepts as untested: who accepted it and when, and why it may stay
+        if len(str(u["accepted"]).strip()) < 20 or "lifted_by" in u:
+            return [f"{where}: accepted says who accepted the gap and when (>= 20 characters), without lifted_by"]
         return []
     lifted = str(u.get("lifted_by", ""))
     if lifted.startswith("capability:"):

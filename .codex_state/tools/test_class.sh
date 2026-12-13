@@ -92,6 +92,17 @@ json_params_path_for_class() {
   fi
 }
 
+# The release overlay for a class on this node (HQ 2026-12-13 (3) ruling 4): params/releases/<release>/<class>.json,
+# <release> being the node's `<os name in lower case>-<os release>` (nodes.yml, as Facter reports them: ubuntu-26.04,
+# redhat-9). It overrides the keys it names on the chosen fixture, as the public runner does (manifest.py).
+release_overlay_for_class() {
+  local cls="$1" release
+  [[ -n "${NODE_OS_NAME:-}" && -n "${NODE_OS_RELEASE:-}" ]] || return 0
+  release="$(tr '[:upper:]' '[:lower:]' <<<"$NODE_OS_NAME")-${NODE_OS_RELEASE}"
+  [[ -f "${PARAMS_DIR}/releases/${release}/${cls}.json" ]] && echo "${PARAMS_DIR}/releases/${release}/${cls}.json"
+  return 0
+}
+
 select_node() {
   # select_node <target>...: the lab node these targets are tested on. All targets must name the same node.
   local env first="" cls kind
@@ -352,15 +363,21 @@ render_manifest_lines_for_classes() {
       else
         echo "include ${cls}"
       fi
-    elif [[ -f "$pfile" ]]; then
-      python3 - "$cls" "$pfile" "$resource_type" "$title" <<'PY'
-import json, sys
+    elif [[ -f "$pfile" || -f "$(release_overlay_for_class "$cls")" ]]; then
+      python3 - "$cls" "$pfile" "$resource_type" "$title" "$(release_overlay_for_class "$cls")" <<'PY'
+import json, os, sys
 cls = sys.argv[1]
 path = sys.argv[2]
 resource_type = sys.argv[3]
 title = sys.argv[4]
-with open(path, "r", encoding="utf-8") as f:
-    data = json.load(f)
+overlay = sys.argv[5]
+data = {}
+if os.path.isfile(path):
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+if overlay:  # HQ 2026-12-13 (3) ruling 4: the release overlay's keys over the chosen fixture
+    with open(overlay, "r", encoding="utf-8") as f:
+        data.update(json.load(f))
 
 def puppet_literal(v):
     if v is None: return "undef"

@@ -251,7 +251,7 @@ def label(base: baseline.Baseline) -> str:
 
 # ------------------------------------------------------------------ validate
 
-def load_set(cls: str) -> tuple[dict, bytes]:
+def load_set(cls: str, platform: str | None = None) -> tuple[dict, bytes]:
     """The set as the engine runs it: the public template rendered with the lab's values (behaviour_move.lab_view: the
     run's machines, the site paths, P8_PEER_ADDR), its `apply` block left to the harness; and the file's bytes."""
     path = set_path(cls)
@@ -265,10 +265,33 @@ def load_set(cls: str) -> tuple[dict, bytes]:
                          f"({' '.join(str(err).split())[-80:]})") from None
     if not isinstance(data, dict):
         raise SystemExit(f"ERROR: {path} is not a YAML mapping")
-    return engine_view(cls, data), raw
+    return engine_view(cls, data, platform), raw
 
 
-def engine_view(cls: str, data: dict) -> dict:
+def run_params(data: dict, run: str, ctx: dict, platform: str | None) -> dict:
+    """{{PARAM:<key>}} for one run of the set as the lab applies it on `platform` (default: the default one): the
+    run's params fixture with the release overlay of the node kind that runs it (manifest.param_values, as the runner
+    computes it from the node's facts; HQ 2026-12-13 (3) ruling 4)."""
+    import fixtures_move as fm  # noqa: PLC0415
+    import nodes  # noqa: PLC0415
+    from behaviour import manifest as mf  # noqa: PLC0415
+    from behaviour import render as rn  # noqa: PLC0415
+    from behaviour import setfile  # noqa: PLC0415
+    base = data["apply"].get("node", "ubuntu")
+    mine = next((v for v in data.get("variants") or [] if v.get("name") == run), {})
+    kind = mine.get("node", base)
+    inv = nodes.load()
+    real = (nodes.platform_map(inv, platform) or {}).get(kind, kind)
+    node = inv["nodes"].get(real) or {}
+    release = f"{str(node['os_name']).lower()}-{node['os_release']}" if node.get("os_name") else None
+    try:
+        return mf.param_values(data, kind, setfile.kinds(), [fm.LOCAL, SUITE / "fixtures" / "params"], mine.get("params"), release,
+                               lambda t: rn.render(t, ctx))
+    except (KeyError, FileNotFoundError, ValueError):
+        return {}
+
+
+def engine_view(cls: str, data: dict, platform: str | None = None) -> dict:
     """behaviour_move.lab_view with each run's LOCALDIR as the lab has it now (HQ 2026-12-13 ruling 2): lab_view keeps
     the move's frame, whose path is the old module name's, and view_sha below must keep it (the move's recorded
     identities); what validate, spot and the approval report read is the set as a run renders it today."""
@@ -277,6 +300,8 @@ def engine_view(cls: str, data: dict) -> dict:
     if "apply" not in data and not bm.rn.needed(data):
         return data
     ctxs = {run: fm.now_ctx(c) for run, c in bm.contexts(cls, data).items()}
+    if isinstance(data.get("apply"), dict):
+        ctxs = {run: {**c, **run_params(data, run, c, platform)} for run, c in ctxs.items()}
     return bm.to_lab({k: v for k, v in data.items() if k != "apply"}, ctxs)
 
 
@@ -561,7 +586,10 @@ def view_sha(cls: str, raw: bytes) -> str | None:
     if not isinstance(data, dict):
         return None
     import behaviour_move  # noqa: PLC0415
-    view = behaviour_move.lab_view(cls, data)
+    try:
+        view = behaviour_move.lab_view(cls, data)
+    except KeyError:  # a placeholder the move's frame has no value for ({{PARAM:...}}): not the moved set
+        return None
     return hashlib.sha256(json.dumps(view, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
@@ -653,8 +681,8 @@ def outcome_results(data: dict, applied: list[dict]) -> list[dict]:
     return rows
 
 
-def validate(cls: str) -> tuple[list[str], dict, bytes]:
-    data, raw = load_set(cls)
+def validate(cls: str, platform: str | None = None) -> tuple[list[str], dict, bytes]:
+    data, raw = load_set(cls, platform)
     problems: list[str] = []
     base = baseline.for_class(cls)
     if data.get("class") != cls:
@@ -1157,7 +1185,7 @@ def param_rows(cls: str) -> list[dict]:
 
 
 def cmd_spot(cls: str, n: int, seed: int | None, platform: str | None = None) -> int:
-    problems, data, _ = validate(cls)
+    problems, data, _ = validate(cls, platform)
     if problems:
         print(f"INVALID {cls}: the set does not validate; spot-check nothing", file=sys.stderr)
         return 2

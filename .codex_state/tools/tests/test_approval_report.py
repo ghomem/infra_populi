@@ -227,3 +227,13 @@ def test_an_open_row_lifted_by_a_planned_kind_has_its_own_group(tmp_path, monkey
     assert a.lift_group({"lifted_by": "rhel9"}) == a.OTHER_GROUP  # an active kind is not a planned one
     monkeypatch.delenv("P8_NODES")
     assert a.lift_group({"lifted_by": "ubuntu2204"}) == a.PLANNED_GROUP  # the real inventory's
+
+
+def test_an_open_row_accepted_untested_has_its_own_group():
+    # HQ 2026-12-13 ruling 5: mount_shares_desktop's "already mounted" path, accepted as a gap (not a parameter)
+    import approval_report as a  # noqa: PLC0415
+    row = {"accepted": "Salatiel, HQ 2026-12-13 ruling 5: the class is not used in production", "lifted_by": ""}
+    assert a.lift_group(row) == a.ACCEPTED_GROUP
+    text = "\n".join(a.lift_table([{"class": "c", "open": [{**row, "accepted_gap": []}]}], {"gaps": {}}))
+    assert f"| {a.ACCEPTED_GROUP} | 1 | 1 |" in text
+

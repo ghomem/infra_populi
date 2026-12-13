@@ -157,3 +157,17 @@ def test_a_comment_after_an_unquoted_value_is_refused(tmp_path):
                                  "# a comment line\n- outcome: 'the service answers on its port (local change #1)'"))
     assert setfile.validate(path) == []
     assert setfile.comment_problems(b"probe: |\n  ls  # a shell comment\n") == []
+
+
+def test_a_param_placeholder_is_a_value_a_run_supplies():
+    data = {"checks": [{"probe": "dpkg-query -W mysql-server-{{PARAM:version}}", "expect": {"stdout": "x"}}]}
+    assert setfile.placeholder_problems(data) == []
+
+
+def test_an_accepted_open_row_says_who_accepted_it_and_lifts_nothing():
+    ok = {"why": "a path the set does not exercise", "accepted": "the owner, 2026-12-13: not used in production",
+          "evidence": "x"}
+    assert setfile.uncovered_problems(ok, "row", {}) == []
+    assert setfile.uncovered_problems({**ok, "accepted": "yes"}, "row", {})
+    assert setfile.uncovered_problems({**ok, "lifted_by": "ubuntu"}, "row", {"ubuntu": {}})
+

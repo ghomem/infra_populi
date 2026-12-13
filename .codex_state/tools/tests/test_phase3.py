@@ -144,9 +144,9 @@ print(text, end="")
 print("# END CODEX MANAGED")
 """
 
-# The public runner reads three of the node's own values over ssh before the clean phase (its host name, the address it
-# sees the controller at, its primary address); the probe counts below add them.
-VALUE_READS = 3
+# The public runner reads four of the node's own values over ssh before the clean phase (its host name, the address it
+# sees the controller at, its primary address, its release); the probe counts below add them.
+VALUE_READS = 4  # host name, controller address, primary address, release (HQ 2026-12-13 (3) ruling 4)
 
 FAIL = {"rc": 1, "stdout": ""}
 OK = {"rc": 0, "stdout": "ok\n"}
@@ -228,9 +228,9 @@ def test_all_pass_writes_json_and_junit_and_probes_only_the_node(p3, lab):
     assert all(s.get("failures") == "0" for s in xml.iter("testsuite"))
     assert p3.log.read_text().splitlines() == ["reverted", f"harness infra_populi::{CLS}"]
     ssh = lab.calls("ssh")
-    # 3 probes on the clean node, 3 after the apply, and the public runner's 3 reads of the node's own values (its host
-    # name, the address it sees the controller at, its primary address): every call to the node, none elsewhere
-    assert len(ssh) == 9 and {c[-2] for c in ssh} == {"puppet8node"}
+    # 3 probes on the clean node, 3 after the apply, and the public runner's reads of the node's own values (its host
+    # name, the address it sees the controller at, its primary address, its release): every call to the node, none elsewhere
+    assert len(ssh) == 6 + VALUE_READS and {c[-2] for c in ssh} == {"puppet8node"}
     assert all(c[-1] in ("sudo -n bash -s", "bash -s") for c in ssh)
 
 

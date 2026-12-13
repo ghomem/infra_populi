@@ -12,6 +12,11 @@ Params fixtures are looked up level by level, the first level with a file in any
                   <class>.json
 where <class> is the short name (a file or directory named with the module prefix, `infra_populi::<class>`,
 is found too).
+
+A release overlay, `releases/<release>/<class>.json` (first found in the directories' order), then overrides the keys
+it names, on whichever level's file was chosen: the values one OS release needs (a package version only that release
+has). <release> is the node's own `<os.name in lower case>-<os.release.major>` as Facter reports it (ubuntu-26.04,
+redhat-9), so a site names no machine of its own to use it (HQ 2026-12-13 (3) ruling 4).
 """
 
 from __future__ import annotations
@@ -53,13 +58,58 @@ def params_file(cls: str, target: str, kind: str, variant: str | None, dirs: lis
     return None
 
 
+def release_file(cls: str, release: str | None, dirs: list[Path]) -> Path | None:
+    """The release overlay for `cls` on a node of `release`, or None."""
+    if not release:
+        return None
+    for d in dirs:
+        for c in (cls, f"{MODULE}::{cls}"):
+            if (d / "releases" / release / f"{c}.json").is_file():
+                return d / "releases" / release / f"{c}.json"
+    return None
+
+
+def effective_params(cls: str, target: str, kind: str, variant: str | None, dirs: list[Path],
+                     release: str | None = None, render=lambda s: s) -> dict | None:
+    """The parameters a run declares `cls` with: its params fixture (the lookup above), then the release overlay's
+    keys over it. None when neither exists."""
+    pfile = params_file(cls, target, kind, variant, dirs)
+    params = json.loads(render(pfile.read_text(encoding="utf-8"))) if pfile else None
+    overlay = release_file(cls, release, dirs)
+    if overlay is not None:
+        params = {**(params or {}), **json.loads(render(overlay.read_text(encoding="utf-8")))}
+    return params
+
+
+def param_values(data: dict, kind: str, kinds: dict, dirs: list[Path], variant: str | None = None,
+                 release: str | None = None, render=lambda s: s) -> dict:
+    """{{PARAM:<key>}} for the run: each scalar parameter the catalog's classes are declared with (the class under test
+    first), its key with `_` written `-`. A key two classes give different values is left out, so a check naming it
+    has no value rather than the wrong one."""
+    target = data["class"]
+    classes = [e["class"] for e in data["apply"]["catalog"][family_of(kind, kinds)] if "class" in e]
+    out: dict = {}
+    clash: set = set()
+    for cls in sorted(classes, key=lambda c: c != target):
+        for k, v in (effective_params(cls, target, kind, variant, dirs, release, render) or {}).items():
+            if isinstance(v, (str, int, float, bool)) and not isinstance(v, dict):
+                name = f"PARAM:{k.replace('_', '-')}"
+                value = ("true" if v else "false") if isinstance(v, bool) else str(v)
+                if name in out and out[name] != value:
+                    clash.add(name)
+                out.setdefault(name, value)
+    return {k: v for k, v in out.items() if k not in clash}
+
+
 def family_of(kind: str, kinds: dict) -> str:
     return kinds[kind]["os_family"]
 
 
 def build(data: dict, kind: str, kinds: dict, params_dirs: list[Path], fixtures: Path,
-          variant: str | None = None, render=lambda s: s, variant_fixture: str | None = None) -> str:
-    """The manifest for the set on a node of `kind`. `render` fills the placeholders a node or params fixture carries."""
+          variant: str | None = None, render=lambda s: s, variant_fixture: str | None = None,
+          release: str | None = None) -> str:
+    """The manifest for the set on a node of `kind` (of `release`, for the release overlays). `render` fills the
+    placeholders a node or params fixture carries."""
     apply = data["apply"]
     target = data["class"]
     lines = []
@@ -79,13 +129,12 @@ def build(data: dict, kind: str, kinds: dict, params_dirs: list[Path], fixtures:
         is_target = cls == target
         define = (is_target and apply.get("resource_type") == "define") or "define" in entry
         title = apply.get("title", "") if is_target else entry.get("define", "")
-        pfile = params_file(cls, target, kind, variant, params_dirs)
-        if pfile is None:
+        params = effective_params(cls, target, kind, variant, params_dirs, release, render)
+        if params is None:
             if define:
                 raise FileNotFoundError(f"{cls} is a define and needs a params fixture ({cls}.json)")
             lines.append(f"include {full}")
             continue
-        params = json.loads(render(pfile.read_text(encoding="utf-8")))
         head = f"{full} {{ {literal(title)}:" if define else f"class {{ '{full}':"
         lines += [head, *(f"  {k} => {literal(v)}," for k, v in params.items()), "}"]
     return "\n".join(lines) + "\n"

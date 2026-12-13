@@ -50,7 +50,7 @@ PARAVIRT_PROVIDERS = {"none", "default", "legacy", "minimal", "hyperv", "kvm"}
 NAME = re.compile(r"[a-z][a-z0-9-]{1,30}")
 ENV_KEYS = {"kind": "NODE_KIND", "vm": "NODE_VM", "alias": "NODE_ALIAS", "certname": "NODE_CERTNAME",
             "hostname": "NODE_HOSTNAME", "hostonly_ip": "NODE_HOSTONLY_IP", "baseline_snapshot": "NODE_SNAPSHOT",
-            "os_family": "NODE_OS_FAMILY"}
+            "os_family": "NODE_OS_FAMILY", "os_name": "NODE_OS_NAME", "os_release": "NODE_OS_RELEASE"}
 
 
 def path() -> Path:
@@ -264,7 +264,7 @@ def main(argv: list[str]) -> int:
         if rest:
             raise SystemExit("ERROR: env takes no field")
         for field, var in ENV_KEYS.items():
-            print(f"{var}={shlex.quote('' if node[field] is None else str(node[field]))}")
+            print(f"{var}={shlex.quote('' if node.get(field) is None else str(node[field]))}")
         print(f"NODE_PARAVIRT={shlex.quote(str(data['paravirt_provider']))}")
         return 0
     print(__doc__.strip(), file=sys.stderr)
