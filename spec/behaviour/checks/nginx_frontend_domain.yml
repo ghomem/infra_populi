@@ -77,14 +77,8 @@ outcomes:
   - prod-an-unreachable-backend-ends-at-the-connect-timeout
 - outcome: proxy_send_timeout (prod, 122s) bounds the wait between two writes of a request to the backend
   from: manifests/nginx_frontend_domain.pp:233, 594
-  uncovered:
-    why: 'the timeout acts only when nginx blocks writing a request body to a backend that stops reading; the class leaves
-      client_max_body_size at nginx''s 1m, and a body of at most 1 MB fits the loopback socket buffers, so nginx never waits
-      to write and the timeout cannot elapse on this config'
-    lifted_by: 'capability: an implementation of a client_max_body_size above the loopback socket buffers in the class (its
-      1m default keeps every request body within them)'
-    evidence: the class declares no client_max_body_size (nginx default 1m, http://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size);
-      Linux loopback TCP buffers hold more than 1 MB (net.ipv4.tcp_wmem/tcp_rmem autotuning)
+  checks:
+  - prod-a-backend-that-stops-reading-ends-at-the-send-timeout
 variants:
 - name: prod
   why: 'the parameters production sets on nginx_frontend_domain ({{SITE:fleet-usage}}: letsencrypt_certificate, the proxy
@@ -469,6 +463,58 @@ checks:
   expect:
     rc: 0
     stdout: \A504 after 3[0-4] s\n\Z
+- id: prod-a-backend-that-stops-reading-ends-at-the-send-timeout
+  variant: prod
+  what: 'with proxy_send_timeout 122s, a backend that accepts the connection and then stops reading (a small receive window)
+    stalls nginx while it writes a 1,000,000-byte request body; the request ends with 504 after about 122 s, where the class
+    default (90s) would end it after 90 s; nginx logs the timeout as one while sending the request (the read timeout, 121s,
+    would log one while reading the response header)'
+  control: negative
+  timeout: 300
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '233'
+    text: 'String $proxy_send_timeout = ''90s'','
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '594'
+    text: 'proxy_send_timeout => $proxy_send_timeout,'
+  mutates: 'stops the transient unit p8test-echo-backend; starts a transient unit p8test-stall-backend (python3,
+    /run/p8test-frontend/stall.py, on 127.0.0.1:8080: receive buffer 2048 bytes and MSS 536 set before listen, accepts
+    connections and never reads, exits after 280 s); writes a 1,000,000-byte body to /run/p8test-frontend/body; makes one
+    HTTPS POST of it through www; stops the stall unit; the result in /run/p8test-frontend/send.txt'
+  probe: |
+    w() { curl -s -k --max-time "${T:-10}" --resolve www.p8test.example.com:443:127.0.0.1 "$@"; }
+    systemctl stop p8test-echo-backend 2>/dev/null || true
+    cat > /run/p8test-frontend/stall.py <<'PY'
+    import socket, time
+    s = socket.socket()
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 2048)
+    s.setsockopt(socket.IPPROTO_TCP, socket.TCP_MAXSEG, 536)
+    s.bind(('127.0.0.1', 8080))
+    s.listen(4)
+    held, end = [], time.time() + 280
+    s.settimeout(1)
+    while time.time() < end:
+        try:
+            held.append(s.accept()[0])
+        except OSError:
+            pass
+    PY
+    systemd-run --unit p8test-stall-backend -q python3 /run/p8test-frontend/stall.py
+    sleep 1
+    head -c 1000000 /dev/zero > /run/p8test-frontend/body
+    n() { cat /var/log/nginx/*error.log 2>/dev/null | grep 'p8test-send' | grep -c 'while sending request to upstream'; }
+    b=$(n)
+    T=250 w -X POST --data-binary @/run/p8test-frontend/body -o /dev/null -w '%{http_code} %{time_total}\n' https://www.p8test.example.com/p8test-send > /run/p8test-frontend/send.raw
+    systemctl stop p8test-stall-backend 2>/dev/null || true
+    awk '{printf "%s after %d s\n", $1, $2}' /run/p8test-frontend/send.raw > /run/p8test-frontend/send.txt
+    echo "send-phase timeouts logged: before $b, after $(n)" >> /run/p8test-frontend/send.txt
+  effect: |
+    cat /run/p8test-frontend/send.txt
+  expect:
+    rc: 0
+    stdout: '\A504 after 1(2[2-9]|3[0-4]) s\nsend-phase timeouts logged: before 0, after 1\n\Z'
 - id: on-redhat-the-key-is-read-from-pki-tls-private
   variant: rhel
   what: on RedHat nginx reads the frontend's key from /etc/pki/tls/private, and its configuration is valid

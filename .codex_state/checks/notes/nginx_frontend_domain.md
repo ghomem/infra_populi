@@ -48,3 +48,10 @@
 # ~ //p8test-suffix, which nginx's slash merging never lets a request match: the class adds the slash itself
 # (nginx_frontend_domain.pp:470, 568), so the fixture's suffix is now p8test-suffix. The root requests' expected paths lose
 # the doubled slash, and prod-a-suffixed-request-is-passed-without-the-suffix-again shows the catcher.
+# 2026-12-13, correction round 1 of 3 (production class), after the 24.04 review 20261213T014020Z FAILED (purpose gap): the
+# proxy_send_timeout row was uncovered on the ground that a body within client_max_body_size (1m) fits the loopback socket
+# buffers; the reviewer judged it testable. New check prod-a-backend-that-stops-reading-ends-at-the-send-timeout: a stand-in
+# backend (transient unit p8test-stall-backend) sets a 2048-byte receive buffer and a 536-byte MSS before listen, accepts and
+# never reads, so nginx blocks writing a 1,000,000-byte body. Because the prod read timeout (121s) is one second from the
+# send timeout (122s), the time alone cannot tell them apart: the check also counts nginx's error-log lines for the request
+# that say "while sending request to upstream" (0 before, 1 after), and the time band leaves out 120-121 s.
