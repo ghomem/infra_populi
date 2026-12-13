@@ -61,3 +61,8 @@
 # prod-server-cipher-order-and-dh-group, after nginx_static_domain's server-cipher-order-and-dh-group: offered DHE before
 # ECDHE, the server answers with ECDHE (first in its list, line 110); offered DHE alone, it answers with a 2048-bit DH key,
 # so DHE was available and the first answer was the server's order, not DHE missing. The mismatch offers ECDHE alone.
+# 2026-12-13, correction round 3 of 3 (the last), after the 24.04 review 20261213T105334Z FAILED (coverage gap: param prod
+# security_headers): round 2's TLS settings were accepted; security_headers adds four headers (:605-610) and only
+# X-Frame-Options was read. prod-www-proxies-with-the-suffix-and-the-headers now reads all four (X-Content-Type-Options,
+# X-XSS-Protection and Strict-Transport-Security added, each with its derived_from line). Past this round the set is
+# escalated as it stands.
