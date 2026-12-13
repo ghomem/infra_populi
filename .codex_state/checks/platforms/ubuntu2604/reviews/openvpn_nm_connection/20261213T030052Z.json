@@ -1,0 +1,198 @@
+{
+ "class": "openvpn_nm_connection",
+ "at": "20261213T030052Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-test-vpn-pki-and-route: connection_file.erb:12-19 sets remote and ca=<%= @ca_crt %>; the setup gives that ca path a CA that signs a server certificate and routes the remote 203.0.113.50 on-link, and its effect (openssl verify against /etc/p8test-vpn/ca.crt, ip route get) shows exactly that precondition for the connection checks",
+  "the-server-accepted-the-user: connection_file.erb:13 cipher=<%= @cipher %> (default AES-256-CBC); the effect reads the peer server's log for p8testuser's password authentication and the client's IV_CIPHERS containing AES-256-CBC; my run saw IV_CIPHERS=AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305:AES-256-CBC, the configured cipher offered as the template (with local change #39 on 26.04) declares",
+  "the-peer-serves-openvpn: connection_file.erb:9-17 declares a password-auth, UDP (proto-tcp=no), tap, LZO client; the peer's server is configured to match (dev tap0, proto udp, auth-user-pass-verify, comp-lzo, data-ciphers incl. AES-256-CBC) and the effect shows it listening on 203.0.113.50:1194, so it is a fair counterpart for the profile, not a test of the class by itself",
+  "purpose covered: Purpose matches the header (OpenVPN connections on desktop clients, no password setup) and the code: a root-only NM profile from the template, reloaded via nmcli. On gnome2604 (26.04) the checks show the file root:root 0600, NM loading it as an openvpn VPN under its name, every templated vpn.data key and ipv4/ipv6 auto, permissions user:p8testuser, the stable fqdn_uuid in file and NM, and by effect: the profile connects to a real OpenVPN peer with the password (tap0 10.199.0.10/24, server answers through the tunnel), the server authenticates p8testuser and sees AES-256-CBC offered (local change #39's arm on 26.04), and a wrong password is refused (AUTH_FAILED, no tap0). Uncovered row (GNOME secret agent prompting): true, phase3.py session_problems accepts only desktop plasma, lifted by capability. Limitation noted: 'usable only by that local user' is shown as NM's loaded ACL (state), not as another user being refused, since root's nmcli bypasses the ACL and a non-root activation needs a logind session the runner does not start; local_username is set by no production node statement (count 0). The default arm (:39) is not run on this platform."
+ ],
+ "review_s": 306.6,
+ "check_file_sha256": "368cebf3525be908fb4e387a8b23f30e0356d03fe8ab7d6b6362de017dd43b4f",
+ "content_sha256": "368cebf3525be908fb4e387a8b23f30e0356d03fe8ab7d6b6362de017dd43b4f",
+ "reviewer_result": "20261213T025546Z-reviewer",
+ "author_result": "20261213T022628Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "gnome2604",
+   "dest": "p8lab-gnome2604",
+   "boot_id": "9f780921-70f0-4636-b752-6f10175f93bc",
+   "snapshot": "P8LAB_GNOME2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "gnome",
+   "boot_id_at_end": "9f780921-70f0-4636-b752-6f10175f93bc",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "7bc1b80d-c680-4652-ba49-2b53324b8c99",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "7bc1b80d-c680-4652-ba49-2b53324b8c99",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/openvpn_nm_connection.pp",
+   "lines": "38-38",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? true",
+   "taken_on": [
+    "gnome2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "ubuntu2604"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": [
+    "exercised: check profile-file-root-only (base run on gnome2604)",
+    "exercised: check networkmanager-loads-the-vpn-profile (base run on gnome2604)"
+   ]
+  },
+  {
+   "path": "manifests/openvpn_nm_connection.pp",
+   "lines": "39-39",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "kubuntu",
+    "puppetserver",
+    "rhel9",
+    "ubuntu",
+    "ubuntu2"
+   ],
+   "status": "not run on this platform (taken only on dc, gnome, kubuntu, puppetserver, rhel9, ubuntu, ubuntu2, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "vpn_username",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: vpn-settings-from-the-parameters",
+    "effect: only-the-local-user-may-use-it",
+    "effect: uuid-is-the-stable-version-5-uuid-of-the-name",
+    "effect: a-test-vpn-pki-and-route",
+    "effect: the-peer-serves-openvpn",
+    "effect: the-profile-connects-with-the-password",
+    "effect: the-server-accepted-the-user",
+    "effect: a-wrong-password-does-not-connect",
+    "effect: the-server-refused-the-wrong-password"
+   ]
+  },
+  {
+   "param": "local_username",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: vpn-settings-from-the-parameters",
+    "effect: only-the-local-user-may-use-it",
+    "effect: uuid-is-the-stable-version-5-uuid-of-the-name"
+   ]
+  },
+  {
+   "param": "remote",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: vpn-settings-from-the-parameters",
+    "effect: only-the-local-user-may-use-it",
+    "effect: uuid-is-the-stable-version-5-uuid-of-the-name",
+    "effect: a-test-vpn-pki-and-route",
+    "effect: the-peer-serves-openvpn",
+    "effect: the-profile-connects-with-the-password",
+    "effect: the-server-accepted-the-user",
+    "effect: a-wrong-password-does-not-connect",
+    "effect: the-server-refused-the-wrong-password"
+   ]
+  },
+  {
+   "param": "ca_crt",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: profile-file-root-only",
+    "effect: networkmanager-loads-the-vpn-profile",
+    "effect: vpn-settings-from-the-parameters",
+    "effect: only-the-local-user-may-use-it",
+    "effect: uuid-is-the-stable-version-5-uuid-of-the-name",
+    "effect: a-test-vpn-pki-and-route",
+    "effect: the-peer-serves-openvpn",
+    "effect: the-profile-connects-with-the-password",
+    "effect: the-server-accepted-the-user",
+    "effect: a-wrong-password-does-not-connect",
+    "effect: the-server-refused-the-wrong-password"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/openvpn_nm_connection.pp:38-38",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "the-server-accepted-the-user",
+    "observes": "on gnome2604 (Ubuntu 26.04, the arm's kind) the peer server logged the client offering IV_CIPHERS=AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305:AES-256-CBC, i.e. the profile's data-ciphers (OpenVPN 2.7 defaults plus the configured cipher) reached the negotiation; without the arm 2.7 offered no AES-256-CBC"
+   }
+  },
+  {
+   "item": "branch manifests/openvpn_nm_connection.pp:39-39",
+   "tool_status": "not run on this platform (taken only on dc, gnome, kubuntu, puppetserver, rhel9, ubuntu, ubuntu2, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "param base vpn_username",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-server-accepted-the-user",
+    "observes": "the peer server logged 'Username/Password authentication succeeded for username p8testuser', the VPN login the profile sends"
+   }
+  },
+  {
+   "item": "param base local_username",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base remote",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-profile-connects-with-the-password",
+    "observes": "the profile brought up reaches the server at the remote 203.0.113.50: activated, tap0 got 10.199.0.10/24 from the server's pool and 10.199.0.1 answered through the tunnel"
+   }
+  },
+  {
+   "item": "param base ca_crt",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-profile-connects-with-the-password",
+    "observes": "the TLS handshake verifies the server certificate against the CA at the ca_crt path (/etc/p8test-vpn/ca.crt, replaced with the throwaway CA that signed it); the connection activated"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
