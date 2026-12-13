@@ -1,0 +1,199 @@
+{
+ "class": "mariadb_server",
+ "at": "20261213T075848Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-users-are-ed25519-and-require-tls: mariadb_server.pp:138 declares ${rw_user}@% with plugin ed25519 and tls_options ['SSL']; the probe reads mysql.user/global_priv for host %, plugin ed25519 and ssl_type 1 (ANY = REQUIRE SSL) for both fixture users (ro by the analogous line 148) - matches",
+  "log-directory-attributes: mariadb_server.pp:168-172 declare /var/log/mysql ensure directory, owner mysql, group adm, mode 0755; stat expects 'directory mysql adm 755' - matches",
+  "certificate-files-owner-and-mode: deploy_self_signed_certificates.sh.erb:20-21 chown root:root and chmod 644 every file in ssl_dir, which after line 19 holds ca.pem, server-key.pem, server-cert.pem; stat expects exactly root root 644 for those three - matches",
+  "purpose gap: Tested: the server installed and running as MariaDB with the class's override options (TLS files, require_secure_transport, bind 0.0.0.0), ed25519 active, plain TCP refused while TLS connects, root local only and no anonymous user, certificate key/cert pairing and Hiera subject, cert file modes, /var/log/mysql attributes, both users ed25519+REQUIRE SSL at %, logins with right/wrong passwords, rw creating a database, and a TLS login from the peer host refused without TLS. Uncovered rows are honest: 18.04 arm (ubuntu1804 planned, not built) and parameter variants production never sets. GAP: the read-only user's grant (mariadb_server.pp:149, privileges SELECT and SHOW VIEW on *.* WITH GRANT OPTION) is not tested although the outcome row maps 'ro read-only' to the-users-log-in-with-their-grants and cites line 149: that check only shows ro's CREATE DATABASE refused with ERROR 1044, which a user with no grant at all also gets, so the set passes with the ro grant missing. A ro user that cannot read defeats its purpose; the lab can exercise it (e.g. as p8test_mro over TLS, SELECT from a table in *.* such as mysql.user, or SHOW GRANTS). The GRANT option on both grants (lines 139, 149) is likewise neither tested nor listed as an outcome or uncovered row."
+ ],
+ "review_s": 255.6,
+ "check_file_sha256": "a4a102055457246e600398f7c2ad671b598923b8d16372d145503369753dc84c",
+ "content_sha256": "a4a102055457246e600398f7c2ad671b598923b8d16372d145503369753dc84c",
+ "reviewer_result": "20261213T075433Z-reviewer",
+ "author_result": "20261213T054504Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "b6f3ae40-a711-45b8-976f-08199d167f29",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "b6f3ae40-a711-45b8-976f-08199d167f29",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "bb1199d6-75ac-42e7-8176-6c68d33546a4",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "bb1199d6-75ac-42e7-8176-6c68d33546a4",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/mariadb_server.pp",
+   "lines": "69-71",
+   "arm": "if $major_release == '18.04'",
+   "taken_on": [
+    "ubuntu1804"
+   ],
+   "status": "named by an open row",
+   "by": [
+    "open row: on Ubuntu 18.04 the client package for ed25519 logins is libmariadbclient18 (every other r"
+   ]
+  },
+  {
+   "path": "manifests/mariadb_server.pp",
+   "lines": "72-75",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "rhel9",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check the-users-log-in-with-their-grants (base run on ubuntu)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "root_pw",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: mariadb-server-installed-and-running",
+    "effect: server-runs-the-override-options",
+    "effect: ed25519-plugin-active",
+    "effect: insecure-transport-refused",
+    "effect: the-users-are-ed25519-and-require-tls",
+    "effect: the-users-log-in-with-their-grants"
+   ]
+  },
+  {
+   "param": "rw_user",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-users-are-ed25519-and-require-tls",
+    "effect: the-users-log-in-with-their-grants"
+   ]
+  },
+  {
+   "param": "rw_hash",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-users-are-ed25519-and-require-tls",
+    "effect: the-users-log-in-with-their-grants"
+   ]
+  },
+  {
+   "param": "ro_user",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-users-are-ed25519-and-require-tls",
+    "effect: the-users-log-in-with-their-grants"
+   ]
+  },
+  {
+   "param": "ro_hash",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-users-are-ed25519-and-require-tls",
+    "effect: the-users-log-in-with-their-grants"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/mariadb_server.pp:69-71",
+   "tool_status": "named by an open row",
+   "entry": {
+    "row": "on Ubuntu 18.04 the client package for ed25519 logins is libmariadbclient18 (every other release takes libmariadb3, shown in effect by the-users-log-in-with-their-grants)"
+   }
+  },
+  {
+   "item": "branch manifests/mariadb_server.pp:72-75",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "on the ubuntu (24.04) run, which takes the else arm (libmariadb3), the mysql client logs both users in over TCP+TLS with their ed25519 passwords: the client-side ed25519 auth the arm installs libmariadb3 for works"
+   }
+  },
+  {
+   "item": "param base root_pw",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "insecure-transport-refused",
+    "observes": "root logs in over TCP to 127.0.0.1 with TLS (no unix_socket auth on TCP, so with the password the module set from root_pw and wrote to /root/.my.cnf) and answers SELECT 1"
+   }
+  },
+  {
+   "item": "param base rw_user",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "p8test_mrw (the fixture's rw_user) logs in over TLS as p8test_mrw@% and creates and drops a database (its ALL grant)"
+   }
+  },
+  {
+   "item": "param base rw_hash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "the rw login succeeds with the password matching the fixture's ed25519 rw_hash and a wrong password is refused with ERROR 1045"
+   }
+  },
+  {
+   "item": "param base ro_user",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "p8test_mro (the fixture's ro_user) logs in over TLS as p8test_mro@% (the user the parameter creates exists and authenticates); its grant's SELECT/SHOW VIEW is not shown, see the purpose evidence"
+   }
+  },
+  {
+   "item": "param base ro_hash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "the ro login succeeds with the password matching the fixture's ed25519 ro_hash"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
