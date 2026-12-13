@@ -1,4 +1,4 @@
-# Puppet 8 migration: release-0.9.10 manifest, plus one local change (policy B; rules/local_changes.md): #36: on Ubuntu 26.04 and later the class installs python3-crypt-r, and its three Python templates fall back to crypt_r where Python (3.13+) no longer has the crypt module.
+# Puppet 8 migration: release-0.9.10 manifest, plus two local changes (policy B; rules/local_changes.md): #36: on Ubuntu 26.04 and later the class installs python3-crypt-r, and its three Python templates fall back to crypt_r where Python (3.13+) no longer has the crypt module; #41: files/hashman/common/hashman_utils.py signs with cryptography, where pyOpenSSL 25 (26.04) no longer has crypto.sign.
 # Module dependencies: none (core file/package resources only).
 ### Purpose ########
 # This class provides a Puppet based user directory and CLI management interface called Hashman
