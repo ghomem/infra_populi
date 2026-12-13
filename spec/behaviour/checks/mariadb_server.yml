@@ -29,11 +29,12 @@ outcomes:
   checks:
   - log-directory-attributes
 - outcome: the rw and ro users exist for any host with ed25519 and required TLS; they log in over TLS, rw with every privilege,
-    ro read-only
+    ro read-only (it reads tables and view definitions and cannot write); each may pass its own privileges on (GRANT OPTION)
   from: manifests/mariadb_server.pp:5-12, 135-164
   checks:
   - the-users-are-ed25519-and-require-tls
   - the-users-log-in-with-their-grants
+  - the-grants-take-effect
 - outcome: another host logs in over the network with TLS, and without TLS is refused
   from: manifests/mariadb_server.pp:5-12, 53
   checks:
@@ -241,6 +242,40 @@ checks:
   expect:
     rc: 0
     stdout: '\Ap8test_mrw@%\np8test_mro@%\nwrong password: ERROR 1045\nro create: ERROR 1044\n\Z'
+- id: the-grants-take-effect
+  what: over TLS the ro user reads a table and a view's definition (SELECT, SHOW VIEW) and cannot insert; each user passes
+    on a privilege it holds to another account (GRANT OPTION), and ro cannot pass on one it lacks
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: '139'
+    text: options => ['GRANT'], privileges => ['ALL'], table => '*.*'
+  - path: manifests/mariadb_server.pp
+    lines: '149'
+    text: options => ['GRANT'], privileges => ['SELECT','SHOW VIEW'], table => '*.*'
+  mutates: 'as p8test_mrw creates the database p8test_mgrdb (a table with one row and a view) and the account p8test_mgx@localhost;
+    as p8test_mro reads them and makes one refused INSERT and one refused GRANT; each user grants p8test_mgx one privilege on
+    p8test_mgrdb; root then drops p8test_mgx and p8test_mgrdb; the answers go to /run/p8test-mariadb/grants.txt'
+  probe: |
+    install -d -m 0700 /run/p8test-mariadb; o=/run/p8test-mariadb/grants.txt; : > $o
+    m="mysql --protocol=TCP -h 127.0.0.1 -P3306 --ssl -NB"
+    rw="$m -u p8test_mrw -pp8test-mrw-not-a-secret"
+    ro="$m -u p8test_mro -pp8test-mro-not-a-secret"
+    say() { e=$(grep -oE 'ERROR [0-9]+' | head -1); echo "$1: ${e:-ok}" >> $o; }
+    $rw -e "CREATE DATABASE p8test_mgrdb; CREATE TABLE p8test_mgrdb.t (x INT); INSERT INTO p8test_mgrdb.t VALUES (7); CREATE VIEW p8test_mgrdb.v AS SELECT x FROM p8test_mgrdb.t; CREATE USER 'p8test_mgx'@'localhost'" 2>&1 | say "rw setup"
+    echo "ro select: $($ro -e 'SELECT x FROM p8test_mgrdb.t' 2>&1)" >> $o
+    echo "ro show view: $($ro -e 'SHOW CREATE VIEW p8test_mgrdb.v' 2>&1 | cut -f1)" >> $o
+    $ro -e 'INSERT INTO p8test_mgrdb.t VALUES (8)' 2>&1 | say "ro insert"
+    $ro -e "GRANT INSERT ON p8test_mgrdb.* TO 'p8test_mgx'@'localhost'" 2>&1 | say "ro grant insert"
+    $rw -e "GRANT INSERT ON p8test_mgrdb.* TO 'p8test_mgx'@'localhost'" 2>&1 | say "rw grant insert"
+    $ro -e "GRANT SELECT ON p8test_mgrdb.* TO 'p8test_mgx'@'localhost'" 2>&1 | say "ro grant select"
+    mysql -NB -e "SHOW GRANTS FOR 'p8test_mgx'@'localhost'" 2>&1 | grep p8test_mgrdb >> $o
+    mysql -NB -e "DROP USER IF EXISTS 'p8test_mgx'@'localhost'; DROP DATABASE IF EXISTS p8test_mgrdb" >/dev/null 2>&1
+  effect: |
+    cat /run/p8test-mariadb/grants.txt
+  expect:
+    rc: 0
+    stdout: '\Arw setup: ok\nro select: 7\nro show view: v\nro insert: ERROR 1142\nro grant insert: ERROR 1044\nrw grant insert: ok\nro grant select: ok\nGRANT SELECT, INSERT ON `p8test_mgrdb`\.\* TO `p8test_mgx`@`localhost`\n\Z'
 - id: another-host-logs-in-over-tls
   what: from another machine (the peer), p8test_mrw logs in to the class node's MariaDB over TLS (ed25519) and the class node
     answers; the same login without TLS is refused

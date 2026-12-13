@@ -14,3 +14,8 @@
 # Probes run as root, so the mysql client authenticates as root@localhost through /root/.my.cnf (puppetlabs-mysql).
 ```
 # 2026-12-13, HQ 2026-12-12 ruling 5: an open row for the 18.04 client package (:68-71), lifted by the planned, not built kind ubuntu1804; the-users-log-in-with-their-grants also cites the libmariadb3 arm (:72-75): its logins from the node's own client authenticate ed25519 users, which is what that package is for. os_branches: 2 arms, 0 NOT COVERED.
+# 2026-12-13, correction round 1 of 2 (prod 0), after review 20261213T075848Z FAILED (purpose gap): the ro user's grant
+# (:149, SELECT and SHOW VIEW on *.*) was cited but shown only by a refused CREATE DATABASE, which a user with no grant also
+# gets; the GRANT option of both grants (:139, :149) was in no row. New check the-grants-take-effect: ro reads a table and a
+# view's definition and cannot insert; each user grants a privilege it holds to a scratch account p8test_mgx@localhost,
+# root's SHOW GRANTS shows both; ro granting INSERT, which it lacks, is refused. The outcome row names it.
