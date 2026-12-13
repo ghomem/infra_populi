@@ -3828,3 +3828,31 @@ needs its own rhel variant, or whether the dependency's set covers it.
     test_an_open_row_lifted_by_a_planned_kind_has_its_own_group.
 - **Ruling 7:** cutover list row 17: Ubuntu 26.04 keeps no login records, so the monitoring repository's readers of
   who, w or last need #37's change.
+
+## 2026-12-13 — HQ 2026-12-13 rulings: frozen values, boot before reads, the target release, recorded rulings
+- **HQ 2026-12-13 ruling 2 (59a8477e):** what behaviour_move.py keeps as the move's frame (the lab's localdir under the
+  old module name) is read by live code only through a declared use. `rename_check.py --frozen-uses` finds every name
+  a live, non-test Python file takes from an excluded module whose value carries an old-name form, and each must be
+  declared in rules/rename_scope.txt (`old-name-api` for a mapper, `frozen-use <consumer> <module>.<name>` saying how
+  the consumer maps it). A test runs the sweep on the repository, so a new undeclared flow fails the suite. The rename
+  proof's line comparison could not see such a flow: the consumer's text names no old form. fixtures_move.py,
+  manifest_compare.py and phase3.load_set render with LOCALDIR as the lab has it now; view_sha keeps the move's frame
+  (moved.json's identities hash it).
+- **HQ 2026-12-13 ruling 3 (9963d85e):** no check reads a node, and no run applies to it, before its boot has finished:
+  revert_node.sh waits for `systemctl is-system-running --wait` (running or degraded, at most 300 s) before any other
+  read, and records it. A node's identities for the reviewer's fixtures check are read by the harness right after its
+  revert (NODE_IDENTITIES), never by the reviewer tool before the harness.
+- **HQ 2026-12-13 (2), the target release (Salatiel's decision):** Ubuntu 26.04. The 22.04 machines are migrated to
+  26.04, as many as possible; there is no 22.04 pass and no RHEL 8 node; the planned ubuntu1804 and ubuntu2204 kinds
+  stay unbuilt and their open rows stand. RHEL is not a focus: packages_base's RedHat deferral stands on that reason
+  (salatiel_decisions.yml, appended), not on "no production node is on RHEL" (the counts show 3 RedHat machines).
+  Counts: diagnosis/fleet_os_counts.md (82 machines in 30 days: 36 on 22.04, 41 on 24.04, 1 on 20.04, 1 on 26.04, 3 on
+  RedHat). Cutover row 18: a machine re-pointed while on 22.04 or 20.04 gets a no-op agent run first, its report read
+  before the first real run.
+- **HQ 2026-12-13 (3), recorded now:** filesystem_apt is Debian-only (platform_scope.yml). The 24.04 baseline's sudoers
+  edit and static resolv.conf are recorded in nodes.yml as facts of that baseline, with cutover row 19. Cutover rows 20
+  (domain-joining hostnames of 15 characters or fewer), 21 (MySQL 8.4 on 26.04, an upgrade of the data) and 22
+  (MariaDB's package default data directory moved on 26.04; the class keeps /var/lib/mysql). Phase 5 backlog row 19
+  (the Elasticsearch localhost ports). The work these rulings order (openvpn_domain's 26.04 node, mysql_server's
+  per-platform params, mariadb_server's data directory, firewall_addon_hosting's rule 149, the baseline comparison) is
+  recorded with each step.

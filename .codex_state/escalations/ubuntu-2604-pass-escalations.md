@@ -18,6 +18,10 @@ The pass continues through these; each is escalated here in full and listed in t
   - Rule filesystem_apt Debian-only (rules/platform_scope.yml).
   - Add the 22.04 entry if the counts show 22.04 nodes.
   - Then one default-platform run and review of the set.
+- **Ruled:** HQ 2026-12-12 ruling 5 added the planned ubuntu2204 kind and its open row (24.04 review PASS
+  20261213T075008Z, 26.04 PASS 20261213T065547Z); HQ 2026-12-13 (3) ruling 1 recorded filesystem_apt as Debian-only
+  in rules/platform_scope.yml. HQ 2026-12-13 (2): no 22.04 pass; the planned kind stays unbuilt.
+
 
 ## 2. The 24.04 node's sudoers names /opt/puppetlabs/bin; nothing records why
 - **Found** in sysmon_base's 26.04 run (20261210T034658Z). The class's Puppet check (nagios-puppet.sh) ran `puppet`
@@ -40,6 +44,11 @@ The pass continues through these; each is escalated here in full and listed in t
   - Record it now.
   - Remove it in the next 24.04 baseline refresh, and re-run the sets that call the agent: sysmon_base, puppet_boot_run,
     puppet_commush, puppet_backup.
+- **Ruled (HQ 2026-12-13 (3) ruling 2):** recorded in nodes.yml with the static resolv.conf; cutover row 19 (the PATH
+  the monitoring server's call gets). The leads, measured 2026-12-13: the sudoers file is not saz-sudo's template but
+  the sudo package's own with one hand edit (dated 2026-01-12); the resolv.conf is saz-resolv_conf's template, written
+  by dns_client's harness runs on 2026-02-17. The list of other differences from a stock 24.04 cloud image goes to HQ;
+  no re-runs before HQ decides from it.
 
 ## 3. Red Hat's services unreachable from the uplink (2026-12-10 from 04:37Z): the default platform's rhel runs wait
 - `revert_node.sh --node rhel9` failed twice: "Could not clear the content overrides". On the node, subscription-manager
@@ -72,6 +81,8 @@ The pass continues through these; each is escalated here in full and listed in t
 - **Recommended:**
   - 3 now: the cutover row is true on any release.
   - 1 when the lab next builds a 26.04 node.
+- **Ruled (HQ 2026-12-13 (3) ruling 3):** option 1 now (Salatiel's standing rule: no class stays blocked for lack of a
+  lab node), a 26.04 server node with a hostname of 15 characters or fewer, and option 3's cutover row (row 20).
 
 ## 5. mysql_server on 26.04 needs a per-platform parameter value; mysql_db is blocked by it
 - **Found** in mysql_server's 26.04 run (20261210T093326Z, APPLY_FAILED). In the harness run on p8lab-ubuntu2604, apt
@@ -92,6 +103,8 @@ The pass continues through these; each is escalated here in full and listed in t
      26.04.
 - **Recommended:** 1. It also serves any class whose parameters name a release-specific package; mysql_server is the
   first found.
+- **Ruled (HQ 2026-12-13 (3) ruling 4):** option 1, the per-platform params overlay, with tests, keyed so the public
+  suite can use it; cutover row 21 (version 8.4 on 26.04, an 8.0 to 8.4 upgrade of the data).
 
 ## 6. mariadb_server on 26.04: MariaDB 11.8's AppArmor profile stops puppetlabs-mysql initialising the data directory
 - **Found** in mariadb_server's 26.04 run (20261210T094156Z, APPLY_FAILED) and a harness run on p8lab-ubuntu2604
@@ -117,6 +130,9 @@ The pass continues through these; each is escalated here in full and listed in t
      release (plan section 5).
 - **Recommended:** 1, tried as a before/after on 26.04 and kept only if the 24.04 run is unchanged. It is more than one
   reasonable design, so it waits for HQ. The pass continues.
+- **Ruled (HQ 2026-12-13 (3) ruling 5):** option 2, not 1: the data directory stays /var/lib/mysql on every release; the
+  class initialises it as the mysql user before the module's resource, guarded to run only on an empty directory; back
+  to HQ with the measurements if that cannot work. Cutover row 22.
 
 ## 7. firewall_addon_hosting: rule 149 lets only TCP replies out, so a host on systemd-resolved's stub loses DNS
 - **Found** in firewall_addon_hosting's 26.04 run (20261210T135335Z, FINDINGS: dns-still-resolves and ntp-still-answers).
@@ -140,6 +156,8 @@ The pass continues through these; each is escalated here in full and listed in t
   2. A rule accepting UDP from source port 53 on lo.
   3. Leave it; add a cutover check that hosting nodes use a static resolv.conf.
 - **Recommended:** 1, with a before/after on both releases. No production statement declares the class, but it changes the class's rule set, so it waits for HQ.
+- **Ruled (HQ 2026-12-13 (3) ruling 6):** option 1, `proto => 'all'` on rule 149, before and after on both releases;
+  then a sweep of every firewall rule in the module with no explicit proto whose purpose is not TCP-only.
 
 ## 8. nginx SSL servers on 26.04 converge in two agent runs (puppet-nginx's `nginx_version` fact), so the run-2 gate refuses them
 - **Found** in nginx_frontend's 26.04 run (20261212T024143Z, APPLY_FAILED: "Run 2 still applied changes"). Reproduced
@@ -230,6 +248,8 @@ The pass continues through these; each is escalated here in full and listed in t
      every release (harmless on 24.04, where the file never exists).
   3. `--control-socket-mode` 420 (0644), so Puppet's mode matches. It changes the socket's permissions to suit the file
      resource: not recommended.
+- **Ruled (HQ 2026-12-13 ruling 1):** option 2 approved as a policy-B fix, the one `ignore` line, with its before and
+  after on 26.04 and 24.04 unchanged.
 - **Recommended:** 2. It is one line, keeps gunicorn's defaults, and says what the file resource should not manage. 1 is
   equally sound and keeps the code tree free of runtime files; it needs a unit change and a new runtime directory.
 - **Meanwhile:** hashman_web stays blocked on 26.04, now by this item (its item-8 part would be covered by ruling 1 like

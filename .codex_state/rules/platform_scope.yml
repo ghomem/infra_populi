@@ -32,3 +32,10 @@
     --facts redhat, 2026-12-04); the exec comes from puppetlabs-apt, which nothing declares on RedHat
   ruling: HQ 2026-12-04 ruling 4
   escalation: escalations/sysmon_puppet_cert_status.rhel.md
+- class: filesystem_apt
+  only: Debian
+  excludes: RedHat
+  reason: it installs apt scripts and an OVAL job built on apt and Canonical's OVAL data; node_base declares it only
+    outside its RedHat branch (node_base.pp:113-117), so no RedHat machine has it in production
+  ruling: HQ 2026-12-13 (3) ruling 1
+  escalation: escalations/ubuntu-2604-pass-escalations.md (item 1)
