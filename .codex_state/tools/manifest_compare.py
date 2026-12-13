@@ -60,7 +60,7 @@ def harness(cls: str, kind: str | None, params: str | None) -> tuple[int, str]:
 
 
 def compare(cls: str, data: dict, kinds: dict) -> list[str]:
-    ctxs = bm.contexts(cls, data)
+    ctxs = {run: fm.now_ctx(c) for run, c in bm.contexts(cls, data).items()}  # LOCALDIR as the harness reads it
     base = data["apply"]["node"]
     runs = [("base", base, None)] + [(v["name"], v.get("node", base), v.get("params"))
                                     for v in data.get("variants") or []]

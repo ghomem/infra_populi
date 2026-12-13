@@ -70,6 +70,13 @@ def current(obj):
     return module_name.to_current(obj) if isinstance(obj, str) else obj
 
 
+def now_ctx(ctx: dict) -> dict:
+    """A run's values with LOCALDIR as the lab has it now: behaviour_move keeps the move's frame (the old module name's
+    path, its neutrality proof), while the local params and the harness read the current one (HQ 2026-12-13 ruling 2:
+    `write` had templatised today's files against the move-time path and left the path literal)."""
+    return {**ctx, "LOCALDIR": module_name.to_current(ctx["LOCALDIR"])} if "LOCALDIR" in ctx else ctx
+
+
 def sets() -> dict:
     out = {}
     for p in sorted(bm.NEW_DIR.glob("*.yml")):
@@ -101,7 +108,7 @@ def uses(rel: Path, all_sets: dict) -> list[tuple[str, str, dict]]:
                     or (LOCAL / "for" / f"{PREFIX}{target}" / f"{PREFIX}{cls}.json").is_file()
                 hit = cls in declared and not shadowed
             if hit:
-                out.append((target, run, ctxs[run]))
+                out.append((target, run, now_ctx(ctxs[run])))
     return out
 
 
@@ -120,13 +127,44 @@ def common(ctxs: list[dict]) -> dict:
 
 
 def judge(rel: Path, all_sets: dict) -> tuple[dict | None, str]:
+    template, why = derive(rel, all_sets)
+    if template is not None:
+        return template, why
+    kept = existing(rel, all_sets)
+    return (kept, "the suite's own fixture, which renders back to it in every run (its placeholders are not the "
+                  "move's roles)") if kept is not None else (None, why)
+
+
+def existing(rel: Path, all_sets: dict) -> dict | None:
+    """The suite's fixture for `rel` as written, when every run that uses it renders it back to exactly the local file
+    and it is plainly fake: a fixture written after the move, e.g. with the suite's throwaway material
+    ({{FIXTURE_B64:...}}), which derive() cannot rebuild from the move's roles."""
+    path = OUT / short(rel)
+    if not path.is_file():
+        return None
+    template, original = json.loads(path.read_text()), json.loads((LOCAL / rel).read_text())
+    used = uses(rel, all_sets)
+    if not used:
+        return None
+    for _, _, ctx in used:
+        try:
+            if current(strings_map(template, lambda s, c=ctx: rn.render(s, c))) != original:
+                return None
+        except (KeyError, ValueError):
+            return None
+    if any(suite_check.fake_problems(s) for s in suite_check.strings(template)):
+        return None
+    return template
+
+
+def derive(rel: Path, all_sets: dict) -> tuple[dict | None, str]:
     original = json.loads((LOCAL / rel).read_text())
     used = uses(rel, all_sets)
     if not used:
         cls = short(rel).parts[-1][:-5]
         kinds = bm.nodes_data()["nodes"]
         kind = bm.base_kind(cls) if cls in bm.plan_rows() else "ubuntu"
-        used = [(cls, "base", bm.context(kinds, kind, None))]
+        used = [(cls, "base", now_ctx(bm.context(kinds, kind, None)))]
     ctxs = [c for _, _, c in used]
     values = common(ctxs)
     template = strings_map(original, lambda s: bm.templatise(s, values, "probe"))
@@ -151,7 +189,7 @@ def code(text: str) -> list[str]:
 
 
 def node_uses(name: str, all_sets: dict) -> list[tuple[str, dict]]:
-    return [(t, bm.contexts(t, d)["base"]) for t, d in all_sets.items() if d["apply"].get("node_fixture") == name]
+    return [(t, now_ctx(bm.contexts(t, d)["base"])) for t, d in all_sets.items() if d["apply"].get("node_fixture") == name]
 
 
 def judge_node(name: str, all_sets: dict) -> tuple[str | None, str]:
@@ -209,7 +247,7 @@ def main(argv: list[str]) -> int:
                 continue
             template = json.loads(new.read_text())
             original = json.loads((LOCAL / now(rel)).read_text())
-            used = uses(rel, all_sets) or [("-", "base", bm.context(bm.nodes_data()["nodes"], "ubuntu", None))]
+            used = uses(rel, all_sets) or [("-", "base", now_ctx(bm.context(bm.nodes_data()["nodes"], "ubuntu", None)))]
             wrong = [f"{t} ({r})" for t, r, c in used
                      if current(strings_map(template, lambda s, c=c: rn.render(s, c))) != original]
             print(f"NOT NEUTRAL {rel_s}: {', '.join(wrong[:3])}" if wrong else f"NEUTRAL {rel_s}")

@@ -265,8 +265,19 @@ def load_set(cls: str) -> tuple[dict, bytes]:
                          f"({' '.join(str(err).split())[-80:]})") from None
     if not isinstance(data, dict):
         raise SystemExit(f"ERROR: {path} is not a YAML mapping")
-    import behaviour_move  # noqa: PLC0415
-    return behaviour_move.lab_view(cls, data), raw
+    return engine_view(cls, data), raw
+
+
+def engine_view(cls: str, data: dict) -> dict:
+    """behaviour_move.lab_view with each run's LOCALDIR as the lab has it now (HQ 2026-12-13 ruling 2): lab_view keeps
+    the move's frame, whose path is the old module name's, and view_sha below must keep it (the move's recorded
+    identities); what validate, spot and the approval report read is the set as a run renders it today."""
+    import behaviour_move as bm  # noqa: PLC0415
+    import fixtures_move as fm  # noqa: PLC0415
+    if "apply" not in data and not bm.rn.needed(data):
+        return data
+    ctxs = {run: fm.now_ctx(c) for run, c in bm.contexts(cls, data).items()}
+    return bm.to_lab({k: v for k, v in data.items() if k != "apply"}, ctxs)
 
 
 def parse_lines(spec: str, length: int) -> tuple[int, int] | None:

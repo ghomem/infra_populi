@@ -53,6 +53,8 @@ def scope(path: Path = SCOPE) -> dict:
         elif kind == "also":
             p, old, new = (x.strip() for x in rest.split("|"))
             out["also"].append((p, old, new))
+        elif kind in ("old-name-api", "frozen-use"):
+            continue  # declarations the proof reads (rename_check.py --frozen-uses); they change nothing here
         else:
             raise SystemExit(f"rename_scope.txt: unknown entry {kind!r}")
     return out
