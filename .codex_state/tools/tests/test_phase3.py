@@ -1726,3 +1726,16 @@ def test_a_run_on_a_family_the_class_is_ruled_never_to_run_on_is_refused(p3v, tm
     proc = p3v.run("validate", CLS, P8_PLATFORM_SCOPE=str(record))
     assert proc.returncode != 0
     assert f"variant on-rhel: node rhel9 is RedHat, which {CLS} is ruled never to run on" in proc.stderr
+
+
+def test_a_row_accepted_untested_says_who_accepted_it_and_lifts_nothing():
+    # HQ 2026-12-13 ruling 5 (mount_shares_desktop's already-mounted path): the engine's strict rule, as setfile's
+    import sys
+    sys.path.insert(0, str(TOOLS))
+    import phase3  # noqa: PLC0415
+    row = {"why": "the set runs the mount script once, on a share not mounted",
+           "accepted": "Salatiel, HQ 2026-12-13 ruling 5: not used in production",
+           "evidence": "{{SITE:fleet-usage}}: no production node statement declares the class"}
+    assert phase3.uncovered_problems(row, "o", True, "mount_shares_desktop") == []
+    assert phase3.uncovered_problems({**row, "accepted": "yes"}, "o", True, "mount_shares_desktop")
+    assert phase3.uncovered_problems({**row, "lifted_by": "ubuntu"}, "o", True, "mount_shares_desktop")

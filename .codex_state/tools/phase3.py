@@ -502,6 +502,12 @@ def uncovered_problems(u, where: str, strict: bool, cls: str = "") -> list[str]:
                 len(str(u.get("evidence", "")).strip()) < 20:
             return [f"{where}: an accepted gap takes why (>= 20 characters), accepted_gap and evidence"]
         return accepted_gap_problems(cls, u, where)
+    if isinstance(u, dict) and "accepted" in u:  # a path the site's owner accepts untested (HQ 2026-12-13 ruling 5)
+        if set(u) != {"why", "accepted", "evidence"} or len(str(u.get("why", ""))) < 20 or \
+                len(str(u.get("accepted", "")).strip()) < 20 or len(str(u.get("evidence", "")).strip()) < 20:
+            return [f"{where}: a row accepted untested takes why (>= 20 characters), accepted (who and when, >= 20) "
+                    "and evidence"]
+        return []
     allowed = [{"why", "lifted_by", "evidence"}] if strict else [{"why", "lifted_by"}, {"why", "lifted_by", "evidence"}]
     if not isinstance(u, dict) or set(u) not in allowed or len(str(u.get("why", ""))) < 20:
         return [f"{where}: uncovered takes why (>= 20 characters), lifted_by" + (" and evidence" if strict else "")]
