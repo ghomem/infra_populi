@@ -133,6 +133,26 @@ The pass continues through these; each is escalated here in full and listed in t
 - **Ruled (HQ 2026-12-13 (3) ruling 5):** option 2, not 1: the data directory stays /var/lib/mysql on every release; the
   class initialises it as the mysql user before the module's resource, guarded to run only on an empty directory; back
   to HQ with the measurements if that cannot work. Cutover row 22.
+- **Back to HQ (2026-12-13): the "empty directory" guard cannot work; measured on p8lab-ubuntu2604.**
+  - Tried (local change #42, not recorded): after the module's declaration, on the Debian family, an exec that creates
+    /var/lib/mysql (mysql:mysql 0700) and runs `runuser -u mysql -- mariadb-install-db --datadir=/var/lib/mysql
+    --user=mysql --auth-root-authentication-method=socket`, `unless` the directory has any entry, before
+    Mysql_datadir[/var/lib/mysql]. On a reverted node, by hand, that install into an empty directory exits 0 and the
+    server starts on it.
+  - In a harness run (2026-12-13 21:28) the exec never ran. puppetlabs-mysql 17.3.0 writes my.cnf (`datadir =
+    /var/lib/mysql`) and creates /var/lib/mysql (mysql::server::managed_dirs, mysql 0700) before it installs the
+    package. The package's postinst then starts mariadbd with that my.cnf, and the server writes its InnoDB files
+    there (ibdata1, ib_logfile0, undo001-003, aria logs) but no system tables. So the directory is not empty when the
+    exec's guard runs, the exec is skipped, and the module's Mysql_datadir (whose own test is the system tables'
+    directory, `mysql/`) runs mysql_install_db as root: exit 1, AppArmor denying mariadbd dac_override and
+    dac_read_search (21:29:02).
+  - Measured on that same node: with the server stopped, `runuser -u mysql -- mariadb-install-db ...` into that
+    directory (InnoDB files, no system tables) exits 0 with no mariadbd denial, writes mysql/, performance_schema and
+    sys, and the server starts on it (`@@datadir` /var/lib/mysql/, 6 accounts).
+  - **The working variant:** the same exec guarded `unless => test -d /var/lib/mysql/mysql` (the module's own test:
+    the system tables are absent), stopping the server first if the package started it. That is a guard other than
+    the one ruled, so it waits for HQ. 24.04 is unaffected either way (its package fills /var/lib/mysql, system tables
+    included, before the module looks). The tried change is in the scratchpad diff, not in the tree.
 
 ## 7. firewall_addon_hosting: rule 149 lets only TCP replies out, so a host on systemd-resolved's stub loses DNS
 - **Found** in firewall_addon_hosting's 26.04 run (20261210T135335Z, FINDINGS: dns-still-resolves and ntp-still-answers).
