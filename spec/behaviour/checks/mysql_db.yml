@@ -41,7 +41,7 @@ outcomes:
       sets them on mysql_db'
 checks:
 - id: mysql-server-survives-the-define
-  what: after mysql_db applies, the MySQL 8.0 server and client packages are installed, no MariaDB server or client is, and
+  what: after mysql_db applies, the MySQL server and client packages of mysql_server's version are installed, no MariaDB server or client is, and
     the mysql service is active (HQ 2026-11-17 ruling 1)
   control: negative
   derived_from:
@@ -52,12 +52,12 @@ checks:
     lines: '17'
     text: 'mysql::db { "${db_name}-rw":'
   probe: |
-    dpkg-query -W -f '${Package} ${Status}\n' mysql-server-8.0 mysql-client-8.0
+    dpkg-query -W -f '${Package} ${Status}\n' mysql-server-{{PARAM:version}} mysql-client-{{PARAM:version}}
     dpkg-query -W -f '${Status}\n' mariadb-server mariadb-client 2>/dev/null | grep -c 'install ok installed' || true
     systemctl is-active mysql
   expect:
     rc: 0
-    stdout: \Amysql-client-8\.0 install ok installed\nmysql-server-8\.0 install ok installed\n0\nactive\n\Z
+    stdout: \Amysql-client-{{PARAM:version|re}} install ok installed\nmysql-server-{{PARAM:version|re}} install ok installed\n0\nactive\n\Z
 - id: database-created-with-charset-and-collation
   what: the database exists with utf8mb3 / utf8mb3_general_ci
   control: negative

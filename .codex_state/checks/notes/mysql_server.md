@@ -17,3 +17,6 @@
 # Correction round 2, 2026-11-20 (review 20261120T120720Z, purpose gap): root accounts for hosts other than localhost
 # (the rest of remove_default_accounts) are counted too.
 ```
+# 2026-12-13, HQ 2026-12-13 (3) ruling 4: the package name and the running version take the run's configured version
+# ({{PARAM:version}}: the params fixture with the release overlay releases/ubuntu-26.04/mysql_server.json, version 8.4,
+# since 26.04's archive has no mysql-server-8.0); the prose says "the configured version". 24.04 still renders 8.0.

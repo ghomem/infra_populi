@@ -12,3 +12,6 @@
 # Correction round 1, 2026-11-21 (review 20261121T022351Z, purpose): a login from another host, from the peer ubuntu2
 # over the host-only network (prototyped: TLS 1.3 as p8test_rw@%, served by puppet8node; without TLS ERROR 1045).
 ```
+# 2026-12-13, HQ 2026-12-13 (3) ruling 4: the installed server and client packages take mysql_server's configured
+# version from the run ({{PARAM:version}}, 8.4 on 26.04 by its release overlay); the peer's client stays 8.0 (the peer
+# kind ubuntu2 is 24.04 on every platform).
