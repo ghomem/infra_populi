@@ -14,25 +14,18 @@ outcomes:
   checks:
   - scripts-on-the-desktop-root-owned-executable
   - scripts-render-the-share-and-options
-- outcome: run as the user with the right password, the mount script mounts the share, private to the user, with the server's
-    files readable, and opens the file manager on the mounts (explorer, the class default); a wrong password mounts nothing
-    and fails
+- outcome: run as the user, the mount script asks for the password in a kdialog box (none is given), mounts the share with
+    the answer, private to the user, with the server's files readable, and opens the file manager on the mounts (explorer,
+    the class default); a wrong answer mounts nothing, shows the error box and fails
   from: templates/shares/shares.sh.erb:1-165
   checks:
   - the-server-serves-the-test-share
   - the-mount-script-mounts-the-share
   - a-wrong-password-does-not-mount
-- outcome: the unmount script unmounts the shares it lists
+- outcome: the unmount script unmounts the shares it lists and says so in a message box
   from: templates/shares/unmount-shares.sh.erb:1-15
   checks:
   - the-unmount-script-unmounts-it
-- outcome: the password asked in a kdialog box when none is given
-  from: templates/shares/shares.sh.erb:1-165
-  uncovered:
-    why: the dialog waits for typed input; a run sends no desktop input
-    lifted_by: 'capability: input injection into the node''s desktop session inside a run'
-    evidence: the fixture passes the password in $PASSWORD (the script asks kdialog only when it is empty); the runner's
-      session logs the user in and makes agent runs, and sends no keyboard or mouse input
 - outcome: symlinks to the mounts, and the cache and delay options
   from: manifests/mount_shares_desktop.pp:5
   uncovered:
@@ -111,31 +104,47 @@ checks:
     rc: 0
     stdout: \A1\nactive\n\Z
 - id: a-wrong-password-does-not-mount
-  what: run with a wrong password, the mount script reports the failed mount, exits 1 and leaves nothing mounted
+  what: run with no password given, the mount script asks for it in a kdialog box; given a wrong one, it shows the error box,
+    reports the failed mount, exits 1 and leaves nothing mounted
   control: negative
   derived_from:
   - path: templates/shares/shares.sh.erb
     lines: 125-131
     text: echo "Problem mounting //$SERVER/$SHARE on $TDIR."
-  mutates: 'installs cifs-utils (mount.cifs, which desktop installs carry); adds the fixture sudoers drop-in /etc/sudoers.d/p8test-shares
+  - path: templates/shares/shares.sh.erb
+    lines: 37-45
+    text: --password "$MSGPASSWORD $USERNAME"
+  - path: templates/shares/shares.sh.erb
+    lines: '129'
+    text: --error "$MSGERROR //$SERVER/$SHARE on $TDIR."
+  mutates: 'installs a kdialog stand-in, /usr/local/lib/p8test-shares/bin/kdialog (root, 0755), that appends each call''s
+    arguments to /tmp/p8test-kdialog-<tag>.calls and answers --password with /usr/local/lib/p8test-shares/answer (the dialog''s
+    window is kdialog''s job, the class''s is to ask it and use the answer); writes that answer (a wrong password) and the tag
+    (bad); installs cifs-utils (mount.cifs, which desktop installs carry); adds the fixture sudoers drop-in /etc/sudoers.d/p8test-shares
     (0440) letting p8testuser run exactly the template''s sudo commands (mount.cifs, umount) without a password, as a desktop
-    user''s own sudo rights would; runs the mount script as p8testuser with a wrong $PASSWORD; output in /tmp/p8test-mount-bad.out
-    (its kdialog error dialog fails: no kdialog on GNOME)'
+    user''s own sudo rights would; runs the mount script as p8testuser with no $PASSWORD and the stand-in first on PATH;
+    output in /tmp/p8test-mount-bad.out'
   probe: |
+    install -d -m 0755 /usr/local/lib/p8test-shares/bin
+    printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$*" >> "/tmp/p8test-kdialog-$(cat /usr/local/lib/p8test-shares/tag).calls"' 'case " $* " in *" --password "*) cat /usr/local/lib/p8test-shares/answer ;; esac' > /usr/local/lib/p8test-shares/bin/kdialog; chmod 0755 /usr/local/lib/p8test-shares/bin/kdialog
+    printf 'p8test-wrong-password' > /usr/local/lib/p8test-shares/answer; printf bad > /usr/local/lib/p8test-shares/tag
     DEBIAN_FRONTEND=noninteractive apt-get -qq -y install cifs-utils >/dev/null 2>&1
     printf 'p8testuser ALL=(root) NOPASSWD: /sbin/mount.cifs, /usr/sbin/mount.cifs, /bin/umount, /usr/bin/umount\n' > /etc/sudoers.d/p8test-shares; chmod 0440 /etc/sudoers.d/p8test-shares
-    cd /tmp && runuser -u p8testuser -- env USER=p8testuser PASSWORD=p8test-wrong-password bash /home/p8testuser/Desktop/shares-mount.sh > /tmp/p8test-mount-bad.out 2>&1; echo "rc $?" >> /tmp/p8test-mount-bad.out
+    cd /tmp && runuser -u p8testuser -- env -u PASSWORD USER=p8testuser PATH="/usr/local/lib/p8test-shares/bin:$PATH" bash /home/p8testuser/Desktop/shares-mount.sh > /tmp/p8test-mount-bad.out 2>&1; echo "rc $?" >> /tmp/p8test-mount-bad.out
   effect: |
+    grep -c -x -F -e '--title Shared folder access --password Please type the password for user  p8testuser' /tmp/p8test-kdialog-bad.calls
+    grep -c -x -E -e '--title Shared folder access --error Error mounting shared folder  //[^ ]+/p8share on /tmp/p8testuser/mnt-manual/p8share\.' /tmp/p8test-kdialog-bad.calls
     grep -c 'Problem mounting //.*/p8share on /tmp/p8testuser/mnt-manual/p8share\.' /tmp/p8test-mount-bad.out
     tail -1 /tmp/p8test-mount-bad.out
     findmnt -n /tmp/p8testuser/mnt-manual/p8share >/dev/null || echo not-mounted
   expect:
     rc: 0
-    stdout: \A1\nrc 1\nnot-mounted\n\Z
+    stdout: \A1\n1\n1\nrc 1\nnot-mounted\n\Z
 - id: the-mount-script-mounts-the-share
-  what: run by the user with the right password, the mount script mounts the share as CIFS under /tmp/<user>/mnt-manual, a
-    directory the user owns (0700); the user reads the server's file there, and another account (nobody) cannot; then it
-    opens the file manager (dolphin) on /tmp/<user>/mnt-manual
+  what: run by the user with no password given, the mount script asks for it in a kdialog box and, given the right one,
+    mounts the share as CIFS under /tmp/<user>/mnt-manual, a directory the user owns (0700); the user reads the server's file
+    there, and another account (nobody) cannot; no error box; then it opens the file manager (dolphin) on
+    /tmp/<user>/mnt-manual
   control: negative
   derived_from:
   - path: templates/shares/shares.sh.erb
@@ -147,14 +156,19 @@ checks:
   - path: templates/shares/shares.sh.erb
     lines: 161-165
     text: $EXPLORER_CMD "$MDIR" &
-  mutates: 'installs a dolphin stand-in, /usr/local/lib/p8test-shares/bin/dolphin (root, 0755), that writes its arguments to
+  - path: templates/shares/shares.sh.erb
+    lines: 37-45
+    text: --password "$MSGPASSWORD $USERNAME"
+  mutates: 'sets the kdialog stand-in''s answer to the right password and its tag to ok; installs a dolphin stand-in, /usr/local/lib/p8test-shares/bin/dolphin (root, 0755), that writes its arguments to
     /tmp/p8test-explorer.args (the file manager''s window is dolphin''s job, the class''s is to start it on the mounts); runs
-    the mount script as p8testuser with the right $PASSWORD and that directory first on PATH (its sudo mounts the share;
+    the mount script as p8testuser with no $PASSWORD and that directory first on PATH (its sudo mounts the share;
     sudo logs to the journal and /var/log/auth.log); output in /tmp/p8test-mount.out'
   probe: |
     install -d -m 0755 /usr/local/lib/p8test-shares/bin
+    printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$*" >> "/tmp/p8test-kdialog-$(cat /usr/local/lib/p8test-shares/tag).calls"' 'case " $* " in *" --password "*) cat /usr/local/lib/p8test-shares/answer ;; esac' > /usr/local/lib/p8test-shares/bin/kdialog; chmod 0755 /usr/local/lib/p8test-shares/bin/kdialog
+    printf 'p8test-share-not-a-secret' > /usr/local/lib/p8test-shares/answer; printf ok > /usr/local/lib/p8test-shares/tag
     printf '#!/bin/sh\necho "$@" > /tmp/p8test-explorer.args\n' > /usr/local/lib/p8test-shares/bin/dolphin; chmod 0755 /usr/local/lib/p8test-shares/bin/dolphin
-    cd /tmp && runuser -u p8testuser -- env USER=p8testuser PASSWORD=p8test-share-not-a-secret PATH="/usr/local/lib/p8test-shares/bin:$PATH" bash /home/p8testuser/Desktop/shares-mount.sh > /tmp/p8test-mount.out 2>&1; echo "rc $?" >> /tmp/p8test-mount.out
+    cd /tmp && runuser -u p8testuser -- env -u PASSWORD USER=p8testuser PATH="/usr/local/lib/p8test-shares/bin:$PATH" bash /home/p8testuser/Desktop/shares-mount.sh > /tmp/p8test-mount.out 2>&1; echo "rc $?" >> /tmp/p8test-mount.out
     sleep 2
   effect: |
     tail -1 /tmp/p8test-mount.out
@@ -163,24 +177,32 @@ checks:
     runuser -u p8testuser -- cat /tmp/p8testuser/mnt-manual/p8share/p8test-share.txt
     runuser -u nobody -- cat /tmp/p8testuser/mnt-manual/p8share/p8test-share.txt 2>&1 | p8_count 'Permission denied'
     cat /tmp/p8test-explorer.args 2>/dev/null || echo "file manager not started"
+    grep -c -x -F -e '--title Shared folder access --password Please type the password for user  p8testuser' /tmp/p8test-kdialog-ok.calls
+    grep -c -e '--error' /tmp/p8test-kdialog-ok.calls || true
   expect:
     rc: 0
-    stdout: \Arc 0\ncifs\np8testuser 700\np8test share content\n1\n/tmp/p8testuser/mnt-manual\n\Z
+    stdout: \Arc 0\ncifs\np8testuser 700\np8test share content\n1\n/tmp/p8testuser/mnt-manual\n1\n0\n\Z
 - id: the-unmount-script-unmounts-it
-  what: the unmount script unmounts the share it lists (its closing kdialog message fails on GNOME; the unmount is the behaviour)
+  what: the unmount script unmounts the share it lists, then says so in a kdialog message box
   control: negative
   derived_from:
   - path: templates/shares/unmount-shares.sh.erb
     lines: 5-12
     text: $SUDO umount $MDIR/<%=share['share_name']%>
-  mutates: runs the unmount script as p8testuser (its sudo unmounts the share; sudo logs to the journal and /var/log/auth.log)
+  - path: templates/shares/unmount-shares.sh.erb
+    lines: '15'
+    text: --msgbox 'Shares unmounted'
+  mutates: sets the kdialog stand-in's tag to umount; runs the unmount script as p8testuser with the stand-in first on PATH (its
+    sudo unmounts the share; sudo logs to the journal and /var/log/auth.log)
   probe: |
-    cd /tmp && runuser -u p8testuser -- env USER=p8testuser bash /home/p8testuser/Desktop/shares-unmount.sh >/dev/null 2>&1 || true
+    printf umount > /usr/local/lib/p8test-shares/tag
+    cd /tmp && runuser -u p8testuser -- env USER=p8testuser PATH="/usr/local/lib/p8test-shares/bin:$PATH" bash /home/p8testuser/Desktop/shares-unmount.sh >/dev/null 2>&1 || true
   effect: |
     test -d /tmp/p8testuser/mnt-manual/p8share && ! findmnt -n /tmp/p8testuser/mnt-manual/p8share >/dev/null && echo unmounted
+    grep -c -x -F -e '--title Unmount shares --msgbox Shares unmounted' /tmp/p8test-kdialog-umount.calls
   expect:
     rc: 0
-    stdout: \Aunmounted\n\Z
+    stdout: \Aunmounted\n1\n\Z
 apply:
   resource_type: define
   node: gnome
