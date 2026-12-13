@@ -1,0 +1,274 @@
+{
+ "class": "nginx_static_domain",
+ "at": "20261213T015023Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "https-no-directory-listing: manifests/nginx_static_domain.pp:42-43 default allow_directory_listing=false (fixture does not set it) -> autoindex off (118-122, 303); the probe asks for the document root and expects 200|403 with no 'Index of /' (grep -c 0, rc 1); the 404 path mismatch must fail the 200|403 expectation",
+  "ecdh-curve-prime256v1: manifests/nginx_static_domain.pp:314-316 puts ssl_ecdh_curve $base_ssl_ecdh_curve (default prime256v1, line 49) in the HTTPS server; the probe makes a TLS1.2 ECDHE handshake and expects 'ECDH, prime256v1, 256 bits'; the mismatch offers only secp384r1, which a server limited to prime256v1 cannot pick",
+  "http-redirects-to-https-same-host: manifests/nginx_static_domain.pp:168-177 is the arm the fixture takes (redirect_to_https true, redirect_to_www false): redirect_string '301 https://${domain}$request_uri', redirect_names [$domain]; the probe expects 301 to https://p8test.example.com/p8/phase3?q=1, path and query kept; the mismatch changes only the path",
+  "purpose covered: Purpose matches the header (lines 1-15) and code: nginx servers for a domain serving www_root, with redirect and TLS options. On 26.04 the base run tests nginx -t, the HTTP->HTTPS 301 keeping URI, byte-identical www_root content over HTTPS, no listing, the served cert = the p8test bundle and name verification against its chain, TLS1.2-only, server cipher order with the 2048-bit DH group, and the prime256v1 curve; the prod variant tests the default server's 404 for other hosts (server_default_create) and the Let's Encrypt-shaped .pem/-key.pem files (letsencrypt_certificate). Both runs ALL_PASS with every mismatch failing; apply green with the ubuntu2604-qualified run-2 events (HQ 2026-12-12 ruling 1) and run 3 clean. The rhel variant and the RedHat arm (63-67) are not run on this platform (rhel9 unmapped), recorded not_on_platform, not counted as passing. Left out honestly: parameter variants no production node sets (accepted_gap row: redirect_to_www, redirect_default, listing, whitelist, ciphers/protocols/curve overrides, servers_create, adhoc_configs, ports; all are lines 34-54 parameters) and a real ACME-issued certificate (lifted by capability: an ACME endpoint the lab lacks). All 11 coverage items recorded, no gap."
+ ],
+ "review_s": 337.0,
+ "check_file_sha256": "3bae7fa7c0052e8d8766d4ed829e6167e02b35f9390d9524603a088c6d24acaf",
+ "content_sha256": "3bae7fa7c0052e8d8766d4ed829e6167e02b35f9390d9524603a088c6d24acaf",
+ "reviewer_result": "20261213T014447Z-reviewer",
+ "author_result": "20261213T001731Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "4c07a056-1ad8-4192-a074-c4a2d9198f38",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "4c07a056-1ad8-4192-a074-c4a2d9198f38",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/nginx_static_domain.pp",
+   "lines": "63-67",
+   "arm": "case $::facts['os']['family']: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/nginx_static_domain.pp",
+   "lines": "67-71",
+   "arm": "case $::facts['os']['family']: default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check served-certificate-is-the-bundle (base run on ubuntu2604)",
+    "exercised: check https-name-verifies (base run on ubuntu2604)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "domain",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: nginx-config-valid",
+    "effect: http-redirects-to-https-same-host",
+    "effect: https-serves-www-root",
+    "effect: https-no-directory-listing",
+    "effect: served-certificate-is-the-bundle",
+    "effect: https-name-verifies",
+    "effect: tls12-only",
+    "effect: server-cipher-order-and-dh-group",
+    "effect: ecdh-curve-prime256v1"
+   ]
+  },
+  {
+   "param": "www_root",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: nginx-config-valid",
+    "effect: https-serves-www-root",
+    "effect: https-no-directory-listing",
+    "effect: served-certificate-is-the-bundle",
+    "effect: https-name-verifies",
+    "effect: tls12-only",
+    "effect: server-cipher-order-and-dh-group",
+    "effect: ecdh-curve-prime256v1"
+   ]
+  },
+  {
+   "param": "static_sslprefix",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: served-certificate-is-the-bundle",
+    "effect: https-name-verifies"
+   ]
+  },
+  {
+   "param": "ssl",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: https-serves-www-root",
+    "effect: served-certificate-is-the-bundle",
+    "effect: https-name-verifies"
+   ]
+  },
+  {
+   "param": "manage_ssl",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: served-certificate-is-the-bundle",
+    "effect: https-name-verifies"
+   ]
+  },
+  {
+   "param": "redirect_to_https",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: nginx-config-valid",
+    "effect: http-redirects-to-https-same-host",
+    "effect: https-name-verifies"
+   ]
+  },
+  {
+   "param": "letsencrypt_certificate",
+   "run": "prod",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: prod-an-unknown-host-gets-404-from-the-default-server",
+    "effect: prod-serves-the-letsencrypt-shaped-files",
+    "effect: prod-the-domain-still-redirects-to-https"
+   ]
+  },
+  {
+   "param": "server_default_create",
+   "run": "prod",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: prod-an-unknown-host-gets-404-from-the-default-server",
+    "effect: prod-serves-the-letsencrypt-shaped-files",
+    "effect: prod-the-domain-still-redirects-to-https"
+   ]
+  },
+  {
+   "param": "www_root",
+   "run": "rhel",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: on-redhat-https-is-served-with-the-key-from-pki-tls-private",
+    "effect: on-redhat-https-serves-www-root"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/nginx_static_domain.pp:63-67",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/nginx_static_domain.pp:67-71",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "served-certificate-is-the-bundle",
+    "observes": "on ubuntu2604 (default arm) the certificate served on 443 has the fingerprint of /etc/ssl/certs/p8test.nginx.bundle.crt, the ssl_certs_dir path this arm sets, and the handshake succeeds with the key nginx loads from the arm's /etc/ssl/private"
+   }
+  },
+  {
+   "item": "param base domain",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "http-redirects-to-https-same-host",
+    "observes": "plain HTTP for Host p8test.example.com answers 301 to https://p8test.example.com/p8/phase3?q=1: the domain is the redirect target and server name"
+   }
+  },
+  {
+   "item": "param base www_root",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "https-serves-www-root",
+    "observes": "a file of /var/www/html fetched over HTTPS is byte-identical (sha256) to the file on disk; the mismatch against /etc/hostname fails"
+   }
+  },
+  {
+   "item": "param base static_sslprefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "served-certificate-is-the-bundle",
+    "observes": "the served certificate's fingerprint equals that of /etc/ssl/certs/p8test.nginx.bundle.crt, the path built from static_sslprefix p8test"
+   }
+  },
+  {
+   "item": "param base ssl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "https-serves-www-root",
+    "observes": "the HTTPS server exists (https_ensure present) and serves the www_root content over 443"
+   }
+  },
+  {
+   "item": "param base manage_ssl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "https-name-verifies",
+    "observes": "the bundle ssl_nginx_domain/ssl_base deploys (cert + intermediate fragment) lets a client trusting it verify the served chain and the name p8test.example.com; on the clean node it fails"
+   }
+  },
+  {
+   "item": "param base redirect_to_https",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "http-redirects-to-https-same-host",
+    "observes": "the main_redirector server answers plain HTTP with 301 https://<domain>$request_uri, keeping path and query"
+   }
+  },
+  {
+   "item": "param prod letsencrypt_certificate",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-serves-the-letsencrypt-shaped-files",
+    "observes": "nginx -T shows ssl_certificate /etc/ssl/certs/p8test.nginx.bundle.pem and ssl_certificate_key /etc/ssl/private/p8test-key.pem, and the served certificate's fingerprint equals that .pem bundle's"
+   }
+  },
+  {
+   "item": "param prod server_default_create",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-an-unknown-host-gets-404-from-the-default-server",
+    "observes": "a request for Host p8test-other.invalid gets 404 over HTTP and over HTTPS from the default server, while the served domain gets its redirect/page (mismatch)"
+   }
+  },
+  {
+   "item": "param rhel www_root",
+   "tool_status": "not run on this platform (the rhel run's node kind is not mapped here; HQ 2026-12-02 ruling 4: judged on the platform whose kinds run it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
