@@ -55,3 +55,9 @@
 # never reads, so nginx blocks writing a 1,000,000-byte body. Because the prod read timeout (121s) is one second from the
 # send timeout (122s), the time alone cannot tell them apart: the check also counts nginx's error-log lines for the request
 # that say "while sending request to upstream" (0 before, 1 after), and the time band leaves out 120-121 s.
+# 2026-12-13, correction round 2 of 3, after the 24.04 review 20261213T094807Z FAILED (purpose gap): round 1's send timeout
+# was accepted; the class's two fixed TLS settings, ssl_prefer_server_ciphers on (:305-306) and the custom DH group
+# /etc/nginx/dhparams.pem (:307-308; 2048 bits from nginx_base :36), were in no outcome row. New row and check
+# prod-server-cipher-order-and-dh-group, after nginx_static_domain's server-cipher-order-and-dh-group: offered DHE before
+# ECDHE, the server answers with ECDHE (first in its list, line 110); offered DHE alone, it answers with a 2048-bit DH key,
+# so DHE was available and the first answer was the server's order, not DHE missing. The mismatch offers ECDHE alone.
