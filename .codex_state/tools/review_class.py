@@ -433,22 +433,20 @@ def node_kind(cls: str) -> str:
     return nodes.select(nodes.load(), cls=cls)["kind"]
 
 
-def node_identities(cls: str) -> tuple[set[str], set[str]]:
-    """(real NIC names, human accounts) on the class's lab node (nodes.yml) — values a fixture must never use.
-    A real NIC is a device-backed interface (/sys/class/net/<n>/device): veths, bridges, taps and dummies a class or a
-    node fixture creates are not (openvpn_server, 2026-11-17: the check ran before the harness's revert and read the
-    previous apply's p8test0 and br0 as real NICs)."""
-    import nodes  # noqa: PLC0415
-    alias = nodes.select(nodes.load(), cls=cls)["alias"]
-    proc = subprocess.run(["timeout", "30", "ssh", alias,
-                           "for n in /sys/class/net/*; do [ -e \"$n/device\" ] && echo \"${n##*/}\"; done; echo ---; "
-                           "getent passwd | awk -F: '$3>=1000 && $3<65534 {print $1}'"],
-                          capture_output=True, text=True, stdin=subprocess.DEVNULL)
-    if proc.returncode != 0:
-        raise RuntimeError(f"cannot read NICs/accounts from {alias}")
-    nics, _, users = proc.stdout.partition("---")
-    return ({n for n in nics.split() if n != "lo"},
-            {u for u in users.split() if not u.startswith("p8test")})
+def node_identities(harness_text: str) -> tuple[set[str], set[str]]:
+    """(real NIC names, human accounts) on the class's lab node — values a fixture must never use — as the harness
+    read them right after its revert (NODE_IDENTITIES: the boot finished, nothing applied yet; HQ 2026-12-13 ruling 3).
+    Read here before the harness, the node could be off or still booting (five drafts, 2026-11-21 to 2026-12-13:
+    "cannot read NICs/accounts"), or still hold the previous apply's state (openvpn_server, 2026-11-17: a previous
+    apply's p8test0 and br0 read as real NICs). A real NIC is a device-backed interface (/sys/class/net/<n>/device)."""
+    m = re.search(r"^NODE_IDENTITIES nics=(\S*) users=(\S*)$", harness_text, re.M)
+    if not m:
+        raise RuntimeError("the harness printed no NODE_IDENTITIES after its revert")
+    nics = {n for n in m.group(1).split(",") if n and n != "lo"}
+    users = {u for u in m.group(2).split(",") if u and not u.startswith("p8test")}
+    if not nics:
+        raise RuntimeError("the harness read no device-backed NIC on the reverted node")
+    return nics, users
 
 
 def json_strings(value, path="") -> list[tuple[str, str]]:
@@ -682,27 +680,6 @@ def run_checks(cls: str, harness: bool) -> dict:
     c["syntax"] = result("fail" if bad else "ok", bad or "parses; no lint finding beyond the baseline's")
     out["pregate_versions"] = report.versions
 
-    # fixtures
-    try:
-        nics, users = node_identities(cls)
-        fx = []
-        for name, data in expanded_classes(cls):
-            if data["title"] and data["title"] in nics | users:
-                fx.append(f"{name}: plan title {data['title']!r} is a real node identity")
-            # as in the harness: a per-target fixture for a base (params/for/<target>/), then the node's own
-            # (params/<kind>/), else the shared one
-            target_file = PARAMS_DIR / "for" / f"{module_name.PREFIX}{cls}" / f"{module_name.PREFIX}{name}.json"
-            kind_file = PARAMS_DIR / node_kind(cls) / f"{module_name.PREFIX}{name}.json"
-            pfile = (target_file if name != cls and target_file.is_file() else
-                     kind_file if kind_file.is_file() else PARAMS_DIR / f"{module_name.PREFIX}{name}.json")
-            if pfile.is_file():
-                for key, val in json_strings(json.loads(pfile.read_text())):
-                    if val in nics | users:
-                        fx.append(f"{pfile.name}: {key} = real node identity (NIC/account)")
-        c["fixtures"] = result("fail" if fx else "ok", fx or f"no real NIC {sorted(nics)} or account in titles/params")
-    except RuntimeError as exc:
-        c["fixtures"] = result("error", str(exc))
-
     # idempotency, revert-first
     if harness:
         DRAFTS.mkdir(parents=True, exist_ok=True)
@@ -732,8 +709,29 @@ def run_checks(cls: str, harness: bool) -> dict:
             allowed = (f"; run 2: {expected_run2.group(1)} event(s) only from expected_run2_events {expected_run2.group(2)} "
                        "(judge the header justification)") if expected_run2 and expected_run2.group(1) != "0" else ""
             c["idempotent"] = result("ok", f"GREEN; run 1 {run1.group(1)} catalog events{allowed}; {'; '.join(coverage)}")
+        # fixtures: the node's identities as the harness read them after its revert (HQ 2026-12-13 ruling 3)
+        try:
+            nics, users = node_identities(text)
+            fx = []
+            for name, data in expanded_classes(cls):
+                if data["title"] and data["title"] in nics | users:
+                    fx.append(f"{name}: plan title {data['title']!r} is a real node identity")
+                # as in the harness: a per-target fixture for a base (params/for/<target>/), then the node's own
+                # (params/<kind>/), else the shared one
+                target_file = PARAMS_DIR / "for" / f"{module_name.PREFIX}{cls}" / f"{module_name.PREFIX}{name}.json"
+                kind_file = PARAMS_DIR / node_kind(cls) / f"{module_name.PREFIX}{name}.json"
+                pfile = (target_file if name != cls and target_file.is_file() else
+                         kind_file if kind_file.is_file() else PARAMS_DIR / f"{module_name.PREFIX}{name}.json")
+                if pfile.is_file():
+                    for key, val in json_strings(json.loads(pfile.read_text())):
+                        if val in nics | users:
+                            fx.append(f"{pfile.name}: {key} = real node identity (NIC/account)")
+            c["fixtures"] = result("fail" if fx else "ok", fx or f"no real NIC {sorted(nics)} or account in titles/params")
+        except RuntimeError as exc:
+            c["fixtures"] = result("error", str(exc))
     else:
         c["idempotent"] = result("skipped", "--no-harness")
+        c["fixtures"] = result("skipped", "--no-harness: the node's identities are read only right after a revert")
     return out
 
 

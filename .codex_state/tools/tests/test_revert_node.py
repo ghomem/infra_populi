@@ -127,6 +127,37 @@ def test_every_revert_proves_the_host_only_path_before_anything_else(lab):
     assert master_actions(lab) == [] and "host-only path" in proc.stdout
 
 
+def test_the_revert_waits_for_the_boot_to_finish_before_it_reads_the_node(lab):
+    # HQ 2026-12-13 ruling 3: SSH answers before systemd has finished booting; nothing reads the node before that
+    proc = lab.run([SCRIPT])
+    assert proc.returncode == 0, proc.stderr
+    lines = ssh_lines(lab)
+    boot = next(i for i, l in enumerate(lines) if "systemctl is-system-running --wait" in l)
+    assert "timeout 300 " in lines[boot]
+    before = [l for l in lines[:boot] if "puppet8node" in l and "-O exit" not in l]  # -O exit: the old mux, closed
+    assert before and all(l.endswith(" puppet8node true") for l in before)  # only the SSH wait's own probes
+    assert boot < next(i for i, l in enumerate(lines) if "SSH_CONNECTION" in l)
+    metrics = json.loads(proc.stdout.strip().splitlines()[-1].split(" ", 1)[1])
+    assert metrics["boot_state"] == "running" and "boot_wait_s" in metrics
+
+
+@pytest.mark.parametrize("answer, passes", [
+    ({"stdout": "degraded\n", "rc": 1}, True),   # finished, with a failed unit: recorded, not refused
+    ({"stdout": "starting\n", "rc": 124}, False),  # the timeout ended the wait: still booting
+    ({"stdout": "", "rc": 255}, False),            # no answer
+])
+def test_a_boot_that_has_not_finished_fails_the_revert_and_records_no_revert(lab, answer, passes):
+    lab.world["ssh"].insert(0, {"match": r"is-system-running --wait", **answer})
+    proc = lab.run([SCRIPT])
+    if passes:
+        assert proc.returncode == 0, proc.stderr
+        assert '"boot_state":"degraded"' in proc.stdout
+        return
+    assert proc.returncode == 1 and "had not finished booting 300s after SSH answered" in proc.stderr
+    assert not any("SSH_CONNECTION" in l for l in ssh_lines(lab))
+    assert not (lab.root / "node_revert.json").exists()  # no state token: the harness will call the node stale
+
+
 @pytest.mark.parametrize("rule, message", [
     ({"match": r"SSH_CONNECTION", "stdout": "192.168.77.203 51234 192.168.77.185 22\n"},
      "Path check failed: SSH_CONNECTION '192.168.77.203 51234 192.168.77.185 22'"),

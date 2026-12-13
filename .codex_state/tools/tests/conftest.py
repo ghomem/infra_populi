@@ -183,6 +183,8 @@ class FakeLab:
                 {"match": r"date -u \+%s\.%N", "clock": 0},
                 # test_class.sh's between-runs gate: the node's clock after run 1 and after run 2
                 {"match": r"date \+%s$", "stdout": "1795000000\n"},
+                # revert_node.sh's boot wait (HQ 2026-12-13 ruling 3): the restored node has finished booting
+                {"match": r"systemctl is-system-running --wait", "stdout": "running\n"},
             ],
         }
 

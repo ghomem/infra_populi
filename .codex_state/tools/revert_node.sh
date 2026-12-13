@@ -55,6 +55,8 @@ readonly MASTER_SERVICE_PORT="8140"
 readonly POWEROFF_TIMEOUT_SECONDS=30
 readonly SSH_TIMEOUT_SECONDS=120
 readonly POLL_INTERVAL_SECONDS=2
+# HQ 2026-12-13 ruling 3: how long a restored node may take to finish booting once SSH answers
+readonly BOOT_TIMEOUT_SECONDS=300
 readonly APT_UPDATE_TIMEOUT_SECONDS=180
 readonly ROUTE_TIMEOUT_SECONDS="${ROUTE_TIMEOUT_SECONDS:-60}"
 readonly LAPTOP_HOSTONLY_IP="192.168.56.1"
@@ -290,6 +292,18 @@ wait_ssh() {
 
 printf 'Waiting up to %ss for SSH over the host-only network...\n' "$SSH_TIMEOUT_SECONDS"
 wait_ssh "$NODE_SSH_ALIAS"
+t_up="$(now_ms)"
+# HQ 2026-12-13 ruling 3: nothing reads the node and no run applies to it before its boot has finished. SSH answers
+# before systemd has; systemd's own answer decides (`degraded` is a finished boot with a failed unit, recorded).
+# shellcheck disable=SC2029  # the timeout is a local constant
+boot_state="$(ssh "${SSH_OPTIONS[@]}" "$NODE_SSH_ALIAS" \
+  "timeout ${BOOT_TIMEOUT_SECONDS} systemctl is-system-running --wait" 2>/dev/null)" || true
+boot_state="${boot_state//[[:space:]]/}"
+case "$boot_state" in
+  running | degraded) ;;
+  *) fail "Node '$NODE_SSH_ALIAS' had not finished booting ${BOOT_TIMEOUT_SECONDS}s after SSH answered (systemctl is-system-running: '${boot_state:-no answer}'); not handing it to a run." ;;
+esac
+t_boot="$(now_ms)"
 # The path, not only success: a fresh connection (-S none) must come from the laptop's host-only address.
 # shellcheck disable=SC2016  # $SSH_CONNECTION is the node's
 connection="$(ssh "${SSH_OPTIONS[@]}" -S none "$NODE_SSH_ALIAS" 'echo $SSH_CONNECTION')" ||
@@ -475,10 +489,11 @@ node_state_token | python3 "${TOOLS_DIR}/records.py" revert-mark "$NODE_SNAPSHOT
 
 printf 'SUCCESS: node %q restored to %q; host-only path, SSH, hostname, and %s:%s connectivity verified.\n' \
   "$NODE_VM" "$NODE_SNAPSHOT" "$MASTER_SERVICE_HOST" "$MASTER_SERVICE_PORT"
-printf 'REVERT_METRICS {"node":"%s","snapshot":"%s","total_s":%s,"master_check_s":%s,"poweroff_s":%s,"restore_s":%s,"boot_to_ssh_s":%s,"apt_update_s":%s,"verify_s":%s,"nic1_rx_bytes":%s,"apt_mirror":%s,"apt_proxy":%s}\n' \
+printf 'REVERT_METRICS {"node":"%s","snapshot":"%s","total_s":%s,"master_check_s":%s,"poweroff_s":%s,"restore_s":%s,"boot_to_ssh_s":%s,"apt_update_s":%s,"verify_s":%s,"nic1_rx_bytes":%s,"boot_wait_s":%s,"boot_state":"%s","apt_mirror":%s,"apt_proxy":%s}\n' \
   "$NODE_KIND" "$NODE_SNAPSHOT" \
   "$(ms_to_s $((t_end - t_start)))" "$(ms_to_s $((t_master - t_start)))" "$(ms_to_s $((t_off - t_master)))" \
   "$(ms_to_s $((t_restore - t_off)))" "$(ms_to_s $((t_ssh - t_restore)))" \
   "$(ms_to_s $((t_apt - t_ssh)))" "$(ms_to_s $((t_end - t_apt)))" "$nic1_rx" \
+  "$(ms_to_s $((t_boot - t_up)))" "$boot_state" \
   "$([[ -n "$apt_mirror" ]] && printf '"%s"' "$apt_mirror" || printf 'null')" \
   "$([[ -n "$apt_proxy" ]] && printf '"%s"' "$apt_proxy" || printf 'null')"

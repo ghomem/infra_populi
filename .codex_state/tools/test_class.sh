@@ -558,10 +558,24 @@ daemon_log_between() {
   timeout 60 ssh "$NODE_HOST" "sudo -n journalctl --no-pager -q -o cat -u puppet.service -t puppet-agent --since @$1 --until @$2"
 }
 
+# HQ 2026-12-13 ruling 3: the node's own identities (device-backed NICs, human accounts) as the clean node has them,
+# read right after the revert (its boot finished, nothing applied yet), for the reviewer's fixtures check. Read before
+# the revert, the node may be off or still booting, or still hold the previous apply's state.
+print_node_identities() {
+  local ids
+  ids="$(timeout 30 ssh -T "$NODE_HOST" 'bash -s' 2>/dev/null <<'REMOTE'
+for n in /sys/class/net/*; do [ -e "$n/device" ] && echo "${n##*/}"; done | grep -vx lo | sort | paste -sd, -
+getent passwd | awk -F: '$3 >= 1000 && $3 < 65534 {print $1}' | sort | paste -sd, -
+REMOTE
+)" || { echo "NODE_IDENTITIES unreadable"; return 0; }
+  echo "NODE_IDENTITIES nics=$(sed -n 1p <<<"$ids") users=$(sed -n 2p <<<"$ids")"
+}
+
 die_agent_rc() {
   # $3 (optional): the run's output, whose logged `Error:` lines go to stderr first, so a failed run names its resource
   # in every record that keeps the harness's tail (2026-12-12: node_base's rhel run failed with no resource on record).
   local run="$1" rc="$2" out="${3:-}" errs
+  # shellcheck disable=SC2001  # a regex (the ANSI colour codes), which parameter expansion cannot express
   errs="$(sed 's/\x1b\[[0-9;]*m//g' <<<"$out" | grep -E '^Error: ' | tail -n 8 || true)"
   [[ -z "$errs" ]] || printf 'Errors logged by agent run %s:\n%s\n' "$run" "$errs" >&2
   if [[ $rc -eq 124 || $rc -eq 137 ]]; then
@@ -912,6 +926,7 @@ main() {
     if [[ -n "$revert_json" && -z "${FIXTURE_NAME:-}" ]]; then
       for cls in "${classes[@]}"; do python3 "$METRICS_TOOL" event "$cls" revert "$revert_json" >/dev/null 2>&1 || true; done
     fi
+    print_node_identities
   fi
 
   deploy_repo_to_master

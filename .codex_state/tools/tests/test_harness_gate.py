@@ -119,6 +119,25 @@ def test_revert_first_restores_before_deploy_and_counts_run1_events(lab):
     assert "RUN1_EVENTS: 2 catalog, 0 pluginsync (rc 2; node reverted first)" in proc.stdout
 
 
+def test_revert_first_reads_the_node_s_identities_after_the_revert_and_before_run_1(lab):
+    # HQ 2026-12-13 ruling 3: the reviewer's fixtures check takes the clean node's NICs and accounts from here
+    lab.world["read_stdin"] = True
+    lab.world["ssh"].insert(0, {"match": r"bash -s.*/sys/class/net/\*.*/device.*getent passwd",
+                                "stdout": "enp0s3,enp0s8\nsalatiel,p8testuser\n"})
+    agent_runs(lab, {"rc": 2, "stdout": EXEC_EVENT + APPLIED}, {"rc": 0, "stdout": APPLIED})
+    proc = lab.run([SCRIPT, "--revert-first", "--fixture", "guarded_exec"])
+    assert proc.returncode == 0, proc.stderr
+    out = proc.stdout
+    assert "NODE_IDENTITIES nics=enp0s3,enp0s8 users=salatiel,p8testuser" in out
+    assert out.index("REVERT_METRICS") < out.index("NODE_IDENTITIES") < out.index("RUN1_EVENTS")
+
+
+def test_a_harness_without_revert_first_reads_no_identities(lab):
+    agent_runs(lab, {"rc": 2, "stdout": EXEC_EVENT + APPLIED}, {"rc": 0, "stdout": APPLIED})
+    proc = lab.run([SCRIPT, "--fixture", "guarded_exec"])
+    assert "NODE_IDENTITIES" not in proc.stdout
+
+
 def test_revert_first_with_no_run1_events_warns(lab):
     agent_runs(lab, {"rc": 0, "stdout": APPLIED}, {"rc": 0, "stdout": APPLIED})
     proc = lab.run([SCRIPT, "--revert-first", "--fixture", "guarded_exec"])

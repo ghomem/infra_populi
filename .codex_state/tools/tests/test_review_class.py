@@ -324,18 +324,24 @@ def test_show_reads_a_binary_blob_without_crashing(monkeypatch):
 
 
 
-def test_node_identities_count_device_backed_nics_only(monkeypatch):
-    # 2026-11-17 (openvpn_server): the fixture's veth p8test0 and the class's bridge br0 are not real NICs
-    calls = []
+def test_node_identities_come_from_the_harness_after_its_revert():
+    # HQ 2026-12-13 ruling 3: read before the harness, the node could be off, booting, or hold the previous apply
+    text = "REVERT_METRICS {}\nNODE_IDENTITIES nics=enp0s3,enp0s8 users=salatiel,p8testuser\nRUN1_EVENTS: 3 catalog\n"
+    assert rc.node_identities(text) == ({"enp0s3", "enp0s8"}, {"salatiel"})
 
-    def fake_run(argv, **kw):
-        calls.append(argv)
-        return type("P", (), {"returncode": 0, "stdout": "enp0s3\nenp0s8\n---\nsalatiel\np8testuser\n"})()
-    import nodes
-    monkeypatch.setattr(nodes, "select", lambda inv, cls=None: {"alias": "puppet8node"})
-    monkeypatch.setattr(rc.subprocess, "run", fake_run)
-    assert rc.node_identities("openvpn_server") == ({"enp0s3", "enp0s8"}, {"salatiel"})
-    assert "/device" in calls[0][-1]
+
+@pytest.mark.parametrize("text", ["RUN1_EVENTS: 3 catalog\n", "NODE_IDENTITIES unreadable\n",
+                                  "NODE_IDENTITIES nics= users=salatiel\n"])
+def test_identities_the_harness_did_not_read_are_an_error_not_a_pass(text):
+    with pytest.raises(RuntimeError):
+        rc.node_identities(text)
+
+
+def test_the_reviewer_reads_the_node_only_through_the_harness():
+    import inspect
+    src = inspect.getsource(rc.run_checks)
+    assert src.index('[str(HARNESS), "--revert-first"') < src.index("node_identities(text)")
+    assert "ssh" not in inspect.getsource(rc.node_identities)
 
 
 # HQ batch-8 ruling 6: a verdict per node (the RedHat branches on rhel9)
