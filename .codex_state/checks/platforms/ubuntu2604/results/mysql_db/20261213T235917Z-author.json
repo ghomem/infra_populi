@@ -1,0 +1,167 @@
+{
+ "class": "mysql_db",
+ "role": "author",
+ "at": "20261213T235917Z",
+ "platform": "ubuntu2604",
+ "runner": "8285aac5",
+ "baseline": "874f854 (874f854)",
+ "check_file_sha256": "084174c5a2fa7300febf8d49a1222030de8891e8535d42064dc1ff3cea3c7e41",
+ "content_sha256": "084174c5a2fa7300febf8d49a1222030de8891e8535d42064dc1ff3cea3c7e41",
+ "valid": true,
+ "problems": [],
+ "clean": [
+  {
+   "id": "mysql-server-survives-the-define",
+   "control": "negative",
+   "rc": 4,
+   "passed": false,
+   "stdout": "0\ninactive\n",
+   "stderr": "dpkg-query: no packages found matching mysql-server-8.4\ndpkg-query: no packages found matching mysql-client-8.4\n",
+   "ok": true
+  },
+  {
+   "id": "database-created-with-charset-and-collation",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 97: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "users-from-any-host-require-tls",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 97: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "grants-on-the-database",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 97: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "rw-user-logs-in-over-tls",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "",
+   "ok": true
+  },
+  {
+   "id": "the-accounts-read-and-write-as-granted",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-mysqldb/answers.txt: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "another-host-logs-in-over-tls",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-mysqldb-peer/answers.txt: No such file or directory\n",
+   "host": "peer",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  }
+ ],
+ "apply": {
+  "rc": 1,
+  "green": false,
+  "node_fresh": true,
+  "tail": "ng because of failed dependencies\u001b[0m\n\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Mysql_db[p8test_db]/Mysql::Db[p8test_db-ro]/Mysql_grant[p8test_ro@%/p8test_db.*]: Dependency Mysql_user[p8test_ro@%] has failures: true\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Mysql_db[p8test_db]/Mysql::Db[p8test_db-ro]/Mysql_grant[p8test_ro@%/p8test_db.*]: Skipping because of failed dependencies\u001b[0m\n\u001b[0;32mInfo: Stage[main]: Unscheduling all events on Stage[main]\u001b[0m\n\u001b[1;31mError: Could not find a suitable provider for mysql_datadir\u001b[0m\n\u001b[mNotice: Applied catalog in 7.57 seconds\u001b[0m\n\nNODE_FRESH: yes (boot 193b00b7 of the latest revert, no agent run since)\nErrors logged by agent run 1:\nError: Execution of '/usr/bin/apt-get -q -y -o DPkg::Options::=--force-confold install mysql-server-8.4' returned 100: Reading package lists...\nError: /Stage[main]/Mysql::Server::Install/Package[mysql-server]/ensure: change from 'purged' to 'present' failed: Execution of '/usr/bin/apt-get -q -y -o DPkg::Options::=--force-confold install mysql-server-8.4' returned 100: Reading package lists...\nError: Could not prefetch mysql_user provider 'mysql': No such file or directory - mysqld\nError: Could not prefetch mysql_database provider 'mysql': No such file or directory - mysqld\nError: Could not prefetch mysql_grant provider 'mysql': No such file or directory - mysqld\nError: Could not find a suitable provider for mysql_datadir\nERROR: Agent run 1 failed (exit 6).\n\n"
+ },
+ "applied": [],
+ "findings": [],
+ "not_run": [],
+ "outcome": "APPLY_FAILED",
+ "node": "ubuntu2604",
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "193b00b7-b2c8-423f-9758-a05641c0a63c",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "193b00b7-b2c8-423f-9758-a05641c0a63c",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "ba17bde8-0f60-482e-af59-4d684ccafebb",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "ba17bde8-0f60-482e-af59-4d684ccafebb",
+   "fresh": true
+  }
+ },
+ "peer": "ubuntu2",
+ "manifest_sha256": "cef9b0736b92f8d9701e28955fcf370a77acdb394acbad3a3358c3736a359bab",
+ "outcomes": [
+  {
+   "outcome": "the MySQL server stays the one running beside the database (no MariaDB replaces it)",
+   "checks": [
+    "mysql-server-survives-the-define"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the database exists with the utf8mb3 charset and collation",
+   "checks": [
+    "database-created-with-charset-and-collation"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "both accounts exist for any host, require TLS, and carry their grants (rw ALL, ro SELECT and SHOW VIEW)",
+   "checks": [
+    "users-from-any-host-require-tls",
+    "grants-on-the-database"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the rw account logs in over TLS with its password and writes; the ro account logs in over TLS and reads, and its write is refused",
+   "checks": [
+    "rw-user-logs-in-over-tls",
+    "the-accounts-read-and-write-as-granted"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "another host logs in over the network with TLS, and without TLS is refused",
+   "checks": [
+    "another-host-logs-in-over-tls"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "a database without a read-only account, and the refusal of a half-given read-only pair",
+   "uncovered": {
+    "why": "parameter variants no production node uses (the fixture gives both accounts)",
+    "accepted_gap": [
+     "ro_user",
+     "ro_pass"
+    ],
+    "evidence": "{SITE:fleet-usage} (2026-11-23): no production node statement sets ro_user, ro_pass, and no class of the repository sets them on mysql_db"
+   }
+  }
+ ],
+ "duration_s": 87.4
+}
