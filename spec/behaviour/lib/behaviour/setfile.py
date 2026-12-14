@@ -37,7 +37,7 @@ PROSE_FAMILIES = {"SITE"}  # a site's own records, cited in prose for provenance
 EXECUTED = {"probe", "effect", "stdout", "stdout_not"}
 DUMMY = {**{v: "203.0.113.7" if v.endswith(("ADDR", "NETWORK")) else "x.example.invalid" for v in RUN_VALUES},
          "LOCALDIR": "/opt/site"}
-DEFER_NEEDS = ("second-node", "browser", "rhel", "desktop")
+DEFER_NEEDS = ("second-node", "browser", "rhel", "desktop", "outside-service")
 SESSION_USER = re.compile(r"p8test[a-z0-9]*")
 PEER_AGENT_CERT = re.compile(r"p8test[a-z0-9-]{0,40}")
 VARIANT_KEYS = {"name", "why", "node", "params", "no_resources", "node_fixture"}

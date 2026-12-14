@@ -66,7 +66,7 @@ Other parts of a set, all optional:
 | `session:` | `{user: p8testuser, desktop: plasma, why:}`: a desktop login before the applied phase, with two Puppet runs while it is up. |
 | `reboot:` + `after_reboot: true` on checks | `{why:}`: after the applied phase the node reboots, and the marked checks run on it (state that must come back at boot: interfaces, firewall rules, services, a run at boot). On the clean node they run like any other check. |
 | `variants:` | `[{name, why, node?, params?}]`: more runs on fresh nodes, with another node kind or another params fixture. Checks with `variant: <name>` run only there. |
-| `deferred:` | `{needs: second-node\|browser\|rhel\|desktop, why}`: the set cannot run yet. |
+| `deferred:` | `{needs: second-node\|browser\|rhel\|desktop\|outside-service, why}`: the set cannot run yet. `outside-service` is something no test node supplies (an account, a DNS zone); its `lifted_by` is `capability: <what is missing>`. |
 | `derived_from:` | Provenance: the lines of the class a check was written from. The validator ignores it. |
 
 ### Placeholders

@@ -1744,3 +1744,22 @@ def test_a_row_accepted_untested_says_who_accepted_it_and_lifts_nothing():
     assert phase3.uncovered_problems(row, "o", True, "mount_shares_desktop") == []
     assert phase3.uncovered_problems({**row, "accepted": "yes"}, "o", True, "mount_shares_desktop")
     assert phase3.uncovered_problems({**row, "lifted_by": "ubuntu"}, "o", True, "mount_shares_desktop")
+
+
+# 2026-12-14 (letsencrypt_certificate's 26.04 deferral review): a deferral no lab node can lift names what is missing
+@pytest.mark.parametrize("deferred, message", [
+    ({"needs": "outside-service", "lifted_by": "capability: a delegated DNS zone and its API token"}, None),
+    ({"needs": "outside-service", "lifted_by": "ubuntu2"}, "an outside service is lifted by `capability: <what is missing>`"),
+    ({"needs": "outside-service", "lifted_by": "capability: a zone"}, "`capability: <what is missing>` names it"),
+    ({"needs": "outside-service"}, "an outside service is lifted by `capability: <what is missing>`"),
+])
+def test_an_outside_service_deferral_is_lifted_by_a_capability(p3, deferred, message):
+    data = copy.deepcopy(DEFERRED)
+    data["deferred"] = {"why": "issuance needs a DNS zone and token no lab node supplies", **deferred}
+    p3.write(data)
+    proc = p3.run("validate", CLS)
+    if message is None:
+        assert proc.returncode == 0 and "lifted by capability: a delegated DNS zone" in proc.stdout, proc.stderr
+    else:
+        assert proc.returncode == 2 and message in proc.stderr, proc.stderr
+

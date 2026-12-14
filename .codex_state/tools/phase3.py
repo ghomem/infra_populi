@@ -49,7 +49,8 @@ a run (base or variant) whose kind it does not map is NOT_RUN, "not run on this 
 
 A class that cannot be tested on this lab declares a DEFERRAL instead of checks (HQ 2026-11-16):
   class / baseline as below, plus
-  deferred: {needs: second-node|browser|rhel|desktop, why: <one or two sentences>, lifted_by: <node kind>}
+  deferred: {needs: second-node|browser|rhel|desktop|outside-service, why: <one or two sentences>,
+             lifted_by: <node kind> | 'capability: <what is missing>' (outside-service: the capability form only)}
   derived_from: [<baseline references showing why, as for a check>]
 The reviewer judges a deferral too (`--phase3`: `spot` prints the cited lines beside the reason, `verdict` records
 it); it counts as `deferred` only once that review passed (HQ 2026-11-16 item 7b). `lifted_by` names a kind of
@@ -353,7 +354,9 @@ def tool_verdict(probe: str) -> str | None:
     return next((why for pat, why in TOOL_VERDICT if pat.search(probe)), None)
 
 
-DEFER_NEEDS = ("second-node", "browser", "rhel", "desktop")
+# outside-service (2026-12-14, letsencrypt_certificate): something no lab node supplies (a DNS zone and its API token),
+# lifted by `capability: <what is missing>` as an uncovered row can be, never by a node kind
+DEFER_NEEDS = ("second-node", "browser", "rhel", "desktop", "outside-service")
 NEED_CAPABILITY = {"desktop": "desktop", "browser": "desktop", "second-node": "second-node", "rhel": "rhel-subscription"}
 
 
@@ -718,7 +721,14 @@ def validate(cls: str, platform: str | None = None) -> tuple[list[str], dict, by
         if "checks" in data:
             problems.append("a deferred set has no checks")
         if isinstance(d, dict) and d.get("needs") in DEFER_NEEDS:
-            problems += lifting_problems(d.get("lifted_by"), d["needs"], "deferred")
+            lift = str(d.get("lifted_by") or "")
+            if lift.startswith("capability:"):
+                if len(lift.split(":", 1)[1].strip()) < 20:
+                    problems.append("deferred: `capability: <what is missing>` names it (>= 20 characters)")
+            elif d["needs"] == "outside-service":
+                problems.append("deferred: an outside service is lifted by `capability: <what is missing>`, not a node kind")
+            else:
+                problems += lifting_problems(d.get("lifted_by"), d["needs"], "deferred")
         refs = data.get("derived_from")
         if not isinstance(refs, list) or not refs:
             problems.append("a deferral cites the baseline lines that make it necessary (derived_from)")
@@ -1202,7 +1212,8 @@ def cmd_spot(cls: str, n: int, seed: int | None, platform: str | None = None) ->
     base = baseline.for_class(cls)
     if "deferred" in data:
         d = data["deferred"]
-        print(f"SPOT {cls}: DEFERRAL — needs {d['needs']}, lifted by node kind {d['lifted_by']}, baseline {label(base)}")
+        lift = d['lifted_by'] if str(d.get('lifted_by')).startswith('capability:') else f"node kind {d['lifted_by']}"
+        print(f"SPOT {cls}: DEFERRAL — needs {d['needs']}, lifted by {lift}, baseline {label(base)}")
         print(f"stated reason: {d['why']}")
         for r in data["derived_from"]:
             _, text = resolve_ref(r, base)
