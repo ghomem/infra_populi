@@ -1,0 +1,28 @@
+{
+ "class": "letsencrypt_certificate",
+ "at": "20261214T144120Z",
+ "verdict": "FAIL",
+ "deferral": true,
+ "checks": {
+  "deferral_valid": "ok",
+  "derived_from": "fail",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "manifests/letsencrypt_certificate.pp:32-34: the define's only resource is letsencrypt::certonly over the domain list with custom_plugin => true, so the purpose is issuance by certbot; with no ACME DNS-01 provider credentials and no zone under the lab's control, issuance cannot be observed on any lab node (reason holds)",
+  "manifests/letsencrypt_certificate.pp:26: the DigitalOcean arm passes --dns-digitalocean and the credentials file to certbot; the challenge needs a DigitalOcean API token for a zone it controls, which the lab does not hold (reason holds)",
+  "manifests/letsencrypt_certificate.pp:28: the Hetzner arm passes --authenticator dns-hetzner and the credentials file; it needs a Hetzner DNS token in the same way (reason holds)",
+  "lifted_by ubuntu2: wrong. ubuntu2 is active in .codex_state/lab/nodes.yml (capabilities server, second-node) and provides neither an ACME CA nor a DNS-01 API; the lift the deferral names as its example (a Pebble CA with a DNS challenge stand-in on a second node) is the mock DNS API that HQ 2026-11-23 ruling 3 rejected; DESIGN_DECISIONS records that the real lift is a delegated sandbox DNS zone plus an API token against Let's Encrypt staging (2026-11-27 item 10; the class side has been ready since 4f72bbde), which a node kind does not supply. The named node kind would not lift the deferral, and an active kind named as the lift presents it as a work item that has been ruled out. Also, on ubuntu2604 the platform does not map ubuntu2",
+  "purpose covered: The purpose is right against the baseline manifest. The define has one effect: certbot issues a certificate for the domain, plus the parent domain when include_root is set (components[1,-1] drops the first label), using a DNS-01 challenge through the DigitalOcean or Hetzner plugin. letsencrypt::certonly (puppet-letsencrypt 13.4.0) names it after its title, which is certificate_path or domain, under /etc/letsencrypt/live/. The deferral covers all of it: the domain list, the provider arguments and the stored path are observable only through issuance; without issuance a check could only read the catalog's rendered command. The manifest and templates have no OS branches, and the coverage template has no items. The derivation fails on the named lift, not on the purpose."
+ ],
+ "check_file_sha256": "2351efa0806c2f0f843b47569f98985776ac26f7407535cada34e52a40acf5e2",
+ "content_sha256": "2351efa0806c2f0f843b47569f98985776ac26f7407535cada34e52a40acf5e2",
+ "findings": [],
+ "review_s": null,
+ "platform": "ubuntu2604",
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
