@@ -3882,3 +3882,24 @@ needs its own rhel variant, or whether the dependency's set covers it.
 - **The tests' temporary root:** the tools' tests put it on disk (`~/.cache/infra_populi/pytest-tmp`, through
   PYTEST_DEBUG_TEMPROOT in conftest.py), and the pre-commit hook keeps only failed tests' directories
   (`-o tmp_path_retention_policy=failed`).
+
+## 2026-12-14 — HQ 2026-12-14 (2): mysql's plugin, mariadb's variant back, the baseline refresh plan, set validation in the hook, the apt cache's IPv6
+- **Ruling 1, mysql_server:** on Ubuntu after 24.04 the class's managed config turns mysql_native_password on (local
+  change #45, with a REMOVAL MARKER). Phase 5 backlog row 20 moves the accounts to caching_sha2_password before MySQL
+  drops the plugin; cutover row 21 names the plugin.
+- **Ruling 2, mariadb_server:** the guard's purpose is that an existing database is never touched. The working variant is
+  approved only if it initialises only when the system tables are absent and never removes or rewrites an existing file.
+  Measured: it rewrites the 8 files the package's own first start wrote (no database in them), so its text went back
+  to HQ first (escalation item 6).
+- **Ruling 3, the 24.04 baseline:** no re-runs now. At the next refresh the sudoers edit and the static resolv.conf
+  are dropped, and the full pass of cutover row 13 re-runs the sets that depend on either. python3-netaddr is
+  recorded as unexplained.
+- **Ruling 4:** the pre-commit hook validates every staged check set (phase3.py validate) and refuses a set whose
+  worktree copy differs from the staged one.
+- **Ruling 5, the apt cache:** a fallback writes its cause to logs/apt_cache/.
+  - The cause the logs showed: the laptop has no IPv6 route, VirtualBox NAT gives the cache VM IPv6, and
+    apt-cacher-ng's IPv6 connects failed as 503 "Network is unreachable".
+  - The cache connects over IPv4 only (`ConnectProto: v4`, nodes.yml services).
+- **Deferrals** may need an outside service (`needs: outside-service`), lifted by `capability: <what is missing>` as
+  open rows are, never by a node kind (letsencrypt_certificate: a delegated sandbox zone and token against Let's
+  Encrypt staging).
