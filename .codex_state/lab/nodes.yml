@@ -166,6 +166,26 @@ nodes:
     os_codename: resolute
     os: Ubuntu 26.04.1 server, fresh from Ubuntu's cloud image (release 20261108) + openvox-agent 8.34.0
     capabilities: [server]
+  ubuntu2604s:
+    status: active
+    # HQ 2026-12-13 (3) ruling 3 (item 4, option 1): a clone of p8lab-ubuntu2604 at P8LAB_UBUNTU2604_BASELINE_v2 with
+    # a hostname of 15 characters or fewer (p8lab-u2604s, 12), for the classes that join a Samba/AD domain: the join
+    # takes the NetBIOS name from the hostname and refuses more than 15 characters. A clone, not a rename, so the
+    # 26.04 evidence of p8lab-ubuntu2604 stays valid. Re-identified 2026-12-14 (host keys, hostname, machine-id,
+    # certname, ssldir, address; netplan matched to the clone's own MACs, as the cloud image's netplan matches by MAC).
+    # Used only through platforms.ubuntu2604.classes.
+    vm: p8lab-u2604s
+    alias: p8lab-u2604s
+    certname: p8lab-u2604s
+    hostname: p8lab-u2604s
+    hostonly_ip: 192.168.56.35
+    baseline_snapshot: P8LAB_U2604S_BASELINE_v1
+    os_family: Debian
+    os_name: Ubuntu
+    os_release: '26.04'
+    os_codename: resolute
+    os: Ubuntu 26.04.1 server, a clone of p8lab-ubuntu2604 (P8LAB_UBUNTU2604_BASELINE_v2) with a short hostname
+    capabilities: [server]
   puppetserver2604:
     status: active
     vm: p8lab-puppetserver2604
@@ -278,6 +298,10 @@ platforms:
       puppetserver: puppetserver2604
       kubuntu: kubuntu2604
       gnome: gnome2604
+    # HQ 2026-12-13 (3) ruling 3: openvpn_domain joins a domain, which needs a hostname of 15 characters or fewer
+    classes:
+      openvpn_domain:
+        ubuntu: ubuntu2604s
 services:
   apt_cache:
     vm: p8lab-cache2

@@ -83,6 +83,24 @@ The pass continues through these; each is escalated here in full and listed in t
   - 1 when the lab next builds a 26.04 node.
 - **Ruled (HQ 2026-12-13 (3) ruling 3):** option 1 now (Salatiel's standing rule: no class stays blocked for lack of a
   lab node), a 26.04 server node with a hostname of 15 characters or fewer, and option 3's cutover row (row 20).
+- **Built (2026-12-14):**
+  - **The tools:** a platform may map a kind for one class only (3634b8e4).
+  - **Kind `ubuntu2604s`, VM p8lab-u2604s, 192.168.56.35:** a clone of p8lab-ubuntu2604 at
+    P8LAB_UBUNTU2604_BASELINE_v2. A clone, not a rename, so p8lab-ubuntu2604's 26.04 evidence stays valid. The source
+    was unchanged and powered off throughout.
+  - **Reaching the clone:**
+    - The cloud image's netplan matches each NIC by MAC, and VirtualBox gave the clone new MACs, so it booted with no
+      host-only address.
+    - It was given the source's MACs for one boot and verified at the source's address (first_contact.py --static: the
+      source's pinned key and the clone's NIC2).
+    - Over that session it was re-identified (drafts/reidentify.sh): new host keys, pinned under the alias and matched
+      by a keyscan at .35; hostname p8lab-u2604s (12 characters); machine-id; certname; the agent ssldir removed;
+      netplan pointed at its own MACs and .35.
+    - Then its own MACs were set back.
+  - **Certificate:** signed after the request's fingerprint matched on both machines (6834564c...0bf5).
+  - **The rest:** the node file installed (master_node_file.sh), an agent run rc 0, and the services as in the source
+    baseline. Baseline P8LAB_U2604S_BASELINE_v1; one revert verified it.
+  - **The map:** platforms.ubuntu2604.classes.openvpn_domain maps `ubuntu` to it.
 
 ## 5. mysql_server on 26.04 needs a per-platform parameter value; mysql_db is blocked by it
 - **Found** in mysql_server's 26.04 run (20261210T093326Z, APPLY_FAILED). In the harness run on p8lab-ubuntu2604, apt
