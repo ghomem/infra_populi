@@ -1,4 +1,4 @@
-# Puppet 8 migration: select MySQL service and client (DESIGN_DECISIONS 2026-11-16 HQ batch-5 ruling 2; 2026-11-17 HQ ruling 1).
+# Puppet 8 migration: select MySQL service and client (DESIGN_DECISIONS 2026-11-16 HQ batch-5 ruling 2; 2026-11-17 HQ ruling 1); plus one local change (policy B; rules/local_changes.md #44): $version is optional, and without it the server package is the release's unversioned mysql-server (HQ 2026-12-14 ruling 3).
 # Module dependency: puppetlabs-mysql 17.3.0.
 # Install and configure a MySQL server using the Ubuntu packages.
 #
@@ -9,8 +9,8 @@ class infra_populi::mysql_server (
   $ssl_chain,
   $ssl_key,
   $ssl_cert,
-  $version,
   $base_dir,
+  $version = undef,
 ) {
 
   $ssl_dir        = '/etc/mysql/ssl'
@@ -19,6 +19,12 @@ class infra_populi::mysql_server (
   $ssl_cert_file  = "${ssl_dir}/${ssl_cert}"
   $data_dir       = "${base_dir}/mysql"
   $config_file    = '/etc/mysql/mysql.conf.d/zz-infra-populi.cnf'
+  # Local change #44 (HQ 2026-12-14 ruling 3): without $version, the release's own server package, mysql-server (Ubuntu
+  # 26.04 has MySQL 8.4 under that name and no mysql-server-<version>); with it, mysql-server-${version} as before.
+  $server_package = $version ? {
+    undef   => 'mysql-server',
+    default => "mysql-server-${version}",
+  }
 
   # Ubuntu confines mysqld with AppArmor. Put the exception in place before
   # the package is installed so its post-installation profile reload includes it.
@@ -47,7 +53,7 @@ class infra_populi::mysql_server (
   # before enabling the custom datadir configuration. puppetlabs-mysql will
   # initialize $data_dir after the package is installed.
   class { '::mysql::server':
-    package_name            => "mysql-server-${version}",
+    package_name            => $server_package,
     package_ensure          => 'present',
     service_name            => 'mysql',
     root_password           => $root_pw,
