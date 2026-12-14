@@ -1,0 +1,108 @@
+{
+ "schema": 1,
+ "class": "hashman_base",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-14T07:14:20Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "2b637dfb75d5",
+ "migrate_subject": "P8: migrate infra_populi::hashman_base",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit 2b637dfb75d5; 40 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "3 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/hashman_base.pp', 'templates/hashman/libhashman/dbutils.py.erb', 'templates/hashman/libhashman/interface.py.erb', 'templates/hashman/pp_auth.py.erb']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `hashman_base Done [from: release-0.9.10; local changes: #36, #41]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims none match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 42 catalog events; COVERAGE infra_populi::hashman_base: 32 concrete resources (+0 defined-type instances)"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A manifests/hashman_base.pp:1-2: migration header comment only (names local changes #36, #41 and no module dependencies)",
+   "DIFF A manifests/hashman_base.pp after baseline :173: local change #36 exactly as its row states: package python3-crypt-r guarded by os.name Ubuntu and versioncmp(release.major, '26.04') >= 0, so 24.04 compiles the baseline's resource set unchanged; no baseline resource added, removed or altered",
+   "DIFF A templates/hashman/pp_auth.py.erb:10, libhashman/dbutils.py.erb:7, libhashman/interface.py.erb:7: local change #36: 'import crypt' becomes try: import crypt / except ModuleNotFoundError: import crypt_r as crypt; on 24.04 the first import succeeds so behaviour is the baseline's; minimal fix for the 26.04 ModuleNotFoundError the row cites",
+   "DIFF A files/hashman/common/hashman_utils.py sign_OpenSSL (baseline :62-63): local change #41: OpenSSL.crypto.load_privatekey/crypto.sign replaced by cryptography load_pem_private_key(PEM.encode(), password=None).sign(message, PKCS1v15(), hashes.SHA512()) via getattr(hashes, digest.upper()); the only caller (templates/hashman/httpserver/httpserver.py.erb:256) uses the default digest 'sha512', crypto.sign on an RSA key is PKCS#1 v1.5, input bytes and base64 return unchanged, verify_OpenSSL untouched; minimal fix for the 26.04 HTTP 500 the row cites",
+   "DIFF B (re-migration): only adds #41's hunk in hashman_utils.py and updates the header from one to two local changes; earlier migrated content (#36) is carried in DIFF A as judged above; comments_preserved ok, no baseline comment removed"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 25,
+  "removed": 5,
+  "non_comment_changes": 24,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: release-0.9.10 manifest, plus two local changes (policy B; rules/local_changes.md): #36: on Ubuntu 26.04 and later the class installs python3-crypt-r, and its three Python templates fall back to crypt_r where Python (3.13+) no longer has the crypt module; #41: files/hashman/common/hashman_utils.py signs with cryptography, where pyOpenSSL 25 (26.04) no longer has crypto.sign.",
+  "# Module dependencies: none (core file/package resources only)."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 42,
+  "coverage": [
+   "COVERAGE infra_populi::hashman_base: 32 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "puppetserver",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "total_s": 62.675,
+   "master_check_s": 0.315,
+   "poweroff_s": 0.124,
+   "restore_s": 0.432,
+   "boot_to_ssh_s": 29.802,
+   "apt_update_s": 31.679,
+   "verify_s": 0.323,
+   "nic1_rx_bytes": 14680916,
+   "boot_wait_s": 15.893,
+   "boot_state": "running",
+   "apt_mirror": "primary",
+   "apt_proxy": "DIRECT (the lab cache failed)"
+  },
+  "log": ".codex_state/logs/reviews/hashman_base.20261214T071109Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": null,
+  "node_stopped": {
+   "kind": "puppetserver",
+   "rc": 0
+  }
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "puppetserver"
+}
