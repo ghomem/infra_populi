@@ -1,0 +1,44 @@
+{
+ "class": "firewall_addon_hosting",
+ "at": "20261214T080401Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-agent-run-through-the-firewall-succeeded: baseline :13-14 declares firewallchain OUTPUT:filter:IPv4 purge => true, policy => drop with the comment that the master path must survive; the effect reads last_run_summary newer than the marker with failed: 0 (agent reached its master through the DROP policy) and counts the p8test-unmanaged rule inserted by an-agent-run-is-due as 0 after the run (purge removed it; the agent run showed 1 change)",
+  "new-outbound-tcp-dropped: baseline :14 policy => drop with no accept for new tcp; connecting to 127.0.0.1:22 crosses OUTPUT on lo, no rule 149-152 accepts a NEW tcp/22 SYN, so 'blocked' is what the code produces; on the clean node it printed open (negative failed)",
+  "new-outbound-tcp-to-the-internet-dropped: baseline :14 policy => drop; a NEW tcp/80 connection to archive.ubuntu.com matches no accept rule and is dropped; name resolution itself is proven working after apply by dns-still-resolves, so 'blocked' reflects the drop, not a lookup failure",
+  "purpose covered: Purpose (outbound IPv4 lockdown: OUTPUT DROP except replies, DNS, NTP and the agent's master connection; unmanaged OUTPUT rules purged) matches the baseline manifest's firewallchain and rules 149-151 plus the ruled rule 152 and local change #43 (proto all on 149). Tested in effect on 26.04: policy DROP and rules read from iptables; new TCP dropped on loopback and to the internet; DNS still resolves and NTP still answers (the 26.04 stub-resolver case #43 fixed); an unmanaged OUTPUT rule is purged by a real agent run, which itself reaches the master through the DROP policy with failed: 0; rule 152 targets the address the node resolves for its configured server. No OS branches and no params set (spot lists none); the class has no parameters. Nothing the lab can exercise is left out."
+ ],
+ "review_s": 423.5,
+ "check_file_sha256": "c6724b88bb8742c68a3d2ece9857cea443d96dbc2b06b7ebc9b5dbd295e45125",
+ "content_sha256": "c6724b88bb8742c68a3d2ece9857cea443d96dbc2b06b7ebc9b5dbd295e45125",
+ "reviewer_result": "20261214T075658Z-reviewer",
+ "author_result": "20261213T222743Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "68dc20c9-b744-4324-b413-4dad2ca6ac01",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "68dc20c9-b744-4324-b413-4dad2ca6ac01",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
