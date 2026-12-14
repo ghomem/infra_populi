@@ -22,3 +22,7 @@
 # 2026-12-14, authoring correction: certificate-subject-from-hiera expected OpenSSL 3.0's display (`C = PT, ...`); 26.04's
 # OpenSSL prints `C=PT, ...` for the same certificate (author run 20261214T170429Z, the first 26.04 run past the apply,
 # the subject otherwise identical). The probe now drops the spaces around `=`, and the expectation is the compact form.
+# 2026-12-14, authoring correction: another-host-logs-in-over-tls pinned MariaDB 10.11's refusal of the login without TLS
+# (ERROR 1045, access denied, the user's REQUIRE SSL). MariaDB 11.8 (26.04) refuses it earlier, at the transport, as
+# require_secure_transport demands (ERROR 3159, run 20261214T172757Z). Both are the refusal the outcome names; the
+# expectation takes either. The TLS login and its answer are unchanged.
