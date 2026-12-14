@@ -133,7 +133,7 @@ def problems(data: dict) -> list[str]:
     return out + platform_problems(data)
 
 
-PLATFORM_KEYS = {"default", "label", "nodes"}
+PLATFORM_KEYS = {"default", "label", "nodes", "classes"}
 
 
 def platform_problems(data: dict) -> list[str]:
@@ -170,19 +170,32 @@ def platform_problems(data: dict) -> list[str]:
                 out.append(f"{where}: {src} -> {dst}: the OS families differ")
         if len(set(m.values())) != len(m):
             out.append(f"{where}: a kind stands in for two")
+        # HQ 2026-12-13 (3) ruling 3: one class's runs on this platform may take another kind for a set kind
+        for cls, cm in (p.get("classes") or {}).items():
+            if not isinstance(cm, dict) or not cm:
+                out.append(f"{where}: classes.{cls} maps at least one node kind")
+                continue
+            for src, dst in cm.items():
+                if src not in m:
+                    out.append(f"{where}: classes.{cls}: {src} is not a kind this platform maps")
+                elif dst not in nodes or nodes[dst].get("os_family") != nodes[src].get("os_family"):
+                    out.append(f"{where}: classes.{cls}: {src} -> {dst}: a node kind of the same OS family")
     return out
 
 
-def platform_map(data: dict, name: str | None) -> dict | None:
+def platform_map(data: dict, name: str | None, cls: str | None = None) -> dict | None:
     """None for the default platform (every kind is its own); else {set kind: platform kind}, a kind it does not map
-    being not run there. Refuses a name the inventory does not define."""
+    being not run there, with the class's own entries (`classes: {<class>: {<set kind>: <kind>}}`, HQ 2026-12-13 (3)
+    ruling 3) over the platform's. Refuses a name the inventory does not define."""
     plats = data.get("platforms") or {}
     if name is None:
         return None
     if name not in plats:
         raise SystemExit(f"ERROR: platform {name!r} is not defined in {path()} (defined: {', '.join(plats) or 'none'})")
     p = plats[name]
-    return None if p.get("default") else dict(p["nodes"])
+    if p.get("default"):
+        return None
+    return {**p["nodes"], **((p.get("classes") or {}).get(cls) or {})} if cls else dict(p["nodes"])
 
 
 def platform_label(data: dict, name: str | None) -> str:
@@ -236,7 +249,9 @@ def main(argv: list[str]) -> int:
         return 0
     if argv == ["platforms"]:
         for name, p in (data.get("platforms") or {}).items():
-            print(f"{name} {'default' if p.get('default') else ' '.join(f'{a}={b}' for a, b in p['nodes'].items())}")
+            pairs = [f"{a}={b}" for a, b in (p.get("nodes") or {}).items()]
+            pairs += [f"{c}:{a}={b}" for c, cm in (p.get("classes") or {}).items() for a, b in cm.items()]
+            print(f"{name} {'default' if p.get('default') else ' '.join(pairs)}")
         return 0
     if argv[:1] == ["platform"] and len(argv) == 2:
         if argv[1] not in (data.get("platforms") or {}):

@@ -1,6 +1,7 @@
 """nodes.py (HQ 2026-11-16 item 2): the lab node inventory — validation and node selection."""
 
 import copy
+import os
 import subprocess
 import sys
 
@@ -179,3 +180,35 @@ def test_platform_map_refuses_an_undefined_name_and_maps_none_for_the_default(mo
     assert nodes.platform_label(REAL, "ubuntu2604") == "26.04"
     with pytest.raises(SystemExit, match="is not defined"):
         nodes.platform_map(REAL, "ubuntu2610")
+
+
+def test_a_platform_may_map_a_kind_for_one_class_only():
+    # HQ 2026-12-13 (3) ruling 3: openvpn_domain's 26.04 runs take a node whose hostname fits a NetBIOS name
+    sys.path.insert(0, str(TOOLS))
+    import nodes  # noqa: PLC0415
+    data = copy.deepcopy(REAL)
+    plat = next(n for n, p in data["platforms"].items() if not p.get("default"))
+    src = next(iter(data["platforms"][plat]["nodes"]))
+    dst = data["platforms"][plat]["nodes"][src]
+    data["platforms"][plat]["classes"] = {"p8class": {src: src}}  # any kind of the same family
+    assert nodes.platform_problems(data) == []
+    assert nodes.platform_map(data, plat, "p8class")[src] == src
+    assert nodes.platform_map(data, plat, "other")[src] == dst and nodes.platform_map(data, plat)[src] == dst
+    data["platforms"][plat]["classes"] = {"p8class": {"no_such_kind": src}}
+    assert any("is not a kind this platform maps" in p for p in nodes.platform_problems(data))
+
+
+
+def test_the_platforms_listing_names_a_class_s_own_kinds_so_the_harness_places_them(tmp_path):
+    # HQ 2026-12-13 (3) ruling 3: test_class.sh's node_platform reads `nodes.py platforms`; a kind that stands in for one
+    # class only is listed as `<class>:<set kind>=<kind>`, so the harness finds its platform
+    data = copy.deepcopy(REAL)
+    plat = next(n for n, p in data["platforms"].items() if not p.get("default"))
+    src = next(iter(data["platforms"][plat]["nodes"]))
+    data["platforms"][plat]["classes"] = {"p8class": {src: src}}
+    inv = tmp_path / "nodes.yml"
+    inv.write_text(yaml.safe_dump(data, sort_keys=False))
+    out = subprocess.run([sys.executable, str(TOOLS / "nodes.py"), "platforms"], capture_output=True, text=True,
+                         env={**os.environ, "P8_NODES": str(inv)}).stdout
+    line = next(l for l in out.splitlines() if l.startswith(f"{plat} "))
+    assert f"p8class:{src}={src}" in line.split()

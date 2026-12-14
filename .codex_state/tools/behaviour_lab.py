@@ -210,7 +210,7 @@ def harness(argv: list[str]) -> int:
 # ------------------------------------------------------------------ run
 
 def runner_command(out: Path, local: bool = False, checks: Path | None = None,
-                   platform: str | None = None) -> tuple[list[str], dict]:
+                   platform: str | None = None, cls: str | None = None) -> tuple[list[str], dict]:
     """The public runner's command line and environment for the lab (the caller holds the lab lock). With a platform
     (nodes.yml `platforms`, HQ 2026-12-02 ruling 4) other than the default: --platform and its node kinds' --map."""
     me = str(Path(__file__).resolve())
@@ -220,7 +220,7 @@ def runner_command(out: Path, local: bool = False, checks: Path | None = None,
            "--ssh", "ssh -o BatchMode=yes"]
     if checks:
         cmd += ["--checks", str(checks)]
-    pmap = nodes.platform_map(nodes.load(), platform)
+    pmap = nodes.platform_map(nodes.load(), platform, cls)
     if pmap is not None:
         cmd += ["--platform", platform, *[f"--map={a}={b}" for a, b in pmap.items()]]
     cmd += [f"--other={k}={n['alias']}@{n['hostonly_ip']}" for k, n in kinds().items()]

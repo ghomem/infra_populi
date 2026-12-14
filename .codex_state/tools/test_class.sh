@@ -131,7 +131,7 @@ select_node() {
 node_platform() {
   python3 "$NODES_TOOL" platforms | awk -v k="$1" '
     $2 == "default" { d = $1 }
-    { for (i = 2; i <= NF; i++) { n = split($i, a, "="); if (n == 2 && a[2] == k) { p = $1 } } }
+    { for (i = 2; i <= NF; i++) { n = split($i, a, "="); if (n == 2 && a[2] == k) { p = $1 } } }  # per-class pairs (c:kind=kind) count too
     END { if (p != "") print p; else if (d != "") print d; else exit 1 }'
 }
 

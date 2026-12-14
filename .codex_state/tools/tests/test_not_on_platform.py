@@ -59,7 +59,7 @@ def test_a_parameter_of_an_unmapped_run_is_not_run_on_the_platform(monkeypatch):
     data = {"class": "p8test", "apply": {"node": "ubuntu"}, "checks": [],
             "variants": [{"name": "rhel", "node": "rhel9"}, {"name": "opt", "node": "ubuntu"}]}
     monkeypatch.setattr(phase3, "raw_set", lambda cls: data)
-    monkeypatch.setattr(nodes, "platform_map", lambda d, name: PLATFORM if name else None)
+    monkeypatch.setattr(nodes, "platform_map", lambda d, name, cls=None: PLATFORM if name else None)
     monkeypatch.setattr(ob, "coverage", lambda cls, raw, pmap=None: [])
     monkeypatch.setattr(vp, "coverage", lambda cls, raw: [
         {"run": r, "param": "mode", "production": 1, "status": "state read only", "by": []} for r in ("rhel", "opt")])

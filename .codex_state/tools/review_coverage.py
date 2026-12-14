@@ -76,7 +76,7 @@ def items(cls: str, data: dict, platform: str | None = None) -> dict[str, dict]:
     import phase3  # noqa: PLC0415
     import variant_params as vparams  # noqa: PLC0415
     raw = phase3.raw_set(cls)
-    pmap = nodes.platform_map(nodes.load(), platform)
+    pmap = nodes.platform_map(nodes.load(), platform, cls)
     runs = os_branches.set_runs(raw, pmap) if "deferred" not in raw else {}
     out: dict[str, dict] = {}
     for r in os_branches.coverage(cls, raw, pmap):
@@ -99,7 +99,7 @@ def template(cls: str, data: dict, platform: str | None = None) -> dict:
 def _run_kinds(data: dict, platform: str | None) -> dict:
     import nodes  # noqa: PLC0415
     import os_branches  # noqa: PLC0415
-    return os_branches.set_runs(data, nodes.platform_map(nodes.load(), platform))
+    return os_branches.set_runs(data, nodes.platform_map(nodes.load(), platform, data.get("class")))
 
 
 def check(cls: str, data: dict, entries: dict, platform: str | None = None) -> tuple[list[str], list[dict], list[str]]:

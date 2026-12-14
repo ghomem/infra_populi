@@ -843,7 +843,7 @@ def main(argv: list[str]) -> int:
         pmap = None
         if "--platform" in argv:
             import nodes  # noqa: PLC0415
-            pmap = nodes.platform_map(nodes.load(), argv[argv.index("--platform") + 1])
+            pmap = nodes.platform_map(nodes.load(), argv[argv.index("--platform") + 1], cls)
         show_coverage(cls, coverage(cls, platform_map=pmap))
         return 0
     if argv[:1] == ["table"]:

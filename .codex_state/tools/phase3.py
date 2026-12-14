@@ -281,7 +281,7 @@ def run_params(data: dict, run: str, ctx: dict, platform: str | None) -> dict:
     mine = next((v for v in data.get("variants") or [] if v.get("name") == run), {})
     kind = mine.get("node", base)
     inv = nodes.load()
-    real = (nodes.platform_map(inv, platform) or {}).get(kind, kind)
+    real = (nodes.platform_map(inv, platform, data.get("class")) or {}).get(kind, kind)
     node = inv["nodes"].get(real) or {}
     release = f"{str(node['os_name']).lower()}-{node['os_release']}" if node.get("os_name") else None
     try:
@@ -1063,7 +1063,7 @@ def public_run(cls: str, platform: str | None = None) -> tuple[dict | None, str]
     import tempfile  # noqa: PLC0415
     import behaviour_lab  # noqa: PLC0415
     with tempfile.TemporaryDirectory(prefix="phase3-") as out:
-        cmd, env = behaviour_lab.runner_command(Path(out), checks=sets_dir(), platform=platform)
+        cmd, env = behaviour_lab.runner_command(Path(out), checks=sets_dir(), platform=platform, cls=cls)
         env["P8_LAB_LOCKED"] = "1"
         env["BEHAVIOUR_LAB_CHECKS"] = str(sets_dir())
         proc = subprocess.Popen(cmd + [cls], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -1121,7 +1121,7 @@ def cmd_run(cls: str, role: str, platform: str | None = None) -> int:
     import nodes  # noqa: PLC0415
     inventory = nodes.load()["nodes"]
     node = nodes.select(nodes.load(), cls=cls)
-    pmap = nodes.platform_map(nodes.load(), platform)
+    pmap = nodes.platform_map(nodes.load(), platform, cls)
     if pmap is not None and node["kind"] in pmap:
         node = nodes.select(nodes.load(), kind=pmap[node["kind"]])
     record["node"] = node["kind"]
@@ -1165,7 +1165,7 @@ def show_branches(cls: str, data: dict, platform: str | None) -> list[dict]:
     printed for the reviewer's coverage step, and returned for the verdict to record."""
     import nodes  # noqa: PLC0415
     import os_branches  # noqa: PLC0415
-    rows = os_branches.coverage(cls, raw_set(cls), nodes.platform_map(nodes.load(), platform))
+    rows = os_branches.coverage(cls, raw_set(cls), nodes.platform_map(nodes.load(), platform, cls))
     print()
     import platform_scope  # noqa: PLC0415
     scope = platform_scope.load().get(cls)
@@ -1414,7 +1414,7 @@ def cmd_verdict(cls: str, derived: str, evidence: list[str], purpose: str = "", 
 def branch_rows(cls: str, data: dict, platform: str | None) -> list[dict]:
     import nodes  # noqa: PLC0415
     import os_branches  # noqa: PLC0415
-    return os_branches.coverage(cls, raw_set(cls), nodes.platform_map(nodes.load(), platform))
+    return os_branches.coverage(cls, raw_set(cls), nodes.platform_map(nodes.load(), platform, cls))
 
 
 def not_run_runs(record: dict) -> list[str]:
@@ -1468,7 +1468,7 @@ def platform_runs(cls: str, platform: str | None) -> tuple[list[str], list[str]]
     """(runs the platform runs, runs it does not): `base` and variant names, by their node kinds."""
     import nodes  # noqa: PLC0415
     data = raw_set(cls)
-    pmap = nodes.platform_map(nodes.load(), platform)
+    pmap = nodes.platform_map(nodes.load(), platform, cls)
     base = (data.get("apply") or {}).get("node", "ubuntu")
     runs = {"base": base, **{v["name"]: v.get("node", base) for v in data.get("variants") or []}}
     if pmap is None:
