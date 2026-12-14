@@ -3903,3 +3903,17 @@ needs its own rhel variant, or whether the dependency's set covers it.
 - **Deferrals** may need an outside service (`needs: outside-service`), lifted by `capability: <what is missing>` as
   open rows are, never by a node kind (letsencrypt_certificate: a delegated sandbox zone and token against Let's
   Encrypt staging).
+
+## 2026-12-14 — HQ 2026-12-14 (3): mariadb_server's guard, os_branches into templates, the end of the 26.04 pass
+- **Ruling 1, mariadb_server (local change #46):** the class initialises /var/lib/mysql as the mysql user only when it
+  holds no database, meaning no subdirectory at all other than lost+found. In that state it may rewrite the files a
+  failed first start left.
+  - The failed-start state on 26.04 was measured: no subdirectory, 8 files.
+  - Two checks: the directory initialised and served (base run), and an existing database left intact (variant
+    existing-db, node fixture p8test_mariadb_existing_db).
+  - A variant on the plan's own node may differ by its own node fixture.
+- **Ruling 2:** os_branches follows an OS condition into a template: a variable set from an OS expression, an ERB
+  @variable, an EPP parameter, and current templates' new branches as local changes. The re-list of all classes
+  gained one arm (#45's), lost none.
+- **Ruling 3:** the end-of-pass report for 26.04 (escalations/hq-2026-12-14-3-report.md). Every set has a verdict on
+  26.04: 85 pass, 2 known findings, 2 not run (RHEL-only), 1 deferral judged. There are 17 local changes for 26.04.
