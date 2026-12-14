@@ -125,7 +125,7 @@ checks:
   - path: templates/openvpn/join-domain.sh.erb
     sha256: 44727c6b39ee6abf83293f3015f0f7ba04d0b7aabafec684b26eeab389954eea
   probe: |
-    samba-tool computer list | grep -c -x 'PUPPET8NODE\$'
+    samba-tool computer list | grep -c -i -x '{{NODE_NAME|re}}\$'
   expect:
     rc: 0
     stdout: \A1\n\Z
