@@ -509,6 +509,24 @@ def test_an_after_check_in_a_variant_must_pass_there(tmp_path, row, variant_pass
     assert any(message in p for p in problems), problems
 
 
+# 2026-12-14 (hashman_web, local change #40): a change whose failing check was the apply gate names it as
+# "the apply gate", read from the result's apply GREEN.
+@pytest.mark.parametrize("green, ok", [(True, True), (False, False), (None, False)])
+def test_the_apply_gate_as_an_after_check_is_the_results_apply_green(tmp_path, green, ok):
+    lc, res = after_fixture(tmp_path, "the apply gate and chk-a: FAIL before (x); PASS after "
+                            "(results/p8cls/20261214T100000Z-author: ok)",
+                            {"20261214T100000Z-author": ("c1", {"chk-a": True})})
+    f = res / "p8cls" / "20261214T100000Z-author.json"
+    d = json.loads(f.read_text())
+    if green is not None:
+        d["apply"] = {"green": green}
+    f.write_text(json.dumps(d))
+    problems = rc.local_change_after_problems("p8cls", ["m.pp"], lc, res, changed=lambda r, f: False)
+    assert (problems == []) is ok, problems
+    if not ok:
+        assert any("check the apply gate did not pass in" in p for p in problems), problems
+
+
 def test_the_after_check_gate_ignores_other_classes_rows(tmp_path):
     lc, res = after_fixture(tmp_path, "chk-a: PASS after: pending", {})
     assert rc.local_change_after_problems("another", ["m.pp"], lc, res, changed=lambda r, f: False) == []

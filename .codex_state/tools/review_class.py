@@ -254,8 +254,15 @@ AFTER_RE = re.compile(r"PASS after \((?:checks/)?results/([a-z0-9_]+)/(\d{8}T\d{
 VARIANT_ID_RE = re.compile(r"^(?P<id>\S+?)\s*\(variant\s+(?P<variant>[\w-]+)\)$")
 
 
+APPLY_GATE = "the apply gate"
+
+
 def check_passed(data: dict, check_id: str, variant: str | None) -> bool:
-    """Whether a result's check passed in its base run's applied phase, or with `variant` in that variant run's."""
+    """Whether a result's check passed in its base run's applied phase, or with `variant` in that variant run's.
+    `the apply gate` (a row whose failing check was the harness's gate itself, local change #40) is the base run's
+    apply GREEN (gate v2: run 2 exits 0 with only the plan's expected events)."""
+    if check_id == APPLY_GATE and variant is None:
+        return (data.get("apply") or {}).get("green") is True
     phase = data.get("applied", [])
     if variant is not None:
         runs = data.get("variants") or []
