@@ -250,3 +250,40 @@ def test_a_number_inside_a_from_note_is_not_a_line():
     # rsyslog_base 2026-12-09: "(...; local change #23 ...)" was split at its `;` and read as line 23
     assert ob.parse_from("manifests/x.pp:32-35 (the undef arm; local change #23 keeps it); templates/y.erb:4",
                          "manifests/x.pp") == [("manifests/x.pp", 32, 35), ("templates/y.erb", 4, 4)]
+
+
+# HQ 2026-12-14 (3) ruling 2: an OS condition that reaches a template as a parameter (local change #45's
+# `$native_password_plugin`) or as a class variable read by ERB is a branch of the template, decided on each kind's facts.
+EXPR_MANIFEST = """class p8test_tpl {
+  $after_noble = $facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0
+  $os_family = $facts['os']['family']
+  file { '/etc/p8test.cnf': content => epp('infra_populi/p8test/conf.epp', { 'plugin_on' => $after_noble, 'other' => 'x' }) }
+  file { '/etc/p8test.erb': content => template('infra_populi/p8test/conf.erb') }
+}
+"""
+EPP = "<%- | Boolean $plugin_on = false | -%>\n[x]\n<% if $plugin_on { -%>\nplugin = ON\n<% } -%>\n"
+ERB = "[y]\n<% if @after_noble -%>\nplugin = ON\n<% end -%>\n<% if @os_family == 'RedHat' -%>\nrh = 1\n<% end -%>\n"
+
+
+def taken_on(branch, alias):
+    arm = branch.arms[0]
+    return sorted(k for k, n in KINDS.items() if ob.arm_taken(arm, ob.kind_facts(n), alias) is True)
+
+
+def test_an_os_expression_variable_is_an_alias_and_decided_from_the_facts():
+    alias = ob.aliases(EXPR_MANIFEST)
+    assert alias["os_family"] == "family" and alias["after_noble"][0] == "expr"
+    assert ob.os_reads("$after_noble", alias) == ["name", "release.major"]
+    facts = {k: ob.kind_facts(n) for k, n in KINDS.items()}
+    assert [ob.evaluate("$after_noble", facts[k], alias) for k in ("ubuntu", "rhel9", "ubuntu-next")] == [False, False, True]
+
+
+def test_an_epp_parameter_and_an_erb_variable_carry_the_manifests_os_condition():
+    talias = ob.template_alias([EXPR_MANIFEST], "templates/p8test/conf.epp")
+    assert set(talias) == {"plugin_on"}  # 'other' is a constant, not an OS read
+    (b,) = ob.erb_branches("templates/p8test/conf.epp", EPP, talias)
+    assert b.reads == ["name", "release.major"] and taken_on(b, talias) == ["ubuntu-next"]
+    ealias = ob.template_alias([EXPR_MANIFEST], "templates/p8test/conf.erb")
+    found = ob.erb_branches("templates/p8test/conf.erb", ERB, ealias)
+    assert [taken_on(b, ealias) for b in found] == [["ubuntu-next"], ["rhel9"]]
+    assert ob.erb_branches("templates/p8test/conf.epp", EPP) == []  # without the manifest it reads no OS fact

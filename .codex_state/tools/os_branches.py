@@ -150,18 +150,36 @@ class Branch:
 
 
 def aliases(text: str) -> dict:
-    """Local variables set from an OS fact: `$os_family = $facts['os']['family']` -> {'os_family': 'family'}."""
-    out = {}
-    for m in re.finditer(r"^\s*\$(\w+)\s*=\s*(\S.*?)\s*$", text, re.M):
+    """Local variables set from an OS fact: `$os_family = $facts['os']['family']` -> {'os_family': 'family'}; and
+    (2026-12-14, HQ 2026-12-14 (3) ruling 2) variables set on one line from an expression that reads one, such as local
+    change #45's `$native_password_plugin = $facts['os']['name'] == 'Ubuntu' and versioncmp(...) > 0` ->
+    {'native_password_plugin': ('expr', '<the expression>')}, decided where they are read."""
+    out: dict = {}
+    assigns = list(re.finditer(r"^\s*\$(\w+)\s*=\s*(\S.*?)\s*$", text, re.M))
+    for m in assigns:
         f = FACT_RE.fullmatch(m.group(2))
         if f and fact_key(f):
             out[m.group(1)] = fact_key(f)
+    for m in assigns:
+        name, expr = m.group(1), m.group(2)
+        if name in out or expr.endswith(("{", "(", "[", ",", "?")) or "?" in expr:
+            continue  # a multi-line value, or a selector (puppet_branches lists those itself)
+        if FACT_RE.search(expr) or any(re.search(rf"\$(?:::)?{re.escape(a)}\b", expr) for a in out):
+            out[name] = ("expr", expr)
     return out
 
 
-def os_reads(cond: str, alias: dict) -> list[str]:
+def _var_names(cond: str) -> list[str]:
+    """The variables a condition reads: `$x`, `$::x`, and a template's `@x`."""
+    return re.findall(r"(?:\$(?:::)?|@)(\w+)", cond)
+
+
+def os_reads(cond: str, alias: dict, _seen: frozenset = frozenset()) -> list[str]:
     reads = [k for m in FACT_RE.finditer(cond) if (k := fact_key(m))]
-    reads += [alias[v] for v in re.findall(r"\$(?:::)?(\w+)", cond) if v in alias]
+    for v in _var_names(cond):
+        if v in alias and v not in _seen:
+            a = alias[v]
+            reads += os_reads(a[1], alias, _seen | {v}) if isinstance(a, tuple) else [a]
     return sorted(set(reads))
 
 
@@ -292,8 +310,10 @@ def split_top(s: str, keep_pos: bool = False):
     return parts
 
 
-def erb_branches(path: str, text: str) -> list[Branch]:
-    """`<% if ... %>` / `<% elsif %>` / `<% else %>` / `<% end %>` (ERB) and `<% if ... { %>` / `<% } %>` (EPP)."""
+def erb_branches(path: str, text: str, alias: dict | None = None) -> list[Branch]:
+    """`<% if ... %>` / `<% elsif %>` / `<% else %>` / `<% end %>` (ERB) and `<% if ... { %>` / `<% } %>` (EPP). `alias`:
+    what the template's variables carry from the manifest (template_alias)."""
+    tmpl_alias = alias or {}
     out, stack = [], []
     for m in re.finditer(r"<%-?(.*?)-?%>", text, re.S):
         code, ln = m.group(1).strip(), line_of(text, m.start())
@@ -316,8 +336,7 @@ def erb_branches(path: str, text: str) -> list[Branch]:
             top["arms"][-1].append(ln - 1)
             if top["word"] in ("if", "unless"):
                 conds = [a[1] for a in top["arms"] if a[0] in ("if", "unless", "elsif")]
-                alias = {}
-                reads = sorted({r for c in conds for r in os_reads(c, alias)})
+                reads = sorted({r for c in conds for r in os_reads(c, tmpl_alias)})
                 if not reads:
                     continue
                 arms, prev = [], []
@@ -364,8 +383,12 @@ def evaluate(cond: str, facts: dict, alias: dict):
             toks.append(("val", v))
         elif kind in ("fact", "var"):
             f = FACT_RE.fullmatch(v)
-            key = fact_key(f) if f else alias.get(re.sub(r"^\$(::)?", "", v))
-            toks.append(("val", facts.get(key) if key else UNKNOWN))
+            key = fact_key(f) if f else alias.get(re.sub(r"^(\$(::)?|@)", "", v))
+            if isinstance(key, tuple):  # a variable set from an OS expression: decided from the same facts
+                inner = evaluate(key[1], facts, {k: a for k, a in alias.items() if a is not key})
+                toks.append(("val", UNKNOWN if inner is None else inner))
+            else:
+                toks.append(("val", facts.get(key) if key else UNKNOWN))
         elif kind == "word" and v in ("and", "or", "in", "not"):
             toks.append(("op", v))
         elif kind == "word" and v in ("true", "false"):
@@ -521,9 +544,10 @@ def evaluate_value(expr: str, facts: dict, alias: dict):
     f = FACT_RE.fullmatch(expr)
     if f and fact_key(f):
         return facts.get(fact_key(f))
-    name = re.sub(r"^\$(::)?", "", expr)
+    name = re.sub(r"^(\$(::)?|@)", "", expr)
     if name in alias:
-        return facts.get(alias[name])
+        a = alias[name]
+        return evaluate(a[1], facts, alias) if isinstance(a, tuple) else facts.get(a)
     # a selector whose subject is a boolean expression, `(<cond>) ? { true => ..., default => ... }` (local change #30's;
     # found 2026-12-10): decided as an if-condition is, True/False, or None when the condition cannot be decided
     if raw.startswith("(") and raw.endswith(")"):
@@ -550,13 +574,34 @@ def class_files(cls: str) -> tuple[baseline.Baseline, list[tuple[str, str]]]:
     return base, out
 
 
+def template_alias(manifests: list[str], path: str) -> dict:
+    """What a template's variables carry from the class's manifests (HQ 2026-12-14 (3) ruling 2): an ERB template reads
+    the class's variables as `@name`; an EPP template reads the parameters its `epp('<module>/<path>', {...})` call
+    passes, `'<param>' => $<variable>`."""
+    out: dict = {}
+    rel = path.split("templates/", 1)[-1]
+    for text in manifests:
+        alias = aliases(text)
+        if path.endswith(".erb"):
+            out.update(alias)
+            continue
+        for m in re.finditer(r"epp\(\s*['\"][\w-]+/([^'\"]+)['\"]\s*,\s*\{(.*?)\}\s*\)", text, re.S):
+            if m.group(1) != rel:
+                continue
+            for pm in re.finditer(r"['\"](\w+)['\"]\s*=>\s*\$(?:::)?(\w+)", m.group(2)):
+                if pm.group(2) in alias:
+                    out[pm.group(1)] = alias[pm.group(2)]
+    return out
+
+
 def branches(cls: str, kinds: dict | None = None) -> list[Branch]:
     kinds = kinds if kinds is not None else nodes_data()["nodes"]
     base, files = class_files(cls)
     out: list[Branch] = []
+    base_manifests = [t for p, t in files if p.endswith(".pp")]
     for path, text in files:
-        found = puppet_branches(path, text) if path.endswith(".pp") else erb_branches(path, text)
-        alias = aliases(text) if path.endswith(".pp") else {}
+        alias = aliases(text) if path.endswith(".pp") else template_alias(base_manifests, path)
+        found = puppet_branches(path, text) if path.endswith(".pp") else erb_branches(path, text, alias)
         for b in found:
             for arm in b.arms:
                 arm.taken = {k: arm_taken(arm, kind_facts(n), alias) for k, n in kinds.items()}
@@ -584,6 +629,21 @@ def branches(cls: str, kinds: dict | None = None) -> list[Branch]:
             for arm in b.arms:
                 arm.taken = {k: arm_taken(arm, kind_facts(n), alias) for k, n in kinds.items()}
             out.append(b)
+        # the class's templates in the current code (HQ 2026-12-14 (3) ruling 2: local change #45's template arm was not
+        # listed): a branch the baseline's template lacks, its variables read through the current manifest
+        for path, btext in files:
+            if path.endswith(".pp") or not (REPO / path).is_file():
+                continue
+            talias_base = template_alias(base_manifests, path)
+            known_t = {signature(b, talias_base) for b in erb_branches(path, btext, talias_base)}
+            talias = template_alias([ctext], path)
+            for b in erb_branches(path, (REPO / path).read_text(), talias):
+                if signature(b, talias) in known_t:
+                    continue
+                b.local_change = True
+                for arm in b.arms:
+                    arm.taken = {k: arm_taken(arm, kind_facts(n), talias) for k, n in kinds.items()}
+                out.append(b)
     return out
 
 
@@ -592,7 +652,8 @@ def signature(b: Branch, alias: dict) -> tuple:
     path (a legacy `$::osfamily` and `$facts['os']['family']` read the same), and its arms' labels."""
     def norm(s: str) -> str:
         s = FACT_RE.sub(lambda m: f"<{fact_key(m)}>", s)
-        s = re.sub(r"\$(?:::)?(\w+)", lambda m: f"<{alias[m.group(1)]}>" if m.group(1) in alias else m.group(0), s)
+        s = re.sub(r"\$(?:::)?(\w+)", lambda m: (f"<{alias[m.group(1)][1] if isinstance(alias[m.group(1)], tuple) else alias[m.group(1)]}>"
+                                                  if m.group(1) in alias else m.group(0)), s)
         return re.sub(r"[\s()]+", "", s)
     return (b.kind, norm(b.cond), tuple(norm(a.label.rsplit(": ", 1)[-1]) if b.kind != "if" else a.label.split(" ")[0]
                                         for a in b.arms))
