@@ -125,10 +125,10 @@ checks:
   - path: templates/openvpn/join-domain.sh.erb
     sha256: 44727c6b39ee6abf83293f3015f0f7ba04d0b7aabafec684b26eeab389954eea
   probe: |
-    samba-tool computer list | grep -c -i -x '{{NODE_NAME|re}}\$'
+    samba-tool computer list
   expect:
     rc: 0
-    stdout: \A1\n\Z
+    stdout: ^(?i:{{NODE_NAME|re}})\$$
 - id: domain-users-for-the-login-checks
   what: setup for the login checks, two domain users on the DC, p8testvpnin in p8testgroup and p8testvpnout in no listed group
   control: negative

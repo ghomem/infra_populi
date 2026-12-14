@@ -29,5 +29,6 @@
 # 2026-12-14, authoring correction: the-dc-holds-the-node-machine-account named the default node's machine account
 # literally ('PUPPET8NODE$'), so it could pass on puppet8node only. Found by the first 26.04 run on p8lab-u2604s
 # (20261214T094528Z, FINDINGS: the count 0, the join exec having succeeded; the three mutating checks after it held
-# back). The probe now takes the node's own name, {{NODE_NAME}}, case-insensitively (samba-tool lists the account in
-# upper case). No expectation changed.
+# back). The probe now lists the DC's computer accounts and the expectation names the node's own machine account,
+# {{NODE_NAME}} followed by $, case-insensitively (samba-tool lists it in upper case). A first form put {{NODE_NAME}}
+# in the probe, which the validator refuses (a probe naming a lab host); it was committed with validate's INVALID.
