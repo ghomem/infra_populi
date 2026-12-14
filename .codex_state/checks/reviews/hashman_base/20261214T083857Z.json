@@ -1,0 +1,74 @@
+{
+ "class": "hashman_base",
+ "at": "20261214T083857Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "user-mail-commands-need-hashman-web: miscutils.py.erb:151-158 check_hashman_web exits 1 with 'Class ... hashman_web not included' for useradd and 'This command requires class ... hashman_web' for inform when EMAIL_TEMPLATE is absent; pp_auth.py.erb:206-210 calls it for useradd only when the 6th argument is an address (not SILENT); the probe runs useradd with an address and inform, expects both messages, rc=1 each, and no p8hashweb in hashes.pp (nothing written, exit precedes useradd)",
+  "admin-sets-a-key-and-revokes-users (dbutils.py.erb:780-791): lockpw validates the name and looks up the pw entry, then (lines following, read in the baseline) prefixes LOCKPREFIX, which config.py.erb:58 sets to '!', and writes it with setpw; the effect expects p8hashlocked's hash line to start with '!' and pp_auth's auth to refuse the locked user (rc>0), which is what the lock produces",
+  "admin-sets-a-key-and-revokes-users (pp_auth.py.erb:380): the setecryptfs case calls setecryptfs(username, ppsigs, ppwrapped), which (dbutils.py.erb:419) writes ppwrapped to DBFILE_PPWRAPPED via setent; the probe runs setecryptfs p8testuser with the throwaway sig and wrapped passphrase and the effect greps exactly $p8testuser_ppwrapped = '<value>' in ppwrapped.pp",
+  "purpose covered: Purpose (header: Hashman CLI + empty usable user DB after first run) matches the baseline manifest. Checks test the class doing its job end to end: config.py rendered from Hiera, the 5 python3 packages, the wrapper starting the CLI, the 7 empty 0644 database files, the admin adding/unlocking/setpw a user and auth accepting only that password, setpubkey/lock/expire/userdel/setecryptfs reaching the DB, the server's next agent run keeping the DB (replace no), a second machine (kubuntu peer) applying the user from the master's catalog with PAM accepting the CLI password and the key in authorized_keys, locked/expired users refused and the locked key withheld, p8hashdel absent, the encrypted-home data arriving and the stored passphrase opening the home, support-team notification mails per notifying command from the Hiera sender, and the CLI refusing user-mail commands without hashman_web. My reviewer run: 13 negatives failed clean, all 13 passed applied, no findings. Uncovered rows are honest: user mails need hashman_web's email template (check_hashman_web exits when absent, shown by a check); debug_mode is an accepted_gap parameter variant no production node sets; minpasswordlen/relaxpassword are Hiera lookups (hashman_base.pp:26-27) a variant run cannot vary. The only OS arm (hashman_base.pp:177-179, local change #36, python3-crypt-r on Ubuntu >= 26.04) is taken only by 26.04 kinds, which this default platform does not map: judged on the 26.04 platform, not here. No parameters are set by any run."
+ ],
+ "review_s": 413.2,
+ "check_file_sha256": "ee437299615ebc9bf2c5b02c90b337f75f7061f351a4059e796f674c0d597e4b",
+ "content_sha256": "ee437299615ebc9bf2c5b02c90b337f75f7061f351a4059e796f674c0d597e4b",
+ "reviewer_result": "20261214T083204Z-reviewer",
+ "author_result": "20261214T052340Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver",
+   "dest": "p8lab-puppetserver",
+   "boot_id": "7052ec8d-bad0-4c17-9ed6-4726e4b88d01",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "7052ec8d-bad0-4c17-9ed6-4726e4b88d01",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "5b638c7b-1cab-4b49-afc5-1d5712475c20",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "5b638c7b-1cab-4b49-afc5-1d5712475c20",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/hashman_base.pp",
+   "lines": "177-179",
+   "arm": "if $facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '26.04') >= 0",
+   "taken_on": [
+    "gnome2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "ubuntu2604"
+   ],
+   "status": "not run on this platform (taken only on gnome2604, kubuntu2604, puppetserver2604, ubuntu2604, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "by": []
+  }
+ ],
+ "variant_params": [],
+ "coverage": [
+  {
+   "item": "branch manifests/hashman_base.pp:177-179",
+   "tool_status": "not run on this platform (taken only on gnome2604, kubuntu2604, puppetserver2604, ubuntu2604, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "entry": {
+    "not_on_platform": true
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
