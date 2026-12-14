@@ -1,0 +1,43 @@
+{
+ "class": "firewall_addon_hosting",
+ "at": "20261214T081620Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "master-rule-follows-the-nodes-resolution: :13-14 sets OUTPUT purge + policy drop, which with no 8140 accept severs the agent; the ruled change (upstream_defects.md firewall_addon_hosting, rule 152, destination servername resolved on the agent) is what the probe tests: it resolves the agent's configured server on the node and requires rule 152 to accept tcp/8140 to exactly that /32 (fails clean, passes applied)",
+  "new-outbound-tcp-to-the-internet-dropped: :13-14 policy drop with only RELATED/ESTABLISHED, udp/53, udp/123 (and ruled 8140) accepted, so a NEW tcp connect to archive.ubuntu.com:80 must be dropped; the probe resolves via the accepted udp/53 and connects, expect blocked (open on the clean node). Read-only connect attempt; changes no host",
+  "related-established-dns-ntp-accepted: :15 accepts state RELATED,ESTABLISHED (baseline module default proto tcp; local change #43 makes it proto all, which the expect reflects by no -p) and :18-19 accept udp/53 and udp/123; the probe strips comments from iptables -S OUTPUT for rules 149-151 and expects exactly those three effective rules",
+  "purpose covered: Purpose (outbound IPv4 lockdown: OUTPUT DROP, accepts for replies/DNS/NTP/master, purge of unmanaged rules) matches the baseline manifest and its header (complementary hosting firewall). Checks test the effect, not just state: policy DROP read, effective rules 149-152 read, NEW tcp dropped on loopback and to the internet, DNS and NTP still answering through the firewall, an unmanaged OUTPUT rule inserted and purged by a real agent run that reached the master through the DROP policy (run rc 2, failed 0, count 0). No OS branches and no run parameters (spot lists none; coverage file has no items). Not tested: new outbound UDP/ICMP other than DNS/NTP being dropped, covered in state by the DROP policy check; acceptable. My reviewer run 20261214T080900Z: clean phase valid (all negatives failed, both invariants passed), applied phase ALL_PASS."
+ ],
+ "review_s": 440.2,
+ "check_file_sha256": "c6724b88bb8742c68a3d2ece9857cea443d96dbc2b06b7ebc9b5dbd295e45125",
+ "content_sha256": "c6724b88bb8742c68a3d2ece9857cea443d96dbc2b06b7ebc9b5dbd295e45125",
+ "reviewer_result": "20261214T080900Z-reviewer",
+ "author_result": "20261213T223856Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "f5ffb8db-e197-4944-871c-42c010b2e848",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "f5ffb8db-e197-4944-871c-42c010b2e848",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
