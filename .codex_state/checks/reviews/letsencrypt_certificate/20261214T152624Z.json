@@ -1,0 +1,27 @@
+{
+ "class": "letsencrypt_certificate",
+ "at": "20261214T152624Z",
+ "verdict": "PASS",
+ "deferral": true,
+ "checks": {
+  "deferral_valid": "ok",
+  "derived_from": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "manifests/letsencrypt_certificate.pp:32-34: the define's only resource is letsencrypt::certonly with custom_plugin => true and the provider args; in puppet-letsencrypt 13.4.0 (certonly.pp:295-317, read on the master) that is an exec running certbot certonly, skipped only when letsencrypt-domain-validation finds a live certificate for the domains. Issuance therefore needs an ACME CA and a DNS-01 answer; on the lab only the mock fixture letsencrypt_cert_standin's self-signed certificate satisfies the guard, so any check would observe the fixture, not the class: deferral supported",
+  "manifests/letsencrypt_certificate.pp:26: the digitalocean arm passes --dns-digitalocean with the credentials ini, so certbot must call DigitalOcean's DNS API with a real token on a zone delegated there; the lab has neither; a delegated sandbox zone + token against LE staging (reachable through the VMs' NAT uplink) lifts this arm",
+  "manifests/letsencrypt_certificate.pp:28: the hetzner arm passes --authenticator dns-hetzner with the credentials ini, the same need at Hetzner; the stated capability lifts it only with a sandbox zone/token at Hetzner as well (the lifted_by's singular wording should be read per provider when the lift is built)",
+  "purpose covered: Purpose (obtain an LE certificate for the domain, optionally its parent, via certbot DNS-01 at DigitalOcean or Hetzner, stored under /etc/letsencrypt/live/<name>) matches the baseline define and its comments. The deferral covers all of it: the define's sole effect is the certonly exec, which needs an outside ACME CA and a provider DNS zone/token; the domain list (include_root split/join) and the certificate_path name only matter through that issuance, and a catalog/command read would be rendering, not behaviour. No OS branches; the coverage template lists no items. Lift by capability (sandbox zone + token per provider, LE staging) is not a node kind, which is right for an outside service."
+ ],
+ "check_file_sha256": "6f896f5d3ad64e8198225a096182c3a0cc007558759b419bcd07dddede92ca46",
+ "content_sha256": "6f896f5d3ad64e8198225a096182c3a0cc007558759b419bcd07dddede92ca46",
+ "findings": [],
+ "review_s": null,
+ "platform": null,
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
