@@ -252,6 +252,58 @@ The pass continues through these; each is escalated here in full and listed in t
     the system tables are absent), stopping the server first if the package started it. That is a guard other than
     the one ruled, so it waits for HQ. 24.04 is unaffected either way (its package fills /var/lib/mysql, system tables
     included, before the module looks). The tried change is in the scratchpad diff, not in the tree.
+- **Ruled (HQ 2026-12-14 (2) ruling 2):** the guard's purpose is that an existing database is never touched.
+  - The working variant is approved if it initialises only when the system tables are absent and never removes or
+    rewrites an existing file.
+  - It needs a check that proves it: a data directory holding a database with a table, the class applied, the data
+    intact.
+  - If the variant does anything else, its text comes to HQ first.
+- **Back to HQ (2026-12-14): the variant rewrites existing files, so its text comes first. Measured on p8lab-ubuntu2604.**
+  - **The state:** a harness run of the unchanged class on 26.04 (it fails, as before, at the module's root-run
+    install-db) leaves /var/lib/mysql with no system tables (`mysql/` absent), the server not running ("failed"), and
+    8 files the package's first start wrote: aria_log.00000001, aria_log_control, ib_buffer_pool, ibdata1, ib_logfile0,
+    undo001, undo002, undo003. They hold no database and no table.
+  - **The variant by hand** (`systemctl stop mariadb`, then `runuser -u mysql -- mariadb-install-db
+    --datadir=/var/lib/mysql --user=mysql --auth-root-authentication-method=socket`) exits 0. It adds mysql/,
+    performance_schema/, sys/, test/ and mariadb_upgrade_info, and the server starts on it (`@@datadir` /var/lib/mysql/,
+    6 accounts).
+  - **The 8 pre-existing files: all 8 rewritten** (sha256 before and after differ for each), **none removed.** That
+    is "rewrites an existing file", though none of them held a database.
+  - **The variant's text (not applied):**
+
+    ```puppet
+    # Local change #42 (HQ 2026-12-13 (3) ruling 5, HQ 2026-12-14 (2) ruling 2): the data directory stays /var/lib/mysql;
+    # MariaDB 11.8 (Ubuntu 26.04) refuses the module's root-run install-db there (AppArmor, no dac_override). When the
+    # system tables are absent, the class initialises the directory itself as the mysql user. An existing database has
+    # mysql/, so the guard leaves it alone.
+    if $facts['os']['family'] == 'Debian' {
+      exec { 'mariadb_server initialises /var/lib/mysql as the mysql user':
+        command => "/bin/sh -c 'systemctl stop mariadb; /usr/sbin/runuser -u mysql -- /usr/bin/mariadb-install-db --datadir=/var/lib/mysql --user=mysql --auth-root-authentication-method=socket'",
+        unless  => "/bin/sh -c '[ -d /var/lib/mysql/mysql ]'",
+        require => Package['mysql-server'],
+        before  => Mysql_datadir['/var/lib/mysql'],
+      }
+    }
+    ```
+
+    The guard is the shell's own `[`: on 26.04 /usr/bin/test is uutils, and `-d` is not among the tests the hazards
+    list measured as GNU's.
+  - **What it does to existing files:**
+    - It never runs where `mysql/` exists, so an existing database (24.04's package-initialised directory, or a node
+      upgraded in place) is not touched.
+    - Where it runs, it rewrites the files the package's own first start wrote moments before in the same agent run,
+      which hold no table.
+    - There is no form of the variant that initialises the directory without writing those files: install-db writes
+      the system tables into ibdata1 and the logs. Removing or moving them first would be a removal.
+  - **The check HQ asks for, designed** (not written until the variant is ruled):
+    - A variant run whose node fixture, before the class, installs MariaDB, initialises /var/lib/mysql as the mysql
+      user, starts the server on it, and creates a database p8test_keep with a table and one row. It then records the
+      sha256 of every file under /var/lib/mysql.
+    - The class is applied.
+    - The check reads the row back (`SELECT` returns it) and compares the recorded sha256 of p8test_keep's files and of
+      mysql/'s: unchanged.
+    - A negative control on the clean node: no p8test_keep.
+  - **Until HQ rules:** the class is unchanged, and mariadb_server stays "no verdict" on 26.04 (APPLY_FAILED).
 
 ## 7. firewall_addon_hosting: rule 149 lets only TCP replies out, so a host on systemd-resolved's stub loses DNS
 - **Found** in firewall_addon_hosting's 26.04 run (20261210T135335Z, FINDINGS: dns-still-resolves and ntp-still-answers).
