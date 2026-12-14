@@ -1,0 +1,163 @@
+{
+ "class": "mysql_db",
+ "at": "20261214T135701Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "fail",
+  "author_run": "ok",
+  "reproduced": "fail",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "grants-on-the-database (manifests/mysql_db.pp:37): the ro mysql::db grants ['SELECT', 'SHOW VIEW'] on the database to host '%'; SHOW GRANTS expecting 'GRANT SELECT, SHOW VIEW ON `p8test_db`.* TO `p8test_ro`@`%`' (beside the rw ALL line) tests exactly that under the params fixture (db_name p8test_db, ro_user p8test_ro)",
+  "the-accounts-read-and-write-as-granted (manifests/mysql_db.pp:17-25): the rw mysql::db gives rw_user ALL on db_name from '%' with its password and tls_options SSL; the action logs in as p8test_rw over TCP with --ssl-mode=REQUIRED and creates and fills a table, and the effect expecting no 'rw write: ERROR' line shows the write succeeded; mutates declares the table, the row and the answers file",
+  "the-accounts-read-and-write-as-granted (manifests/mysql_db.pp:30-38): the ro mysql::db grants only SELECT and SHOW VIEW with TLS; the effect expecting 'ro read: p8test-row' and 'ro write: ERROR 1142' (command denied) shows the read granted and the write refused, which those lines produce",
+  "reviewer run 20261214T135323Z (platforms/ubuntu2604): set valid, CLEAN phase ok (all 7 negative controls failed on the clean node, peer ubuntu2 and node fresh), but APPLY_FAILED: agent run 1 on p8lab-ubuntu2604 logged \"Execution of '/usr/bin/apt-get -q -y -o DPkg::Options::=--force-confold install mysql-server' returned 100: Reading package lists...\" (Mysql::Server::Install/Package[mysql-server] purged -> present failed), then mysql_user/mysql_database/mysql_grant prefetch 'No such file or directory - mysqld' and no suitable provider for mysql_datadir; the apt-get reason is cut in the recorded tail and the node was powered off after the run, so I could not read why apt refused (a transient archive/mirror failure is not excluded); the APPLIED phase did not run, so my run cannot agree with the author's",
+  "purpose covered: Purpose matches the baseline header (manifests/mysql_db.pp:1-3: rw user and optional ro user, remote accounts require TLS) and code (:17-41). The set tests it as a working database: charset/collation from information_schema, both accounts for % with ssl_type ANY, the exact grants, an rw TLS login with its password (mismatch: wrong password refused), rw writes and ro reads with ro's write refused (ERROR 1142), and a login from another host over TLS with the non-TLS login refused (ERROR 1045); the server survives as MySQL, not MariaDB. No OS branches in the manifest. Left out honestly: the no-ro-account variant and the fail() on a half-given pair, an accepted_gap row whose evidence (fleet usage: no production node sets ro_user/ro_pass) I read and which is that parameter's variant only. The node's firewall restriction is stated as separate, not this class's. On this platform my run did not reach the applied phase (apply failed on apt-get install mysql-server), so the purpose was not observed here in this run"
+ ],
+ "review_s": 218.9,
+ "check_file_sha256": "2f63701967814afea628fa5d4ff381141941fd4a9cc37902a63b71d06a4bb110",
+ "content_sha256": "2f63701967814afea628fa5d4ff381141941fd4a9cc37902a63b71d06a4bb110",
+ "reviewer_result": "20261214T135323Z-reviewer",
+ "author_result": "20261214T130334Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "1fa829d3-530f-4db1-ae53-c82817565e79",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "1fa829d3-530f-4db1-ae53-c82817565e79",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "ac63fc44-a2b5-4638-a2ef-5e94906b432c",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "ac63fc44-a2b5-4638-a2ef-5e94906b432c",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "db_name",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: mysql-server-survives-the-define",
+    "effect: database-created-with-charset-and-collation",
+    "effect: users-from-any-host-require-tls",
+    "effect: grants-on-the-database",
+    "effect: rw-user-logs-in-over-tls",
+    "effect: the-accounts-read-and-write-as-granted",
+    "effect: another-host-logs-in-over-tls"
+   ]
+  },
+  {
+   "param": "rw_user",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: database-created-with-charset-and-collation",
+    "effect: users-from-any-host-require-tls",
+    "effect: grants-on-the-database",
+    "effect: rw-user-logs-in-over-tls",
+    "effect: the-accounts-read-and-write-as-granted",
+    "effect: another-host-logs-in-over-tls"
+   ]
+  },
+  {
+   "param": "rw_pass",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: database-created-with-charset-and-collation",
+    "effect: users-from-any-host-require-tls",
+    "effect: grants-on-the-database",
+    "effect: rw-user-logs-in-over-tls",
+    "effect: the-accounts-read-and-write-as-granted",
+    "effect: another-host-logs-in-over-tls"
+   ]
+  },
+  {
+   "param": "ro_user",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: users-from-any-host-require-tls",
+    "effect: grants-on-the-database",
+    "effect: rw-user-logs-in-over-tls",
+    "effect: the-accounts-read-and-write-as-granted"
+   ]
+  },
+  {
+   "param": "ro_pass",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: users-from-any-host-require-tls",
+    "effect: grants-on-the-database",
+    "effect: rw-user-logs-in-over-tls",
+    "effect: the-accounts-read-and-write-as-granted"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base db_name",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "database-created-with-charset-and-collation",
+    "observes": "information_schema.SCHEMATA holds p8test_db (the db_name) with utf8mb3 / utf8mb3_general_ci"
+   }
+  },
+  {
+   "item": "param base rw_user",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "another-host-logs-in-over-tls",
+    "observes": "p8test_rw (rw_user) logs in from the peer over TLS as p8test_rw@% and is refused without TLS"
+   }
+  },
+  {
+   "item": "param base rw_pass",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "rw-user-logs-in-over-tls",
+    "observes": "p8test_rw logs in over TLS with rw_pass; the mismatch with a wrong password is refused"
+   }
+  },
+  {
+   "item": "param base ro_user",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-accounts-read-and-write-as-granted",
+    "observes": "p8test_ro (ro_user) reads the rw account's row over TLS and its INSERT is refused with ERROR 1142"
+   }
+  },
+  {
+   "item": "param base ro_pass",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-accounts-read-and-write-as-granted",
+    "observes": "p8test_ro logs in over TLS with ro_pass (p8test-ro-not-a-secret) to read the row; production sets it nowhere"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
