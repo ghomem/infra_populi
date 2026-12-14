@@ -1,0 +1,236 @@
+{
+ "class": "mariadb_server",
+ "at": "20261214T182803Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "ed25519-plugin-active: baseline :44 'plugin_load_add' => 'auth_ed25519' in the [mariadb] override; the probe reads information_schema.PLUGINS for ed25519 and expects ACTIVE, exactly what loading that plugin produces",
+  "the-data-directory-is-initialised-and-served: baseline :158 declares ::mysql::server, whose module default datadir is /var/lib/mysql; the probe shows the system tables there owned mysql:mysql, @@datadir /var/lib/mysql/ and rows served from mysql.global_priv, i.e. the server the class declares serving from that directory (on 26.04 after local change #46's initialisation)",
+  "the-users-are-ed25519-and-require-tls: baseline :7-12 says the any-host users are ed25519-hashed and connect only over ssl (and :138/:148 give plugin ed25519, tls_options SSL, user@%); the probe reads mysql.global_priv/user for p8test_mrw/p8test_mro (the params fixture's users) and expects host %, plugin ed25519, ssl_type 1 (ANY = REQUIRE SSL)",
+  "purpose covered: Purpose matches the header (:1-12) and code: base run on ubuntu2604 (peer ubuntu2) tests the server running with the override options (TLS files, require_secure_transport, bind 0.0.0.0), ed25519 active, TLS required (root TCP login with TLS ok, without refused; mismatch fails), root local-only and no anonymous user, the generated cert from Hiera subject with matching key and 0644 root files, /var/log/mysql mysql:adm 0755, both users ed25519+REQUIRE SSL logging in with their grants (ALL vs SELECT/SHOW VIEW, GRANT OPTION, refusals 1142/1044), and a remote host logging in over TLS while plain is refused. Local change #46 (Debian exec) is shown in effect (data dir initialised and served on 26.04) and its guard by the existing-db variant (ubuntu2604: row, checksum, account kept). OS arms: 18.04 client package is an honest open row (ubuntu1804 planned, not built, nodes.yml baseline_snapshot null); else arm exercised. Accepted gap (custom configs, generate_certificates=false, single/no user) is that parameter variant, production 0. All 14 checks plus the variant passed clean/applied; no findings. Lead not independently confirmed (the node was powered off after the run): that libmariadb3 ships the client ed25519 plugin on 26.04."
+ ],
+ "review_s": 325.9,
+ "check_file_sha256": "f1ddec22e08a39252f69c705da60d30d5bae83237612abec4c733582b9e1148a",
+ "content_sha256": "f1ddec22e08a39252f69c705da60d30d5bae83237612abec4c733582b9e1148a",
+ "reviewer_result": "20261214T182238Z-reviewer",
+ "author_result": "20261214T175105Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "709aabca-6a18-427d-ab0e-481f2ced681c",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "709aabca-6a18-427d-ab0e-481f2ced681c",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "0bdced17-756e-487c-bb4b-0ccff0b7d65d",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "0bdced17-756e-487c-bb4b-0ccff0b7d65d",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/mariadb_server.pp",
+   "lines": "69-71",
+   "arm": "if $major_release == '18.04'",
+   "taken_on": [
+    "ubuntu1804"
+   ],
+   "status": "named by an open row",
+   "by": [
+    "open row: on Ubuntu 18.04 the client package for ed25519 logins is libmariadbclient18 (every other r"
+   ]
+  },
+  {
+   "path": "manifests/mariadb_server.pp",
+   "lines": "72-75",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "rhel9",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check the-users-log-in-with-their-grants (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/mariadb_server.pp",
+   "lines": "183-190",
+   "arm": "if $facts['os']['family'] == 'Debian'",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "root_pw",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: mariadb-server-installed-and-running",
+    "effect: server-runs-the-override-options",
+    "effect: ed25519-plugin-active",
+    "effect: insecure-transport-refused",
+    "effect: the-users-are-ed25519-and-require-tls",
+    "effect: the-users-log-in-with-their-grants",
+    "effect: the-grants-take-effect"
+   ]
+  },
+  {
+   "param": "rw_user",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-users-are-ed25519-and-require-tls",
+    "effect: the-users-log-in-with-their-grants",
+    "effect: the-grants-take-effect"
+   ]
+  },
+  {
+   "param": "rw_hash",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-users-are-ed25519-and-require-tls",
+    "effect: the-users-log-in-with-their-grants",
+    "effect: the-grants-take-effect"
+   ]
+  },
+  {
+   "param": "ro_user",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-users-are-ed25519-and-require-tls",
+    "effect: the-users-log-in-with-their-grants",
+    "effect: the-grants-take-effect"
+   ]
+  },
+  {
+   "param": "ro_hash",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-users-are-ed25519-and-require-tls",
+    "effect: the-users-log-in-with-their-grants",
+    "effect: the-grants-take-effect"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/mariadb_server.pp:69-71",
+   "tool_status": "named by an open row",
+   "entry": {
+    "row": "on Ubuntu 18.04 the client package for ed25519 logins is libmariadbclient18 (every other release takes libmariadb3, shown in effect by the-users-log-in-with-their-grants)"
+   }
+  },
+  {
+   "item": "branch manifests/mariadb_server.pp:72-75",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "on ubuntu2604 (else arm, libmariadb3 installed by mysql::client in the GREEN apply) both users log in over TCP+TLS with ed25519 passwords, which needs the client-side ed25519 plugin the arm's package provides"
+   }
+  },
+  {
+   "item": "branch manifests/mariadb_server.pp:183-190",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "the-data-directory-is-initialised-and-served",
+    "observes": "on ubuntu2604 (Debian family) the exec's effect: /var/lib/mysql/mysql owned mysql:mysql, the server reports datadir /var/lib/mysql/ and serves mysql.global_priv rows; its guard is shown by an-existing-database-is-left-intact in the existing-db variant (row, checksum, account kept, guard-holds)"
+   }
+  },
+  {
+   "item": "param base root_pw",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "insecure-transport-refused",
+    "observes": "root logs in over TCP to 127.0.0.1 with TLS (no unix_socket auth over TCP), i.e. with the password the module set from root_pw and wrote to /root/.my.cnf; plain TCP refused"
+   }
+  },
+  {
+   "item": "param base rw_user",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "p8test_mrw logs in over TLS as p8test_mrw@% and creates/drops a database (ALL)"
+   }
+  },
+  {
+   "item": "param base rw_hash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "p8test_mrw logs in with the password whose ed25519 hash is rw_hash, and a wrong password is refused with ERROR 1045"
+   }
+  },
+  {
+   "item": "param base ro_user",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-grants-take-effect",
+    "observes": "p8test_mro logs in over TLS, reads a table and a view definition, is refused INSERT (1142) and a GRANT it lacks (1044)"
+   }
+  },
+  {
+   "item": "param base ro_hash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "p8test_mro logs in with the password whose ed25519 hash is ro_hash (CURRENT_USER p8test_mro@%)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
