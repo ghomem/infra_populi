@@ -377,7 +377,11 @@ if os.path.isfile(path):
         data = json.load(f)
 if overlay:  # HQ 2026-12-13 (3) ruling 4: the release overlay's keys over the chosen fixture
     with open(overlay, "r", encoding="utf-8") as f:
-        data.update(json.load(f))
+        for k, v in json.load(f).items():
+            if v is None:  # HQ 2026-12-14 ruling 3: null leaves the key out, so the class's own default applies
+                data.pop(k, None)
+            else:
+                data[k] = v
 
 def puppet_literal(v):
     if v is None: return "undef"

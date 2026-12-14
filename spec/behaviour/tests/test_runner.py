@@ -495,3 +495,16 @@ def test_param_values_name_the_run_s_parameters_the_class_under_test_first(tmp_p
     v = mf.param_values(data, "ubuntu", setfile.kinds(), [tmp_path], release="ubuntu-26.04")
     assert v == {"PARAM:version": "8.4", "PARAM:base-dir": "/srv", "PARAM:on": "true"}
 
+
+def test_an_overlay_s_null_leaves_the_key_out_and_its_param_value_is_empty(tmp_path):
+    # HQ 2026-12-14 ruling 3: mysql_server on 26.04 is declared without version (the class's default, the unversioned
+    # package); the checks read {{PARAM:version}} as the empty value there
+    data = overlay_case(tmp_path)
+    (tmp_path / "releases" / "ubuntu-26.04" / "x.json").write_text(json.dumps({"version": None}))
+    assert mf.build(data, "ubuntu", setfile.kinds(), [tmp_path], tmp_path, release="ubuntu-26.04").splitlines() == [
+        "class { 'infra_populi::x':", "  base_dir => '/srv',", "}"]
+    v = mf.param_values(data, "ubuntu", setfile.kinds(), [tmp_path], release="ubuntu-26.04")
+    assert v == {"PARAM:version": "", "PARAM:base-dir": "/srv"}
+    v = mf.param_values(data, "ubuntu", setfile.kinds(), [tmp_path], release="ubuntu-24.04")
+    assert v == {"PARAM:version": "8.0", "PARAM:base-dir": "/srv"}
+

@@ -30,7 +30,7 @@ outcomes:
   - root-needs-the-password-and-defaults-are-gone
 checks:
 - id: mysql-not-mariadb-installed-and-running
-  what: the Oracle MySQL server package of the configured version (version) is installed (no MariaDB server), and its mysql service is active and enabled
+  what: the Oracle MySQL server package of the configured version (version), or the release's own unversioned mysql-server when none is set, is installed (no MariaDB server), and its mysql service is active and enabled
   control: negative
   derived_from:
   - path: manifests/mysql_server.pp
@@ -40,12 +40,13 @@ checks:
     lines: '1'
     text: '# Install and configure a MySQL server using the Ubuntu packages.'
   probe: |
-    dpkg-query -W -f '${Package} ${Status}\n' mysql-server-{{PARAM:version}}
+    v='{{PARAM:version}}'
+    dpkg-query -W -f '${Package} ${Status}\n' "mysql-server${v:+-$v}"
     dpkg-query -W -f '${Status}\n' mariadb-server 2>/dev/null | grep -c 'install ok installed' || true
     systemctl is-active mysql; systemctl is-enabled mysql
   expect:
     rc: 0
-    stdout: \Amysql-server-{{PARAM:version|re}} install ok installed\n0\nactive\nenabled\n\Z
+    stdout: \Amysql-server(?:-{{PARAM:version|re}})? install ok installed\n0\nactive\nenabled\n\Z
 - id: server-reports-mysql-from-the-managed-config
   what: the running server is MySQL of the configured version (not MariaDB) and runs with the managed config's datadir, TLS files, secure transport
     and bind address
@@ -61,7 +62,7 @@ checks:
     mysql -NB -e 'SELECT @@version, @@version_comment, @@datadir, @@ssl_ca, @@ssl_cert, @@ssl_key, @@require_secure_transport, @@bind_address'
   expect:
     rc: 0
-    stdout: \A{{PARAM:version|re}}\.\d+-0ubuntu\S*\t\(Ubuntu\)\t/srv/mysql/\t/etc/mysql/ssl/p8test-chain\.pem\t/etc/mysql/ssl/p8test\.pem\t/etc/mysql/ssl/p8test-key\.pem\t1\t0\.0\.0\.0\n\Z
+    stdout: \A(?=\d){{PARAM:version|re}}[\d.]*-0ubuntu\S*\t\(Ubuntu\)\t/srv/mysql/\t/etc/mysql/ssl/p8test-chain\.pem\t/etc/mysql/ssl/p8test\.pem\t/etc/mysql/ssl/p8test-key\.pem\t1\t0\.0\.0\.0\n\Z
 - id: managed-config-file-rendered
   what: the managed server config (root 0644) carries the data dir and the TLS file paths
   control: negative

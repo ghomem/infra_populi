@@ -144,3 +144,15 @@ def test_a_release_overlay_overrides_the_named_keys_for_the_node_s_release(lab, 
     out = lab.run([SCRIPT, "--render-only", cls], env={"HOME": str(home)}).stdout
     assert "prefix => 'shared'," in out and "noble" not in out
 
+
+def test_a_release_overlay_s_null_leaves_the_key_out_of_the_declaration(lab, tmp_path):
+    # HQ 2026-12-14 ruling 3: as the public runner, a null in the overlay removes the key (the class's default applies)
+    home = tmp_path / "home"
+    shared = home / ".config" / "infra_populi" / "params"
+    cls = "infra_populi::backup_rsnapshot"
+    (shared / "releases" / "ubuntu-24.04").mkdir(parents=True)
+    (shared / f"{cls}.json").write_text('{"basedir": "/etc", "prefix": "shared", "backdir": "/b", "ndays": 1}\n')
+    (shared / "releases" / "ubuntu-24.04" / f"{cls}.json").write_text('{"prefix": null}\n')
+    out = lab.run([SCRIPT, "--render-only", cls], env={"HOME": str(home)}).stdout
+    assert "prefix" not in out and "backdir => '/b'," in out
+

@@ -69,15 +69,22 @@ def release_file(cls: str, release: str | None, dirs: list[Path]) -> Path | None
     return None
 
 
+def overlay_of(cls: str, release: str | None, dirs: list[Path], render=lambda s: s) -> dict:
+    """The release overlay's keys for `cls` ({} without one)."""
+    overlay = release_file(cls, release, dirs)
+    return json.loads(render(overlay.read_text(encoding="utf-8"))) if overlay is not None else {}
+
+
 def effective_params(cls: str, target: str, kind: str, variant: str | None, dirs: list[Path],
                      release: str | None = None, render=lambda s: s) -> dict | None:
     """The parameters a run declares `cls` with: its params fixture (the lookup above), then the release overlay's
-    keys over it. None when neither exists."""
+    keys over it; a key the overlay sets to null is left out, so the class's own default applies (HQ 2026-12-14
+    ruling 3). None when neither file exists."""
     pfile = params_file(cls, target, kind, variant, dirs)
     params = json.loads(render(pfile.read_text(encoding="utf-8"))) if pfile else None
-    overlay = release_file(cls, release, dirs)
-    if overlay is not None:
-        params = {**(params or {}), **json.loads(render(overlay.read_text(encoding="utf-8")))}
+    if release_file(cls, release, dirs) is not None:
+        overlay = overlay_of(cls, release, dirs, render)
+        params = {k: v for k, v in {**(params or {}), **overlay}.items() if not (k in overlay and overlay[k] is None)}
     return params
 
 
@@ -85,13 +92,15 @@ def param_values(data: dict, kind: str, kinds: dict, dirs: list[Path], variant: 
                  release: str | None = None, render=lambda s: s) -> dict:
     """{{PARAM:<key>}} for the run: each scalar parameter the catalog's classes are declared with (the class under test
     first), its key with `_` written `-`. A key two classes give different values is left out, so a check naming it
-    has no value rather than the wrong one."""
+    has no value rather than the wrong one. A key a release overlay removes (null) has the empty value: the class is
+    declared without it."""
     target = data["class"]
     classes = [e["class"] for e in data["apply"]["catalog"][family_of(kind, kinds)] if "class" in e]
     out: dict = {}
     clash: set = set()
     for cls in sorted(classes, key=lambda c: c != target):
-        for k, v in (effective_params(cls, target, kind, variant, dirs, release, render) or {}).items():
+        removed = {k: "" for k, v in overlay_of(cls, release, dirs, render).items() if v is None}
+        for k, v in {**(effective_params(cls, target, kind, variant, dirs, release, render) or {}), **removed}.items():
             if isinstance(v, (str, int, float, bool)) and not isinstance(v, dict):
                 name = f"PARAM:{k.replace('_', '-')}"
                 value = ("true" if v else "false") if isinstance(v, bool) else str(v)

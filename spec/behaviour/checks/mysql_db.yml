@@ -52,12 +52,13 @@ checks:
     lines: '17'
     text: 'mysql::db { "${db_name}-rw":'
   probe: |
-    dpkg-query -W -f '${Package} ${Status}\n' mysql-server-{{PARAM:version}} mysql-client-{{PARAM:version}}
+    v='{{PARAM:version}}'
+    dpkg-query -W -f '${Package} ${Status}\n' "mysql-server${v:+-$v}" "mysql-client${v:+-$v}"
     dpkg-query -W -f '${Status}\n' mariadb-server mariadb-client 2>/dev/null | grep -c 'install ok installed' || true
     systemctl is-active mysql
   expect:
     rc: 0
-    stdout: \Amysql-client-{{PARAM:version|re}} install ok installed\nmysql-server-{{PARAM:version|re}} install ok installed\n0\nactive\n\Z
+    stdout: \Amysql-client(?:-{{PARAM:version|re}})? install ok installed\nmysql-server(?:-{{PARAM:version|re}})? install ok installed\n0\nactive\n\Z
 - id: database-created-with-charset-and-collation
   what: the database exists with utf8mb3 / utf8mb3_general_ci
   control: negative

@@ -15,3 +15,8 @@
 # 2026-12-13, HQ 2026-12-13 (3) ruling 4: the installed server and client packages take mysql_server's configured
 # version from the run ({{PARAM:version}}, 8.4 on 26.04 by its release overlay); the peer's client stays 8.0 (the peer
 # kind ubuntu2 is 24.04 on every platform).
+# 2026-12-14, HQ 2026-12-14 ruling 3: mysql_server's $version is optional (local change #44); 26.04's release overlay
+# leaves version out (null), so the class installs the unversioned mysql-server there. The package check builds the
+# name as the class does (mysql-server, or mysql-server-<version> when one is set; the client the same) and the version
+# check takes any release version when none is set. The 26.04 runs of 2026-12-13 (overlay version 8.4) were
+# APPLY_FAILED: 26.04 has no mysql-server-8.4.
