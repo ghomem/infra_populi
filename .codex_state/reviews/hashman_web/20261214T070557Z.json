@@ -1,0 +1,128 @@
+{
+ "schema": 1,
+ "class": "hashman_web",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-14T07:05:57Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "cd8737259b9a",
+ "migrate_subject": "P8: migrate infra_populi::hashman_web",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit cd8737259b9a; 46 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "2 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/hashman_web.pp', 'templates/hashman/hashman.service.erb']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `hashman_web Done [from: release-0.9.10; local changes: #2, #40]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims [('puppet-nginx', '8.4.0'), ('puppetlabs-host_core', '1.3.0'), ('puppet-nginx', '8.4.0')] match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 98 catalog events; run 2: 1 event(s) only from expected_run2_events Notify[Generated Upstream members for *] ubuntu2604:Concat[/etc/nginx/sites-available/default.conf] ubuntu2604:Concat[/etc/nginx/sites-available/https_www.puppet.example.com.conf] ubuntu2604:Service[nginx] [own: Notify[Generated Upstream members for *], ubuntu2604:Concat[/etc/nginx/sites-available/default.conf], ubuntu2604:Concat[/etc/nginx/sites-available/https_www.puppet.example.com.conf], ubuntu2604:Service[nginx]; inherited: none] (judge the header justification); COVERAGE infra_populi::hashman_web: 63 concrete resources (+45 defined-type instances)"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A hunk 1 (manifest :1-4): migration header comment only (purpose, local changes #2/#40, module deps, expected run-2 events); no code",
+   "DIFF A hunk 2 (manifest :64-70): local change #40 exactly as its row states: ignore => ['gunicorn.ctl'] plus a 2-line comment on the recursive File[${hashmandir}/httpserver/] (baseline :58-67); source, recurse, mode 0644, owner, group, notify Service['hashman'] and require unchanged; minimal fix for the failing 26.04 apply gate the row cites (run 2 changing gunicorn.ctl 0600->0644 and refreshing hashman); after-check passed on current code per records",
+   "DIFF A hunk 3 (manifest :177-181): local change #2 part 2: notify => Service['hashman'] added to File['/lib/systemd/system/hashman.service'] (baseline had none), so a running master picks up the rebound unit; matches row #2 exactly",
+   "DIFF A template hashman.service.erb:7: local change #2 part 1: gunicorn --bind 0.0.0.0:8080 -> 127.0.0.1:8080; rest of ExecStart (log paths incl. upstream's 'gunicorneceiver' typo) untouched; baseline nginx_frontend backend_hosts_and_ports => ['127.0.0.1:8080'] (baseline hashman_web.pp near the end) is nginx's only upstream, so the bind is the minimal change for the row's 8080-exposure checks",
+   "No other non-comment change: no resource added/removed/retitled, baseline comments all preserved (comments_preserved ok); DIFF B (re-migration cd8737259b9a) only adds #40's ignore+comment and updates the header; earlier migrated content (#2) is carried in DIFF A",
+   "Run-2 events: only Notify[Generated Upstream members for *] on this node (puppetserver kind); justified by baseline nginx_frontend_domain.pp:252 notify {...: loglevel => 'debug'}, which reports on every run by upstream design, not by the migration; the ubuntu2604-scoped events were not exercised on this node"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 9,
+  "removed": 1,
+  "non_comment_changes": 4,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: release-0.9.10 manifest, plus two local changes (policy B; rules/local_changes.md #2, #40): the backend binds 127.0.0.1:8080, nginx's only upstream, and the unit file notifies the service so a running master is rebound (#2, HQ batch-10 ruling 6); the recursive copy of the web code leaves gunicorn's control socket alone, which gunicorn 25 (Ubuntu 26.04) creates in that directory (#40, HQ 2026-12-13 ruling 1).",
+  "# Module dependencies: none of its own; through infra_populi::nginx_frontend: puppet-nginx 8.4.0 (nginx::resource::*), puppetlabs-host_core 1.3.0 (vendored with Puppet 8.24.2; host).",
+  "# Expected run-2 events: Notify[Generated Upstream members for *] \u2014 declared by the infra_populi::nginx_frontend_domain that the infra_populi::nginx_frontend this class declares declares (baseline `notify { ...: loglevel => 'debug' }`); a notify reports its message on every run.",
+  "# Expected run-2 events: ubuntu2604:Concat[/etc/nginx/sites-available/default.conf]; ubuntu2604:Concat[/etc/nginx/sites-available/https_www.puppet.example.com.conf]; ubuntu2604:Service[nginx] \u2014 on Ubuntu 26.04 only (HQ 2026-12-12 ruling 1), first-run convergence: the infra_populi::nginx_frontend this class declares renders `http2 off;` in its SSL servers once puppet-nginx 8.4.0's nginx_version fact exists (run 2; init.pp:447, server_ssl_settings.erb:4-5), and nginx reloads; run 3 is clean."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 98,
+  "coverage": [
+   "COVERAGE infra_populi::hashman_web: 63 concrete resources (+45 defined-type instances)"
+  ],
+  "revert": {
+   "node": "puppetserver",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "total_s": 70.896,
+   "master_check_s": 0.317,
+   "poweroff_s": 0.146,
+   "restore_s": 0.436,
+   "boot_to_ssh_s": 29.456,
+   "apt_update_s": 40.195,
+   "verify_s": 0.346,
+   "nic1_rx_bytes": 16839560,
+   "boot_wait_s": 15.437,
+   "boot_state": "running",
+   "apt_mirror": "primary",
+   "apt_proxy": "DIRECT (the lab cache failed)"
+  },
+  "log": ".codex_state/logs/reviews/hashman_web.20261214T065925Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": "RUN2_EXPECTED_EVENTS: 1 from Notify[Generated Upstream members for *] ubuntu2604:Concat[/etc/nginx/sites-available/default.conf] ubuntu2604:Concat[/etc/nginx/sites-available/https_www.puppet.example.com.conf] ubuntu2604:Service[nginx] [own: Notify[Generated Upstream members for *], ubuntu2604:Concat[/etc/nginx/sites-available/default.conf], ubuntu2604:Concat[/etc/nginx/sites-available/https_www.puppet.example.com.conf], ubuntu2604:Service[nginx]; inherited: none] (plan",
+  "node_stopped": {
+   "kind": "puppetserver",
+   "rc": 0
+  }
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "puppetserver",
+ "mock_apply": null,
+ "node_fixture": {
+  "name": "hashman_master_standin",
+  "header": [
+   "# MOCK-APPLY node fixture `hashman_master_standin` (HQ 2026-10-27 ruling 7) for hashman_web: the site's logo files.",
+   "# hashman_web copies the logos from the paths in Hiera; the lab Hiera (the upstream example common.yaml) sets",
+   "# hashman::companylogo / hashman::companylogomail to '/path/to/logo.png' / '/path/to/logo-email.png', local files of",
+   "# the master that are the site's own images. Placeholder content stands in for them.",
+   "# (2026-11-17, HQ ruling 2: the code-tree directory left this fixture; the agent package ships it. 2026-11-18, HQ ruling",
+   "# C2: hashman_web runs on the master-role node p8lab-puppetserver, so the master itself is no longer a stand-in; the",
+   "# web interface, logins and password changes are verified end to end there. Only the images remain placeholders.)",
+   "# Not verified with this fixture: that the site's real images render.",
+   "# Lifted by: the site's logo files (a production read, Salatiel's); no lab node can lift it."
+  ],
+  "resources": [],
+  "scope_evidence": "hashman_master_standin is a test-asset fixture listed in rules/test_asset_fixtures.txt (no mock-apply marker needed): it declares only File['/path','/path/to'] directories (root 0755) and File['/path/to/logo.png','/path/to/logo-email.png'] with placeholder content, i.e. the logo images at the lab Hiera's hashman::companylogo/companylogomail paths; it touches no resource hashman_web declares and nothing beyond supplying those image assets"
+ }
+}
