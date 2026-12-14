@@ -1,0 +1,158 @@
+{
+ "class": "mysql_server",
+ "at": "20261214T133921Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "apparmor-allows-datadir-and-tls: templates/mysql/apparmor-local.epp:5-11 grant <data_dir>/ r, <data_dir>/** rwk and r on the chain, cert and key files; with the fixture (base_dir /srv, p8test*.pem) the probe reads exactly those five rendered rules from /etc/apparmor.d/local/usr.sbin.mysqld and that the running mysqld is confined (/usr/sbin/mysqld (enforce)), the profile the class reloads (manifests/mysql_server.pp:99-105)",
+  "root-needs-the-password-and-defaults-are-gone: manifests/mysql_server.pp:44-52 pass root_password => $root_pw and remove_default_accounts => true to mysql::server; the probe shows a password-less root login refused (ERROR 1045), root's module-written /root/.my.cnf logging in as root@localhost, and zero anonymous accounts, zero root accounts for hosts other than localhost and no test database; the mismatch drops --no-defaults so the password is supplied, which must change the first line, and it failed as required",
+  "server-reports-mysql-from-the-managed-config: manifests/mysql_server.pp:18-19 set data_dir = base_dir/mysql and the managed config file; the probe asks the running server for @@datadir (/srv/mysql/), the ssl_ca/cert/key paths, require_secure_transport (1) and bind_address (0.0.0.0) that templates/mysql/server.cnf.epp renders, and a -0ubuntu version with (Ubuntu) comment (MySQL, not MariaDB); the config path differs from baseline only by the module rename (zz-infra-populi.cnf), and on 26.04 the version param is null (release overlay) so the expect accepts any version",
+  "purpose covered: Purpose (Ubuntu-packaged MySQL with a custom datadir, TLS-only with the given certs, root password set and defaults removed, AppArmor allowing the custom paths) matches the header and baseline manifest/templates. On 26.04 my run ALL_PASS: package mysql-server (unversioned, local change #44 arm, version null via the release overlay) installed and running 8.4.13 from /srv/mysql with the managed TLS settings; AppArmor include rendered and mysqld enforced; a TCP client refused without TLS (ERROR 3159), TLS works and VERIFY_CA passes against the given chain and fails against an unrelated CA; key 0640 root:mysql readable by mysql, not by nobody; root needs its password and anonymous/remote-root/test are gone. OS BRANCHES: the tool lists none (it reads the baseline); the current manifest adds local change #45's conditional (Ubuntu after 24.04 -> mysql_native_password = ON in the managed config), whose true arm 26.04 takes: root-needs-the-password-and-defaults-are-gone shows its effect (root@localhost on mysql_native_password authenticates through /root/.my.cnf on MySQL 8.4, which leaves that plugin disabled otherwise). managed-config-file-rendered greps only datadir/ssl/require_secure_transport lines, not the plugin line; the effect check above covers it. Not tested: firewall access to 3306 (the header says the node declaration manages it, not this class). All six parameters the run sets show their effect; no gaps."
+ ],
+ "review_s": 248.0,
+ "check_file_sha256": "7d6887971a82b70a4f2b6e77d54e24947127c45786bdfb5b217060fb612c746c",
+ "content_sha256": "7d6887971a82b70a4f2b6e77d54e24947127c45786bdfb5b217060fb612c746c",
+ "reviewer_result": "20261214T133514Z-reviewer",
+ "author_result": "20261214T124753Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "8534554c-f0a4-4c0a-b56f-e74ba8fee4fa",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "8534554c-f0a4-4c0a-b56f-e74ba8fee4fa",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "root_pw",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "state: mysql-not-mariadb-installed-and-running",
+    "effect: server-reports-mysql-from-the-managed-config",
+    "rendering: managed-config-file-rendered",
+    "effect: root-needs-the-password-and-defaults-are-gone"
+   ]
+  },
+  {
+   "param": "ssl_chain",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: a-client-needs-tls-and-verifies-the-server",
+    "effect: the-tls-key-is-readable-by-mysql-only"
+   ]
+  },
+  {
+   "param": "ssl_key",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: a-client-needs-tls-and-verifies-the-server",
+    "effect: the-tls-key-is-readable-by-mysql-only"
+   ]
+  },
+  {
+   "param": "ssl_cert",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: a-client-needs-tls-and-verifies-the-server",
+    "effect: the-tls-key-is-readable-by-mysql-only"
+   ]
+  },
+  {
+   "param": "version",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: mysql-not-mariadb-installed-and-running",
+    "effect: server-reports-mysql-from-the-managed-config",
+    "rendering: managed-config-file-rendered",
+    "effect: root-needs-the-password-and-defaults-are-gone"
+   ]
+  },
+  {
+   "param": "base_dir",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: server-reports-mysql-from-the-managed-config",
+    "effect: a-client-needs-tls-and-verifies-the-server"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base root_pw",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "root-needs-the-password-and-defaults-are-gone",
+    "observes": "root@localhost login without a password is refused (ERROR 1045) while root's /root/.my.cnf (the module's file holding root_pw) logs in as root@localhost on mysql_native_password"
+   }
+  },
+  {
+   "item": "param base ssl_chain",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-client-needs-tls-and-verifies-the-server",
+    "observes": "a TCP client with --ssl-mode=VERIFY_CA and --ssl-ca=/etc/mysql/ssl/p8test-chain.pem (the file ssl_chain names) verifies the server's certificate, while an unrelated CA (ISRG Root X1) fails with ERROR 2026"
+   }
+  },
+  {
+   "item": "param base ssl_key",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-client-needs-tls-and-verifies-the-server",
+    "observes": "the server completes TLS handshakes (Ssl_version TLSv1.2/1.3, VERIFY_CA succeeds), which needs the private key at /etc/mysql/ssl/p8test-key.pem (the file ssl_key names) loaded and matching the certificate"
+   }
+  },
+  {
+   "item": "param base ssl_cert",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-client-needs-tls-and-verifies-the-server",
+    "observes": "the certificate the server presents (from /etc/mysql/ssl/p8test.pem, the file ssl_cert names) verifies against the installed chain (VERIFY_CA: verified) and fails against an unrelated CA"
+   }
+  },
+  {
+   "item": "param base version",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "mysql-not-mariadb-installed-and-running",
+    "observes": "on 26.04 the release overlay sets version to null, so the class's unversioned arm (local change #44) applies: dpkg reports 'mysql-server install ok installed', no mariadb-server, and the mysql service active and enabled (the running server is 8.4.13-0ubuntu0.26.04.1)"
+   }
+  },
+  {
+   "item": "param base base_dir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "server-reports-mysql-from-the-managed-config",
+    "observes": "the running server reports @@datadir /srv/mysql/, i.e. base_dir /srv plus /mysql, initialized and in use"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
