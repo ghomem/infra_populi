@@ -352,16 +352,44 @@ node_write() {
   node_root "sh -c 'f=\$(mktemp) && cat >\"\$f\" && install -m $1 \"\$f\" $2; rc=\$?; rm -f \"\$f\"; exit \$rc'"
 }
 
+# HQ 2026-12-14 (2) ruling 5: when apt through the lab cache fails, what made it fail is kept on the laptop
+# (logs/apt_cache/<UTC>-<node>.log): apt's whole output, the node fetching the first failing URL through the cache, and
+# the cache's apt-cacher-ng state and log tails. The revert goes on directly as before (ruling 6).
+APT_CACHE_LOG_DIR="${P8_APT_CACHE_LOG_DIR:-${TOOLS_DIR}/../logs/apt_cache}"
+apt_output=""
+record_cache_failure() {
+  local log url cache_alias
+  mkdir -p "$APT_CACHE_LOG_DIR" 2>/dev/null || { echo "WARNING: cannot write ${APT_CACHE_LOG_DIR}" >&2; return 0; }
+  log="${APT_CACHE_LOG_DIR}/$(date -u +%Y%m%dT%H%M%SZ)-${NODE_SSH_ALIAS}.log"
+  url="$(grep -oE 'https?://[^ ]+' <<<"$apt_output" | head -1 || true)"
+  cache_alias="$(python3 "${TOOLS_DIR}/nodes.py" services 2>/dev/null | awk '$1 == "apt_cache" {print $3}')"
+  {
+    printf 'node %s; cache %s; apt failed on: %s\n' "$NODE_SSH_ALIAS" "$apt_proxy" "$apt_failed_on"
+    printf -- '--- apt-get update output\n%s\n' "${apt_output:-(none captured)}"
+    if [[ -n "$url" ]]; then
+      printf -- '--- the node fetching %s through the cache: HTTP status and time\n' "$url"
+      node_root "curl -sS -o /dev/null -w '%{http_code} %{time_total}s\\n' --max-time 20 -x '${apt_proxy}' '${url}'" </dev/null 2>&1 || true
+    fi
+    if [[ -n "$cache_alias" ]]; then
+      printf -- '--- the cache %s: apt-cacher-ng, then its logs\n' "$cache_alias"
+      ssh "${SSH_OPTIONS[@]}" "$cache_alias" "systemctl is-active apt-cacher-ng; sudo -n tail -n 40 /var/log/apt-cacher-ng/apt-cacher.err /var/log/apt-cacher-ng/apt-cacher.log" </dev/null 2>&1 || true
+    fi
+  } >"$log" 2>&1
+  printf 'apt cache failure recorded in %s\n' "$log"
+}
+
 # One apt refresh. Sets apt_error (the failure, for messages), apt_failed_on (exit | fetch) and apt_fetch_errors.
 apt_refresh() {
   local out
   # shellcheck disable=SC2029  # the timeout is a local constant
   if ! out="$(ssh "${SSH_OPTIONS[@]}" "$NODE_SSH_ALIAS" "sudo -n timeout ${APT_UPDATE_TIMEOUT_SECONDS} apt-get -q update" 2>&1)"; then
+    apt_output="$out"
     apt_failed_on="exit" apt_fetch_errors=""
     apt_error="apt-get update failed on node '$NODE_SSH_ALIAS' (mirror unreachable?)."
     return 1
   fi
   if apt_fetch_errors="$(grep -E '^E: |Temporary failure resolving|Failed to fetch|Could not resolve|Unable to connect' <<<"$out")"; then
+    apt_output="$out"
     apt_failed_on="fetch"
     apt_error="apt-get update reported fetch failures on node '$NODE_SSH_ALIAS' (no internet or DNS): ${apt_fetch_errors%%$'\n'*}"
     return 1
@@ -451,6 +479,7 @@ DETECT
   # for every mirror on 2026-11-27/28 while the laptop reached them): this run only, the detector says DIRECT.
   if (( ! refreshed )) && [[ "$apt_proxy" == http://* ]]; then
     printf 'apt through the lab cache failed (%s); this run only, retrying directly (HQ ruling 6)...\n' "${apt_error%%$'\n'*}"
+    record_cache_failure
     printf '#!/bin/sh\n# This run only: the lab cache failed to fetch (revert_node.sh; HQ ruling 6, 2026-11-27)\necho DIRECT\n' |
       node_write 0755 /etc/apt/lab-cache-detect ||
       fail "apt through the lab cache failed (${apt_error}), and node '$NODE_SSH_ALIAS' could not be switched to direct."

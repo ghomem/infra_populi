@@ -488,3 +488,26 @@ def test_no_vm_starts_below_the_laptops_memory_floor(lab, tmp_path):
     proc = lab.run([SCRIPT], env=env)
     assert proc.returncode == 0, proc.stderr
     assert master_actions(lab) == [["VBoxManage", "startvm", MASTER, "--type", "headless"]]
+
+
+def test_a_cache_failure_leaves_its_cause_in_a_log(lab, tmp_path):
+    # HQ 2026-12-14 (2) ruling 5: apt's whole output, the node's fetch through the cache and the cache's own state
+    lab.world["read_stdin"] = True
+    lab.world["ssh"][:0] = [
+        {"match": r"sudo -n /etc/apt/lab-cache-detect$", "stdout": "http://192.168.56.27:3142\n"},
+        {"match": r"curl -sS -o /dev/null", "stdout": "503 0.012s\n"},
+        {"match": r"systemctl is-active apt-cacher-ng", "stdout": "active\n==> apt-cacher.err <==\nnetwork down\n"},
+        {"match": r"apt-get -q update", "outputs": [
+            {"rc": 100, "stdout": "Ign:1 x\nErr:2 http://archive.ubuntu.com/ubuntu noble InRelease\n  503  Network is unreachable\n"},
+            {"rc": 0, "stdout": "Hit:1 x\n"}]}]
+    logs = tmp_path / "apt_cache_logs"
+    proc = lab.run([SCRIPT], env={"P8_APT_CACHE_LOG_DIR": str(logs)})
+    assert proc.returncode == 0, proc.stderr
+    assert metrics(proc)["apt_proxy"] == "DIRECT (the lab cache failed)"
+    (log,) = logs.glob("*-puppet8node.log")
+    text = log.read_text()
+    assert "503  Network is unreachable" in text  # apt's output even when apt itself exited non-zero
+    assert "http://archive.ubuntu.com/ubuntu" in text and "503 0.012s" in text
+    assert "apt-cacher.err" in text and "network down" in text
+    assert f"apt cache failure recorded in {log}" in proc.stdout
+
