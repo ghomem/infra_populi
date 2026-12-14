@@ -209,10 +209,10 @@ checks:
     lines: '4'
     text: CERT_INFO="/C=PT/ST=Lisbon/L=Lisbon/O=<%= @organization %>/OU=IT/CN=<%= @cname %>/emailAddress=<%= @email %>"
   probe: |
-    openssl x509 -in /etc/mysql/certificates/server-cert.pem -noout -subject
+    openssl x509 -in /etc/mysql/certificates/server-cert.pem -noout -subject | sed 's/ = /=/g'
   expect:
     rc: 0
-    stdout: \Asubject=C = PT, ST = Lisbon, L = Lisbon, O = My Company, OU = IT, CN = example\.com, emailAddress = user@example\.com\n\Z
+    stdout: \Asubject=C=PT, ST=Lisbon, L=Lisbon, O=My Company, OU=IT, CN=example\.com, emailAddress=user@example\.com\n\Z
 - id: certificate-files-owner-and-mode
   what: the three deployed files are root:root 0644
   control: negative

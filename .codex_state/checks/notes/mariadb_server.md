@@ -19,3 +19,6 @@
 # gets; the GRANT option of both grants (:139, :149) was in no row. New check the-grants-take-effect: ro reads a table and a
 # view's definition and cannot insert; each user grants a privilege it holds to a scratch account p8test_mgx@localhost,
 # root's SHOW GRANTS shows both; ro granting INSERT, which it lacks, is refused. The outcome row names it.
+# 2026-12-14, authoring correction: certificate-subject-from-hiera expected OpenSSL 3.0's display (`C = PT, ...`); 26.04's
+# OpenSSL prints `C=PT, ...` for the same certificate (author run 20261214T170429Z, the first 26.04 run past the apply,
+# the subject otherwise identical). The probe now drops the spaces around `=`, and the expectation is the compact form.
