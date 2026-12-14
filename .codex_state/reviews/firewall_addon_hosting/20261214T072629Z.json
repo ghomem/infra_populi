@@ -1,0 +1,108 @@
+{
+ "schema": 1,
+ "class": "firewall_addon_hosting",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-14T07:26:29Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "3ea0d76cb0bf",
+ "migrate_subject": "P8: migrate infra_populi::firewall_addon_hosting",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit 3ea0d76cb0bf; 36 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "2 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/firewall_addon_hosting.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `firewall_addon_hosting Done [from: release-0.9.10; upstream defect fixed: OUTPUT accept for the master on 8140; local changes: #43]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims [('puppetlabs-firewall', '8.3.0')] match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 6 catalog events; COVERAGE infra_populi::firewall_addon_hosting: 5 concrete resources (+0 defined-type instances)"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A header: lines 1-2 are the 2-line migration header (purpose + puppetlabs-firewall 8.3.0, matched on the master); all upstream comments kept (comments_preserved ok)",
+   "DIFF A rule 149 (baseline :15): action => 'accept' -> jump => 'accept' is the puppetlabs-firewall 8 translation; proto => 'all' plus its 2-line comment is exactly local change #43 (rules/local_changes.md): firewall 8.3.0 type defaults proto to 'tcp' (type/firewall.rb:283 on the master), so the RELATED,ESTABLISHED accept only covered TCP replies under OUTPUT policy drop; minimal fix for dns-still-resolves/ntp-still-answers, which fail in the applied phase of platforms/ubuntu2604 20261210T135335Z-author (empty output) and pass in results 20261213T223856Z-author (24.04) and ubuntu2604 20261213T222743Z-author; title, chain, state unchanged",
+   "DIFF A rules 150/151 (baseline :18-19): only action => 'accept' -> jump => 'accept'; title, proto udp, dport 53/123 and spacing unchanged",
+   "DIFF A added '152 OUTPUT PUPPET MASTER' (chain OUTPUT, proto tcp, dport 8140, destination => $server_facts['servername'], jump accept) is verbatim the ruled upstream-defect change in upstream_defects.md (OUTPUT accept for the master on 8140); no other resource added, removed or retitled; firewallchain line unchanged",
+   "DIFF B (re-migration 3ea0d76cb0bf): replaces the earlier migrated content only by the header wording and the #43 hunk on rule 149 (proto all + comment); the earlier jump/152 content is accounted for in DIFF A; idempotent ok (GREEN, run 2 no events, 5 concrete resources)"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 8,
+  "removed": 3,
+  "non_comment_changes": 7,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: release-0.9.10 manifest; action renamed to jump and HQ-ruled master OUTPUT rule; plus one local change (policy B; rules/local_changes.md #43): rule 149 accepts the replies of every protocol (proto all), not only TCP's.",
+  "# Module dependency: puppetlabs-firewall 8.3.0."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 6,
+  "coverage": [
+   "COVERAGE infra_populi::firewall_addon_hosting: 5 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "total_s": 47.585,
+   "master_check_s": 0.314,
+   "poweroff_s": 0.145,
+   "restore_s": 0.443,
+   "boot_to_ssh_s": 14.294,
+   "apt_update_s": 32.049,
+   "verify_s": 0.34,
+   "nic1_rx_bytes": 14678220,
+   "boot_wait_s": 0.065,
+   "boot_state": "running",
+   "apt_mirror": "primary",
+   "apt_proxy": "DIRECT (the lab cache failed)"
+  },
+  "log": ".codex_state/logs/reviews/firewall_addon_hosting.20261214T071923Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": null,
+  "node_stopped": {
+   "kind": "ubuntu",
+   "rc": 0
+  }
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu"
+}
