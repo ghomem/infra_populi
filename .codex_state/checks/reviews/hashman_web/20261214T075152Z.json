@@ -1,0 +1,52 @@
+{
+ "class": "hashman_web",
+ "at": "20261214T075152Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "signing-and-verifying-through-nginx-with-a-lab-key-pair: files/hashman/common/hashman_utils.py:60-67 sign_OpenSSL signs with the private key at digest sha512 and returns base64; the probe posts /sign through nginx (httpserver.py.erb:245-260 with PRIV_KEY at lines 73-74), /verify for the original and an altered content, and the effect verifies the decoded signature with openssl dgst -sha512 against the public key, which is exactly what those lines produce",
+  "frontend-proxies-the-domain-over-tls: manifests/hashman_web.pp:186-188 gives nginx_frontend the domain ($address) and the single backend 127.0.0.1:8080; the probe fetches https://puppet.example.com/ through nginx on the node and expects the backend index title (httpserver.py.erb:28/113, 'Hashman @ My Company' under the lab Hiera); the mismatch changes only the path to a titleless stylesheet the backend serves, so it must and did fail",
+  "admin-adds-the-user-and-assigns-its-role: templates/hashman/pp_auth.py.erb:202-215 is useradd with 7 args whose 6th argument SILENT sets mailnotif False; the action runs useradd ... SILENT, unlock and printinfo, and the effect reads the database files for the expired $!6$ hash and the 7 other per-user variables and the printed infra_populi::user role line (interface.py.erb:343, namespace renamed), which the cited lines and the dbdir lookup (hashman_base.pp:18) produce",
+  "purpose covered: Purpose (web portal on the master: HTTPS login through nginx, password change written to the user database the master's catalogs hand to nodes, backend on localhost) matches the manifest header and code (service+unit, nginx_frontend to 127.0.0.1:8080, httpserver.py routes). My run: clean phase 16/16 negatives failed, applied phase 16/16 pass, 3 mismatches failed as required. Tested end to end: unit enabled/active bound to 127.0.0.1:8080 only and refused from the peer; portal through nginx over TLS; CLI useradd and role line; a real browser login and password change on the peer through nginx; the record holds only the new password; the peer's agent run against the master-role server then lets PAM accept the new password and refuse the initial one; old 0.0.0.0 unit rebound by the next agent run (local change #2); /checkpwd OK/NOK; /sign and /verify with an openssl cross-check; /reqhelp and a non-SILENT useradd mail delivered via the relay host. Uncovered row (active_session_expiration) is honest: the key is a lookup() at manifests/hashman_web.pp:36 defaulting False and the runner varies only node and params, not Hiera; the client-side timer in next.html.erb:210 is gated on the same flag, so it is inside that row. Coverage list is empty (spot: no OS branches, no params set by any run). Note, not a gap: the default arm of hashman::companylogo(mail) (module logo files, lines 107-116/128-137) is not run because the lab Hiera (upstream example) sets the keys and Hiera cannot be varied per run; it uses the same puppet:/// module-source mechanism the httpserver tree copy exercises in every check, and the stand-in fixture states production supplies site images (else arm, tested by logos-copied-from-hiera-sources)."
+ ],
+ "review_s": 485.0,
+ "check_file_sha256": "2b5be88fd08ef2078c52f396390e7742a9d1f0c9f6cf182c69460bb2a80b5069",
+ "content_sha256": "2b5be88fd08ef2078c52f396390e7742a9d1f0c9f6cf182c69460bb2a80b5069",
+ "reviewer_result": "20261214T074348Z-reviewer",
+ "author_result": "20261213T233645Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver",
+   "dest": "p8lab-puppetserver",
+   "boot_id": "98f1268e-c41f-408d-b85a-adcd1e863556",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "98f1268e-c41f-408d-b85a-adcd1e863556",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "ff13cead-2a3f-43e3-ae20-e4ef599e5271",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "ff13cead-2a3f-43e3-ae20-e4ef599e5271",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
