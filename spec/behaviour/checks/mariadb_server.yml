@@ -47,6 +47,12 @@ outcomes:
       ruling 5)
     lifted_by: ubuntu1804
     evidence: '{{SITE:node-inventory}}: ubuntu1804 has status planned and no baseline snapshot'
+- outcome: the class initialises the data directory /var/lib/mysql only when it holds no database (no subdirectory but
+    lost+found), and the server then serves from it; a database already there is left as it is
+  from: manifests/mariadb_server.pp:158-159
+  checks:
+  - the-data-directory-is-initialised-and-served
+  - an-existing-database-is-left-intact
 - outcome: custom mysqld or mariadb options, certificates not generated, a single user or none
   from: manifests/mariadb_server.pp:30-37, 89
   uncovered:
@@ -60,6 +66,41 @@ outcomes:
     evidence: '{SITE:fleet-usage} (2026-11-23): no production node statement sets custom_mysqld_configs, custom_mariadb_configs,
       generate_certificates, ro_user, rw_user, and no class of the repository sets them on mariadb_server'
 checks:
+- id: the-data-directory-is-initialised-and-served
+  what: /var/lib/mysql holds the system tables, owned by mysql, and the running server serves from it (on a fresh 26.04
+    node the package's first start leaves only InnoDB and Aria files there, which the class initialises)
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: '158'
+    text: 'class { ''::mysql::server'':'
+  - path: manifests/mariadb_server.pp
+    lines: '159'
+    text: package_name            => 'mariadb-server',
+  probe: |
+    stat -c '%U %G' /var/lib/mysql/mysql
+    mysql -NB -e 'SELECT @@datadir'
+    mysql -NB -e 'SELECT SIGN(COUNT(*)) FROM mysql.global_priv'
+  expect:
+    rc: 0
+    stdout: \Amysql mysql\n/var/lib/mysql/\n1\n\Z
+- id: an-existing-database-is-left-intact
+  what: with a database and a table already in /var/lib/mysql, the class applies, does not initialise the directory (its
+    guard holds) and the data is intact (the row, the table's checksum, and an account the database held)
+  variant: existing-db
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: '158'
+    text: 'class { ''::mysql::server'':'
+  probe: |
+    mysql -NB -e 'SELECT v FROM p8test_keep.t'
+    mysql -NB -e 'CHECKSUM TABLE p8test_keep.t' | cmp -s - /root/p8test-keep.checksum && echo checksum-same || echo checksum-differs
+    mysql -NB -e "SELECT COUNT(*) FROM mysql.user WHERE User = 'p8test_keepuser'"
+    find /var/lib/mysql -mindepth 1 -maxdepth 1 -type d ! -name lost+found | grep -q . && echo guard-holds || echo guard-open
+  expect:
+    rc: 0
+    stdout: \Ap8test-kept-row\nchecksum-same\n1\nguard-holds\n\Z
 - id: mariadb-server-installed-and-running
   what: the MariaDB server package is installed and the running server reports itself as MariaDB
   control: negative
@@ -312,3 +353,9 @@ apply:
     - class: mariadb_server
   expected_run2_events:
   - 'Notify[Produced configs: *]'
+variants:
+- name: existing-db
+  why: a node whose /var/lib/mysql already holds a database (upgraded in place, or set up before the class) - the class
+    must leave it alone (HQ 2026-12-14 (3) ruling 1)
+  node: ubuntu
+  node_fixture: p8test_mariadb_existing_db
