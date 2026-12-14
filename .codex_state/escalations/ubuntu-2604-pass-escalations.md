@@ -144,6 +144,40 @@ The pass continues through these; each is escalated here in full and listed in t
     its data.
 
   Local change #44; the overlay's null (the class is declared without version on 26.04).
+- **Back to HQ again (2026-12-14): with #44 the package installs on 26.04, and the next step fails. MySQL 8.4 does not
+  load the `mysql_native_password` plugin, which puppetlabs-mysql 17.3.0 uses for root's password.**
+  - **#44 (8336258a):**
+    - **24.04 is unchanged:** the harness is GREEN, and mysql_server's and mysql_db's after-runs (20261214T061940Z,
+      20261214T063547Z) are ALL_PASS.
+    - **On 26.04,** both after-runs (20261214T061245Z, 20261214T062743Z) installed `Package[mysql-server]`, then were
+      APPLY_FAILED: `ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password AS '<hash>'` returned
+      `ERROR 1524 (HY000) ... Plugin 'mysql_native_password' is not loaded`, and the rest of the catalog was skipped.
+  - **The module:** mysql::server::root_password declares `mysql_user { 'root@localhost': password_hash =>
+    Deferred('mysql::password', ...) }`, a native hash, with no plugin parameter. The mysql_user provider accepts
+    `caching_sha2_password` hashes, and mysql::db takes a `plugin` parameter (default mysql_native_password).
+  - **Measured on p8lab-ubuntu2604 (2026-12-14, a reverted node, by hand), mysql-server 8.4.13.1-0ubuntu0.26.04.1:**
+    - By default `mysql_native_password` is DISABLED (information_schema.PLUGINS), and the module's statement fails
+      as above.
+    - With `[mysqld] mysql_native_password=ON` and a restart, the plugin is ACTIVE and the same statement succeeds.
+      The error log then warns that "'mysql_native_password' is deprecated and will be removed in a future release.
+      Please use caching_sha2_password instead".
+  - **The cutover too:** a production MySQL 8.0 node moved to 26.04 keeps its accounts and their native hashes when
+    its data is upgraded to 8.4. Without the plugin those accounts cannot log in, whatever Puppet does.
+  - **Options:**
+    1. On Ubuntu after 24.04, the class's managed server config (templates/mysql/server.cnf.epp, which the class
+       writes) adds `mysql_native_password = ON`. Accounts keep the native method they had on 8.0, and the module
+       works unchanged. It is MySQL's deprecated path (a warning per use). MySQL documents the option from 8.4; it is
+       not measured on 8.0, hence the release condition. 24.04 unchanged.
+    2. Move the accounts to caching_sha2_password on 26.04: the class declares root@localhost itself with that plugin
+       (the module's root_password cannot), and mysql_db passes `plugin => 'caching_sha2_password'` to mysql::db. This
+       touches mysql_db and changes the accounts' authentication method; clients must support it (TLS or RSA key
+       exchange). The cutover's upgraded accounts would still need option 1 or a rehash.
+    3. Record mysql_server and mysql_db as not run on 26.04 until production moves a MySQL node (an open row).
+  - **Recommended:** 1. It keeps 8.0's behaviour on 8.4 and covers the cutover's upgraded accounts. Moving to
+    caching_sha2_password would be a Phase 5 backlog row. Cutover row 21 would gain: the plugin must be on before an
+    upgraded node's accounts can log in.
+  - **Until HQ rules,** #44 stays (its after-check on 26.04 is the package, which installed), its row's after cell
+    says what passed and what did not, and nothing else changes.
 
 ## 6. mariadb_server on 26.04: MariaDB 11.8's AppArmor profile stops puppetlabs-mysql initialising the data directory
 - **Found** in mariadb_server's 26.04 run (20261210T094156Z, APPLY_FAILED) and a harness run on p8lab-ubuntu2604
