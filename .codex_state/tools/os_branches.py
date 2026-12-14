@@ -665,6 +665,9 @@ def default_platform_kinds(kinds: dict) -> set[str] | None:
     except Exception:  # noqa: BLE001  (a synthetic inventory in tests)
         return None
     other = {k for p in plats.values() if not p.get("default") for k in (p.get("nodes") or {}).values()}
+    # a kind a platform maps for one class only (`classes`, HQ 2026-12-13 (3) ruling 3) is that platform's too
+    other |= {k for p in plats.values() if not p.get("default")
+              for cm in (p.get("classes") or {}).values() for k in (cm or {}).values()}
     return (set(kinds) - other) if other else None
 
 

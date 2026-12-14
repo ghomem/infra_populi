@@ -113,3 +113,15 @@ def test_the_default_platform_does_not_run_another_platforms_kinds(monkeypatch):
     st = {r["arm"].rsplit("? ", 1)[1]: r["status"] for r in rows}
     assert st["true"].startswith("not run on this platform (taken only on ubuntu-next")
     assert st["default"] == "NOT COVERED"
+
+
+def test_a_kind_a_platform_maps_for_one_class_is_not_the_default_platforms(monkeypatch):
+    # HQ 2026-12-13 (3) ruling 3 (openvpn_domain's ubuntu2604s, 2026-12-14): a kind named only in a platform's `classes`
+    # runs nothing on the default platform, so an arm only it takes is not run there (the reviewer's verdict refused
+    # `not_on_platform` for openvpn_domain's 26.04 arm while the tool counted ubuntu2604s as a default-platform kind)
+    kinds = {**KINDS, "ubuntu-short": {**KINDS["ubuntu-next"]}}
+    monkeypatch.setattr(ob, "nodes_data", lambda: {"platforms": {
+        "base": {"default": True},
+        "next": {"nodes": {"ubuntu": "ubuntu-next"}, "classes": {"p8test_sel": {"ubuntu": "ubuntu-short"}}}}})
+    assert ob.default_platform_kinds(kinds) == {"ubuntu", "rhel9"}
+
