@@ -44,6 +44,8 @@
 # `revert_node.sh [--node KIND] --power-off` powers the node off and stops there: no restore, no start (2026-11-17, for
 # a new VM cloned from the node, whose first boot takes the node's static host-only address). The next revert brings
 # the node back.
+# Memory floor (HQ 2026-12-14 ruling 2): before it starts the master or the node, lab_memory.py check refuses a start that
+# would leave the laptop's MemAvailable minus the VM's memory under the floor of nodes.yml `laptop.memory_floor_mb`.
 # ---------------------------------------------------------------------------
 
 set -euo pipefail
@@ -141,6 +143,11 @@ vm_state() {
   printf '%s\n' "$state"
 }
 
+memory_ok() {  # HQ 2026-12-14 ruling 2: no VM start below the laptop's memory floor
+  local msg
+  msg="$(python3 "${TOOLS_DIR}/lab_memory.py" check "$1" 2>&1)" || fail "${msg}"
+}
+
 require_master_running() {
   local state
   local master_deadline
@@ -153,6 +160,7 @@ require_master_running() {
 
   local started=0
   if [[ "$state" != "running" ]]; then
+    memory_ok "$MASTER_VM"
     printf 'Starting master VM %q headless (current state: %s)...\n' "$MASTER_VM" "$state"
     VBoxManage startvm "$MASTER_VM" --type headless ||
       fail "Could not start master VM '$MASTER_VM' from state '$state'; no destructive master VM action was attempted."
@@ -274,6 +282,7 @@ provider="$(
   fail "Node VM '$NODE_VM' at '$NODE_SNAPSHOT' runs on paravirt provider '${provider:-unknown}', not the lab's '$NODE_PARAVIRT' (nodes.yml); its clock would drift. Take a baseline with the provider set (escalations/lab-clock.md)."
 t_restore="$(now_ms)"
 
+memory_ok "$NODE_VM"
 printf 'Starting node VM %q headless...\n' "$NODE_VM"
 VBoxManage startvm "$NODE_VM" --type headless ||
   fail "Could not start node VM '$NODE_VM'."

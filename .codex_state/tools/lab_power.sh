@@ -6,7 +6,8 @@
 #                       lock, power off every running lab VM but the master (nodes are reverted before use), shut the
 #                       master down through ACPI with a timeout (NEVER a hard power-off: on timeout it refuses and
 #                       leaves the master running), release the sleep guard, release the lock
-#   lab_power.sh up     refuse on battery (mains only), take the lock, start the master, wait until it is healthy (SSH, puppetserver active, 8140
+#   lab_power.sh up     refuse on battery (mains only), take the lock, start the master (refused below the laptop's
+#                       memory floor, lab_memory.py, HQ 2026-12-14 ruling 2), wait until it is healthy (SSH, puppetserver active, 8140
 #                       /status/v1/simple running, its clock within the limit), revert the node (which starts the sleep
 #                       guard), release the lock
 #
@@ -102,6 +103,8 @@ case "$MODE" in
     [[ "$master_provider" == "$provider" ]] ||
       refuse "the master runs on paravirt provider '${master_provider:-unknown}', not the lab's '${provider}' (nodes.yml); Salatiel sets it while it is powered off (escalations/lab-clock.md)"
     if [[ "$(vm_state "$MASTER_VM")" != running ]]; then
+      # HQ 2026-12-14 ruling 2: no start below the laptop's memory floor
+      mem="$(python3 "${TOOLS}/lab_memory.py" check "$MASTER_VM" 2>&1)" || refuse "${mem}"
       echo "Starting the master headless..."
       VBoxManage startvm "$MASTER_VM" --type headless >/dev/null || refuse "could not start the master"
     fi

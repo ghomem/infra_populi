@@ -2,7 +2,10 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-185 entries; 6 marked superseded (in whole or part); newest first.
+186 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-14 — HQ 2026-12-14 ruling 2: only the VMs a step needs, and a measured memory floor
+- (no numbered/Rule/Decision lines; read the entry)
 
 ## 2026-12-13 — HQ 2026-12-13 rulings: frozen values, boot before reads, the target release, recorded rulings
 - (no numbered/Rule/Decision lines; read the entry)

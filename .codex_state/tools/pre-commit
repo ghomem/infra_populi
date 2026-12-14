@@ -64,7 +64,7 @@ if [[ -d "$tests" ]]; then
   # The public behaviour suite's own tests (spec/behaviour/tests, HQ review of design note F) run with the engine's.
   suite_tests=()
   [[ -d "$repo/spec/behaviour/tests" ]] && suite_tests=("$repo/spec/behaviour/tests")
-  if ! out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -x -p no:cacheprovider --junitxml="$junit" \
+  if ! out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -x -p no:cacheprovider -o tmp_path_retention_policy=failed --junitxml="$junit" \
       "${selection[@]}" "$tests" "${suite_tests[@]}" 2>&1)"; then
     rm -f "$junit"
     printf '%s\n' "$out" | tail -25 >&2

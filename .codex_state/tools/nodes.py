@@ -80,6 +80,12 @@ def problems(data: dict) -> list[str]:
         if s["hostonly_ip"] in ips:
             out.append(f"service {name}: address {s['hostonly_ip']} is a node's")
         ips.append(s["hostonly_ip"])
+    # HQ 2026-12-14 ruling 2: the laptop's memory floor for lab VM starts (lab_memory.py), with how it was measured
+    laptop = data.get("laptop")
+    if laptop is not None and (not isinstance(laptop, dict) or set(laptop) != {"memory_floor_mb", "measured"}
+                               or not isinstance(laptop["memory_floor_mb"], int) or laptop["memory_floor_mb"] <= 0
+                               or len(str(laptop["measured"])) < 40):
+        out.append("laptop takes memory_floor_mb (a positive whole number of MB) and measured (how, >= 40 characters)")
     if data.get("default") not in nodes:
         out.append(f"default {data.get('default')!r} is not a node kind")
     elif nodes[data["default"]].get("status") != "active":

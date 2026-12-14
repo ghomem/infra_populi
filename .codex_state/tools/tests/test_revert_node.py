@@ -470,3 +470,21 @@ def test_a_direct_node_failing_goes_to_the_fallback_mirror_without_a_cache_retry
     proc = lab.run([SCRIPT])
     assert proc.returncode == 0, proc.stderr
     assert metrics(proc)["apt_mirror"].startswith("fallback") and metrics(proc)["apt_proxy"] == "DIRECT"
+
+
+def test_no_vm_starts_below_the_laptops_memory_floor(lab, tmp_path):
+    # HQ 2026-12-14 ruling 2: lab_memory.py check before the master's start and before the node's
+    from conftest import inventory_with_floor
+    low = tmp_path / "low_meminfo"
+    low.write_text("MemTotal: 32000000 kB\nMemAvailable: 6291456 kB\n")  # 6144 MB; the stub VMs take 2048 MB
+    env = {"P8_MEMINFO": str(low), "P8_NODES": str(inventory_with_floor(tmp_path, 5000))}
+    proc = lab.run([SCRIPT], env=env)
+    assert proc.returncode != 0 and "would leave 4096 MB available" in proc.stdout + proc.stderr
+    assert ["VBoxManage", "startvm", NODE, "--type", "headless"] not in lab.calls("VBoxManage")
+    lab.world["vms"][MASTER]["state"] = "poweroff"
+    proc = lab.run([SCRIPT], env=env)
+    assert proc.returncode != 0 and master_actions(lab) == []
+    env["P8_NODES"] = str(inventory_with_floor(tmp_path, 4096))  # exactly the floor left: both start
+    proc = lab.run([SCRIPT], env=env)
+    assert proc.returncode == 0, proc.stderr
+    assert master_actions(lab) == [["VBoxManage", "startvm", MASTER, "--type", "headless"]]

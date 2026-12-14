@@ -20,8 +20,8 @@
 #   lab_vm.sh modify <p8lab-name> <modifyvm options...>   powered-off VM only; a --name must stay p8lab-*; no NAT
 #                                    port forward may be added (--natpfN delete only; first contact: first_contact.py);
 #                                    a paravirt provider other than the lab's is refused
-#   lab_vm.sh start <p8lab-name>     headless; refused if it would leave under 4 GB free on the laptop
-#                                    (MemAvailable minus the VM's memory), or unless the VM has the lab network:
+#   lab_vm.sh start <p8lab-name>     headless; refused below the laptop's memory floor (lab_memory.py check:
+#                                    MemAvailable minus the VM's memory, HQ 2026-12-14 ruling 2), or unless the VM has the lab network:
 #                                    NIC1 NAT with the host resolver, NIC2 host-only vboxnet0 (HQ NAT review G)
 #   lab_vm.sh stop <p8lab-name> [--hard]   ACPI with a timeout (default), or a hard poweroff
 #   lab_vm.sh pause <p8lab-name> <seconds>  pause a running VM for 1-3600 s, then resume it (resumed on any exit): what a
@@ -35,9 +35,7 @@
 set -euo pipefail
 
 readonly MASTER_VM="Ubuntu24-puppet8-Master"
-readonly MIN_FREE_MB=4096
 readonly ACPI_TIMEOUT_SECONDS="${ACPI_TIMEOUT_SECONDS:-180}"
-MEMINFO="${P8_MEMINFO:-/proc/meminfo}"
 TOOLS_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 # HQ 2026-11-24: the lab's paravirtualization provider (nodes.yml `paravirt_provider`), set on every clone.
 lab_provider() { python3 "${TOOLS_DIR}/nodes.py" provider; }
@@ -48,7 +46,6 @@ usage() { sed -n '5,32p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 lab_name() { [[ "$1" =~ ^p8lab-[a-z0-9][a-z0-9-]{0,40}$ ]]; }
 vm_exists() { VBoxManage showvminfo "$1" --machinereadable >/dev/null 2>&1; }
 vm_state() { VBoxManage showvminfo "$1" --machinereadable | sed -n 's/^VMState="\(.*\)"$/\1/p'; }
-vm_memory_mb() { VBoxManage showvminfo "$1" --machinereadable | sed -n 's/^memory=\([0-9]*\)$/\1/p'; }
 snapshot_names() { VBoxManage snapshot "$1" list --machinereadable 2>/dev/null | sed -n 's/^SnapshotName[-0-9]*="\(.*\)"$/\1/p'; }
 has_snapshot() { snapshot_names "$1" | grep -qxF "$2"; }
 # The source's identity for the never-modified check: its configuration (minus run-time state) and snapshots.
@@ -246,17 +243,12 @@ case "$verb" in
     [[ "$(vm_state "$name")" != "running" ]] || { echo "LAB_VM ${name} already running"; exit 0; }
     problem="$(lab_network_problem "$name")"
     [[ -z "$problem" ]] || refuse "'$name' does not have the lab network: ${problem}. Set it with: lab_vm.sh modify ${name} --nic1 nat --natdnshostresolver1 on --nic2 hostonly --hostonlyadapter2 vboxnet0"
-    avail_kb="$(awk '/^MemAvailable:/ {print $2}' "$MEMINFO")"
-    [[ "$avail_kb" =~ ^[0-9]+$ ]] || refuse "cannot read MemAvailable from ${MEMINFO}"
-    vm_mb="$(vm_memory_mb "$name")"
-    [[ "$vm_mb" =~ ^[0-9]+$ ]] || refuse "cannot read the memory of '$name'"
-    left_mb=$((avail_kb / 1024 - vm_mb))
-    ((left_mb >= MIN_FREE_MB)) ||
-      refuse "starting '$name' (${vm_mb} MB) would leave ${left_mb} MB free on the laptop; the floor is ${MIN_FREE_MB} MB"
+    # the laptop's memory floor (HQ 2026-12-14 ruling 2; it replaces the unmeasured 4 GB of 2026-11-17)
+    mem="$(python3 "${TOOLS_DIR}/lab_memory.py" check "$name" 2>&1)" || refuse "${mem}"
     VBoxManage startvm "$name" --type headless || refuse "VBoxManage startvm failed"
     # Sleep is blocked for as long as a lab VM runs (2026-11-19); without logind's inhibitor this only warns.
     "$(dirname "$(readlink -f "$0")")/lab_sleep_guard.sh" ensure || echo "WARNING: the lab sleep guard did not start" >&2
-    echo "LAB_VM started ${name} (${left_mb} MB left free)"
+    echo "LAB_VM started ${name} (${mem#LAB_MEMORY })"
     ;;
   stop)
     [[ $# -ge 1 && $# -le 2 ]] || usage

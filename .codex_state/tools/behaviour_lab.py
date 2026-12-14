@@ -157,11 +157,15 @@ def provider(argv: list[str]) -> int:
         boot = boot_of(kind) if kind else None
         print(boot or "")
         return 0 if boot else 1
-    # release: a p8lab-* machine is stopped (only the nodes a run needs stay powered on, HQ 2026-11-17 ruling 5); the
-    # default node stays up for the next run, which reverts it anyway
-    vm = next((n["vm"] for n in kinds().values() if n["alias"] == arg), "")
+    # release: every node a run used is stopped when it ends (HQ 2026-11-17 ruling 5; HQ 2026-12-14 ruling 2: the default
+    # node too, so only the master and the nodes a step needs run). A p8lab-* machine through lab_vm.sh stop (ACPI); the
+    # default node, which lab_vm.sh does not manage, through revert_node.sh --power-off. Each is reverted before use.
+    kind = kind_of(arg)
+    vm = kinds()[kind]["vm"] if kind else ""
     if vm.startswith("p8lab-"):
         subprocess.run([labvm_tool(), "stop", vm], capture_output=True, text=True)
+    elif kind:
+        subprocess.run([revert_tool(), "--node", kind, "--power-off"], capture_output=True, text=True, env=env())
     return 0
 
 

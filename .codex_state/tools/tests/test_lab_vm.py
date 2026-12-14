@@ -49,9 +49,9 @@ def vms(lab, tmp_path):
     meminfo = tmp_path / "meminfo"
 
     class V:
-        def run(self, *args, free_mb=16384):
+        def run(self, *args, free_mb=1048576, **env):
             meminfo.write_text(f"MemTotal: 32000000 kB\nMemAvailable: {free_mb * 1024} kB\n")
-            return lab.run([SCRIPT, *args], env={"P8_MEMINFO": str(meminfo), "ACPI_TIMEOUT_SECONDS": "6"})
+            return lab.run([SCRIPT, *args], env={"P8_MEMINFO": str(meminfo), "ACPI_TIMEOUT_SECONDS": "6", **env})
 
         def mutating(self):
             return [c for c in lab.calls("VBoxManage") if c[1] not in ("showvminfo", "list")
@@ -124,11 +124,14 @@ def test_modify_only_powered_off_and_names_stay_p8lab(vms):
     assert vms.mutating()[0][1:3] == ["modifyvm", "p8lab-rhel9"]
 
 
-def test_start_keeps_four_gigabytes_free(vms):
-    assert refused(vms.run("start", "p8lab-rhel9", free_mb=8000), "would leave 3904 MB free")  # 8000 - 4096
+def test_start_keeps_the_laptops_memory_floor(vms, tmp_path):
+    # HQ 2026-12-14 ruling 2: the floor is the inventory's (lab_memory.py); here a test inventory's 4096 MB
+    from conftest import inventory_with_floor
+    inv = str(inventory_with_floor(tmp_path, 4096))
+    assert refused(vms.run("start", "p8lab-rhel9", free_mb=8000, P8_NODES=inv), "would leave 3904 MB available")
     assert vms.mutating() == []
-    proc = vms.run("start", "p8lab-rhel9", free_mb=8192)
-    assert proc.returncode == 0 and "4096 MB left free" in proc.stdout
+    proc = vms.run("start", "p8lab-rhel9", free_mb=8192, P8_NODES=inv)
+    assert proc.returncode == 0 and "4096 MB left available" in proc.stdout
     assert vms.mutating()[0][1:3] == ["startvm", "p8lab-rhel9"]
 
 

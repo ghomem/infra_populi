@@ -568,3 +568,13 @@ def test_another_class_rows_do_not_excuse_a_removal(tmp_path):
     unlisted, _ = rc.unlisted_comment_removals([("f.pp", "# not ours")], rc.listed_comment_changes("p8test_klass", p),
                                                set())
     assert unlisted == ["f.pp: # not ours"]
+
+
+def test_the_review_stops_the_harness_node_once_it_has_read_the_harness_output():
+    # HQ 2026-12-14 ruling 2: a run stops the nodes it started when it ends; the reviewer's harness node is powered off
+    # after the fixtures check, which reads the harness's output, never the node
+    import inspect
+    src = inspect.getsource(rc.run_checks)
+    assert src.index("node_identities(text)") < src.index('[str(REVERT), "--node", kind, "--power-off"]')
+    assert rc.REVERT.name == "revert_node.sh"
+

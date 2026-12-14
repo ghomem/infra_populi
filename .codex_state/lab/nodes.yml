@@ -21,6 +21,16 @@
 # hyperv they keep time (escalations/lab-clock.md). lab_vm.sh sets it on every clone; revert_node.sh fails a restored
 # VM that is not on it, and lab_power.sh up refuses a master that is not.
 paravirt_provider: hyperv
+# laptop: the advisor laptop's memory floor for lab VM starts (HQ 2026-12-14 ruling 2; lab_memory.py check, called by
+# revert_node.sh, lab_vm.sh start and lab_power.sh up): a start is refused when MemAvailable minus the VM's configured
+# memory would fall under memory_floor_mb.
+laptop:
+  memory_floor_mb: 3072
+  measured: 'Sum of three measurements on the advisor laptop (32 GB, 512 MB swap), rounded up to the next GB: 1823 MB
+    MemAvailable with swap exhausted (3 MB free), read about a minute after Claude Code stopped a run for low memory
+    (2026-12-14 01:35 WET, eight lab VMs up, two full test runs holding 9.8 GB in the tmpfs /tmp); 187 MB, the largest
+    drop of MemAvailable during a full test suite with its temporary files on disk (958 samples, one a second,
+    2026-12-14); 739 MB, the resident size of the Claude Code process (2026-12-14). 1823 + 187 + 739 = 2749 MB.'
 default: ubuntu
 nodes:
   ubuntu:

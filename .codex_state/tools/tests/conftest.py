@@ -14,6 +14,13 @@ from pathlib import Path
 import pytest
 
 TOOLS = Path(__file__).resolve().parents[1]
+# HQ 2026-12-14 ruling 2: on the advisor laptop /tmp is a tmpfs (RAM). A full run's tmp_path trees took 4.9 GB there and
+# pytest keeps the last three runs', so two full runs held 9.8 GB of RAM beside the lab's VMs (the 2026-12-14 memory
+# stop). The tests' temporary root is on disk; the pre-commit hook also keeps only failed tests' directories.
+TEMPROOT = Path.home() / ".cache" / "infra_populi" / "pytest-tmp"
+if not os.environ.get("PYTEST_DEBUG_TEMPROOT"):
+    TEMPROOT.mkdir(parents=True, exist_ok=True)
+    os.environ["PYTEST_DEBUG_TEMPROOT"] = str(TEMPROOT)
 BOOT_ID = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"
 
 STUB = r'''#!/usr/bin/env python3
@@ -140,6 +147,19 @@ sys.exit(0)  # sleep and anything else: instant success
 '''
 
 
+PLENTY_MEMINFO = "MemTotal: 1073741824 kB\nMemAvailable: 1073741824 kB\nSwapTotal: 524284 kB\nSwapFree: 524284 kB\n"
+
+
+def inventory_with_floor(tmp_path: Path, floor_mb: int) -> Path:
+    """The real inventory with the laptop's memory floor set to `floor_mb` (HQ 2026-12-14 ruling 2), for P8_NODES."""
+    import yaml
+    data = yaml.safe_load((TOOLS.parent / "lab" / "nodes.yml").read_text())
+    data["laptop"] = {"memory_floor_mb": floor_mb, "measured": "a test inventory: the floor the test names, not measured"}
+    path = tmp_path / "nodes_floor.yml"
+    path.write_text(yaml.safe_dump(data, sort_keys=False))
+    return path
+
+
 class FakeLab:
     def __init__(self, root: Path):
         self.root = root
@@ -148,6 +168,10 @@ class FakeLab:
         self.world_path = root / "world.json"
         self.calls_path = root / "calls.jsonl"
         self.calls_path.write_text("")
+        # HQ 2026-12-14 ruling 2: every VM start checks the laptop's memory floor; the fake laptop has plenty, so only the
+        # floor's own tests (which pass their own meminfo) meet it
+        self.meminfo = root / "meminfo"
+        self.meminfo.write_text(PLENTY_MEMINFO)
         for name in ("VBoxManage", "ssh", "scp", "rsync", "sleep", "pgrep", "genisoimage"):
             path = self.bin / name
             path.write_text(STUB)
@@ -210,6 +234,7 @@ class FakeLab:
             "P8_SLEEP_GUARD_PID": str(self.root / "sleep_guard.pid"),
             "P8_SLEEP_GUARD_POLL": "0.2",
             "P8_NO_SLEEP_GUARD": "1",  # no tool under test starts a guard; test_lab_sleep_guard.py clears it
+            "P8_MEMINFO": str(self.meminfo),
         })
         env.update(kw.pop("env", {}))
         return subprocess.run(argv, capture_output=True, text=True, env=env, timeout=60,
@@ -243,6 +268,9 @@ def isolated_logs(tmp_path, monkeypatch):
     monkeypatch.setenv("P8_REVERT_RECORD", str(tmp_path / "iso_reverts" / "node_revert.json"))
     monkeypatch.setenv("P8_LAB_LOCK", str(tmp_path / "iso_lock" / "lab.lock"))
     monkeypatch.delenv("P8_LAB_LOCKED", raising=False)
+    meminfo = tmp_path / "iso_meminfo"
+    meminfo.write_text(PLENTY_MEMINFO)
+    monkeypatch.setenv("P8_MEMINFO", str(meminfo))  # HQ 2026-12-14 ruling 2: never the laptop's real memory
     monkeypatch.setenv("P8_NO_SLEEP_INHIBIT", "1")  # no real logind inhibitor from a test; FakeLab.run re-enables it
     # 2026-11-24 (HQ, resume on mains power, ruling 1): no test reads the laptop's real battery or writes the real
     # guard and idle state. On battery below 25% a guard inside a test read /sys/class/power_supply, ran its (stub)

@@ -50,6 +50,7 @@ def check_set(*checks, on="ubuntu", **top):
 REVERT_STUB = """#!/bin/sh
 case "$*" in
   *--node-state*) kind=$2; eval "b=\\${{P8_BOOT_$kind:-boot-$kind}}"; echo "$b"; echo absent ;;
+  *--power-off*) echo "poweroff $2" >> "$(dirname "$0")/log" ;;
   *) echo "{log}" >> "$(dirname "$0")/log"
      kind=$2; eval "m=\\${{P8_MIRROR_$kind:-}}"; [ -z "$m" ] || echo "REVERT_METRICS {{\\"apt_mirror\\":\\"$m\\"}}" ;;
 esac
@@ -226,7 +227,10 @@ def test_all_pass_writes_json_and_junit_and_probes_only_the_node(p3, lab):
     assert [r["ok"] for r in record["clean"]] == [True, True, True] and record["apply"]["node_fresh"]
     assert [s.get("name") for s in xml.iter("testsuite")] == [f"phase3.{CLS}.clean", f"phase3.{CLS}.applied"]
     assert all(s.get("failures") == "0" for s in xml.iter("testsuite"))
-    assert p3.log.read_text().splitlines() == ["reverted", f"harness infra_populi::{CLS}"]
+    # HQ 2026-12-14 ruling 2: the run stops the node it used when it ends, the default node too
+    assert p3.log.read_text().splitlines() == ["reverted", f"harness infra_populi::{CLS}", "poweroff ubuntu"]
+    mem = record["laptop_memory"]  # HQ 2026-12-14 ruling 2: the laptop's lowest available memory during the run
+    assert mem["samples"] >= 1 and mem["min_available_mb"] == 1048576 and mem["floor_mb"] > 0
     ssh = lab.calls("ssh")
     # 3 probes on the clean node, 3 after the apply, and the public runner's reads of the node's own values (its host
     # name, the address it sees the controller at, its primary address, its release): every call to the node, none elsewhere
@@ -241,7 +245,7 @@ def test_a_negative_control_that_passes_on_the_clean_node_invalidates_the_set(p3
     assert proc.returncode == 2 and "PHASE3 INVALID_SET" in proc.stdout
     record, xml = p3.result()
     assert "controls did not hold on the clean node: conf" in record["problems"][0]
-    assert p3.log.read_text().splitlines() == ["reverted"]  # never applied
+    assert p3.log.read_text().splitlines() == ["reverted", "poweroff ubuntu"]  # never applied; the node stopped
     failure = next(xml.iter("failure"))
     assert failure.get("message") == "negative control passed on the clean node"
 
@@ -704,7 +708,8 @@ def test_a_peer_run_reverts_both_nodes_hands_the_files_over_and_powers_the_peer_
     assert record["outcome"] == "ALL_PASS" and record["peer"] == "ubuntu2"
     assert [r.get("host") for r in record["applied"]] == [None, "peer"]
     assert p3.log.read_text().splitlines() == ["reverted --node ubuntu", "reverted --node ubuntu2",
-                                               f"harness infra_populi::{CLS}", "labvm stop p8lab-ubuntu2"]
+                                               f"harness infra_populi::{CLS}", "labvm stop p8lab-ubuntu2",
+                                               "poweroff ubuntu"]
     peer_calls = [c for c in lab.calls("ssh") if c[-2] == "p8lab-ubuntu2"]
     assert len(peer_calls) == 2 + 1  # clean + applied, and the runner's read of the peer's host name
     # both nodes fresh, both recorded (HQ 2026-11-17 batch-8 ruling 3)
@@ -1296,9 +1301,9 @@ def test_variants_run_on_their_node_with_their_params_in_one_result(p3v, lab):
         {"on-rhel": ["conf-rhel"], "strict": ["conf-strict"]}
     assert record["variants"]["on-rhel"]["node"] == "rhel9" and record["variants"]["strict"]["params"] == "strict"
     assert p3v.log.read_text().splitlines() == [
-        "reverted", f"harness infra_populi::{CLS} params=",
+        "reverted", f"harness infra_populi::{CLS} params=", "poweroff ubuntu",
         "reverted", f"harness --node rhel9 infra_populi::{CLS} params=", "labvm stop p8lab-rhel9",
-        "reverted", f"harness --node ubuntu infra_populi::{CLS} params=strict"]
+        "reverted", f"harness --node ubuntu infra_populi::{CLS} params=strict", "poweroff ubuntu"]
     hosts = {c[-2] for c in lab.calls("ssh") if c[-1] == "sudo -n bash -s"}
     assert hosts == {"puppet8node", "p8lab-rhel9"}
     assert [s.get("name") for s in xml.iter("testsuite")] == [

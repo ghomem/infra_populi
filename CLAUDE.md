@@ -76,9 +76,11 @@ the tracked `.codex_state/rules/CODEX_RUNBOOK.md`.
   harness/Codex/reviewer run; restarts and verifies puppetserver + 8140; records name+UUID in
   `.codex_state/lab/master_snapshots.jsonl`). The master's packages change only in a recorded step with a snapshot
   (`.codex_state/lab/master_packages.md`; unattended upgrades are off there as on the nodes; HQ 2026-12-02 (2) ruling 6).
+  Only the master and the VMs a step needs run (HQ 2026-12-14 ruling 2): a run starts the master and the nodes its set
+  names, and stops those nodes when it ends (the runner's release; the reviewer's harness node after its checks).
   Codex may start a stopped VM only. New lab VMs (`p8lab-*` only) go
   through `.codex_state/tools/lab_vm.sh` (clone / modify / start / stop / snapshot take|restore; a clone's source is
-  never modified; no start below 4 GB free; no delete — deleting a VM or a baseline snapshot stays Salatiel's; NIC1 NAT
+  never modified; no start below the laptop's measured memory floor (`lab_memory.py check`, nodes.yml `laptop`; every VM start goes through it: revert_node.sh, lab_vm.sh, lab_power.sh; HQ 2026-12-14 ruling 2); no delete — deleting a VM or a baseline snapshot stays Salatiel's; NIC1 NAT
   like the others, HQ NAT review G). Raw
   mutating VBoxManage is denied. Lab nodes: `.codex_state/lab/nodes.yml` (nodes.py; plan column `node`).
 - Lab access (HQ 2026-11-20, after batch 16, item 3): a command run by hand on a lab machine goes through

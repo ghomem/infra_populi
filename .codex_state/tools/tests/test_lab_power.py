@@ -191,10 +191,8 @@ def test_up_starts_the_cache_before_reverting_the_node(lab, tmp_path):
     lab.world["vms"][CACHE] = {"state": "poweroff", "snapshot": None, "memory": 1024,
                                "config": {"nic1": "nat", "nic2": "hostonly", "hostonlyadapter2": "vboxnet0",
                                           "CfgFile": str(vbox_file(tmp_path, CACHE))}}
-    meminfo = tmp_path / "meminfo"
-    meminfo.write_text("MemTotal: 32000000 kB\nMemAvailable: 16777216 kB\n")
     healthy_master(lab)
-    proc = power(lab, "up", P8_MEMINFO=str(meminfo))
+    proc = power(lab, "up")  # the fake laptop's memory is plenty (conftest); the floor has its own test
     assert proc.returncode == 0, proc.stderr
     calls = [c[1:3] for c in lab.calls("VBoxManage") if c[1] in ("startvm", "snapshot")]
     assert ["startvm", CACHE] in calls and calls.index(["startvm", CACHE]) < calls.index(["snapshot", NODE])
@@ -207,3 +205,16 @@ def test_down_stops_the_cache_through_acpi_never_hard(lab):
     cache = [c[1:4] for c in lab.calls("VBoxManage") if CACHE in c and c[1] == "controlvm"]
     assert cache == [["controlvm", CACHE, "acpipowerbutton"]]
     assert lab.state()["vms"][CACHE]["state"] == "poweroff"
+
+
+def test_up_refuses_to_start_the_master_below_the_memory_floor(lab, tmp_path):
+    # HQ 2026-12-14 ruling 2: lab_memory.py check before the master starts
+    from conftest import inventory_with_floor
+    lab.world["vms"][MASTER]["state"] = "poweroff"
+    lab.world["vms"][MASTER]["memory"] = 4096
+    meminfo = tmp_path / "low_meminfo"
+    meminfo.write_text("MemTotal: 32000000 kB\nMemAvailable: 6291456 kB\n")  # 6144 MB
+    proc = power(lab, "up", P8_MEMINFO=str(meminfo), P8_NODES=str(inventory_with_floor(tmp_path, 4096)))
+    assert proc.returncode == 1 and "would leave 2048 MB available" in proc.stderr, proc.stderr
+    assert not [c for c in lab.calls("VBoxManage") if c[1] == "startvm"]
+

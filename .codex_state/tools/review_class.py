@@ -48,6 +48,7 @@ STATE = REPO / ".codex_state"
 DRAFTS = STATE / "logs" / "reviews"
 VERDICTS = STATE / "reviews"
 HARNESS = TOOLS / "test_class.sh"
+REVERT = TOOLS / "revert_node.sh"
 PARAMS_DIR = Path.home() / ".config" / "infra_populi" / "params"
 STATE_FILES = {".codex_state/migrated_classes.txt", ".codex_state/migration_order.md",
                ".codex_state/migration_plan.md", ".codex_state/blocked.txt", ".codex_state/DESIGN_DECISIONS.md",
@@ -736,6 +737,12 @@ def run_checks(cls: str, harness: bool) -> dict:
             c["fixtures"] = result("fail" if fx else "ok", fx or f"no real NIC {sorted(nics)} or account in titles/params")
         except RuntimeError as exc:
             c["fixtures"] = result("error", str(exc))
+        # HQ 2026-12-14 ruling 2: a run stops the nodes it started when it ends. Everything above read the harness's
+        # output, not the node, which is reverted before any later use; so it is powered off now.
+        kind = (out["harness"].get("revert") or {}).get("node") or node_kind(cls)
+        stop = subprocess.run([str(REVERT), "--node", kind, "--power-off"], capture_output=True, text=True,
+                              stdin=subprocess.DEVNULL, timeout=300)
+        out["harness"]["node_stopped"] = {"kind": kind, "rc": stop.returncode}
     else:
         c["idempotent"] = result("skipped", "--no-harness")
         c["fixtures"] = result("skipped", "--no-harness: the node's identities are read only right after a revert")

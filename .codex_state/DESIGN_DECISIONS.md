@@ -3856,3 +3856,29 @@ needs its own rhel variant, or whether the dependency's set covers it.
   (the Elasticsearch localhost ports). The work these rulings order (openvpn_domain's 26.04 node, mysql_server's
   per-platform params, mariadb_server's data directory, firewall_addon_hosting's rule 149, the baseline comparison) is
   recorded with each step.
+
+## 2026-12-14 — HQ 2026-12-14 ruling 2: only the VMs a step needs, and a measured memory floor
+- **What happened:** on 2026-12-14 at 01:35 WET Claude Code stopped hashman_base's run for low memory. Eight lab VMs were
+  up, and swap was exhausted with 1823 MB available. Two causes:
+  - **VMs left running:** nothing stopped the default node after a run, nor the node of a reviewer's harness run.
+  - **pytest's temporary trees:** they were in /tmp, which is a tmpfs on the laptop. A full run's trees took 4.9 GB,
+    and pytest keeps the last three runs', so two full runs held 9.8 GB of RAM.
+- **The rule:**
+  - A run starts the master and the nodes its set names (revert_node.sh, as before), and stops those nodes when it ends.
+    The public runner's `release` stops every node a run used: a p8lab-* VM through `lab_vm.sh stop`, the default node
+    through `revert_node.sh --power-off`. The reviewer tool powers its harness's node off after its last read of the
+    harness output.
+  - No lab VM starts when MemAvailable minus the VM's configured memory would fall under the laptop's floor:
+    `lab_memory.py check`, called by revert_node.sh (master and node), `lab_vm.sh start` (which replaces its
+    unmeasured 4 GB) and `lab_power.sh up`. Only snapshot_master.sh starts a VM without it: it restarts the master it
+    has just shut down.
+- **The floor:** nodes.yml `laptop.memory_floor_mb`, 3072 MB, with how it was measured. It is the sum of three
+  measurements, 2749 MB, rounded up to the next GB:
+  - 1823 MB available when the run was stopped;
+  - 187 MB, a full test suite's largest drop of MemAvailable with its temporary files on disk;
+  - 739 MB, the Claude Code process.
+- **The peak:** a phase3 run samples the laptop's memory while it runs and records it in its result (`laptop_memory`:
+  the lowest MemAvailable and swap free, with the floor).
+- **The tests' temporary root:** the tools' tests put it on disk (`~/.cache/infra_populi/pytest-tmp`, through
+  PYTEST_DEBUG_TEMPROOT in conftest.py), and the pre-commit hook keeps only failed tests' directories
+  (`-o tmp_path_retention_policy=failed`).

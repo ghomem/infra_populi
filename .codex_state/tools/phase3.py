@@ -1134,7 +1134,11 @@ def cmd_run(cls: str, role: str, platform: str | None = None) -> int:
             if peer["status"] != "active":
                 record["problems"].append(f"peer node {peer['kind']} is {peer['status']}")
                 return finish("ENVIRONMENT_FAILED", 3)
-        pub, tail = public_run(cls, platform)
+        # HQ 2026-12-14 ruling 2: the laptop's lowest available memory and swap while the run runs (lab_memory.py)
+        import lab_memory  # noqa: PLC0415
+        with lab_memory.Sampler() as mem:
+            pub, tail = public_run(cls, platform)
+        record["laptop_memory"] = mem.summary()
         if pub is None:
             record["problems"].append(f"the public runner wrote no record: {tail.strip()[-300:]}")
             return finish("ENVIRONMENT_FAILED", 3)
