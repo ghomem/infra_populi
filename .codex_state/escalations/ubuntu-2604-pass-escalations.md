@@ -105,6 +105,36 @@ The pass continues through these; each is escalated here in full and listed in t
   first found.
 - **Ruled (HQ 2026-12-13 (3) ruling 4):** option 1, the per-platform params overlay, with tests, keyed so the public
   suite can use it; cutover row 21 (version 8.4 on 26.04, an 8.0 to 8.4 upgrade of the data).
+- **Back to HQ (2026-12-14): my statement "a 26.04 node passes `version => '8.4'`" was wrong. It was not measured, and
+  no value of `$version` installs MySQL on 26.04.** The overlay is built and tested (024ff67b, ef89530c); its first
+  runs showed this.
+  - mysql_server's and mysql_db's 26.04 author runs with the overlay (20261213T234645Z, 20261213T235917Z) are
+    APPLY_FAILED: `apt-get ... install mysql-server-8.4` returned 100. Their 24.04 runs with the same sets
+    (20261213T235223Z, 20261214T000524Z) are ALL_PASS.
+  - Measured with apt-cache on reverted nodes (2026-12-14):
+    - **26.04 (p8lab-ubuntu2604):** no package is named `mysql-server-<version>` ("Unable to locate package
+      mysql-server-8.4"). `mysql-server` is the server itself (8.4.13.1-0ubuntu0.26.04.1; Replaces mysql-server-8.0
+      << 8.4), with `mysql-server-core`.
+    - **24.04 (puppet8node):** `mysql-server` is a metapackage that depends on `mysql-server-8.0` (8.0.46-0ubuntu0.24.04.6),
+      the package the class installs.
+  - So the class, `package_name => "mysql-server-${version}"` (manifests/mysql_server.pp:50), cannot install on 26.04
+    whatever a node passes. Making it install there changes the class, and there is more than one reasonable way:
+    1. `$version` becomes optional (default undef). With no version, the package is `mysql-server`, the release's own
+       server. A node that passes a version is unchanged, so 24.04 is unchanged. A 26.04 node's statement drops
+       `version`. This is an interface change (additive).
+    2. The package is `mysql-server` on every release. On 24.04 the metapackage brings in the same mysql-server-8.0,
+       plus the metapackage. `$version` then no longer selects anything, which removes functionality while the
+       parameter stays.
+    3. The class picks the name by release: `mysql-server` on Ubuntu after 24.04, `mysql-server-${version}` before
+       (the pattern of #39). `$version` stays required and is ignored on 26.04.
+    4. Record mysql_server and mysql_db as not run on 26.04, with an open row, until production moves a MySQL node
+       there (option 3 of the item).
+  - **Recommended:** 1. It keeps 24.04 byte for byte and makes the 26.04 node statement say what it installs. Under
+    1, 2 or 3 the sets' package check would take the package name from the effective parameters, and the overlay
+    `releases/ubuntu-26.04/mysql_server.json` would change from `{"version": "8.4"}` to one that drops the key. That
+    is a small extension of the overlay, with a test.
+  - Until HQ rules, the overlay stays as committed, cutover row 21 is marked under correction, and the class and the
+    sets are unchanged.
 
 ## 6. mariadb_server on 26.04: MariaDB 11.8's AppArmor profile stops puppetlabs-mysql initialising the data directory
 - **Found** in mariadb_server's 26.04 run (20261210T094156Z, APPLY_FAILED) and a harness run on p8lab-ubuntu2604
