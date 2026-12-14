@@ -304,6 +304,14 @@ The pass continues through these; each is escalated here in full and listed in t
       mysql/'s: unchanged.
     - A negative control on the clean node: no p8test_keep.
   - **Until HQ rules:** the class is unchanged, and mariadb_server stays "no verdict" on 26.04 (APPLY_FAILED).
+- **Ruled (HQ 2026-12-14 (3) ruling 1):** the purpose stands; the ruling's wording was too strict.
+  - The class initialises the data directory only when it holds no database: no subdirectory at all, other than
+    lost+found. In that state it may rewrite the files a failed first start left.
+  - Two checks: with only the failed-start files, the class initialises and the server starts; with a database and a
+    table present, the initialisation does not run and the data is intact.
+  - Before-and-after on 26.04, 24.04 unchanged, then the reviews.
+  - Measured first (2026-12-14): the failed-start state on 26.04 holds no subdirectory at any depth, only the 8 files.
+  - Local change #46.
 
 ## 7. firewall_addon_hosting: rule 149 lets only TCP replies out, so a host on systemd-resolved's stub loses DNS
 - **Found** in firewall_addon_hosting's 26.04 run (20261210T135335Z, FINDINGS: dns-still-resolves and ntp-still-answers).
