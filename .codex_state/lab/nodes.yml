@@ -48,6 +48,12 @@ nodes:
     # - /etc/resolv.conf is a static file from saz-resolv_conf 8.0.1's template (dns_client's module): nameservers
     #   1.1.1.1 and 8.8.8.8, domain from the node's fact, written 2026-02-17 18:38 by dns_client's harness runs before
     #   its migrate commit (19:09) and kept by the baseline. Stock 24.04 uses systemd-resolved's stub (item 7).
+    # - At the next refresh of this baseline (HQ 2026-12-14 (2) ruling 3): drop both (sudoers back to the package's file,
+    #   resolv.conf back to the stub), and re-run the sets that depend on either in the full pass of cutover row 13. No
+    #   re-runs before then.
+    # - The comparison with a stock 24.04 cloud image (diagnosis/baseline_2404_vs_stock_2026-12-14.md): the baseline came
+    #   from Ubuntu's server installer; python3-netaddr is on it and no class of the repository installs it,
+    #   unexplained (HQ 2026-12-14 (2) ruling 3).
     baseline_snapshot: P8NODE_BASELINE_GREEN_v6
     os_family: Debian
     os_name: Ubuntu

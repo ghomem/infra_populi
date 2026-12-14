@@ -196,6 +196,14 @@ The pass continues through these; each is escalated here in full and listed in t
     upgraded node's accounts can log in.
   - **Until HQ rules,** #44 stays (its after-check on 26.04 is the package, which installed), its row's after cell
     says what passed and what did not, and nothing else changes.
+- **Ruled (HQ 2026-12-14 (2) ruling 1):** option 1.
+  - The class turns mysql_native_password on for Ubuntu after 24.04 only (8.0 does not know the option). That keeps
+    today's behaviour and the password hashes in node declarations valid, and lets accounts from an 8.0 node log in
+    after the move.
+  - A before-and-after on 26.04, with 24.04 unchanged and a removal marker.
+  - Phase 5 backlog row 20; cutover row 21 gains the plugin.
+  - Then mysql_db and the mysql reviews.
+  - Local change #45.
 
 ## 6. mariadb_server on 26.04: MariaDB 11.8's AppArmor profile stops puppetlabs-mysql initialising the data directory
 - **Found** in mariadb_server's 26.04 run (20261210T094156Z, APPLY_FAILED) and a harness run on p8lab-ubuntu2604
