@@ -1,0 +1,110 @@
+{
+ "schema": 1,
+ "class": "mariadb_server",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-14T18:17:12Z",
+ "baseline": "874f854 (874f854)",
+ "migrate_commit": "4401898e6406",
+ "migrate_subject": "P8: migrate infra_populi::mariadb_server",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit 4401898e6406; 10 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "2 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/mariadb_server.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `mariadb_server Done [from: 874f854; upstream defect fixed: certificate generation guarded by its post-condition; local changes: #46]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims [('puppetlabs-mysql', '17.3.0'), ('puppetlabs-stdlib', '9.7.0')] match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 25 catalog events; run 2: 1 event(s) only from expected_run2_events Notify[Produced configs: *] [own: Notify[Produced configs: *]; inherited: none] (judge the header justification); COVERAGE infra_populi::mariadb_server: 40 concrete resources (+0 defined-type instances)"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A hunk @1: three header comment lines only (migration summary, module deps puppetlabs-mysql 17.3.0 / stdlib 9.7.0 matching the master, expected run-2 events); no baseline comment removed",
+   "DIFF A hunk @99: exactly the ruled upstream-defect change: the cert exec (baseline :99-102) gains only unless => /usr/bin/test -s ${ssl_dir}ca.pem -a -s ${ssl_dir}server-key.pem -a -s ${ssl_dir}server-cert.pem; baseline :37 sets $ssl_dir = '/etc/mysql/certificates/' with its trailing slash, and the exec has no path so test is absolute (class_rulings.txt line 10, upstream_defects.md mariadb_server ruled); command and require unchanged",
+   "DIFF A hunk @166: baseline file { '/var/log/mysql': ensure directory, owner mysql, group adm, mode 0755, require Package[mysql-server] } (:168-174) replaced by exactly File <| title == '/var/log/mysql' |> { mode => '0755', require => Package['mysql-server'] }: the HQ batch-7 ruling 4 module-compatibility change (class_rulings.txt line 11; puppetlabs-mysql 17.3.0 installdb.pp declares File['/var/log/mysql'] itself), nothing else in the hunk",
+   "DIFF A hunk after :174 (also all of DIFF B besides the header line): exactly local change #46: an exec under $facts['os']['family'] == 'Debian' running systemctl stop mariadb; runuser -u mysql -- mariadb-install-db --datadir=/var/lib/mysql --user=mysql --auth-root-authentication-method=socket, unless find /var/lib/mysql -mindepth 1 -maxdepth 1 -type d ! -name lost+found | grep -q ., require Package['mysql-server'], before Mysql_datadir['/var/lib/mysql'], with its comment; matches the row text word for word, is the minimal single-resource fix for the 26.04 apply failure the row cites (module's root-run install-db refused), the guard leaves any directory with a database untouched (24.04 package-initialised dir holds it), and records=ok confirms the row's after-results passed on the current code",
+   "idempotent: run 2's only event is Notify[Produced configs: *], the baseline's own debug notify at :64 (a notify resource reports an event on every run by design, independent of loglevel); header justification holds and is not caused by the migration",
+   "DIFF B: re-migration of 4401898e; earlier migrated content (header, cert guard, /var/log/mysql collector) unchanged, the commit added only local change #46 and its header clause; DIFF A carries the whole claim and contains nothing beyond the header, the ruled defect, the ruled module-compatibility override and row #46"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 19,
+  "removed": 4,
+  "non_comment_changes": 14,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: guard certificate generation; preserve /var/log/mysql via the module's resource; plus one local change (policy B; rules/local_changes.md #46): the class initialises /var/lib/mysql as the mysql user when it holds no database (HQ 2026-12-14 (3) ruling 1).",
+  "# Module dependencies: puppetlabs-mysql 17.3.0; puppetlabs-stdlib 9.7.0.",
+  "# Expected run-2 events: Notify[Produced configs: *] \u2014 the baseline debug notify reports the generated configuration on every run."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 25,
+  "coverage": [
+   "COVERAGE infra_populi::mariadb_server: 40 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "total_s": 27.998,
+   "master_check_s": 0.297,
+   "poweroff_s": 0.138,
+   "restore_s": 0.452,
+   "boot_to_ssh_s": 14.501,
+   "apt_update_s": 12.3,
+   "verify_s": 0.31,
+   "nic1_rx_bytes": 1186151,
+   "boot_wait_s": 0.062,
+   "boot_state": "running",
+   "apt_mirror": "primary",
+   "apt_proxy": "http://192.168.56.27:3142"
+  },
+  "log": ".codex_state/logs/reviews/mariadb_server.20261214T181451Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": "RUN2_EXPECTED_EVENTS: 1 from Notify[Produced configs: *] [own: Notify[Produced configs: *]; inherited: none] (plan",
+  "node_stopped": {
+   "kind": "ubuntu",
+   "rc": 0
+  }
+ },
+ "pregate_versions": {
+  "baseline": "874f854 (874f854)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu"
+}
