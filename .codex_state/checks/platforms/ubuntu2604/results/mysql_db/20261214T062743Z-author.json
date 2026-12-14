@@ -1,0 +1,174 @@
+{
+ "class": "mysql_db",
+ "role": "author",
+ "at": "20261214T062743Z",
+ "platform": "ubuntu2604",
+ "runner": "0da652cf",
+ "baseline": "874f854 (874f854)",
+ "check_file_sha256": "2f63701967814afea628fa5d4ff381141941fd4a9cc37902a63b71d06a4bb110",
+ "content_sha256": "2f63701967814afea628fa5d4ff381141941fd4a9cc37902a63b71d06a4bb110",
+ "valid": true,
+ "problems": [],
+ "clean": [
+  {
+   "id": "mysql-server-survives-the-define",
+   "control": "negative",
+   "rc": 4,
+   "passed": false,
+   "stdout": "0\ninactive\n",
+   "stderr": "dpkg-query: no packages found matching mysql-server\ndpkg-query: no packages found matching mysql-client\n",
+   "ok": true
+  },
+  {
+   "id": "database-created-with-charset-and-collation",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 97: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "users-from-any-host-require-tls",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 97: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "grants-on-the-database",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 97: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "rw-user-logs-in-over-tls",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "",
+   "ok": true
+  },
+  {
+   "id": "the-accounts-read-and-write-as-granted",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-mysqldb/answers.txt: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "another-host-logs-in-over-tls",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-mysqldb-peer/answers.txt: No such file or directory\n",
+   "host": "peer",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  }
+ ],
+ "apply": {
+  "rc": 1,
+  "green": false,
+  "node_fresh": true,
+  "tail": "age[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Mysql_db[p8test_db]/Mysql::Db[p8test_db-rw]/Mysql_grant[p8test_rw@%/p8test_db.*]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Mysql_db[p8test_db]/Mysql::Db[p8test_db-ro]/Mysql_user[p8test_ro@%]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::Mysql_db[p8test_db]/Mysql::Db[p8test_db-ro]/Mysql_grant[p8test_ro@%/p8test_db.*]: Skipping because of failed dependencies\u001b[0m\n\u001b[0;32mInfo: Stage[main]: Unscheduling all events on Stage[main]\u001b[0m\n\u001b[mNotice: Applied catalog in 72.95 seconds\u001b[0m\n\nNODE_FRESH: yes (boot f32606a8 of the latest revert, no agent run since)\nErrors logged by agent run 1:\nError: Execution of '/usr/bin/mysql --database=mysql -e ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password AS '*987C453B38E2619812C0EA79240B4082C0383723'' returned 1: ERROR 1524 (HY000) at line 1: Plugin 'mysql_native_password' is not loaded\nError: /Stage[main]/Mysql::Server::Root_password/Mysql_user[root@localhost]/password_hash: change from [old password hash redacted] to [new password hash redacted] failed: Execution of '/usr/bin/mysql --database=mysql -e ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password AS '*987C453B38E2619812C0EA79240B4082C0383723'' returned 1: ERROR 1524 (HY000) at line 1: Plugin 'mysql_native_password' is not loaded\nERROR: Agent run 1 failed (exit 6).\n\n"
+ },
+ "applied": [],
+ "findings": [],
+ "not_run": [],
+ "outcome": "APPLY_FAILED",
+ "node": "ubuntu2604",
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "f32606a8-2f8a-4203-a50a-ac40e390e81b",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "f32606a8-2f8a-4203-a50a-ac40e390e81b",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "f13887be-3d31-4f5e-850e-827d4c2d94b2",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "f13887be-3d31-4f5e-850e-827d4c2d94b2",
+   "fresh": true
+  }
+ },
+ "peer": "ubuntu2",
+ "laptop_memory": {
+  "min_available_mb": 19277,
+  "min_swap_free_mb": 75,
+  "samples": 102,
+  "every_s": 2.0,
+  "floor_mb": 3072
+ },
+ "manifest_sha256": "ebd508e822e85814978d429a6b9ab01ec37ec43cceb9dd3c4eea713ec1d96290",
+ "outcomes": [
+  {
+   "outcome": "the MySQL server stays the one running beside the database (no MariaDB replaces it)",
+   "checks": [
+    "mysql-server-survives-the-define"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the database exists with the utf8mb3 charset and collation",
+   "checks": [
+    "database-created-with-charset-and-collation"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "both accounts exist for any host, require TLS, and carry their grants (rw ALL, ro SELECT and SHOW VIEW)",
+   "checks": [
+    "users-from-any-host-require-tls",
+    "grants-on-the-database"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the rw account logs in over TLS with its password and writes; the ro account logs in over TLS and reads, and its write is refused",
+   "checks": [
+    "rw-user-logs-in-over-tls",
+    "the-accounts-read-and-write-as-granted"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "another host logs in over the network with TLS, and without TLS is refused",
+   "checks": [
+    "another-host-logs-in-over-tls"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "a database without a read-only account, and the refusal of a half-given read-only pair",
+   "uncovered": {
+    "why": "parameter variants no production node uses (the fixture gives both accounts)",
+    "accepted_gap": [
+     "ro_user",
+     "ro_pass"
+    ],
+    "evidence": "{SITE:fleet-usage} (2026-11-23): no production node statement sets ro_user, ro_pass, and no class of the repository sets them on mysql_db"
+   }
+  }
+ ],
+ "duration_s": 200.9
+}
