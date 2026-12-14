@@ -1,0 +1,27 @@
+{
+ "class": "letsencrypt_certificate",
+ "at": "20261214T152008Z",
+ "verdict": "PASS",
+ "deferral": true,
+ "checks": {
+  "deferral_valid": "ok",
+  "derived_from": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "manifests/letsencrypt_certificate.pp:32-34: the define's only resource is letsencrypt::certonly with custom_plugin => true, i.e. a certbot certonly run whose result (a cert under /etc/letsencrypt/live/<name>) exists only after an ACME CA has validated the domain; on the lab node no zone answers DNS-01, so issuance is not observable, as stated",
+  "manifests/letsencrypt_certificate.pp:26: the digitalocean arm passes --dns-digitalocean with the credentials file, so certbot needs a DigitalOcean-hosted zone and token; no node in .codex_state/lab/nodes.yml has such a capability (capabilities are server/desktop/kde/gnome/rhel-subscription/second-node/ad-dc/puppet-server), and a delegated sandbox zone + token used against LE staging (DESIGN_DECISIONS HQ item 3) would lift it, no node kind would",
+  "manifests/letsencrypt_certificate.pp:28: the hetzner arm passes --authenticator dns-hetzner with the credentials file: same dependency on a real Hetzner DNS zone and API token; the capability lift (sandbox zone and token against LE staging) covers this arm too, a mock API would only test the mock",
+  "purpose covered: Purpose (certbot DNS-01 issuance via DigitalOcean or Hetzner for a domain and, with include_root, its parent domain, stored under /etc/letsencrypt/live/<certificate_path or domain>) matches the baseline define line for line. Its single resource is letsencrypt::certonly; every parameter (domain, include_root, certificate_path, provider, credentials_path) shows its effect only in an issued certificate, which needs an outside ACME CA plus a real DNS zone with API token that no lab node supplies (nodes.yml has no such capability). A catalog read would show rendering only. The deferral covers the whole purpose, needs: outside-service, lifted by capability (sandbox zone + token against LE staging), consistent with the HQ ruling. No OS branches; on ubuntu2604 the template has no items (deferred set sets no params)."
+ ],
+ "check_file_sha256": "6f896f5d3ad64e8198225a096182c3a0cc007558759b419bcd07dddede92ca46",
+ "content_sha256": "6f896f5d3ad64e8198225a096182c3a0cc007558759b419bcd07dddede92ca46",
+ "findings": [],
+ "review_s": null,
+ "platform": "ubuntu2604",
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
