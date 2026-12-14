@@ -1763,3 +1763,17 @@ def test_an_outside_service_deferral_is_lifted_by_a_capability(p3, deferred, mes
     else:
         assert proc.returncode == 2 and message in proc.stderr, proc.stderr
 
+
+def test_a_variant_on_the_plans_node_differs_by_params_or_its_own_node_fixture(p3v):
+    # HQ 2026-12-14 (3) ruling 1: mariadb_server's existing-database run differs from the base run only by its node fixture
+    data = variant_set()
+    plan_node = data["apply"]["node"]
+    data["variants"].append({"name": "same", "why": "the plan's node again, nothing else differs", "node": plan_node})
+    p3v.write(data)
+    proc = p3v.run("validate", CLS)
+    assert proc.returncode != 0 and "a variant there needs params or a node fixture" in proc.stderr, proc.stderr
+    data["variants"][-1]["node_fixture"] = "p8test_ssldir_copy"
+    p3v.write(data)
+    proc = p3v.run("validate", CLS)
+    assert "a variant there needs" not in proc.stderr, proc.stderr
+

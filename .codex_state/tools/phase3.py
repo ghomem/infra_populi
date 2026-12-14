@@ -884,8 +884,10 @@ def variant_problems(cls: str, data: dict, checks: list) -> list[str]:
             kind = v["node"]
             if kind not in inventory or inventory[kind].get("status") != "active":
                 out.append(f"{where}: node {kind!r} is not an active node kind (nodes.yml)")
-            elif kind == plan_node and "params" not in v:
-                out.append(f"{where}: node {kind} is the plan's own node; a variant there needs params")
+            elif kind == plan_node and "params" not in v and "node_fixture" not in v:
+                # HQ 2026-12-14 (3) ruling 1 (mariadb_server's existing database): a node fixture of its own also makes the run
+                # differ from the base run
+                out.append(f"{where}: node {kind} is the plan's own node; a variant there needs params or a node fixture")
             elif scope_excludes and inventory[kind].get("os_family") == scope_excludes:
                 out.append(f"{where}: node {kind} is {scope_excludes}, which {cls} is ruled never to run on "
                            "(rules/platform_scope.yml, HQ 2026-12-04 ruling 4)")
