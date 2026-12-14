@@ -135,6 +135,15 @@ The pass continues through these; each is escalated here in full and listed in t
     is a small extension of the overlay, with a test.
   - Until HQ rules, the overlay stays as committed, cutover row 21 is marked under correction, and the class and the
     sets are unchanged.
+- **Ruled (HQ 2026-12-14 ruling 3):** option 1. `$version` becomes optional: without it the class installs the
+  unversioned package, and with it the behaviour is as today. The ruling asks for:
+  - each other use of `$version`, if any (there is none);
+  - a before-and-after on 26.04, with 24.04 unchanged;
+  - the header and the documentation list updated;
+  - cutover row 21 corrected: a MySQL node moved to 26.04 drops `version`, and the move is an 8.0 to 8.4 upgrade of
+    its data.
+
+  Local change #44; the overlay's null (the class is declared without version on 26.04).
 
 ## 6. mariadb_server on 26.04: MariaDB 11.8's AppArmor profile stops puppetlabs-mysql initialising the data directory
 - **Found** in mariadb_server's 26.04 run (20261210T094156Z, APPLY_FAILED) and a harness run on p8lab-ubuntu2604
