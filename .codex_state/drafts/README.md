@@ -16,3 +16,6 @@ Work in progress worth keeping, committed as drafts: nothing here is applied by 
   - `finish_desktop2604.sh <certname>`: OpenVox's 26.04 repository and agent 8.34.0 held, and the services off.
   - Lessons, also in escalations/ubuntu-2604-build-2026-12-03.md: set GRUB's install device to the clone's own disk
     before the upgrade, and pass dpkg `--force-confdef --force-confold`.
+- `report-1213.md` (HQ 2026-12-14 ruling 4, moved from the session scratch): the draft of the report on HQ 2026-12-13's
+  three messages, with `{{...}}` placeholders for the parts still open. It moves to
+  `.codex_state/escalations/hq-2026-12-14-report.md` when it is finished.
