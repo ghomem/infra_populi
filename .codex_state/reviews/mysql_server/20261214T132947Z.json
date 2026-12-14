@@ -1,0 +1,109 @@
+{
+ "schema": 1,
+ "class": "mysql_server",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-14T13:29:47Z",
+ "baseline": "874f854 (874f854)",
+ "migrate_commit": "9d3220736926",
+ "migrate_subject": "P8: migrate infra_populi::mysql_server",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit 9d3220736926; 6 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "3 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/mysql_server.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `mysql_server Done [from: 874f854; local changes: #44, #45]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims [('puppetlabs-mysql', '17.3.0')] match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 17 catalog events; COVERAGE infra_populi::mysql_server: 38 concrete resources (+0 defined-type instances)"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A :1-2: migration header (purpose + puppetlabs-mysql 17.3.0) only; all baseline comment lines kept (comments_preserved ok)",
+   "DIFF A @@-46 'service_name => mysql' added to class ::mysql::server: the HQ batch-5 ruling 2 module-compatibility change recorded in rules/class_rulings.txt:7 (module 17.3.0 defaults to the MariaDB flavour's service 'mariadb'); exactly that one parameter",
+   "DIFF A @@-58 'class { ::mysql::client: package_name => mysql-client, }' added directly after ::mysql::server: the HQ 2026-11-17 ruling 1 module-compatibility change, rules/class_rulings.txt:13, verbatim; nothing else",
+   "DIFF A @@-8 and @@-18/-48: local change #44 exactly: $version moved after $base_dir with default undef (named class params, order has no behaviour effect), $server_package selector undef=>'mysql-server', default=>\"mysql-server-${version}\", package_name => $server_package; with a version the package is unchanged from baseline :48; minimal for mysql-not-mariadb-installed-and-running (26.04 'Unable to locate package mysql-server-8.4')",
+   "DIFF A @@-18 (+$native_password_plugin = os.name == Ubuntu and versioncmp(release.major,'24.04') > 0, false on 24.04 and RHEL), @@-117 (+epp param 'native_password_plugin'), and server.cnf.epp (+Boolean $native_password_plugin = false, EPP comment not rendered, 'mysql_native_password = ON' only when true): local change #45 exactly; the template's only consumer is mysql_server.pp:130; on 24.04 the rendered config is unchanged; minimal for the 26.04 ERROR 1524 plugin-not-loaded on root's ALTER USER",
+   "DIFF B (re-migration 9d322073): adds only #45 (header line, $native_password_plugin, epp param, template lines) on top of the earlier migrated content, which DIFF A judges in full; idempotent GREEN, 38 resources covered"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 24,
+  "removed": 3,
+  "non_comment_changes": 19,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: select MySQL service and client (DESIGN_DECISIONS 2026-11-16 HQ batch-5 ruling 2; 2026-11-17 HQ ruling 1); plus two local changes (policy B; rules/local_changes.md #44, #45): #44, $version is optional, and without it the server package is the release's unversioned mysql-server (HQ 2026-12-14 ruling 3); #45, on Ubuntu after 24.04 the managed config turns MySQL 8.4's mysql_native_password plugin on (HQ 2026-12-14 (2) ruling 1).",
+  "# Module dependency: puppetlabs-mysql 17.3.0."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 17,
+  "coverage": [
+   "COVERAGE infra_populi::mysql_server: 38 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "total_s": 54.77,
+   "master_check_s": 0.33,
+   "poweroff_s": 0.148,
+   "restore_s": 0.446,
+   "boot_to_ssh_s": 14.19,
+   "apt_update_s": 39.29,
+   "verify_s": 0.366,
+   "nic1_rx_bytes": 14686252,
+   "boot_wait_s": 0.069,
+   "boot_state": "running",
+   "apt_mirror": "primary",
+   "apt_proxy": "DIRECT (the lab cache failed)"
+  },
+  "log": ".codex_state/logs/reviews/mysql_server.20261214T132557Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": null,
+  "node_stopped": {
+   "kind": "ubuntu",
+   "rc": 0
+  }
+ },
+ "pregate_versions": {
+  "baseline": "874f854 (874f854)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu"
+}
