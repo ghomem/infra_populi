@@ -4,11 +4,11 @@ purpose: Obtains a Let's Encrypt certificate for a domain (and, on request, its 
   challenge answered by the DigitalOcean or Hetzner DNS API, stored under /etc/letsencrypt/live/<name> for the services that
   use it.
 deferred:
-  needs: second-node
-  why: issuance needs an ACME CA and a DNS-01 provider API that certbot on the node can reach (for example a Pebble test CA
-    with a DNS challenge stand-in on a second lab node); without them certbot cannot run and only the fixture's stand-in certificate
-    exists
-  lifted_by: ubuntu2
+  needs: outside-service
+  why: issuance needs an ACME CA and a DNS zone whose DNS-01 API certbot can use (DigitalOcean or Hetzner); without them
+    certbot cannot run and only the fixture's stand-in certificate exists. No test node supplies them, and a mock DNS API
+    would test the mock, not the providers' plugins
+  lifted_by: 'capability: a delegated sandbox DNS zone and its API token, used against Let''s Encrypt staging'
 derived_from:
 - path: manifests/letsencrypt_certificate.pp
   lines: 32-34

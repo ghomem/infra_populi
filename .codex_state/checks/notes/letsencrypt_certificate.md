@@ -10,3 +10,9 @@
 # 2026-11-20 (backfill batch 7): purpose added (HQ ruling C1); the deferral stands until the stand-in lifts that follow
 # the backfill (a test ACME CA with a DNS-01 stand-in on ubuntu2).
 ```
+# 2026-12-14, authoring correction after the 26.04 deferral review FAILed (20261214T144120Z): the deferral named ubuntu2
+# as its lift, and its why suggested a Pebble CA with a DNS stand-in on a second node. ubuntu2 supplies neither an ACME CA
+# nor a DNS-01 API, and HQ ruled out a mock DNS API (2026-11-23 ruling 3); the recorded lift is a delegated sandbox zone
+# and token against Let's Encrypt staging (DESIGN_DECISIONS 2026-11-27, item 10). lifted_by removed, why rewritten.
+# No `needs` fitted an outside account, so the schema gained `outside-service`, lifted by `capability: <what is
+# missing>` as an uncovered row can be (tools, 2026-12-14); the set uses it. HQ is told in the report.
