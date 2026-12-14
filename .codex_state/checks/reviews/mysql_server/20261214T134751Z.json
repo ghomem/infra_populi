@@ -1,0 +1,157 @@
+{
+ "class": "mysql_server",
+ "at": "20261214T134751Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "root-needs-the-password-and-defaults-are-gone (manifests/mysql_server.pp:44-52): root_password => $root_pw and remove_default_accounts => true; the probe shows a root login without credentials refused (ERROR 1045), root's own client options (the module's /root/.my.cnf) logging in as root@localhost on mysql_native_password, and zero anonymous accounts, root accounts for other hosts and test databases, which is what puppetlabs-mysql's root password and account_security produce; the mismatch varies only the credential (the same login with /root/.my.cnf), which must change the first line",
+  "the-tls-key-is-readable-by-mysql-only (manifests/mysql_server.pp:64-69): file $ssl_dir directory root:mysql 0750; the probe's first stat line expects root:mysql 750 on /etc/mysql/ssl, exactly the declared ownership and mode",
+  "the-tls-key-is-readable-by-mysql-only (manifests/mysql_server.pp:90-96): the key file is root:mysql 0640 from puppet:///extra_files/ssl/${ssl_key}; the probe expects root:mysql 640 on p8test-key.pem (the params fixture's ssl_key) and mysql (group mysql, through the 0750 dir) reading it as a private key; the mismatch swaps only the reader to nobody, whom 0640/0750 must refuse, so it must change the verdict",
+  "purpose covered: Purpose matches the baseline header ('Install and configure a MySQL server using the Ubuntu packages') and code: Ubuntu mysql-server-${version} through puppetlabs-mysql with datadir ${base_dir}/mysql, root password and default accounts removed, AppArmor local include for datadir and TLS files reloaded, TLS files root:mysql in /etc/mysql/ssl, managed cnf with bind 0.0.0.0, ssl-ca/cert/key and require_secure_transport. My reviewer run (20261214T134449Z-reviewer) is ALL_PASS: every negative failed on the clean node, every check passed after apply, both mismatches failed. The checks test the class doing its job, not only files: the running server reports version 8.0, datadir /srv/mysql/, the TLS paths, require_secure_transport=1 and bind 0.0.0.0; mysqld runs under the enforced AppArmor profile with the custom datadir (it could not start otherwise); a TCP client is refused without TLS (ERROR 3159), connects with TLS and verifies the server against the given chain while a foreign CA fails (ERROR 2026); root needs its password and the default accounts and test DB are gone; the key is readable by mysql only. Firewall for 3306 is by the header the node declaration's, not the class's. OS branches: spot lists none, but the current manifest's local change #45 holds an OS-release test ($native_password_plugin, Ubuntu after 24.04) rendered by an if in server.cnf.epp: the false arm is the one puppet8node (24.04) takes, and server-reports-mysql-from-the-managed-config shows MySQL 8.0 running from the managed config (8.0 would refuse an unknown mysql_native_password option) with root still on mysql_native_password; the true arm is taken only on 26.04, not on this platform's node, and is not judged here. Likewise #44's $version-unset arm (mysql-server unversioned) is not taken by this base run, whose fixture sets version 8.0; production node statements set version nowhere (count 0) and the probe of mysql-not-mariadb-installed-and-running accepts both package forms; that arm is the 26.04 platform's. Parameters: all six the run sets (root_pw, ssl_chain, ssl_key, ssl_cert, version, base_dir) are shown in effect by checks of the base run, item by item in the coverage file. No part the 24.04 lab can exercise is left untested."
+ ],
+ "review_s": 182.6,
+ "check_file_sha256": "7d6887971a82b70a4f2b6e77d54e24947127c45786bdfb5b217060fb612c746c",
+ "content_sha256": "7d6887971a82b70a4f2b6e77d54e24947127c45786bdfb5b217060fb612c746c",
+ "reviewer_result": "20261214T134449Z-reviewer",
+ "author_result": "20261214T125526Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "749eec4d-23e8-4b0f-a771-0d1361593b97",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "749eec4d-23e8-4b0f-a771-0d1361593b97",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "root_pw",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "state: mysql-not-mariadb-installed-and-running",
+    "effect: server-reports-mysql-from-the-managed-config",
+    "rendering: managed-config-file-rendered",
+    "effect: root-needs-the-password-and-defaults-are-gone"
+   ]
+  },
+  {
+   "param": "ssl_chain",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: a-client-needs-tls-and-verifies-the-server",
+    "effect: the-tls-key-is-readable-by-mysql-only"
+   ]
+  },
+  {
+   "param": "ssl_key",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: a-client-needs-tls-and-verifies-the-server",
+    "effect: the-tls-key-is-readable-by-mysql-only"
+   ]
+  },
+  {
+   "param": "ssl_cert",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: a-client-needs-tls-and-verifies-the-server",
+    "effect: the-tls-key-is-readable-by-mysql-only"
+   ]
+  },
+  {
+   "param": "version",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: mysql-not-mariadb-installed-and-running",
+    "effect: server-reports-mysql-from-the-managed-config",
+    "rendering: managed-config-file-rendered",
+    "effect: root-needs-the-password-and-defaults-are-gone"
+   ]
+  },
+  {
+   "param": "base_dir",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: server-reports-mysql-from-the-managed-config",
+    "effect: a-client-needs-tls-and-verifies-the-server"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base root_pw",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "root-needs-the-password-and-defaults-are-gone",
+    "observes": "a root login without credentials is refused with ERROR 1045 while root's client options (the module's /root/.my.cnf carrying the given root_pw) log in as root@localhost on mysql_native_password; the mismatch shows the password is what changes the verdict"
+   }
+  },
+  {
+   "item": "param base ssl_chain",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-client-needs-tls-and-verifies-the-server",
+    "observes": "a TCP client with --ssl-mode=VERIFY_CA against /etc/mysql/ssl/p8test-chain.pem (the given chain) verifies the running server's certificate, while ISRG Root X1 fails with ERROR 2026"
+   }
+  },
+  {
+   "item": "param base ssl_key",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-tls-key-is-readable-by-mysql-only",
+    "observes": "/etc/mysql/ssl/p8test-key.pem (the given key) is root:mysql 0640 and mysql reads it as a private key while nobody cannot; a-client-needs-tls also shows the server negotiating TLS with it"
+   }
+  },
+  {
+   "item": "param base ssl_cert",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-client-needs-tls-and-verifies-the-server",
+    "observes": "the server presents the given certificate on a TLS login and it verifies against the chain (VERIFY_CA 'verified'); server-reports-mysql-from-the-managed-config reads @@ssl_cert=/etc/mysql/ssl/p8test.pem from the running server"
+   }
+  },
+  {
+   "item": "param base version",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "server-reports-mysql-from-the-managed-config",
+    "observes": "the running server's @@version starts with 8.0 (the given version) with version_comment (Ubuntu), and mysql-not-mariadb-installed-and-running reads mysql-server-8.0 installed"
+   }
+  },
+  {
+   "item": "param base base_dir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "server-reports-mysql-from-the-managed-config",
+    "observes": "the running server reports @@datadir=/srv/mysql/, i.e. ${base_dir}/mysql from base_dir=/srv, and the TLS check's account creation is written there"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
