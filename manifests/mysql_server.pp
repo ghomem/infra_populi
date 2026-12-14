@@ -1,4 +1,4 @@
-# Puppet 8 migration: select MySQL service and client (DESIGN_DECISIONS 2026-11-16 HQ batch-5 ruling 2; 2026-11-17 HQ ruling 1); plus one local change (policy B; rules/local_changes.md #44): $version is optional, and without it the server package is the release's unversioned mysql-server (HQ 2026-12-14 ruling 3).
+# Puppet 8 migration: select MySQL service and client (DESIGN_DECISIONS 2026-11-16 HQ batch-5 ruling 2; 2026-11-17 HQ ruling 1); plus two local changes (policy B; rules/local_changes.md #44, #45): #44, $version is optional, and without it the server package is the release's unversioned mysql-server (HQ 2026-12-14 ruling 3); #45, on Ubuntu after 24.04 the managed config turns MySQL 8.4's mysql_native_password plugin on (HQ 2026-12-14 (2) ruling 1).
 # Module dependency: puppetlabs-mysql 17.3.0.
 # Install and configure a MySQL server using the Ubuntu packages.
 #
@@ -25,6 +25,11 @@ class infra_populi::mysql_server (
     undef   => 'mysql-server',
     default => "mysql-server-${version}",
   }
+  # Local change #45 (HQ 2026-12-14 (2) ruling 1): MySQL 8.4 (Ubuntu after 24.04) loads mysql_native_password only when
+  # asked, and puppetlabs-mysql sets root's password, as node declarations give theirs, as native hashes; accounts of a
+  # node upgraded from 8.0 keep them too. MySQL 8.0 does not know the option, so only after 24.04.
+  # REMOVAL MARKER: remove with rules/phase5_backlog.md row 20, once every account uses caching_sha2_password.
+  $native_password_plugin = $facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0
 
   # Ubuntu confines mysqld with AppArmor. Put the exception in place before
   # the package is installed so its post-installation profile reload includes it.
@@ -127,6 +132,7 @@ class infra_populi::mysql_server (
       'ssl_chain_file' => $ssl_chain_file,
       'ssl_key_file'   => $ssl_key_file,
       'ssl_cert_file'  => $ssl_cert_file,
+      'native_password_plugin' => $native_password_plugin,
     }),
     require => [
       Mysql_datadir[$data_dir],

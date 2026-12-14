@@ -1,4 +1,5 @@
-<%- | String $data_dir, String $ssl_chain_file, String $ssl_key_file, String $ssl_cert_file | -%>
+<%- | String $data_dir, String $ssl_chain_file, String $ssl_key_file, String $ssl_cert_file,
+      Boolean $native_password_plugin = false | -%>
 # Managed by Puppet
 
 [mysqld]
@@ -9,3 +10,7 @@ ssl-ca = <%= $ssl_chain_file %>
 ssl-cert = <%= $ssl_cert_file %>
 ssl-key = <%= $ssl_key_file %>
 require_secure_transport = ON
+<%# Local change #45 (HQ 2026-12-14 (2) ruling 1); REMOVAL MARKER: rules/phase5_backlog.md row 20. -%>
+<% if $native_password_plugin { -%>
+mysql_native_password = ON
+<% } -%>
