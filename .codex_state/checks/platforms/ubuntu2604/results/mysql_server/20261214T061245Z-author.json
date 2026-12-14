@@ -1,0 +1,150 @@
+{
+ "class": "mysql_server",
+ "role": "author",
+ "at": "20261214T061245Z",
+ "platform": "ubuntu2604",
+ "runner": "17761ce2",
+ "baseline": "874f854 (874f854)",
+ "check_file_sha256": "7d6887971a82b70a4f2b6e77d54e24947127c45786bdfb5b217060fb612c746c",
+ "content_sha256": "7d6887971a82b70a4f2b6e77d54e24947127c45786bdfb5b217060fb612c746c",
+ "valid": true,
+ "problems": [],
+ "clean": [
+  {
+   "id": "mysql-not-mariadb-installed-and-running",
+   "control": "negative",
+   "rc": 4,
+   "passed": false,
+   "stdout": "0\ninactive\nnot-found\n",
+   "stderr": "dpkg-query: no packages found matching mysql-server\n",
+   "ok": true
+  },
+  {
+   "id": "server-reports-mysql-from-the-managed-config",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 96: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "managed-config-file-rendered",
+   "control": "negative",
+   "rc": 2,
+   "passed": false,
+   "stdout": "",
+   "stderr": "stat: cannot statx '/etc/mysql/mysql.conf.d/zz-infra-populi.cnf': No such file or directory\ngrep: /etc/mysql/mysql.conf.d/zz-infra-populi.cnf: No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "apparmor-allows-datadir-and-tls",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "grep: /etc/apparmor.d/local/usr.sbin.mysqld: No such file or directory\ncat: /proc/0/attr/current: No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "root-needs-the-password-and-defaults-are-gone",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 97: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "a-client-needs-tls-and-verifies-the-server",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-mysql/tls.txt: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-tls-key-is-readable-by-mysql-only",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "stat: cannot statx '/etc/mysql/ssl': No such file or directory\nstat: cannot statx '/etc/mysql/ssl/p8test-key.pem': No such file or directory\nstat: cannot statx '/etc/mysql/ssl/p8test.pem': No such file or directory\nstat: cannot statx '/etc/mysql/ssl/p8test-chain.pem': No such file or directory\n",
+   "ok": true
+  }
+ ],
+ "apply": {
+  "rc": 1,
+  "green": false,
+  "node_fresh": true,
+  "tail": "pendencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Mysql::Server::Account_security/Mysql_user[@localhost.localdomain]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Mysql::Server::Account_security/Mysql_user[root@p8lab-ubuntu2604]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Mysql::Server::Account_security/Mysql_user[@p8lab-ubuntu2604]: Skipping because of failed dependencies\u001b[0m\n\u001b[1;33mWarning: /Stage[main]/Mysql::Server::Account_security/Mysql_database[test]: Skipping because of failed dependencies\u001b[0m\n\u001b[0;32mInfo: Stage[main]: Unscheduling all events on Stage[main]\u001b[0m\n\u001b[mNotice: Applied catalog in 73.50 seconds\u001b[0m\n\nNODE_FRESH: yes (boot 07aa9283 of the latest revert, no agent run since)\nErrors logged by agent run 1:\nError: Execution of '/usr/bin/mysql --database=mysql -e ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password AS '*987C453B38E2619812C0EA79240B4082C0383723'' returned 1: ERROR 1524 (HY000) at line 1: Plugin 'mysql_native_password' is not loaded\nError: /Stage[main]/Mysql::Server::Root_password/Mysql_user[root@localhost]/password_hash: change from [old password hash redacted] to [new password hash redacted] failed: Execution of '/usr/bin/mysql --database=mysql -e ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password AS '*987C453B38E2619812C0EA79240B4082C0383723'' returned 1: ERROR 1524 (HY000) at line 1: Plugin 'mysql_native_password' is not loaded\nERROR: Agent run 1 failed (exit 6).\n\n"
+ },
+ "applied": [],
+ "findings": [],
+ "not_run": [],
+ "outcome": "APPLY_FAILED",
+ "node": "ubuntu2604",
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "07aa9283-8896-43e0-b333-8268af354a6b",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "07aa9283-8896-43e0-b333-8268af354a6b",
+   "fresh": true
+  }
+ },
+ "laptop_memory": {
+  "min_available_mb": 20471,
+  "min_swap_free_mb": 75,
+  "samples": 68,
+  "every_s": 2.0,
+  "floor_mb": 3072
+ },
+ "manifest_sha256": "8809f3193e0599cbfd49b8e15b5feee9da57a36595313850efb6014957ae0f94",
+ "outcomes": [
+  {
+   "outcome": "MySQL (not MariaDB) of the configured version runs, enabled, from the managed configuration and the custom data directory",
+   "checks": [
+    "mysql-not-mariadb-installed-and-running",
+    "server-reports-mysql-from-the-managed-config",
+    "managed-config-file-rendered"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "AppArmor confines mysqld and allows the custom data directory and the TLS files",
+   "checks": [
+    "apparmor-allows-datadir-and-tls"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "a network client must use TLS, and the server's certificate verifies against the given chain",
+   "checks": [
+    "a-client-needs-tls-and-verifies-the-server"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the TLS key is readable by mysqld's user and by no other local user; the certificate and chain are public",
+   "checks": [
+    "the-tls-key-is-readable-by-mysql-only"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "root needs the given password, and no anonymous account, no root account for another host and no test database remains",
+   "checks": [
+    "root-needs-the-password-and-defaults-are-gone"
+   ],
+   "passed": false
+  }
+ ],
+ "duration_s": 133.5
+}
