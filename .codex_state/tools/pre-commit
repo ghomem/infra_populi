@@ -43,6 +43,25 @@ if git diff --cached --name-only | grep -q '^spec/behaviour/'; then
   fi
 fi
 
+# HQ 2026-12-14 (2) ruling 4: a staged check set must be VALID (phase3.py validate). The validator reads the worktree, so
+# a set whose worktree copy differs from the staged one is refused first: what is validated is what is committed.
+if [[ -f "$repo/.codex_state/tools/phase3.py" ]]; then
+  mapfile -t staged_sets < <(git diff --cached --name-only --diff-filter=ACMR | grep -E '^spec/behaviour/checks/[^/]+\.yml$' || true)
+  for set in "${staged_sets[@]}"; do
+    [[ -n "$set" ]] || continue
+    if ! git diff --quiet -- "$set"; then
+      echo "SETS: commit rejected — ${set} differs between the index and the worktree; stage it as it is to be validated" >&2
+      exit 1
+    fi
+    cls="$(basename "$set" .yml)"
+    if ! out="$(cd "$repo" && python3 .codex_state/tools/phase3.py validate "$cls" 2>&1)"; then
+      printf '%s\n' "$out" | tail -10 >&2
+      echo "SETS: commit rejected — the check set ${set} is not VALID (phase3.py validate ${cls})" >&2
+      exit 1
+    fi
+  done
+fi
+
 # HQ 2026-11-11 ruling 3: no commit lands with a failing test. Fast subset on every commit; the full suite when a
 # batch report is staged, or (HQ 2026-11-16 NAT review I) when the commit touches the engine's tools
 # (.codex_state/tools/) or the Claude Code settings (.claude/settings*.json). Skipped only where the engine's tests

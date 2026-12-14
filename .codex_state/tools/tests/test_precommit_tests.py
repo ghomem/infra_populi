@@ -153,3 +153,44 @@ def test_a_failing_status_tool_rejects_the_batch_report(repo):
     seed(repo, "../status.py", "import sys\nsys.exit(1)\n")
     proc = commit(repo, ".codex_state/escalations/batch-2026-11-17-8.md", "# report\n## Stand-ins\nnone\n")
     assert proc.returncode != 0 and "status.py --standins failed" in proc.stderr
+
+
+# HQ 2026-12-14 (2) ruling 4: the hook refuses a check set phase3.py validate calls INVALID
+PHASE3_STUB = """import sys
+cls = sys.argv[2]
+if cls.startswith("p8bad"):
+    print(f"INVALID {cls}: a stub problem")
+    sys.exit(2)
+print(f"VALID {cls}")
+"""
+
+
+def with_validator(r):
+    tools = r / ".codex_state" / "tools"
+    (tools / "phase3.py").write_text(PHASE3_STUB)
+    (tools / "suite_check.py").write_text("import sys\nsys.exit(0)\n")
+    git(r, "add", "-A")
+    git(r, "commit", "-q", "-m", "stubs", "--no-verify")
+
+
+def test_an_invalid_check_set_is_refused_and_a_valid_one_goes_through(repo):
+    with_validator(repo)
+    proc = commit(repo, "spec/behaviour/checks/p8bad_set.yml", "class: p8bad_set\n")
+    assert proc.returncode != 0 and "SETS: commit rejected" in proc.stderr and "INVALID p8bad_set" in proc.stderr
+    git(repo, "reset", "-q")
+    (repo / "spec" / "behaviour" / "checks" / "p8bad_set.yml").unlink()
+    proc = commit(repo, "spec/behaviour/checks/p8good_set.yml", "class: p8good_set\n")
+    assert proc.returncode == 0, proc.stderr
+
+
+def test_a_check_set_whose_worktree_differs_from_the_index_is_refused(repo):
+    with_validator(repo)
+    path = repo / "spec" / "behaviour" / "checks" / "p8good_set.yml"
+    path.parent.mkdir(parents=True)
+    path.write_text("class: p8good_set\n")
+    git(repo, "add", "-A")
+    path.write_text("class: p8good_set\nchanged: after staging\n")
+    env = {k: v for k, v in os.environ.items() if k != "CODEX_RUN"}
+    proc = git(repo, "commit", "-q", "-m", "set", env=env)
+    assert proc.returncode != 0 and "differs between the index and the worktree" in proc.stderr
+
