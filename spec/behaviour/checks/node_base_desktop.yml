@@ -4,6 +4,11 @@ fixture: params
 purpose: 'The base profile of a desktop: the common packages without unattended upgrades, SSH hardened, the firewall with
   IPv6 input and forwarding dropped, desktop APT helpers with a nightly relevant-updates job, logs shipped to the central
   log server, the GNOME and per-user KDE screen lock policies, and the Puppet agent running as a daemon.'
+peer:
+  kind: ubuntu2
+  why: what the firewall lets in on the SSH port can only be seen from another machine on the network
+  runs:
+  - sshport
 outcomes:
 - outcome: SSH is hardened with no password or root login, and unattended upgrades are removed
   from: manifests/node_base_desktop.pp:39-48
@@ -14,6 +19,11 @@ outcomes:
   from: manifests/node_base_desktop.pp:39-43
   checks:
   - the-common-packages
+- outcome: 'with ssh_port set, sshd listens on that port and the firewall''s SSH rules follow it, so another host reaches SSH
+    there (an upstream defect, release-0.9.10 passed the port to ssh_secure only and the firewall kept 22)'
+  from: manifests/node_base_desktop.pp:19, 43-46, 54
+  checks:
+  - another-host-reaches-ssh-on-the-configured-port
 - outcome: the IPv4 firewall is firewall_secure's (INPUT and FORWARD dropped by default, the SSH whitelist and limit)
   from: manifests/node_base_desktop.pp:54-57
   checks:
@@ -65,7 +75,6 @@ outcomes:
     - firewall_ignore_patterns
     - password_authentication
     - ssh_allow_root_login
-    - ssh_port
     - log_port
     - log_check_names
     evidence: '{{SITE:fleet-usage}} (2026-11-23): no production node statement sets screenlock_users, screenlock_timeout_minutes,
@@ -77,6 +86,30 @@ outcomes:
   checks:
   - the-agent-daemon-runs-the-catalog
 checks:
+- id: another-host-reaches-ssh-on-the-configured-port
+  what: 'with ssh_port 2222, another host on the network gets the SSH banner on 2222 and nothing on 22 (HQ 2026-12-15 (3)
+    ruling 3, finding F4: before the fix sshd moved to 2222 while the firewall still admitted 22 only)'
+  host: peer
+  variant: sshport
+  control: negative
+  derived_from:
+  - path: manifests/node_base_desktop.pp
+    lines: '19'
+    text: Integer $ssh_port                           = 22,
+  - path: manifests/node_base_desktop.pp
+    lines: '46'
+    text: port                    => $ssh_port,
+  - path: manifests/node_base_desktop.pp
+    lines: '54'
+    text: 'class { ''puppet_infrastructure::firewall_secure'':'
+  probe: |
+    for p in 2222 22; do
+      b=$(timeout 6 nc -w 3 {{NODE_ADDR}} "$p" </dev/null 2>/dev/null | head -c 7 || true)
+      echo "$p ${b:-none}"
+    done
+  expect:
+    rc: 0
+    stdout: \A2222 SSH-2\.0\n22 none\n\Z
 - id: ssh-hardened-without-password-or-root-login
   what: ssh_secure runs with the profile's defaults, so sshd refuses passwords and root logins
   control: negative
@@ -290,3 +323,9 @@ apply:
   requires:
   - server
   requires_why: a check restarts the agent daemon, whose own run asks the server for the node's catalog
+variants:
+- name: sshport
+  why: a desktop whose SSH runs on a port other than 22 - the firewall must let it in there (HQ 2026-12-15 (3) ruling 3,
+    finding F4)
+  node: gnome
+  params: sshport
