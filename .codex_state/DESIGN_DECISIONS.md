@@ -4037,3 +4037,32 @@ needs its own rhel variant, or whether the dependency's set covers it.
 - **Found on the way:** lab_exec.sh's detach guard refused the scrubber's comment `(at any depth)`, read as `at`. It
   is reworded, and a test checks the install step's remote script and the scrubber against the guard.
 - **Tests:** test_prod_compile_export (11), test_fleet_compile_bundle (4).
+
+## 2026-12-15 — F3 and F4 (HQ 2026-12-15 (3) rulings 2 and 3)
+- **F3, local change #47 (mariadb_server):**
+  - **The change:** #46's initialisation follows the data directory the merged options give,
+    `$mysql::server::_options['mysqld']['datadir']`, the title puppetlabs-mysql's installdb gives its Mysql_datadir. It
+    runs after the module's managed_dirs.
+  - **Check:** a-moved-data-directory-is-initialised-and-served (variant datadir, /srv/p8test-mariadb).
+  - **Before:** the catalog was refused (`Could not autoload puppet/type/mysql_datadir: Attempt to redefine entity`;
+    the server's way of failing on the missing relationship target, not the "could not find resource" I predicted).
+  - **After on 24.04:** ALL_PASS; the existing-db check still holds.
+  - **Reviews:** Phase 1 PASS, after one records FAIL on the row's check-cell form (the review tool splits the cell on
+    ", "); Phase 3 24.04 PASS.
+  - **26.04, escalated:** AppArmor's enforcing mariadbd profile allows data only under /var/lib/mysql and
+    /var/lib/mariadb, so `mariadb-install-db` is refused in a moved directory (measured).
+    escalations/mariadb_server.datadir-2604.md (OPEN) holds two designs; I recommend the class writing the local AppArmor
+    rule, as mysql_server does. Production moves no data directory.
+- **F4, upstream defect (node_base_desktop):** `ssh_port => $ssh_port` passed to firewall_secure, as node_base does
+  (upstream_defects.md, applied ca421ed9).
+  - **Check:** another-host-reaches-ssh-on-the-configured-port. In variant sshport (ssh_port 2222), a peer
+    (ubuntu2, only for that run) reads the SSH banner.
+  - **Before:** `2222 none / 22 none` (20261215T074501Z-author). sshd moved to 2222; the firewall admitted only 22.
+  - **After:** ALL_PASS on 24.04 (20261215T081842Z) and 26.04 (20261215T083141Z).
+  - **Reviews:** Phase 1 PASS, Phase 3 PASS on both.
+  - **Harness:** its established session survived the port move through firewall_secure's RELATED,ESTABLISHED accept.
+- **Found on the way:**
+  - record_green's composite compiles need the default node up. They refused once, after the GNOME harness run, while
+    puppet8node was powered off.
+  - A reviewer's run results were left uncommitted once, and the next author run refused to start on the unclean
+    worktree. They are committed with each review now.

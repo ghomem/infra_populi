@@ -160,4 +160,4 @@ the entry's `Ruled change` (plus ordinary Puppet 8 translations); anything else 
   in node_base_desktop, as node_base does; nothing else.
 - Check: another-host-reaches-ssh-on-the-configured-port (variant sshport: ssh_port 2222; a peer gets the SSH banner on
   2222 and nothing on 22).
-- Status: ruled
+- Status: applied ca421ed9 (reviewer v2 PASS 2026-12-15, reviews/node_base_desktop/20261215T084755Z.json; Phase 3 PASS on 24.04 and 26.04)

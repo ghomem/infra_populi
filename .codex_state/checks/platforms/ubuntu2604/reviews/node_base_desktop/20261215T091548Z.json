@@ -1,0 +1,112 @@
+{
+ "class": "node_base_desktop",
+ "at": "20261215T091548Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "unattended-upgrades-removed: node_base_desktop.pp:39-41 passes unattended_upgrades => false to packages_base, whose Debian arm (packages_base.pp:60-61) ensures unattended-upgrades absent; the probe counts 'install ok installed' and expects 0",
+  "the-common-packages: packages_base.pp:51 declares supervisor and cloud-init absent (and :27 the Debian list, nagios name monitoring-plugins-standard at :26); the probe reads dpkg status of each and expects the list installed and the two not installed",
+  "gnome-lock-policy-served: node_base_desktop.pp:96-101 declares gnome_lock_screen when manage_gnome_screenlock (fixture true) with timeout 5 and grace 0; gnome_lock_screen.pp writes profile user (system-db:local) and idle-delay=uint32 300, lock-enabled=true, lock-delay=uint32 0 then dconf update; the dconf reads through DCONF_PROFILE=user expect exactly those, and the mismatch varies only the profile name, which must lose the system-db and so the values",
+  "purpose covered: On ubuntu2604 (gnome2604 kind, peer for sshport) the checks test the class doing its job: sshd effectively refuses password/root login (sshd -T), the IPv4 firewall_secure policy and SSH whitelist/limit chain and the IPv6 desktop drop policy are loaded, another host reaches SSH on the configured port 2222 and not on 22 (the ruled upstream-defect fix), unattended-upgrades removed and the common packages present, local dirs, desktop-mode APT helpers and root's 02:00 relevant-updates cron, rsyslog forwarding to the log target:6514, the GNOME dconf lock policy served, and the puppet service as the real agent daemon making a clean catalog run. No OS branches in the class's manifest. Left out honestly: the per-user KDE lock and other parameter variants under the accepted_gap row; production declares node_base_desktop nowhere (fleet_class_usage: the desktop fleet uses meaningful_desktop), so log_target/log_target_ip are production-unset; the forwarding check reads the rendered rule, not a received message."
+ ],
+ "review_s": 494.4,
+ "check_file_sha256": "fac28633d8714d4bc79610a2cc031d0c2935a0eb2b9d94fc767414438388f6e1",
+ "content_sha256": "fac28633d8714d4bc79610a2cc031d0c2935a0eb2b9d94fc767414438388f6e1",
+ "reviewer_result": "20261215T090734Z-reviewer",
+ "author_result": "20261215T083141Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "gnome2604",
+   "dest": "p8lab-gnome2604",
+   "boot_id": "bb7d3a87-b37e-49e5-8dc9-9835509a90ed",
+   "snapshot": "P8LAB_GNOME2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "gnome",
+   "boot_id_at_end": "bb7d3a87-b37e-49e5-8dc9-9835509a90ed",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "log_target",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: logs-forwarded-to-the-log-target"
+   ]
+  },
+  {
+   "param": "log_target_ip",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: logs-forwarded-to-the-log-target"
+   ]
+  },
+  {
+   "param": "manage_gnome_screenlock",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: gnome-lock-policy-served"
+   ]
+  },
+  {
+   "param": "ssh_port",
+   "run": "sshport",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: another-host-reaches-ssh-on-the-configured-port"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base log_target",
+   "tool_status": "rendering only",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base log_target_ip",
+   "tool_status": "rendering only",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base manage_gnome_screenlock",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "gnome-lock-policy-served",
+    "observes": "with the fixture's manage_gnome_screenlock true, dconf reads through the user profile return the compiled system-db policy (idle-delay uint32 300, lock-enabled true, lock-delay uint32 0); the mismatch with a nonexistent profile must fail"
+   }
+  },
+  {
+   "item": "param sshport ssh_port",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "another-host-reaches-ssh-on-the-configured-port",
+    "observes": "from the peer, the SSH banner answers on 2222 and nothing on 22: sshd moved and the firewall admits the configured port"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
