@@ -22,7 +22,7 @@ NODECONF=/etc/puppetlabs/puppet/puppet.conf
 PUPPETBIN=/opt/puppetlabs/bin/puppet
 SSLDIR=/var/lib/puppet/ssl
 SWAPFILE=/swapfile
-APT_LOCK_WAIT=600
+APT_LOCK_WAIT=900
 
 ###############################################################################
 # 1) OUTPUT HELPERS
@@ -63,9 +63,13 @@ wait_for_apt () {
     [ "$OS_FAMILY" = "debian" ] || return 0
     local waited=0
     while fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock >/dev/null 2>&1; do
-        if [ "$waited" = "0" ]; then print_warning "apt is busy (another apt run holds its lock); waiting for it..."; fi
+        if [ "$waited" = "0" ]; then
+            print_warning "apt is busy (Ubuntu's own update job holds its lock, usual right after a boot); waiting for it..."
+        elif [ $((waited % 60)) = "0" ]; then
+            print_warning "  still waiting for apt ($((waited / 60)) min so far, at most $((APT_LOCK_WAIT / 60)) min)..."
+        fi
         if [ "$waited" -ge "$APT_LOCK_WAIT" ]; then
-            print_error "apt was still busy after ${APT_LOCK_WAIT} s. Find what holds it with: fuser -v /var/lib/dpkg/lock-frontend"
+            print_error "apt was still busy after $((APT_LOCK_WAIT / 60)) min. Run this installer again in a few minutes (it resumes safely); to see what holds apt: fuser -v /var/lib/dpkg/lock-frontend"
             exit 1
         fi
         sleep 5; waited=$((waited + 5))
@@ -113,7 +117,8 @@ esac
 if [ "${#NODENAME}" -gt 15 ]; then
     print_warning "NODENAME '$NODENAME' is ${#NODENAME} characters long: a node that joins a Samba/AD domain needs 15 or fewer."
 fi
-: > "$LOG"; chmod 0600 "$LOG"
+touch "$LOG"; chmod 0600 "$LOG"
+echo "=== install-puppet-node.sh $* at $(date -Is) ===" >> "$LOG"
 print_status "Installing an OpenVox 8 agent: node $NODENAME, master $MASTER ($PRETTY_NAME$([ "$DESKTOP" = yes ] && echo ', desktop'))"
 
 ###############################################################################
@@ -147,7 +152,13 @@ fi
 
 print_status "Setting the hostname to $NODENAME..."
 run_cmd "hostnamectl set-hostname $NODENAME" "Setting the hostname failed"
-grep -qw "$NODENAME" /etc/hosts || echo "127.0.0.1 ${NODENAME}.${DOMAIN} ${NODENAME}" >> /etc/hosts
+# the node's own name with its domain, so its fqdn is NODENAME.DOMAIN: a cloud image's `127.0.1.1 NODENAME NODENAME` line
+# is rewritten; otherwise a line is added unless the name is already there with its domain
+if grep -q "^127\.0\.1\.1[[:space:]]" /etc/hosts; then
+    run_cmd "sed -i -E 's/^127\.0\.1\.1[[:space:]].*$/127.0.1.1 ${NODENAME}.${DOMAIN} ${NODENAME}/' /etc/hosts" "Setting the node's name in /etc/hosts failed"
+elif ! grep -qw "${NODENAME}.${DOMAIN}" /etc/hosts; then
+    echo "127.0.0.1 ${NODENAME}.${DOMAIN} ${NODENAME}" >> /etc/hosts
+fi
 
 ###############################################################################
 # 5) THE OPENVOX 8 AGENT
@@ -210,9 +221,13 @@ until [ -f "$CERTFILE" ]; do
     $PUPPETBIN ssl bootstrap --waitforcert 0 >> "$LOG" 2>&1
     if [ ! -f "$CERTFILE" ]; then
         if [ "$asked" = "no" ]; then
-            if grep -q "Couldn't connect\|Connection refused\|getaddrinfo\|Name or service not known\|No route to host" "$LOG"; then
-                print_error "The master $MASTER cannot be reached on port 8140. Check its name and the network, then run this again."
-                tail -n 5 "$LOG" >&2
+            if ! getent hosts "$MASTER" >/dev/null; then
+                print_error "This node cannot resolve the master's name $MASTER. Fix DNS (or /etc/hosts) for it, then run this again."
+                exit 1
+            fi
+            if tail -n 20 "$LOG" | grep -q "Couldn't connect\|Connection refused\|No route to host\|timed out\|Failed to open TCP"; then
+                print_error "The master $MASTER ($(getent hosts "$MASTER" | awk '{print $1; exit}')) does not answer on port 8140. Check that its firewall lets this node in, then run this again."
+                tail -n 3 "$LOG" >&2
                 exit 1
             fi
             print_warning "Waiting for the master to sign. On the master, run:  sudo puppetserver ca sign --certname $NODENAME"
@@ -225,12 +240,14 @@ print_status "The certificate is signed."
 
 print_status "Running the agent for the first time (this can take several minutes)..."
 wait_for_apt
-$PUPPETBIN agent --test >> "$LOG" 2>&1
+FIRSTRUN="$(mktemp)"
+$PUPPETBIN agent --test > "$FIRSTRUN" 2>&1
 rc=$?
+cat "$FIRSTRUN" >> "$LOG"
 case "$rc" in
     0|2) print_status "The first agent run finished." ;;
     *)   print_error "The first agent run reported failures (exit $rc). Its errors:"
-         grep -E "^(Error|\S*Error)" "$LOG" | tail -n 15 >&2
+         sed 's/\x1b\[[0-9;]*m//g' "$FIRSTRUN" | grep -E "^(Error|Warning: .*[Ff]ailed)" | tail -n 15 >&2
          print_warning "Fix them on the master, then run: sudo $PUPPETBIN agent --test"
          exit "$rc" ;;
 esac
