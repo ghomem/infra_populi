@@ -4,13 +4,14 @@ round 9 "E. Phase 2 rename": prepared and tested on synthetic fixtures, applied 
 any leftover old name; HQ review of the behaviour suite, ruling 8). Never run here against a real consumer: the
 fleet's repositories and the production master are converted by their owners at the cutover.
 
-  convert_consumers.py convert <dir> [--to <name>] [--dry-run]
+  convert_consumers.py convert <dir> [--to <name>] [--dry-run] [--quiet]
       every text file under <dir> (node definitions of puppet-nodes or meaningful_puppet, Hiera data with its
       automatic parameter keys and values, Hashman's generated user declarations, the operator's params directory):
       each form of the old name becomes the new one's (`puppet_infrastructure::` -> `infra_populi::`,
       `Puppet_infrastructure::` -> `Infra_populi::`, `puppet-infrastructure` -> `infra-populi`, e.g. a localdir path);
       then every file or directory named with the old name is renamed (params files `puppet_infrastructure::x.json`).
-      Prints each changed line and each renamed path.
+      Prints each changed line and each renamed path; with --quiet (production data: Hiera, whose per-node file
+      names are certnames) only the counts, never a line, a value or a name (HQ 2026-12-15 (3), the compile run).
       Then the MySQL rule (HQ 2026-12-15 (3) ruling 1, finding F2): the class that was `mysql_server` up to
       release-0.9.10 is `mariadb_server` from upstream 874f854 on, with the same parameters, and `mysql_server` is now
       a different class (Oracle MySQL). A declaration of `mysql_server` (resource-like, `include`/`require`/`contain`,
@@ -18,7 +19,7 @@ fleet's repositories and the production master are converted by their owners at 
       (`ssl_chain`, `ssl_key`, `ssl_cert`, `base_dir`, `version`; the first four have no default, so a declaration
       without them cannot compile as the new class). An old-API declaration becomes `mariadb_server`, its Hiera keys
       move with it, and so do `Class[...]` references in the files that declared it. Only parameter names are printed.
-  convert_consumers.py check <dir>
+  convert_consumers.py check <dir> [--quiet]
       exit 1 and list every leftover of the old name (content and names) and every old-API `mysql_server` (or one
       that sets parameters of both APIs); exit 0 when none is left.
 
@@ -59,6 +60,14 @@ def renamed(path: Path, new: str) -> Path:
     return path.with_name(name)
 
 
+QUIET = False
+
+
+def say(text: str) -> None:
+    if not QUIET:
+        print(text)
+
+
 def convert(root: Path, new: str, dry: bool) -> int:
     for path in walk(root):  # every collision refused before anything is written
         target = renamed(path, new)
@@ -78,13 +87,13 @@ def convert(root: Path, new: str, dry: bool) -> int:
                 changed += 1
                 for n, (x, y) in enumerate(zip(text.split("\n"), after.split("\n")), 1):
                     if x != y:
-                        print(f"{path.relative_to(root)}:{n}: {x.strip()}  =>  {y.strip()}")
+                        say(f"{path.relative_to(root)}:{n}: {x.strip()}  =>  {y.strip()}")
                 if not dry:
                     path.write_text(after, encoding="utf-8")
     for path in walk(root):
         target = renamed(path, new)
         if target != path:
-            print(f"rename {path.relative_to(root)}  =>  {target.relative_to(root)}")
+            say(f"rename {path.relative_to(root)}  =>  {target.relative_to(root)}")
             changed += 1
             if not dry:
                 path.rename(target)
@@ -220,7 +229,7 @@ def mysql_convert(root: Path, dry: bool) -> int:
             changed += 1
             for n, (x, y) in enumerate(zip(text.split("\n"), after.split("\n")), 1):
                 if x != y:
-                    print(f"{rel}:{n}: mysql_server -> mariadb_server (the old API)")
+                    say(f"{rel}:{n}: mysql_server -> mariadb_server (the old API)")
             if not dry:
                 path.write_text(after, encoding="utf-8")
     return changed
@@ -231,10 +240,12 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     root = Path(argv[1])
+    global QUIET
+    QUIET = "--quiet" in argv
     if argv[0] == "check":
         found = leftovers(root) + mysql_problems(root)
         for line in found:
-            print(line)
+            say(line)
         print(f"CONVERSION CHECK {'FAIL' if found else 'PASS'}: {len(found)} leftover(s) under {root}")
         return 1 if found else 0
     new = argv[argv.index("--to") + 1] if "--to" in argv else module_name.MODULE

@@ -163,3 +163,21 @@ def test_a_root_pw_key_stays_with_a_new_api_declaration(tmp_path):
     assert run("check", str(tmp_path)).returncode == 0
     run("convert", str(tmp_path), "--to", "infra_populi")
     assert (tmp_path / "data" / "common.yaml").read_text() == "infra_populi::mysql_server::root_pw: 'x'\n"
+
+
+def test_quiet_prints_counts_only_never_a_line_a_value_or_a_name(tmp_path):
+    # HQ 2026-12-15 (3), the compile run: production Hiera is converted on the lab master; its per-node files are named
+    # by certname, so neither a line nor a file name may be printed
+    fixtures(tmp_path)
+    (tmp_path / "data" / "nodes").mkdir()
+    (tmp_path / "data" / "nodes" / "p8test-host.example.invalid.yaml").write_text(
+        "puppet_infrastructure::mysql_server::rw_user: 'p8test-value'\n")
+    c = run("check", str(tmp_path), "--quiet")
+    assert c.returncode == 1 and c.stdout.count("\n") == 1 and c.stdout.startswith("CONVERSION CHECK FAIL: ")
+    p = run("convert", str(tmp_path), "--to", "infra_populi", "--quiet")
+    assert p.returncode == 0
+    assert p.stdout.count("\n") == 1 and p.stdout.startswith("changed ")
+    assert "p8test" not in p.stdout.replace(str(tmp_path), "")
+    assert "infra_populi::mariadb_server::rw_user" in (
+        tmp_path / "data" / "nodes" / "p8test-host.example.invalid.yaml").read_text()
+    assert run("check", str(tmp_path), "--quiet").stdout.startswith("CONVERSION CHECK PASS")

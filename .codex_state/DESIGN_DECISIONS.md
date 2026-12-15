@@ -3980,3 +3980,28 @@ needs its own rhel variant, or whether the dependency's set covers it.
     the module's own need. puppetlabs-mysql 17.3.0 sets root's password as a native hash, and without the plugin the
     apply fails on 26.04 (ERROR 1524, platforms/ubuntu2604/results/mysql_server/20261214T061245Z-author). The code
     comment's sentence about upgraded accounts stays true in general and is unchanged. Phase 5 row 20 is unchanged.
+
+## 2026-12-15 — The compile run's preparation (HQ 2026-12-15 (3) item 4): what Salatiel reads and runs
+- **prod_compile_export.sh** (production master, read by Salatiel first, run with sudo): read-only there. It copies
+  into one bundle (tar.gz, mode 0600):
+  - the facts of the nodes that checked in within N days (default 30), with the key and serial facts removed (ssh*,
+    sshfp_*, serialnumber, uuid, dmi, trusted, macaddress*, board/chassis serials and asset tags);
+  - labels.tsv (certname → m001..., in random order; a copy stays beside the bundle, since the map is Salatiel's);
+  - the production environment's hiera.yaml and data directory as they are (eyaml keys not copied; the count of
+    files with ENC[ values is printed);
+  - `puppet module list`;
+  - summary.txt.
+
+  It prints counts only.
+- **fleet_compile_bundle.sh** (the laptop, Salatiel): checks the bundle's members (anything the export does not
+  write is refused, unnamed), then sends it to the lab master through lab_exec.sh, under the lab lock. There it lands
+  in /root/p8-fleet (0700), and the Hiera keys are converted with `convert_consumers.py --quiet`. It prints counts
+  only. `--print-remote` writes the master's script for reading and sends nothing.
+- **convert_consumers.py --quiet** (convert and check): only the summary line. Production Hiera's per-node files are
+  named by certname, so not even a file name is printed.
+- **Not yet built:** the compile runner (the environment, the three fact sets, the redacting filter, the placeholders
+  for Hashman's variables, the labelled table, the teardown). It is built when the bundle is on the master.
+- **Tests:**
+  - test_prod_compile_export (5);
+  - test_fleet_compile_bundle (3: the master-side script run against a temporary root);
+  - test_convert_consumers (the quiet mode).
