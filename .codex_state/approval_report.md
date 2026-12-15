@@ -11,10 +11,10 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - Verified count: user_lock was shown unverified until 2026-11-27 (89 of 90): a later `P8: migrate` commit (3731d97) changed only the tracker, and the order generator took it as the class's migration while the reviewer, by HQ 2026-11-23 ruling 1, judged the one that changed the class (a795d98, PASS); the generator now applies the same ruling.
 - Production machines follow the corrected rule (HQ 2026-11-27 item 6): a conditional include counts only where it is turned on, and a class on one OS family's branch says so.
 - Behaviour (Phase 3): 1 deferred, 3 finding, 86 pass.
-- Behaviour on 26.04 (its own runs and reviews; HQ 2026-12-02 ruling 4): 1 deferred, 2 finding, 2 not-run, 85 pass.
+- Behaviour on 26.04 (its own runs and reviews; HQ 2026-12-02 ruling 4): 1 deferred, 2 finding, 2 not-run, 84 pass, 1 stale.
 - Re-verification after the rename (HQ review of the behaviour suite, ruling 9): 90 rename reviews, 90 PASS, 0 FAIL; re-run by the reviewer: 34 (24 whose node-visible names changed, 10 drawn at random). Of the passes, 1 with a check environment-lifted (HQ 2026-11-29 ruling 1): filesystem_apt.
 - Open rows (outcomes no check probes): 75 in 54 classes.
-- Stand-ins: 7. Local changes: 45 (in 32 classes).
+- Stand-ins: 7. Local changes: 46 (in 32 classes).
 
 ## For Salatiel's decision
 
@@ -69,7 +69,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 - **hello_world_flask** — uninstall, ip_address, port, welcome_msg: uninstalling (uninstall true), another address, port or message — parameter variants no production node uses (the fixture: installed, 127.0.0.1:8080, the test message) — *accepted (Salatiel, 2026-12-01)*
 - **letsencrypt_base** — automate_deployment, renew_cron_hour, renew_cron_minute, deploy_cron_hour, deploy_cron_minute: deployment automation off, other renew and deploy times (automate_deployment, the four cron times) — parameter variants no production node uses (the fixture keeps automation on and the default times) — *accepted (Salatiel, 2026-12-01)*
 - **linux_policies_user** — username, policies: other users or other policy lists — parameter variants no production node uses (the fixture: p8testuser, two no-op lines) — *accepted (Salatiel, 2026-12-01)*
-- **mariadb_server** — custom_mysqld_configs, custom_mariadb_configs, generate_certificates, ro_user, rw_user: custom mysqld or mariadb options, certificates not generated, a single user or none — parameter variants no production node uses (the fixture: generated certificates, both users, no custom options) — *accepted (Salatiel, 2026-12-01)*
+- **mariadb_server** — custom_mysqld_configs, custom_mariadb_configs, generate_certificates, ro_user, rw_user: other custom mysqld or mariadb options, certificates not generated, a single user or none — parameter variants no production node uses (the fixture: generated certificates, both users, no custom options; the datadir variant sets custom_mysqld_configs to move the data directory only) — *accepted (Salatiel, 2026-12-01)*
 - **mount_shares_desktop** — shares: a share with a domain mounts with that domain, and a share with no cifs_version mounts with CIFS 1.0 — share data variants the fixture does not use: its one share has no domain and cifs_version 3.0 (the review of 2026-12-13 named both) — *accepted (Salatiel, 2026-12-14)*
 - **mount_shares_desktop** — symlinks, cache, delay: symlinks to the mounts, and the cache and delay options — parameter variants no production node uses (the fixture keeps the defaults) — *accepted (Salatiel, 2026-12-01)*
 - **mysql_db** — ro_user, ro_pass: a database without a read-only account, and the refusal of a half-given read-only pair — parameter variants no production node uses (the fixture gives both accounts) — *accepted (Salatiel, 2026-12-01)*
@@ -81,7 +81,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 - **nginx_static** — ssl, manage_ssl, static_sslprefix, letsencrypt_certificate, redirect_to_https, redirect_to_www, redirect_default, allow_directory_listing, servers_create, server_default_create, ip_whitelist, adhoc_configs, http_port, https_port, additional_ssl_protocols, additional_ssl_ciphers, base_ssl_protocols_prefix, base_ssl_ciphers_prefix, base_ssl_ciphers_suffix, base_ssl_ecdh_curve: the other parameter values: TLS and its certificates and settings, redirects (to HTTPS, to www, from the default server), directory listing on, an IP whitelist, no servers or no default server, ad hoc configuration, other ports — parameter variants no production node uses on nginx_static (the fixture: plain HTTP with the defaults; nginx_static_domain's set exercises HTTPS and the redirects of the same define) — *accepted (Salatiel, 2026-12-01)*
 - **nginx_static_domain** — redirect_to_www, redirect_default, allow_directory_listing, ip_whitelist, additional_ssl_protocols, additional_ssl_ciphers, servers_create, adhoc_configs, http_port, https_port, base_ssl_protocols_prefix, base_ssl_ciphers_prefix, base_ssl_ciphers_suffix, base_ssl_ecdh_curve: the other parameter values: redirect to www, a redirecting default server, directory listing, an IP whitelist, extra or other base TLS protocols, ciphers and curve, no servers, ad hoc configuration, other ports (plain HTTP of the same define is nginx_static's set) — parameter variants no production node uses (the fixture: no www, no listing, no whitelist, the base TLS settings, the default ports) — *accepted (Salatiel, 2026-12-01)*
 - **node_base** — anti_ddos, apt_surface_list, bad_mark, ciphers, country_whitelist, customize_syslog_mode, custom_ntp, ddos_limit, ddos_limit_per_time_unit, ddos_limit_time_unit, filesystem_security, firewall_secure_extra, forward_iniface, good_mark, host_keys, internal_forward, internal_forward_list, ip_blacklist, ip_filter, ip_whitelist, kex_algorithm, macs, nameservers, ntp_servers, password_authentication, relevant_updates_method, relevant_updates_no_kernel, server_ppa, service_list, ssh_allow_root_login, ssh_port, syslog_mode: the parameters node_base forwards that no production node sets (custom NTP, nameservers, the extra firewall and its options, SSH options, syslog mode, apt and update options, filesystem security) — parameter variants no production node uses on node_base — *accepted (Salatiel, 2026-11-27)*
-- **node_base_desktop** — screenlock_users, screenlock_timeout_minutes, screenlock_grace_seconds, manage_gnome_screenlock, customize_syslog_mode, syslog_mode, apt_surface_list, firewall_strict_purge, firewall_ignore_patterns, password_authentication, ssh_allow_root_login, ssh_port, log_port, log_check_names: the other parameter values: the per-user KDE screen lock and other lock timings, no GNOME lock policy (manage_gnome_screenlock false, the default; the fixture turns it on), a customized syslog mode, a custom surface list, other firewall purge settings, password or root SSH login, another SSH or log port, log name checks — parameter variants no production node uses (the fixture: the log target, and the GNOME lock policy on) — *accepted (Salatiel, 2026-12-01)*
+- **node_base_desktop** — screenlock_users, screenlock_timeout_minutes, screenlock_grace_seconds, manage_gnome_screenlock, customize_syslog_mode, syslog_mode, apt_surface_list, firewall_strict_purge, firewall_ignore_patterns, password_authentication, ssh_allow_root_login, log_port, log_check_names: the other parameter values: the per-user KDE screen lock and other lock timings, no GNOME lock policy (manage_gnome_screenlock false, the default; the fixture turns it on), a customized syslog mode, a custom surface list, other firewall purge settings, password or root SSH login, another SSH or log port, log name checks — parameter variants no production node uses (the fixture: the log target, and the GNOME lock policy on) — *accepted (Salatiel, 2026-12-01)*
 - **openvpn_server** — force_ifupdown: force_ifupdown true — a parameter variant no production node uses (the fixture keeps the default, false) — *accepted (Salatiel, 2026-11-27)*
 - **postfix_smtp_base** — extra_sec, dh_params_bits, letsencrypt_certificate: the extra_sec hardening (protocols, ciphers, a generated DH group) and Let's Encrypt-shaped certificates — parameter variants no production node uses (the fixture sets extra_sec and letsencrypt_certificate false) — *accepted (Salatiel, 2026-12-01)*
 - **rsyslog_client** — failover: the auth.log ruleset's own failover action takes over while the first target is suspended, and the failover is reached under check_names — both paths need a failover target, which no production node sets: the failover run has forward_auth_log false, and the options run names check_names with a dead documentation failover address. Accepted by Salatiel (HQ 2026-12-03 ruling 3), no round 4. Lead for Phase 5, not observed: under x509/name the legacy $ActionSendStreamDriverPermittedPeer <target> (:17) stays in force for the legacy failover action (:23), so a failover whose certificate names only itself may be refused — *accepted (Salatiel, 2026-12-03)*
@@ -108,7 +108,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 
 ### Open escalations
 
-- none
+- escalations/mariadb_server.datadir-2604.md: OPEN — mariadb_server: a moved data directory on Ubuntu 26.04 needs an AppArmor rule (HQ 2026-12-15 (3) ruling 2, F3)
 
 ## One row per class
 
@@ -147,7 +147,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | letsencrypt_certificate | 0 | ubuntu | deferred | deferred | 0 | 0 | yes |  |  |
 | linux_policies_common | 0 | ubuntu | pass | pass | 3 | 1 |  |  |  |
 | linux_policies_user | 0 | kubuntu | pass | pass | 4 | 1 |  |  | #38 |
-| mariadb_server | 0 | ubuntu + ubuntu2 | pass | pass | 7 | 2 |  |  | #46 |
+| mariadb_server | 0 | ubuntu + ubuntu2 | pass | stale | 8 | 2 |  |  | #46, #47 |
 | mount_shares_desktop | 0 | gnome + ubuntu2 | pass | pass | 3 | 3 |  |  |  |
 | mysql_db | 0 | ubuntu + ubuntu2 | pass | pass | 5 | 1 |  |  |  |
 | mysql_server | 1 | ubuntu | pass | pass | 5 | 0 |  |  | #44, #45 |
@@ -162,7 +162,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | nginx_static | 0 | ubuntu | pass | pass | 3 | 1 |  |  |  |
 | nginx_static_domain | 1 | ubuntu | pass | pass | 6 | 2 |  |  |  |
 | node_base | 58 | ubuntu | pass | pass | 12 | 1 |  |  | #30 |
-| node_base_desktop | 0 | gnome | pass | pass | 11 | 1 |  |  |  |
+| node_base_desktop | 0 | gnome + ubuntu2 | pass | pass | 12 | 1 |  |  |  |
 | node_base_domain_desktop | 0 | ubuntu | pass | pass | 7 | 0 |  |  | #34 |
 | openvpn_domain | 0 | ubuntu + dc | pass | pass | 6 | 0 | yes |  | #17, #32 |
 | openvpn_nm_connection | 0 | gnome + ubuntu2 | pass | pass | 4 | 1 | yes |  | #39 |
@@ -709,7 +709,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 
 - **Purpose:** Runs a MariaDB server whose root account is local only, with up to two users (read/write and read-only) that log in from any host with ed25519 passwords and only over TLS, using certificates the class generates from Hiera's subject data.
 - **Behaviour:** pass; node ubuntu, peer ubuntu2; production machines: 0.
-- **Behaviour on 26.04:** pass
+- **Behaviour on 26.04:** stale — the check file changed after its review
 - **Tracker:** `[from: 874f854; upstream defect fixed: certificate generation guarded by its post-condition]`
 - **Proven:**
   - MariaDB runs with the class's TLS files, required secure transport, the ed25519 plugin and a bind on every address (`mariadb-server-installed-and-running`, `server-runs-the-override-options`, `ed25519-plugin-active`, `insecure-transport-refused`)
@@ -719,10 +719,11 @@ What remains untested, and why: each open row (an outcome no check probes) under
   - the rw and ro users exist for any host with ed25519 and required TLS; they log in over TLS, rw with every privilege, ro read-only (it reads tables and view definitions and cannot write); each may pass its own privileges on (GRANT OPTION) (`the-users-are-ed25519-and-require-tls`, `the-users-log-in-with-their-grants`, `the-grants-take-effect`)
   - another host logs in over the network with TLS, and without TLS is refused (`another-host-logs-in-over-tls`)
   - the class initialises the data directory /var/lib/mysql only when it holds no database (no subdirectory but lost+found), and the server then serves from it; a database already there is left as it is (`the-data-directory-is-initialised-and-served`, `an-existing-database-is-left-intact`)
+  - a data directory moved by custom_mysqld_configs (its datadir option) is the one the class initialises when it holds no database, and the server then serves from it (`a-moved-data-directory-is-initialised-and-served`)
 - **Open rows:**
   - on Ubuntu 18.04 the client package for ed25519 logins is libmariadbclient18 (every other release takes libmariadb3, shown in effect by the-users-log-in-with-their-grants) — why: no lab node runs Ubuntu 18.04; the planned kind ubuntu1804 is an inventory entry, not built (HQ 2026-12-12 ruling 5) — lifted by: ubuntu1804
-  - custom mysqld or mariadb options, certificates not generated, a single user or none — why: parameter variants no production node uses (the fixture: generated certificates, both users, no custom options) — accepted gap (production does not use custom_mysqld_configs, custom_mariadb_configs, generate_certificates, ro_user, rw_user)
-- **Local changes:** #46: manifests/mariadb_server.pp (after baseline :176): on the Debian family an exec initialises /var/lib/mysql as the mysql user (`systemctl stop mariadb;
+  - other custom mysqld or mariadb options, certificates not generated, a single user or none — why: parameter variants no production node uses (the fixture: generated certificates, both users, no custom options; the datadir variant sets custom_mysqld_configs to move the data directory only) — accepted gap (production does not use custom_mysqld_configs, custom_mariadb_configs, generate_certificates, ro_user, rw_user)
+- **Local changes:** #46: manifests/mariadb_server.pp (after baseline :176): on the Debian family an exec initialises /var/lib/mysql as the mysql user (`systemctl stop mariadb;; #47: manifests/mariadb_server.pp (#46's exec, after baseline :176): the data directory it initialises, guards and orders itself before is `$datadir = $mysql::server::_options['mysqld']['datadir']`, the directory the merged options give and the title puppetlabs-mysql 17.3.0's installdb gives its Mysql_datadir (installdb.pp:12, 40), in place of the literal /var/lib/mysql;
 
 ### mount_shares_desktop
 
@@ -960,12 +961,13 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### node_base_desktop
 
 - **Purpose:** The base profile of a desktop: the common packages without unattended upgrades, SSH hardened, the firewall with IPv6 input and forwarding dropped, desktop APT helpers with a nightly relevant-updates job, logs shipped to the central log server, the GNOME and per-user KDE screen lock policies, and the Puppet agent running as a daemon.
-- **Behaviour:** pass; node gnome; production machines: 0.
+- **Behaviour:** pass; node gnome, peer ubuntu2; production machines: 0.
 - **Behaviour on 26.04:** pass
-- **Tracker:** `[from: release-0.9.10]`
+- **Tracker:** `[from: release-0.9.10; upstream defect fixed: ssh_port passed to the firewall]`
 - **Proven:**
   - SSH is hardened with no password or root login, and unattended upgrades are removed (`ssh-hardened-without-password-or-root-login`, `unattended-upgrades-removed`)
   - the common packages are present, iptables-persistent among them, and supervisor and cloud-init absent (packages_base) (`the-common-packages`)
+  - with ssh_port set, sshd listens on that port and the firewall's SSH rules follow it, so another host reaches SSH there (an upstream defect, release-0.9.10 passed the port to ssh_secure only and the firewall kept 22) (`another-host-reaches-ssh-on-the-configured-port`)
   - the IPv4 firewall is firewall_secure's (INPUT and FORWARD dropped by default, the SSH whitelist and limit) (`the-ipv4-firewall-is-firewall-secure`)
   - the local directories are in place (filesystem_base_desktop) (`the-local-directories-are-in-place`)
   - the APT helpers are in desktop mode (the desktop surface list, the desktop link) and the relevant-updates script exists (`the-apt-helpers-are-in-desktop-mode`)
@@ -976,7 +978,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
   - the puppet service is enabled and running (`puppet-service-enabled-and-running`)
   - the puppet agent daemon makes a clean catalog run once it is started (`the-agent-daemon-runs-the-catalog`)
 - **Open rows:**
-  - the other parameter values: the per-user KDE screen lock and other lock timings, no GNOME lock policy (manage_gnome_screenlock false, the default; the fixture turns it on), a customized syslog mode, a custom surface list, other firewall purge settings, password or root SSH login, another SSH or log port, log name checks — why: parameter variants no production node uses (the fixture: the log target, and the GNOME lock policy on) — accepted gap (production does not use screenlock_users, screenlock_timeout_minutes, screenlock_grace_seconds, manage_gnome_screenlock, customize_syslog_mode, syslog_mode, apt_surface_list, firewall_strict_purge, firewall_ignore_patterns, password_authentication, ssh_allow_root_login, ssh_port, log_port, log_check_names)
+  - the other parameter values: the per-user KDE screen lock and other lock timings, no GNOME lock policy (manage_gnome_screenlock false, the default; the fixture turns it on), a customized syslog mode, a custom surface list, other firewall purge settings, password or root SSH login, another SSH or log port, log name checks — why: parameter variants no production node uses (the fixture: the log target, and the GNOME lock policy on) — accepted gap (production does not use screenlock_users, screenlock_timeout_minutes, screenlock_grace_seconds, manage_gnome_screenlock, customize_syslog_mode, syslog_mode, apt_surface_list, firewall_strict_purge, firewall_ignore_patterns, password_authentication, ssh_allow_root_login, log_port, log_check_names)
 
 ### node_base_domain_desktop
 
