@@ -10,11 +10,11 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - Done classes: 90 (90 verified by the Phase 1 reviewer). Owner-validated: postfix_smtp_base_config_file. Retired: nginx_proxy_smtp_auth_ppa. Blocked: none.
 - Verified count: user_lock was shown unverified until 2026-11-27 (89 of 90): a later `P8: migrate` commit (3731d97) changed only the tracker, and the order generator took it as the class's migration while the reviewer, by HQ 2026-11-23 ruling 1, judged the one that changed the class (a795d98, PASS); the generator now applies the same ruling.
 - Production machines follow the corrected rule (HQ 2026-11-27 item 6): a conditional include counts only where it is turned on, and a class on one OS family's branch says so.
-- Behaviour (Phase 3): 1 deferred, 2 finding, 72 pass, 15 stale.
-- Behaviour on 26.04 (its own runs and reviews; HQ 2026-12-02 ruling 4): 1 deferred, 2 finding, 2 not-run, 69 pass, 16 stale.
+- Behaviour (Phase 3): 1 deferred, 2 finding, 73 pass, 14 stale.
+- Behaviour on 26.04 (its own runs and reviews; HQ 2026-12-02 ruling 4): 1 deferred, 2 finding, 2 not-run, 70 pass, 15 stale.
 - Re-verification after the rename (HQ review of the behaviour suite, ruling 9): 90 rename reviews, 90 PASS, 0 FAIL; re-run by the reviewer: 34 (24 whose node-visible names changed, 10 drawn at random). Of the passes, 1 with a check environment-lifted (HQ 2026-11-29 ruling 1): filesystem_apt.
 - Open rows (outcomes no check probes): 75 in 54 classes.
-- Stand-ins: 7. Local changes: 46 (in 32 classes).
+- Stand-ins: 7. Local changes: 47 (in 32 classes).
 
 ## For Salatiel's decision
 
@@ -41,7 +41,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 
 - **Salatiel's acceptance (parameter variants production does not use):** accepted (28)
 - **a runner capability (clock, desktop sessions and input, per-variant fixtures and events, compile refusals, long actions):** a clock-controlled cron trigger inside a phase3 run (4); a Hiera variant per run (phase3.py variants vary the node kind and the class's params fixture) (3); a variant run whose expected outcome is a compile refusal (2); a wall-clock trigger in phase3.py runs (waiting for, or shifting, the node's time) (2); a GNOME desktop session in phase3 runs (1); a check action longer than 900 s, or a held agent run, inside a phase3 run (1); a desktop session in a variant run (a set's variants on a desktop kind) (1); a node fixture user for this define, logged in to Plasma by the runner, with the script run inside that session (its secret agent and wallet) (1); a suspend and resume of the class's node inside a phase3 run (1); a variant run whose gate allows the run-2 events a parameter makes by design (1); an expected run-2 event per variant run (expected_run2_events is per class in the plan) (1); input injection into the node's desktop session inside a phase3 run (1); more than one params or Hiera fixture per set (1)
-- **a node kind or network the lab does not have:** a node kind whose kernel passes a 127.0.0.0/8 destination from another interface to INPUT (2); a KDE session on the class's plan node (the same behaviour is checked through the define in user_kde_lock_screen's set on kubuntu) (1); a RHEL 8 node kind in nodes.yml (1); a Zentyal/Samba AD domain controller node with Zentyal's user scripts (1); a frame path that reaches INPUT with a 127.0.0.0/8 destination on a non-loopback interface (route_localnet 1 did not suffice) (1); a lab node with a global (2000::/3) IPv6 address and IPv6 internet (1); a lab node with an sshd older than 9.2 (1); a monitoring-server node running Naemon + Thruk from the monitoring repository (1); a node kind where fragments reach the filter table unreassembled (Phase 5 backlog #8) (1); an OpenSSH older than 7.5 in the lab (1); an agent without the aio_agent_version fact (the pre-AIO puppet packages) (1); xt_geoip with a GeoIP database on a lab node (1)
+- **a node kind or network the lab does not have:** a node kind whose kernel passes a 127.0.0.0/8 destination from another interface to INPUT (2); a KDE session on the class's plan node (the same behaviour is checked through the define in user_kde_lock_screen's set on kubuntu) (1); a RHEL 8 node kind in nodes.yml (1); a Zentyal/Samba AD domain controller node with Zentyal's user scripts (1); a frame path that reaches INPUT with a 127.0.0.0/8 destination on a non-loopback interface (route_localnet 1 did not suffice) (1); a lab node kind whose agent has plugin sync off (pluginsync = false), so it lacks the module's facts (1); a lab node with a global (2000::/3) IPv6 address and IPv6 internet (1); a lab node with an sshd older than 9.2 (1); a monitoring-server node running Naemon + Thruk from the monitoring repository (1); a node kind where fragments reach the filter table unreassembled (Phase 5 backlog #8) (1); an OpenSSH older than 7.5 in the lab (1); xt_geoip with a GeoIP database on a lab node (1)
 - **composing classes in one run:** a phase3 set compiled against a site manifest on a master-role node (the master's generated 97_integrity.pp in the agent's catalog) (2); hashman_web composed with hashman_base on the class's node (1); nginx composed with letsencrypt_base on the class's node (1); running each composed class's checks inside network_vpn's own run (a set holds its own class's checks) (1)
 - **a lab service stand-in (ACME, DNS API, git server, mail routing):** a lab DNS zone with an MX record for a fixture domain pointing at a peer (1); an ACME test endpoint and a DNS provider API stand-in in the lab (1); an ACME test endpoint in the lab (as for letsencrypt_certificate's stand-in) (1); an https git server in the lab that asks for a token (1)
 - **a change in the class itself:** an implementation of a client_max_body_size above the loopback socket buffers in the class (its 1m default keeps every request body within them) (1); an implementation of client_isolation in the class (the class's own warning: still to be implemented) (1)
@@ -176,7 +176,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | puppet_commush | 2 | ubuntu | pass | pass | 4 | 1 |  |  |  |
 | puppet_reports_cleanup | 1 | ubuntu | pass | pass | 2 | 1 |  |  |  |
 | rsyslog_apparmor_exception | 1 | ubuntu | pass | pass | 3 | 0 |  |  |  |
-| rsyslog_base | 77 | ubuntu | stale | stale | 8 | 1 |  |  | #1, #23 |
+| rsyslog_base | 77 | ubuntu | pass | pass | 8 | 1 |  |  | #1, #23, #48 |
 | rsyslog_client | 76 | ubuntu + ubuntu2 | stale | stale | 11 | 1 |  |  | #22 |
 | rsyslog_server | 1 | ubuntu | pass | pass | 6 | 1 |  |  |  |
 | sftp_only | 0 | ubuntu | pass | pass | 4 | 0 |  |  |  |
@@ -1192,12 +1192,12 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### rsyslog_base
 
 - **Purpose:** The shared rsyslog setup of log servers and clients: rsyslog with its GnuTLS driver installed and running, and the node's Puppet CA, certificate and key copied where rsyslog (which drops to the syslog user) can read them for TLS; rsyslog is kept running and is restarted when its TLS material changes.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 77.
-- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
+- **Behaviour:** pass; node ubuntu; production machines: 77.
+- **Behaviour on 26.04:** pass — rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - rsyslog and its GnuTLS driver are installed, and rsyslog runs and starts at boot (`rsyslog-and-its-tls-driver-are-installed-and-running`)
-  - with no ssldir_override, the node's Puppet CA, certificate and key are copied for rsyslog from the agent's own ssldir (an AIO agent's /etc/puppetlabs/puppet/ssl, local change #23), byte for byte, and form a valid identity (`the-tls-files-are-the-nodes-puppet-identity`, `the-catalog-copies-from-the-agents-ssldir`, `on-redhat-a-syslog-account-with-ids-0-exists`)
+  - with no ssldir_override, the node's Puppet CA, certificate and key are copied for rsyslog from the agent's own ssldir, as the agent reports it (local change #48: whatever its puppet.conf sets, the site installer's /var/lib/puppet/ssl or OpenVox's default), byte for byte, and form a valid identity (`the-tls-files-are-the-nodes-puppet-identity`, `the-catalog-copies-from-the-agents-ssldir`, `on-redhat-a-syslog-account-with-ids-0-exists`)
   - with ssldir_override, the copies come from the directory given (`the-catalog-copies-from-the-override`)
   - the user rsyslog drops to (syslog) can read the key, and other users cannot (`rsyslog-can-read-the-key-as-the-user-it-runs-as`)
   - a stopped rsyslog runs again after the next agent run (`rsyslog-is-stopped`, `the-next-agent-run-starts-rsyslog-again`)
@@ -1205,8 +1205,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
   - a change to a TLS file (a renewed certificate) restarts rsyslog once at the next agent run (`a-tls-file-changes`, `the-agent-run-restores-the-file-and-restarts-rsyslog-once`)
   - on RedHat, a syslog user and group (uid/gid 0) exist for the copied files' ownership (`on-redhat-a-syslog-account-with-ids-0-exists`)
 - **Open rows:**
-  - on an agent without the aio_agent_version fact (the pre-AIO packages), the copies come from /var/lib/puppet/ssl — why: every lab agent is an AIO agent, and so is the production agent read on the laptop (puppet-agent 5.5.22); no lab node kind runs the pre-AIO packages — lifted by: capability: an agent without the aio_agent_version fact (the pre-AIO puppet packages)
-- **Local changes:** #1: `subscribe => File['/etc/rsyslog.d/tls']` becomes a subscribe to the directory and the three TLS files, ca.pem, `${certname}.pem` and `${certname}.key` (rsyslog_base.pp:79 at the baseline);; #23: rsyslog_base.pp:33-42 (`$ssldir`, with a 2-line comment, baseline :32-35): with no `ssldir_override`, an agent with the `aio_agent_version` fact (puppet-agent 4 and later, OpenVox) copies its TLS files from /etc/puppetlabs/puppet/ssl, its own ssldir;
+  - an agent that does not report its ssldir (no infra_populi_agent fact: pluginsync off) gets no assumed directory: the class fails, naming ssldir_override (local change #48) — why: every lab agent syncs the module's plugins, so every lab agent reports the fact; an agent that does not is not part of any lab node kind — lifted by: capability: a lab node kind whose agent has plugin sync off (pluginsync = false), so it lacks the module's facts
+- **Local changes:** #1: `subscribe => File['/etc/rsyslog.d/tls']` becomes a subscribe to the directory and the three TLS files, ca.pem, `${certname}.pem` and `${certname}.key` (rsyslog_base.pp:79 at the baseline);; #23: rsyslog_base.pp:33-42 (`$ssldir`, with a 2-line comment, baseline :32-35): with no `ssldir_override`, an agent with the `aio_agent_version` fact (puppet-agent 4 and later, OpenVox) copies its TLS files from /etc/puppetlabs/puppet/ssl, its own ssldir;; #48: manifests/rsyslog_base.pp (#23's `$ssldir`, baseline :32-35): with no `ssldir_override` the TLS files come from the ssldir the agent itself reports, `$facts.dig('infra_populi_agent', 'ssldir')`, the module fact lib/facter/infra_populi_agent.rb resolved inside the agent's run from its own settings;
 
 ### rsyslog_client
 

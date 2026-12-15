@@ -4129,3 +4129,32 @@ needs its own rhel variant, or whether the dependency's set covers it.
   - All validate. Their reviews are stale until they run on the new baselines (the item 9 list).
   - rsyslog_base keeps its #23 expectation until item 7's change.
 - **Tests:** test_harness_gate and test_record_green's fake ssh stubs follow the new commands (78 passed).
+
+## 2026-12-15 — Items 6 and 7: the foolproofing passes, installer-built baselines, the agent-path sweep; stopped for HQ
+- **Foolproofing:** five passes by fresh agents given only the page draft and the script, on stock Ubuntu 24.04.5 and
+  26.04.1 cloud images (planned kinds inst2404 and inst2604; STOCK_v2 carries the lab master's name in cloud-init's hosts
+  template, standing in for production DNS).
+  - Passes 1-3 found script and page defects, each fixed and pushed.
+  - Pass 4 found minor points only, all fixed.
+  - Pass 5 was clean on both releases.
+  - Desktops and RHEL had no stock image. Their path ran in the baseline rebuilds, which found that Ubuntu 24.04
+    desktops have no curl: the page gives desktops `wget`.
+- **Baselines:** eight kinds were rebuilt with the installer at their tested agent versions (nodes.yml). The main 24.04
+  node is prepared for P8NODE_BASELINE_GREEN_v7, whose snapshot is Salatiel's. The static resolv.conf is dropped there
+  (HQ 2026-12-14 (2) ruling 3).
+  - The installer's secure_path edit stays on every rebuilt kind, as production's installer makes it. That point is put
+    to HQ.
+  - dc and the Puppet-server kinds are not rebuilt.
+- **The sweep:**
+  - **#48 (rsyslog_base):** the agent's own ssldir from the module fact infra_populi_agent.
+    - Before: APPLY_FAILED on the installer-built 26.04 node (F1 reproduced).
+    - After: ALL_PASS on 26.04, 24.04 and RHEL 9.
+    - Reviews: PASS (Phase 1 on round 3, both FAILs on the row's wording; Phase 3 on both platforms).
+  - **The lab tools and 15 sets:** read the agent's settings.
+  - **The ssldir-copy fixture:** copies the agent's own ssldir.
+  - **The hashman example:** asks for its lock; measured before and after.
+  - **The MCollective orphans:** retired. They landed in 2f9cd024 under row #48's message (a background commit took
+    them while they were staged; 9da9814b records it).
+- **New escalations:** mariadb_server.datadir-2604.md (F3 on 26.04, AppArmor) and filesystem_base.locale-reboot.md
+  (found by the passes).
+- **Report:** escalations/hq-2026-12-15-3-leg1-report.md, with the sweep table, the re-run list and FOR SALATIEL.

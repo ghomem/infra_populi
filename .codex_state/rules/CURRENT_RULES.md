@@ -2,7 +2,10 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-195 entries; 6 marked superseded (in whole or part); newest first.
+196 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-15 — Items 6 and 7: the foolproofing passes, installer-built baselines, the agent-path sweep; stopped for HQ
+- (no numbered/Rule/Decision lines; read the entry)
 
 ## 2026-12-15 — The lab reads the agent's own paths (HQ 2026-12-15 (3) items 6 and 7: installer-built baselines)
 - (no numbered/Rule/Decision lines; read the entry)
