@@ -1,0 +1,83 @@
+{
+ "class": "rsyslog_base",
+ "at": "20261215T161038Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-tls-files-are-the-nodes-puppet-identity: baseline rsyslog_base.pp:49-71 declares ca.pem, <certname>.pem and <certname>.key copied from ${ssldir}/certs and private_keys, owner/group syslog, modes 0644/0644/0600; the probe cmp's each copy against the agent's own ssldir (p8_agent, puppet config print, independent of the fact the code reads; on this installer-built node /var/lib/puppet/ssl), stats owner and mode (directory 755 per :41-47) and verifies the certificate against the copied CA; the mismatch swaps only the CA for the system bundle, which did not sign the node's certificate, so the verdict must change (it failed as required)",
+  "rsyslog-is-stopped: baseline :75-80 ensure => running; the action stops syslog.socket and rsyslog exactly as mutates declares, and the read-only effect (systemctl is-active -> inactive, rc 3) shows the action's result, not its output; setup for the-next-agent-run-starts-rsyslog-again, which passed (active after the node's agent run)",
+  "the-agent-run-restores-the-file-and-restarts-rsyslog-once: baseline :49-55 sources ca.pem from ${ssldir}/certs/ca.pem and :73 comments that rsyslog is reloaded whenever the TLS files change (baseline subscribes only the directory; the file subscription is local change #1, HQ batch-10 ruling 5, cited in the outcome); the effect cmp's the copy against the agent's ssldir CA (restored), compares the main PID with the one noted before the drift and counts exactly one 'Started rsyslog.service' after the noted journal cursor; read-only, it shows the agent run's result",
+  "purpose covered: Purpose (rsyslog + GnuTLS installed and running, the node's Puppet CA/cert/key copied readable for the syslog user, restarts on TLS changes) matches the baseline header comments and code. On 26.04 (installer-built node, ssldir /var/lib/puppet/ssl) my reviewer run 20261215T160631Z is ALL_PASS: packages, the gtls driver, active and enabled; the copies are the agent's own identity byte for byte with the right owner/modes and verify; the catalog sources come from the agent-reported ssldir (local change #48); rsyslog drops to syslog (PrivDropToUser) and syslog can load the key while nobody cannot (openssl pkey under runuser, not /usr/bin/test, so the 26.04 rust-coreutils hazard does not apply); a stopped rsyslog is started by the next agent run; a directory mode drift and a CA file change are each restored and restart rsyslog (once for the file). Override variant: the-catalog-copies-from-the-override shows the files really come from the given directory (marker line). Left out on this platform: the RedHat syslog user/group arm and the rhel variant (rhel9 is not mapped by ubuntu2604: not run here, not counted as passing). The uncovered row (an agent not reporting its ssldir fails naming ssldir_override) is honest: its evidence shows pluginsync true on both lab node kinds, and the module's synced lib persists in the agent's vardir, so no lab node kind lacks the fact; lifted by a capability, not an active node kind."
+ ],
+ "review_s": 247.2,
+ "check_file_sha256": "4812cec9add7d2480c162ce3aa151a08b1b5bae7270058927727f43fb7396d5f",
+ "content_sha256": "4812cec9add7d2480c162ce3aa151a08b1b5bae7270058927727f43fb7396d5f",
+ "reviewer_result": "20261215T160631Z-reviewer",
+ "author_result": "20261215T145042Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "649edda5-228e-4e98-b483-6098269d7cd1",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "649edda5-228e-4e98-b483-6098269d7cd1",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/rsyslog_base.pp",
+   "lines": "16-28",
+   "arm": "if $facts['os']['family'] == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "ssldir_override",
+   "run": "override",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: the-catalog-copies-from-the-override"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/rsyslog_base.pp:16-28",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "param override ssldir_override",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-catalog-copies-from-the-override",
+    "observes": "on the 26.04 node with ssldir_override /var/tmp/p8test-ssldir, the agent's cached catalog sources the three TLS files from that path, and the deployed /etc/rsyslog.d/tls/ca.pem ends with the override copy's marker line and all three are byte-equal to the override copy (the files really came from the override directory), the certificate verifying against the copied CA"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
