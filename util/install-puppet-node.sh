@@ -73,11 +73,12 @@ run_cmd () {
 wait_for_apt () {
     [ "$OS_FAMILY" = "debian" ] || return 0
     local unit
-    for unit in apt-daily.service apt-daily-upgrade.service; do
-        # a oneshot unit reads "activating" for as long as it runs, never "active"
-        if systemctl is-active "$unit" 2>/dev/null | grep -qE '^(active|activating)$'; then
-            print_warning "Stopping Ubuntu's background apt job $unit (it holds apt's lock; it runs again on its own schedule)..."
-            systemctl stop "$unit" >> "$LOG" 2>&1 || true
+    for unit in apt-daily apt-daily-upgrade; do
+        # a oneshot unit reads "activating" for as long as it runs, never "active"; its timer would start it again, so
+        # the timer is stopped too, until the next boot (both stay enabled)
+        if systemctl is-active "$unit.service" 2>/dev/null | grep -qE '^(active|activating)$'; then
+            print_warning "Pausing Ubuntu's background apt job $unit until the next boot (it holds apt's lock)..."
+            systemctl stop "$unit.timer" "$unit.service" >> "$LOG" 2>&1 || true
         fi
     done
     local waited=0
@@ -88,7 +89,7 @@ wait_for_apt () {
             print_warning "  still waiting for apt ($((waited / 60)) min so far, at most $((APT_LOCK_WAIT / 60)) min)..."
         fi
         if [ "$waited" -ge "$APT_LOCK_WAIT" ]; then
-            print_error "apt was still busy after $((APT_LOCK_WAIT / 60)) min. Run this installer again in a few minutes (it resumes safely); to see what holds apt: fuser -v /var/lib/dpkg/lock-frontend"
+            print_error "apt was still busy after $((APT_LOCK_WAIT / 60)) min. Run this installer again in a few minutes (it resumes safely); to see what holds apt: sudo fuser -v /var/lib/dpkg/lock-frontend"
             exit 1
         fi
         sleep 5; waited=$((waited + 5))
@@ -258,7 +259,7 @@ until [ -f "$CERTFILE" ]; do
                 exit 1
             fi
             # the request's own line (the same output also prints the CA's CRL fingerprint, which must not be taken)
-            FP="$(cat "$BOOTSTRAP" "$LOG" 2>/dev/null | grep -m1 "Certificate Request fingerprint" | grep -oE '([0-9A-F]{2}:){31}[0-9A-F]{2}')"
+            FP="$(grep -m1 "Certificate Request fingerprint" "$BOOTSTRAP" 2>/dev/null | grep -oE '([0-9A-F]{2}:){31}[0-9A-F]{2}')"
             print_warning "Waiting for the master to sign. Keep this running. On the master, run:  sudo puppetserver ca sign --certname $NODENAME"
             [ -z "$FP" ] || print_warning "(the request's fingerprint, to compare with 'sudo puppetserver ca list' on the master: $FP)"
             asked=yes
@@ -271,8 +272,13 @@ print_status "The certificate is signed."
 print_status "Running the agent for the first time (this can take several minutes)..."
 wait_for_apt
 FIRSTRUN="$(mktemp)"
-$PUPPETBIN agent --test > "$FIRSTRUN" 2>&1
-rc=$?
+$PUPPETBIN agent --test > "$FIRSTRUN" 2>&1 &
+pid=$! waited=0
+while kill -0 "$pid" 2>/dev/null; do
+    sleep 5; waited=$((waited + 5))
+    [ $((waited % 60)) = "0" ] && echo "  ... still running ($((waited / 60)) min)"
+done
+wait "$pid"; rc=$?
 cat "$FIRSTRUN" >> "$LOG"
 case "$rc" in
     0|2) print_status "The first agent run finished (exit $rc: $([ "$rc" = 2 ] && echo 'it applied changes' || echo 'nothing to change'); $(sed 's/\x1b\[[0-9;]*m//g' "$FIRSTRUN" | grep -c '^Warning:') warning(s), see $LOG)." ;;
