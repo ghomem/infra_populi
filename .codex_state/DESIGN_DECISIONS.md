@@ -4158,3 +4158,30 @@ needs its own rhel variant, or whether the dependency's set covers it.
 - **New escalations:** mariadb_server.datadir-2604.md (F3 on 26.04, AppArmor) and filesystem_base.locale-reboot.md
   (found by the passes).
 - **Report:** escalations/hq-2026-12-15-3-leg1-report.md, with the sweep table, the re-run list and FOR SALATIEL.
+
+## 2026-12-15 — HQ 2026-12-15 (5): rulings on the leg-1 report, and leg 2
+Salatiel took P8NODE_BASELINE_GREEN_v7 (UUID 3c2295a5-ff0e-4884-90a9-1e26a84fc819, checked in VirtualBox's list).
+- **Item 1:** the inventory's ubuntu kind points at v7 (nodes.yml, revert_node.sh's header, CLAUDE.md, the tool tests'
+  fakes). v7 is v6 with its agent reinstalled by util/install-puppet-node.sh (ssldir /var/lib/puppet/ssl), the
+  installer's sudo secure_path edit and systemd-resolved's stub resolv.conf.
+- **Item 2:** Salatiel authorises the advisor to run the compile bundle's install step: start the master only, then
+  `fleet_compile_bundle.sh ~/p8-bundle/infra_populi-compile-bundle.tar.gz`. The bundle and ~/p8-bundle/labels.tsv are
+  never read on the laptop. The compile runs with three fact sets, results by label only, under COMPILE RESULTS; the data
+  is then removed from the master and the removal confirmed. No wait for HQ.
+- **Item 3:** prod_compile_export.sh hands its output directory to the caller (it was root's, mode 0700), with a test.
+- **Item 4:** filesystem_base's locale is fixed under policy B. The check: after a real reboot on 24.04 and 26.04 the
+  configured locale is in effect and the next agent run changes nothing. Preferred form: no release condition (writing
+  through the link) if it passes; else a condition that leaves releases before 24.04 as they are. A documentation-list
+  row: a defect production has today.
+- **Item 5:** F3 on 26.04: mariadb_server writes its own AppArmor rule for a moved data directory, as mysql_server does.
+  One correction round; if it does not pass, a documented limit instead.
+- **Item 6:** the installer keeps the sudo secure_path edit (production's convention). This replaces HQ 2026-12-14 (2)
+  ruling 3 on that edit; the resolv.conf part of that ruling stands. The export tests may use the laptop agent's Ruby
+  and skip cleanly when it is absent.
+- **Item 7:** re-run now the 14 changed sets and mariadb_server on 26.04, on the new baselines. The full pass on
+  installer-built baselines is the last step of this stage.
+- **Item 8 (leg 2):** util/install-puppet-master.sh as proposed (the Puppetfile at the repository root, the common.yaml
+  template) with its page draft; a foolproofing rehearsal on a stock 26.04 cloud image (a master built, one
+  installer-built node signed, a clean first run), repeated until one clean pass; rsyslog_server's two opt-in parameters
+  (off by default) and util/rsyslog-check.sh with its page draft.
+- **Item 9:** wiki pages stay local. Stop for HQ with the compile results, the rehearsal's passes and defects, the drafts.

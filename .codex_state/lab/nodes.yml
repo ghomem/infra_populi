@@ -40,21 +40,15 @@ nodes:
     certname: puppet8node
     hostname: puppet8node
     hostonly_ip: 192.168.56.20
-    # Facts of this baseline that stock Ubuntu 24.04 does not have (HQ 2026-12-13 (3) ruling 2; measured 2026-12-13):
-    # - /etc/sudoers is the sudo package's own file (1.9.15p5-3ubuntu5.24.04.4) with `:/opt/puppetlabs/bin` appended to
-    #   secure_path, a hand edit dated 2026-01-12, before the project; no class writes that file (saz-sudo is used
-    #   only through sudo::conf fragments in /etc/sudoers.d). Scripts that find the agent through sudo's PATH pass here
-    #   and fail on a stock node (escalations/ubuntu-2604-pass-escalations.md item 2; local change #31).
-    # - /etc/resolv.conf is a static file from saz-resolv_conf 8.0.1's template (dns_client's module): nameservers
-    #   1.1.1.1 and 8.8.8.8, domain from the node's fact, written 2026-02-17 18:38 by dns_client's harness runs before
-    #   its migrate commit (19:09) and kept by the baseline. Stock 24.04 uses systemd-resolved's stub (item 7).
-    # - At the next refresh of this baseline (HQ 2026-12-14 (2) ruling 3): drop both (sudoers back to the package's file,
-    #   resolv.conf back to the stub), and re-run the sets that depend on either in the full pass of cutover row 13. No
-    #   re-runs before then.
+    # v7 (HQ 2026-12-15 (3) item 6, taken by Salatiel; HQ 2026-12-15 (5) item 1): v6 with its agent reinstalled by
+    # util/install-puppet-node.sh (openvox-agent 8.24.2 held): vardir /var/lib/puppet, ssldir /var/lib/puppet/ssl,
+    # sudo secure_path with /opt/puppetlabs/bin (the installer's, production's convention: HQ 2026-12-15 (5) ruling 6
+    # keeps it, replacing HQ 2026-12-14 (2) ruling 3 on that edit); /etc/resolv.conf back to systemd-resolved's stub
+    # (HQ 2026-12-14 (2) ruling 3). The sets that depend on either re-run in the full pass of cutover row 13.
     # - The comparison with a stock 24.04 cloud image (diagnosis/baseline_2404_vs_stock_2026-12-14.md): the baseline came
     #   from Ubuntu's server installer; python3-netaddr is on it and no class of the repository installs it,
     #   unexplained (HQ 2026-12-14 (2) ruling 3).
-    baseline_snapshot: P8NODE_BASELINE_GREEN_v6
+    baseline_snapshot: P8NODE_BASELINE_GREEN_v7
     os_family: Debian
     os_name: Ubuntu
     os_release: '24.04'
