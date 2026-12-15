@@ -11,8 +11,16 @@ fleet's repositories and the production master are converted by their owners at 
       `Puppet_infrastructure::` -> `Infra_populi::`, `puppet-infrastructure` -> `infra-populi`, e.g. a localdir path);
       then every file or directory named with the old name is renamed (params files `puppet_infrastructure::x.json`).
       Prints each changed line and each renamed path.
+      Then the MySQL rule (HQ 2026-12-15 (3) ruling 1, finding F2): the class that was `mysql_server` up to
+      release-0.9.10 is `mariadb_server` from upstream 874f854 on, with the same parameters, and `mysql_server` is now
+      a different class (Oracle MySQL). A declaration of `mysql_server` (resource-like, `include`/`require`/`contain`,
+      or its automatic parameter keys in Hiera) is the old API unless a parameter only the new class has is visible
+      (`ssl_chain`, `ssl_key`, `ssl_cert`, `base_dir`, `version`; the first four have no default, so a declaration
+      without them cannot compile as the new class). An old-API declaration becomes `mariadb_server`, its Hiera keys
+      move with it, and so do `Class[...]` references in the files that declared it. Only parameter names are printed.
   convert_consumers.py check <dir>
-      exit 1 and list every leftover of the old name (content and names); exit 0 when none is left.
+      exit 1 and list every leftover of the old name (content and names) and every old-API `mysql_server` (or one
+      that sets parameters of both APIs); exit 0 when none is left.
 
 <name> defaults to metadata.json's (module_name.py). Symlinks are not followed; binary files are left alone (and
 reported by `check` if their bytes name the module). Exit 0 done/clean, 1 leftovers, 2 usage.
@@ -21,6 +29,7 @@ reported by `check` if their bytes name the module). Exit 0 done/clean, 1 leftov
 from __future__ import annotations
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -97,22 +106,146 @@ def leftovers(root: Path) -> list[str]:
     return out
 
 
+# The MySQL rule (F2). Parameter names from the two classes' signatures: cf477c6's mysql_server = today's
+# mariadb_server (root_pw, rw_user, rw_hash, ro_user, ro_hash, custom_mysqld_configs, custom_mariadb_configs,
+# generate_certificates); 874f854's mysql_server (root_pw, ssl_chain, ssl_key, ssl_cert, base_dir, version).
+OLD_API_ONLY = {"rw_user", "rw_hash", "ro_user", "ro_hash", "custom_mysqld_configs", "custom_mariadb_configs",
+                "generate_certificates"}
+NEW_API_ONLY = {"ssl_chain", "ssl_key", "ssl_cert", "base_dir", "version"}
+PP_SUFFIXES = {".pp"}
+DATA_SUFFIXES = {".yaml", ".yml", ".json"}
+
+
+def _names() -> str:
+    return "|".join(re.escape(n) for n in {OLD, module_name.MODULE})
+
+
+def _resource_decls(text: str):
+    """(start, end, header span, parameter names) of each resource-like `class { '<mod>::mysql_server': ... }`."""
+    head = re.compile(r"class\s*\{\s*(['\"])(?:::)?(?:%s)::mysql_server\1\s*:" % _names())
+    for m in head.finditer(text):
+        depth, i = 0, m.start()
+        for i in range(text.index("{", m.start()), len(text)):
+            if text[i] == "{":
+                depth += 1
+            elif text[i] == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+        body = text[m.end():i]
+        yield m.start(), i, (m.start(), m.end()), set(re.findall(r"\b([a-z_][a-z0-9_]*)\s*=>", body))
+
+
+def _include_decls(text: str):
+    return list(re.finditer(r"\b(?:include|require|contain)\s+(?:::)?(?:%s)::mysql_server\b" % _names(), text))
+
+
+def _hiera_keys(text: str):
+    return list(re.finditer(r"(?:%s)::mysql_server::([a-z_][a-z0-9_]*)" % _names(), text))
+
+
+def mysql_scan(root: Path) -> dict:
+    """Every mysql_server declaration under root and its API: per resource-like declaration from its own parameters;
+    for the include forms from the parameters Hiera under root gives the class."""
+    hiera_params: set[str] = set()
+    decls = []  # (path, line, kind, params, api)
+    for path in walk(root):
+        if not path.is_file() or path.is_symlink():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        if path.suffix in DATA_SUFFIXES:
+            hiera_params |= {m.group(1) for m in _hiera_keys(text)}
+        if path.suffix in PP_SUFFIXES:
+            for start, _e, _h, params in _resource_decls(text):
+                decls.append((path, text.count("\n", 0, start) + 1, "class", params))
+            for m in _include_decls(text):
+                decls.append((path, text.count("\n", 0, m.start()) + 1, "include", None))
+
+    def api(params: set[str]) -> str:
+        old, new = params & OLD_API_ONLY, params & NEW_API_ONLY
+        return "both" if old and new else "new" if new else "old"
+    out = []
+    for path, line, kind, params in decls:
+        seen = params if params is not None else hiera_params
+        out.append({"path": path, "line": line, "kind": kind, "params": sorted(seen), "api": api(seen)})
+    return {"decls": out, "hiera_api": api(hiera_params) if hiera_params else None, "hiera_params": sorted(hiera_params)}
+
+
+def mysql_problems(root: Path) -> list[str]:
+    scan, out = mysql_scan(root), []
+    for d in scan["decls"]:
+        rel = d["path"].relative_to(root)
+        if d["api"] == "old":
+            out.append(f"{rel}:{d['line']}: mysql_server declared with the old API (parameters seen: "
+                       f"{', '.join(d['params']) or 'none'}): it is mariadb_server now")
+        elif d["api"] == "both":
+            out.append(f"{rel}:{d['line']}: mysql_server with parameters of both APIs ({', '.join(d['params'])}): "
+                       "decide by hand")
+    if scan["hiera_api"] == "old" and not scan["decls"]:
+        out.append(f"Hiera sets mysql_server's old-API parameters ({', '.join(scan['hiera_params'])}): "
+                   "they are mariadb_server's now")
+    return out
+
+
+def mysql_convert(root: Path, dry: bool) -> int:
+    """Old-API mysql_server -> mariadb_server (declarations, their files' references, Hiera keys). Returns changes."""
+    scan = mysql_scan(root)
+    if any(d["api"] == "both" for d in scan["decls"]):
+        return 0  # left for `check` to report; nothing guessed
+    to_convert = {d["path"] for d in scan["decls"] if d["api"] == "old"}
+    # Hiera keys move when they are old-API ones, or (root_pw only) when every declaration under root is old-API
+    hiera_old = bool(set(scan["hiera_params"]) & OLD_API_ONLY) or (
+        bool(to_convert) and not any(d["api"] == "new" for d in scan["decls"]))
+    ref = re.compile(r"((?:%s)|(?:%s))::(?:mysql_server|Mysql_server)\b" % (
+        _names(), "|".join(re.escape(n[:1].upper() + n[1:]) for n in {OLD, module_name.MODULE})))
+    changed = 0
+    for path in walk(root):
+        if not path.is_file() or path.is_symlink():
+            continue
+        rel = path.relative_to(root)
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        after = text
+        if path in to_convert:
+            after = ref.sub(lambda m: m.group(1) + ("::Mariadb_server" if m.group(0).endswith("Mysql_server")
+                                                    else "::mariadb_server"), text)
+        elif path.suffix in DATA_SUFFIXES and hiera_old:
+            after = re.sub(r"((?:%s))::mysql_server::" % _names(), r"\1::mariadb_server::", text)
+        if after != text:
+            changed += 1
+            for n, (x, y) in enumerate(zip(text.split("\n"), after.split("\n")), 1):
+                if x != y:
+                    print(f"{rel}:{n}: mysql_server -> mariadb_server (the old API)")
+            if not dry:
+                path.write_text(after, encoding="utf-8")
+    return changed
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2 or argv[0] not in ("convert", "check") or not Path(argv[1]).is_dir():
         print(__doc__)
         return 2
     root = Path(argv[1])
     if argv[0] == "check":
-        found = leftovers(root)
+        found = leftovers(root) + mysql_problems(root)
         for line in found:
             print(line)
-        print(f"CONVERSION CHECK {'FAIL' if found else 'PASS'}: {len(found)} leftover(s) of {OLD} under {root}")
+        print(f"CONVERSION CHECK {'FAIL' if found else 'PASS'}: {len(found)} leftover(s) under {root}")
         return 1 if found else 0
     new = argv[argv.index("--to") + 1] if "--to" in argv else module_name.MODULE
     if new == OLD:
         print(f"REFUSED: the target name is the old one ({OLD}); give --to <new name> before the rename")
         return 2
     n = convert(root, new, "--dry-run" in argv)
+    if "--dry-run" not in argv:
+        n += mysql_convert(root, False)
+    else:  # the rename was not written: report the MySQL rule on what the names would become
+        n += sum(1 for d in mysql_scan(root)["decls"] if d["api"] == "old")
     print(f"{'would change' if '--dry-run' in argv else 'changed'} {n} file(s) or name(s) under {root}")
     return 0
 

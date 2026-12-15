@@ -83,3 +83,83 @@ def test_a_target_name_that_exists_is_refused(tmp_path):
     p = run("convert", str(tmp_path), "--to", "infra_populi")
     assert p.returncode != 0 and "exists; nothing converted" in (p.stdout + p.stderr)
     assert (tmp_path / "nodes" / "p8test-web.pp").read_text() == node  # nothing half-converted
+
+
+def mysql_site(root, node_text, hiera_text=None):
+    (root / "nodes").mkdir(parents=True, exist_ok=True)
+    (root / "nodes" / "p8test-db.pp").write_text(node_text)
+    if hiera_text is not None:
+        (root / "data").mkdir(exist_ok=True)
+        (root / "data" / "common.yaml").write_text(hiera_text)
+
+
+def test_mysql_server_with_the_old_api_becomes_mariadb_server_and_check_fails_until_then(tmp_path):
+    # HQ 2026-12-15 (3) ruling 1 (F2): release-0.9.10's mysql_server is mariadb_server from 874f854 on
+    mysql_site(tmp_path, "node 'p8test-db.example.invalid' {\n"
+               "  class { 'puppet_infrastructure::mysql_server':\n    root_pw => 'p8test-secret-value',\n"
+               "    rw_user => 'p8testrw',\n    rw_hash => '*P8TEST',\n    custom_mariadb_configs => {},\n  }\n"
+               "  Class['puppet_infrastructure::mysql_server'] -> Service['p8test']\n}\n")
+    before = run("check", str(tmp_path))
+    assert before.returncode == 1
+    assert ("nodes/p8test-db.pp:2: mysql_server declared with the old API (parameters seen: custom_mariadb_configs, "
+            "root_pw, rw_hash, rw_user): it is mariadb_server now") in before.stdout
+    p = run("convert", str(tmp_path), "--to", "infra_populi")
+    assert p.returncode == 0, p.stdout + p.stderr
+    node = (tmp_path / "nodes" / "p8test-db.pp").read_text()
+    assert "class { 'infra_populi::mariadb_server':" in node
+    assert "Class['infra_populi::mariadb_server'] -> Service['p8test']" in node and "mysql_server" not in node
+    assert "p8test-secret-value" not in p.stdout and "P8TEST" not in p.stdout  # names only, never values
+    assert "nodes/p8test-db.pp:2: mysql_server -> mariadb_server (the old API)" in p.stdout
+    assert run("check", str(tmp_path)).returncode == 0
+    assert "changed 0 file(s)" in run("convert", str(tmp_path), "--to", "infra_populi").stdout  # idempotent
+
+
+def test_mysql_server_with_the_new_api_is_left_alone(tmp_path):
+    text = ("node 'p8test-db.example.invalid' {\n  class { 'infra_populi::mysql_server':\n    root_pw => 'x',\n"
+            "    ssl_chain => 'c', ssl_key => 'k', ssl_cert => 'p', base_dir => '/srv',\n  }\n}\n")
+    mysql_site(tmp_path, text, "infra_populi::mysql_server::version: '8.0'\n")
+    assert run("check", str(tmp_path)).returncode == 0
+    run("convert", str(tmp_path), "--to", "infra_populi")
+    assert (tmp_path / "nodes" / "p8test-db.pp").read_text() == text
+    assert (tmp_path / "data" / "common.yaml").read_text() == "infra_populi::mysql_server::version: '8.0'\n"
+
+
+def test_an_include_takes_its_api_from_hiera_and_the_keys_move_with_it(tmp_path):
+    mysql_site(tmp_path, "node 'p8test-db.example.invalid' {\n  include puppet_infrastructure::mysql_server\n}\n",
+               "puppet_infrastructure::mysql_server::root_pw: 'p8test-secret-value'\n"
+               "puppet_infrastructure::mysql_server::ro_user: 'p8testro'\n")
+    assert "mysql_server declared with the old API" in run("check", str(tmp_path)).stdout
+    p = run("convert", str(tmp_path), "--to", "infra_populi")
+    rule = [line for line in p.stdout.splitlines() if "mariadb_server" in line]
+    assert rule and not any("p8test-secret-value" in line for line in rule)
+    assert "include infra_populi::mariadb_server" in (tmp_path / "nodes" / "p8test-db.pp").read_text()
+    assert (tmp_path / "data" / "common.yaml").read_text() == (
+        "infra_populi::mariadb_server::root_pw: 'p8test-secret-value'\ninfra_populi::mariadb_server::ro_user: 'p8testro'\n")
+    assert run("check", str(tmp_path)).returncode == 0
+
+
+def test_an_include_without_any_parameter_seen_is_the_old_api(tmp_path):
+    # the new class requires ssl_chain, ssl_key, ssl_cert and base_dir: without them it cannot compile
+    mysql_site(tmp_path, "node 'p8test-db.example.invalid' {\n  include infra_populi::mysql_server\n}\n")
+    assert run("check", str(tmp_path)).returncode == 1
+    run("convert", str(tmp_path), "--to", "infra_populi")
+    assert "include infra_populi::mariadb_server" in (tmp_path / "nodes" / "p8test-db.pp").read_text()
+
+
+def test_parameters_of_both_apis_are_refused_and_left_unchanged(tmp_path):
+    text = ("node 'p8test-db.example.invalid' {\n  class { 'infra_populi::mysql_server':\n"
+            "    root_pw => 'x', rw_user => 'u', base_dir => '/srv',\n  }\n}\n")
+    mysql_site(tmp_path, text)
+    c = run("check", str(tmp_path))
+    assert c.returncode == 1 and "parameters of both APIs (base_dir, root_pw, rw_user): decide by hand" in c.stdout
+    run("convert", str(tmp_path), "--to", "infra_populi")
+    assert (tmp_path / "nodes" / "p8test-db.pp").read_text() == text
+
+
+def test_a_root_pw_key_stays_with_a_new_api_declaration(tmp_path):
+    text = ("node 'p8test-db.example.invalid' {\n  class { 'infra_populi::mysql_server':\n"
+            "    ssl_chain => 'c', ssl_key => 'k', ssl_cert => 'p', base_dir => '/srv',\n  }\n}\n")
+    mysql_site(tmp_path, text, "infra_populi::mysql_server::root_pw: 'x'\n")
+    assert run("check", str(tmp_path)).returncode == 0
+    run("convert", str(tmp_path), "--to", "infra_populi")
+    assert (tmp_path / "data" / "common.yaml").read_text() == "infra_populi::mysql_server::root_pw: 'x'\n"

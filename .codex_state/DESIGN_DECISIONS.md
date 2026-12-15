@@ -3943,3 +3943,40 @@ needs its own rhel variant, or whether the dependency's set covers it.
     - **Rule for the next acceptance recorded in a set:** its key goes into salatiel_decisions.yml in the same step.
 - **Ruling 4:** the commit that records the approval is tagged `ubuntu2604-confirmed`.
 - **Ruling 5:** stop here. The next stage is Salatiel's choice.
+
+## 2026-12-15 — HQ 2026-12-15 (3): the documentation rulings; F2, the MySQL conversion rule
+- **The rulings (whole instruction, Salatiel accepted HQ's recommendations):**
+  - F1 is confirmed on a production machine (ssldir /var/lib/puppet/ssl, vardir /var/lib/puppet). The node
+    installer's /var/lib/puppet convention stays.
+  - Lab baselines are built with the node installer from now on, so the lab tests what production gets.
+  - The module never assumes an agent directory: it reads the agent's own ssldir and vardir from a fact, and
+    `ssldir_override` still wins.
+  - Wiki: the page verdicts and the four new pages are accepted; the class table and the Hiera reference are
+    generated. MCO and the LXD demo are retired, with the MCollective orphans.
+  - Scripts, in order: the node installers (server and desktop), the master installer, the rsyslog check, the CA
+    renewal (after a lab test of OpenVox 8's CA).
+  - rsyslog_server gains two opt-in parameters, off by default: open its own port, declare its own AppArmor exception.
+  - The compile run is a go:
+    - Salatiel supplies Hiera and the facts;
+    - Hashman's user files are placeholders;
+    - results use machine labels, and the map stays with Salatiel.
+  - First leg: F2, F3 (policy B), F4 (upstream defect), the compile run's preparation, the node installers and
+    node-examples, the foolproofing pass and installer-built baselines, the agent-path sweep. Wiki pages are committed
+    in ~/work/infra_populi.wiki locally only. Stop after the sweep.
+- **F2 done (ruling 1):**
+  - **The rule:** convert_consumers.py turns an old-API `mysql_server` into `mariadb_server`. That covers resource-like
+    and include forms, their files' `Class[...]` references, and the Hiera keys.
+  - **What counts as old API:** a declaration is the new API only when a parameter only the new class has is visible
+    (ssl_chain, ssl_key, ssl_cert, base_dir, version). The first four have no default, so a declaration without them
+    cannot compile as the new class.
+  - **The check:** `check` fails on any old-API declaration, and on one with parameters of both APIs, which is left for
+    a hand decision.
+  - **Output:** only parameter names are printed.
+  - **Tests:** test_convert_consumers, six new.
+  - **Cutover rows:** row 23 added (the conversion), and row 21 corrected. No production node declares today's
+    mysql_server, so row 21 applies only to a node that declares the new class.
+  - **#45:** the production reason given for it (HQ 2026-12-14 (2) ruling 1: accounts from an 8.0 node keep logging in
+    after the move to 26.04) does not apply, because production has no MySQL 8.0 node under this class. #45 stands on
+    the module's own need. puppetlabs-mysql 17.3.0 sets root's password as a native hash, and without the plugin the
+    apply fails on 26.04 (ERROR 1524, platforms/ubuntu2604/results/mysql_server/20261214T061245Z-author). The code
+    comment's sentence about upgraded accounts stays true in general and is unchanged. Phase 5 row 20 is unchanged.
