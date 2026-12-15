@@ -1,4 +1,4 @@
-# Puppet 8 migration: release-0.9.10 manifest validated unchanged.
+# Puppet 8 migration: release-0.9.10 manifest; upstream defect fixed (HQ 2026-12-15 (3) ruling 3): ssh_port is passed to firewall_secure as well as to ssh_secure, as node_base does (the firewall kept 22 while sshd moved).
 # Module dependencies: puppetlabs-cron_core 1.3.0 (vendored; cron).
 # Expected run-2 events: Exec[apt_update] — node_base_desktop declares packages_base, whose `class { 'apt': update => { frequency => 'always' } }` runs apt update on every agent run by upstream design (justified on packages_base).
 ### Purpose ########
@@ -57,6 +57,7 @@ class infra_populi::node_base_desktop (
   class { 'infra_populi::firewall_secure':
     strict_purge    => $firewall_strict_purge,
     ignore_patterns => $firewall_ignore_patterns,
+    ssh_port        => $ssh_port,
   }
 
   include infra_populi::firewall_ipv6_drop_policy_desktop
