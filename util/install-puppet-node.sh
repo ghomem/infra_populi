@@ -31,9 +31,11 @@ APT_LOCK_WAIT=900
 print_usage () {
     echo "Usage: $0 [--desktop] [--agent-version V] [--debug] NODENAME DOMAIN [MASTER] [WAITFORCERT]"
 }
-print_status ()  { echo -e "\033[1;32m$1\033[0m"; }
-print_warning () { echo -e "\033[1;33m$1\033[0m"; }
-print_error ()   { echo -e "\033[1;31m$1\033[0m" >&2; }
+# Every message goes to the screen and to the log.
+logline ()       { [ -w "$LOG" ] && echo "$1" >> "$LOG"; return 0; }
+print_status ()  { echo -e "\033[1;32m$1\033[0m"; logline "$1"; }
+print_warning () { echo -e "\033[1;33m$1\033[0m"; logline "WARNING: $1"; }
+print_error ()   { echo -e "\033[1;31m$1\033[0m" >&2; logline "ERROR: $1"; }
 
 # run_cmd "<command>" "<what failed>": the command's output goes to the log (and the screen with --debug); on failure
 # the last lines of its output are shown and the script stops.
@@ -58,13 +60,22 @@ run_cmd () {
     fi
 }
 
-# Ubuntu: apt's lock may be held by the boot-time apt jobs (on 26.04 also at every charger plug-in): wait for it.
+# Ubuntu: apt's lock may be held by Ubuntu's own background jobs (apt-daily / apt-daily-upgrade, which run
+# `unattended-upgrade --download-only` after a boot, on 26.04 also at every charger plug-in, and can download for a
+# long time). Those are stopped (they run again on their own schedule); any other apt run is waited for.
 wait_for_apt () {
     [ "$OS_FAMILY" = "debian" ] || return 0
+    local unit
+    for unit in apt-daily.service apt-daily-upgrade.service; do
+        if systemctl is-active --quiet "$unit"; then
+            print_warning "Stopping Ubuntu's background apt job $unit (it holds apt's lock; it runs again on its own schedule)..."
+            systemctl stop "$unit" >> "$LOG" 2>&1 || true
+        fi
+    done
     local waited=0
     while fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock >/dev/null 2>&1; do
         if [ "$waited" = "0" ]; then
-            print_warning "apt is busy (Ubuntu's own update job holds its lock, usual right after a boot); waiting for it..."
+            print_warning "apt is busy (another apt or dpkg run holds its lock); waiting for it..."
         elif [ $((waited % 60)) = "0" ]; then
             print_warning "  still waiting for apt ($((waited / 60)) min so far, at most $((APT_LOCK_WAIT / 60)) min)..."
         fi
@@ -217,20 +228,30 @@ print_status "Asking $MASTER for a certificate..."
 run_cmd "rm -rf $SSLDIR" "Removing an old certificate failed"
 CERTFILE="$SSLDIR/certs/${NODENAME}.pem"
 asked=no
+BOOTSTRAP="$(mktemp)"
 until [ -f "$CERTFILE" ]; do
-    $PUPPETBIN ssl bootstrap --waitforcert 0 >> "$LOG" 2>&1
+    $PUPPETBIN ssl bootstrap --waitforcert 0 > "$BOOTSTRAP" 2>&1
+    # "not signed yet" is the expected answer while waiting: logged as such, not as the agent's Error lines
+    if grep -q "waitforcert setting is set to 0" "$BOOTSTRAP"; then
+        grep -v "waitforcert setting is set to 0\|might still need to sign" "$BOOTSTRAP" >> "$LOG"
+        [ "$asked" = "yes" ] || logline "(the certificate request is sent; the master has not signed it yet)"
+    else
+        cat "$BOOTSTRAP" >> "$LOG"
+    fi
     if [ ! -f "$CERTFILE" ]; then
         if [ "$asked" = "no" ]; then
             if ! getent hosts "$MASTER" >/dev/null; then
                 print_error "This node cannot resolve the master's name $MASTER. Fix DNS (or /etc/hosts) for it, then run this again."
                 exit 1
             fi
-            if tail -n 20 "$LOG" | grep -q "Couldn't connect\|Connection refused\|No route to host\|timed out\|Failed to open TCP"; then
+            if grep -q "Couldn't connect\|Connection refused\|No route to host\|timed out\|Failed to open TCP" "$BOOTSTRAP"; then
                 print_error "The master $MASTER ($(getent hosts "$MASTER" | awk '{print $1; exit}')) does not answer on port 8140. Check that its firewall lets this node in, then run this again."
-                tail -n 3 "$LOG" >&2
+                tail -n 3 "$BOOTSTRAP" >&2
                 exit 1
             fi
-            print_warning "Waiting for the master to sign. On the master, run:  sudo puppetserver ca sign --certname $NODENAME"
+            FP="$(grep -m1 -oE '([0-9A-F]{2}:){31}[0-9A-F]{2}' "$BOOTSTRAP" "$LOG" 2>/dev/null | tail -n 1 | sed 's/^[^:]*:\([0-9A-F][0-9A-F]:\)/\1/')"
+            print_warning "Waiting for the master to sign. Keep this running. On the master, run:  sudo puppetserver ca sign --certname $NODENAME"
+            [ -z "$FP" ] || print_warning "(the request's fingerprint, to compare with 'sudo puppetserver ca list' on the master: $FP)"
             asked=yes
         fi
         sleep "$WAITFORCERT"
