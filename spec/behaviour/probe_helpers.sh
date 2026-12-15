@@ -6,7 +6,7 @@
 # accident. Read-only helpers only observe. Mutating helpers (p8_hold) belong in a check's action; the validator
 # refuses them in a probe, an effect or a mismatch.
 #
-# Read-only: p8_count, p8_listening, p8_tcp, p8_http, p8_service, p8_digest, p8_rc, p8_tls, p8_established
+# Read-only: p8_count, p8_listening, p8_tcp, p8_http, p8_service, p8_digest, p8_rc, p8_tls, p8_established, p8_agent
 # Mutating:  p8_hold
 
 # p8_count PATTERN [FILE...] — the number of lines matching the extended regex (stdin when no file is given);
@@ -83,6 +83,13 @@ p8_tls() {
 # p8_established HOST PORT — the number of this machine's established TCP connections to HOST:PORT.
 p8_established() {
   ss -tnH state established "( dport = :$2 and dst $1 )" 2>/dev/null | wc -l
+}
+
+# p8_agent SETTING — the node's agent's own value of a Puppet setting (ssldir, vardir, client_datadir, lastrunfile,
+# lastrunreport, resourcefile, agent_catalog_run_lockfile, agent_disabled_lockfile, ...), as its puppet.conf sets it:
+# a site's node installer may keep /var/lib/puppet, so a probe never writes an agent path out (HQ 2026-12-15 (3)).
+p8_agent() {
+  /opt/puppetlabs/bin/puppet config print "$1" --section agent 2>/dev/null
 }
 
 # p8_hold HOST PORT SECONDS [SOURCE] — MUTATING: opens a TCP connection to HOST:PORT and holds it for SECONDS in the

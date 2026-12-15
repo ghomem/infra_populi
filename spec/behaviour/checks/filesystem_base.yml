@@ -143,7 +143,7 @@ checks:
     text: if ($customize_syslog_mode) {
   probe: |
     readlink {{LOCALDIR}}/bin/mypython
-    python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["resources"]; print("syslog file resources:", sum(1 for x in r if x["type"]=="File" and x["title"] in ("/var/log/syslog", "/var/log/messages")))' $(ls /opt/puppetlabs/puppet/cache/client_data/catalog/*.json 2>/dev/null | head -1) 2>/dev/null || echo "no catalog"
+    python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["resources"]; print("syslog file resources:", sum(1 for x in r if x["type"]=="File" and x["title"] in ("/var/log/syslog", "/var/log/messages")))' $(ls "$(p8_agent client_datadir)"/catalog/*.json 2>/dev/null | head -1) 2>/dev/null || echo "no catalog"
   expect:
     rc: 0
     stdout: '\A/usr/bin/python3\nsyslog file resources: 0\n\Z'

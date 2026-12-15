@@ -171,7 +171,7 @@ checks:
   probe: |
     true
   effect: |
-    f=/opt/puppetlabs/puppet/public/last_run_summary.yaml
+    f="$(p8_agent lastrunfile)"
     [ "$(sed -n 's/^ *last_run: *//p' $f)" -ge "$(cat /run/p8test-fah/before)" ] && echo "a run after the marker"
     sed -n '/^resources:/,/^[a-z]/p' $f | grep -E '^ +failed: ' | sed 's/^ *//'
     iptables -S OUTPUT | p8_count 'p8test-unmanaged'

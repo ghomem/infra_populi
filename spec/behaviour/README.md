@@ -105,6 +105,7 @@ wherever one fits:
 | `p8_rc COMMAND [ARGS...]` | the command's first output line, then `rc=<exit code>` |
 | `p8_tls HOST PORT SERVERNAME VERSION` | `accepted` when a handshake with that TLS version succeeds |
 | `p8_established HOST PORT` | the number of established TCP connections to HOST:PORT |
+| `p8_agent SETTING` | the agent's own value of a Puppet setting (`ssldir`, `client_datadir`, `lastrunfile`, ...): probes never write an agent path out, since a site's installer may move them |
 | `p8_hold HOST PORT SECONDS [SOURCE]` | holds a TCP connection open (a mutating check's action only) |
 
 The exact contract of each helper is in the comment above it in `probe_helpers.sh`.

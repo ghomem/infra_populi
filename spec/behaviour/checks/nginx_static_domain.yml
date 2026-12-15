@@ -326,7 +326,7 @@ checks:
     probe: |
       nginx -T 2>/dev/null | grep -oE '^\s*ssl_certificate(_key)?\s+\S+;' | sed -E 's/^\s*//; s/\s+/ /' | sort -u
       a=$(openssl s_client -connect 127.0.0.1:443 -servername p8test.example.com </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256)
-      b=$(openssl x509 -in /etc/puppetlabs/puppet/ssl/certs/ca.pem -noout -fingerprint -sha256)
+      b=$(openssl x509 -in "$(p8_agent ssldir)/certs/ca.pem" -noout -fingerprint -sha256)
       test -n "$a" -a "$a" = "$b" && echo served-cert-is-the-pem-bundle
 - id: prod-the-domain-still-redirects-to-https
   control: negative

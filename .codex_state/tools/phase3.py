@@ -97,7 +97,7 @@ placeholders with the lab's values, behaviour_move.lab_view, and runs exactly th
         - {path: files/x, sha256: <of the whole baseline file>}
       probe: <shell, run as root on the node via `ssh <node> sudo -n bash -s`>
       # every node and peer script starts with spec/behaviour/probe_helpers.sh (HQ batch-12 ruling 6): p8_count, p8_listening,
-      # p8_tcp, p8_http, p8_service, p8_digest, p8_rc, p8_tls, p8_established read; p8_hold (mutating) only in an action
+      # p8_tcp, p8_http, p8_service, p8_digest, p8_rc, p8_tls, p8_established, p8_agent read; p8_hold (mutating) only in an action
       expect: {rc: 0, stdout: <regex, re.M>, stdout_not: <regex>}   # rc defaults to 0
       # opt-in MUTATING check (HQ 2026-11-10): `probe` is an action that changes the node; the evidence is its effect
       # (`timeout: N`, 1-600 s, lets the action outlast the 120 s probe limit, e.g. to wait out a rate-limit window)

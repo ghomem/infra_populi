@@ -244,7 +244,7 @@ checks:
     IFS=: read -r name _ uid gid gecos home shell < <(getent passwd p8testuser)
     echo "$name|$gecos|$home|$shell"
     [ "$(getent shadow p8testuser | cut -d: -f2)" = "$(openssl passwd -6 -salt p8testsalt 'p8test-user-not-a-secret')" ] && echo the-hash-is-the-test-passwords
-    python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); print("ssh_authorized_key resources:", sum(r["type"] == "Ssh_authorized_key" for r in d["resources"]))' /opt/puppetlabs/puppet/cache/client_data/catalog/$(hostname).json
+    python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); print("ssh_authorized_key resources:", sum(r["type"] == "Ssh_authorized_key" for r in d["resources"]))' "$(p8_agent client_datadir)/catalog/$(hostname).json"
     test -e /home/p8testuser/.ssh/authorized_keys && echo a-key-file || echo no-key-file
   expect:
     rc: 0
@@ -256,7 +256,7 @@ checks:
       IFS=: read -r name _ uid gid gecos home shell < <(getent passwd p8testuser)
       echo "$name|$gecos|$home|$shell"
       [ "$(getent shadow p8testuser | cut -d: -f2)" = "$(openssl passwd -6 -salt p8testsalt 'p8test-wrong-not-a-secret')" ] && echo the-hash-is-the-test-passwords
-      python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); print("ssh_authorized_key resources:", sum(r["type"] == "Ssh_authorized_key" for r in d["resources"]))' /opt/puppetlabs/puppet/cache/client_data/catalog/$(hostname).json
+      python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); print("ssh_authorized_key resources:", sum(r["type"] == "Ssh_authorized_key" for r in d["resources"]))' "$(p8_agent client_datadir)/catalog/$(hostname).json"
       test -e /home/p8testuser/.ssh/authorized_keys && echo a-key-file || echo no-key-file
 - id: hashman-the-wrapped-passphrase-is-pushed
   variant: hashman

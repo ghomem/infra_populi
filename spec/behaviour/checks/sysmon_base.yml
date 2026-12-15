@@ -247,7 +247,7 @@ checks:
     the second starts while that run holds the lock); outputs and exit codes in /run/p8test-sysmon/puppet.txt
   probe: |
     install -d -m 0700 /run/p8test-sysmon; cd /run/p8test-sysmon
-    lf=/opt/puppetlabs/puppet/cache/state/agent_catalog_run.lock
+    lf=$(p8_agent agent_catalog_run_lockfile)
     ( {{LOCALDIR}}/bin/nagios-puppet.sh > first.out; echo $? > first.rc ) &
     for i in $(seq 120); do [ -e "$lf" ] && break; sleep 0.25; done
     {{LOCALDIR}}/bin/nagios-puppet.sh > second.out; echo $? > second.rc
@@ -335,11 +335,11 @@ checks:
   derived_from:
   - path: files/sysmon/nagios-puppet.sh
     sha256: a20117e8983bb2df71e2083a37afe060a4350e38a273889a33d78977a48b9828
-  mutates: writes the agent's disable lock (/opt/puppetlabs/puppet/cache/state/agent_disabled.lock, message p8test), runs
+  mutates: writes the agent's disable lock (its agent_disabled_lockfile setting, message p8test), runs
     the class's Puppet check once, then removes the lock; the result goes to /run/p8test-sysmon/disabled.txt
   probe: |
     install -d -m 0700 /run/p8test-sysmon; cd /run/p8test-sysmon
-    lk=/opt/puppetlabs/puppet/cache/state/agent_disabled.lock
+    lk=$(p8_agent agent_disabled_lockfile)
     printf '{"disabled_message":"p8test"}' > "$lk"
     {{LOCALDIR}}/bin/nagios-puppet.sh > disabled.out; echo $? > disabled.rc
     rm -f "$lk"

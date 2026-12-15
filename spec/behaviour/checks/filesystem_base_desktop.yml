@@ -129,7 +129,7 @@ checks:
     text: if ($customize_syslog_mode) {
   probe: |
     test -d {{LOCALDIR}}/bin && echo "base directories"
-    python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["resources"]; print("syslog file resources:", sum(1 for x in r if x["type"]=="File" and x["title"]=="/var/log/syslog"))' $(ls /opt/puppetlabs/puppet/cache/client_data/catalog/*.json 2>/dev/null | head -1) 2>/dev/null || echo "no catalog"
+    python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["resources"]; print("syslog file resources:", sum(1 for x in r if x["type"]=="File" and x["title"]=="/var/log/syslog"))' $(ls "$(p8_agent client_datadir)"/catalog/*.json 2>/dev/null | head -1) 2>/dev/null || echo "no catalog"
   expect:
     rc: 0
     stdout: '\Abase directories\nsyslog file resources: 0\n\Z'

@@ -149,15 +149,15 @@ checks:
     lines: 16-18
     text: 'class { ''puppet_infrastructure::rsyslog_base'':'
   probe: |
-    s=/etc/puppetlabs/puppet/ssl; c=$(hostname); t=/etc/rsyslog.d/tls
+    s=$(p8_agent ssldir); c=$(hostname); t=/etc/rsyslog.d/tls
     cmp -s $s/certs/ca.pem $t/ca.pem && cmp -s $s/certs/$c.pem $t/$c.pem && cmp -s $s/private_keys/$c.pem $t/$c.key && echo same-as-puppet
     stat -c '%U %a' $t/$c.key
     openssl verify -CAfile $t/ca.pem $t/$c.pem | sed 's/^.*: //'
   mismatch:
     varies: the CA (the system bundle instead of the Puppet CA), which did not sign the node's certificate
     probe: |
-      c=$(hostname); t=/etc/rsyslog.d/tls
-      cmp -s /etc/puppetlabs/puppet/ssl/certs/ca.pem $t/ca.pem && cmp -s /etc/puppetlabs/puppet/ssl/certs/$c.pem $t/$c.pem && cmp -s /etc/puppetlabs/puppet/ssl/private_keys/$c.pem $t/$c.key && echo same-as-puppet
+      s=$(p8_agent ssldir); c=$(hostname); t=/etc/rsyslog.d/tls
+      cmp -s $s/certs/ca.pem $t/ca.pem && cmp -s $s/certs/$c.pem $t/$c.pem && cmp -s $s/private_keys/$c.pem $t/$c.key && echo same-as-puppet
       stat -c '%U %a' $t/$c.key
       openssl verify -CAfile /etc/ssl/certs/ca-certificates.crt $t/$c.pem 2>&1 | sed 's/^.*: //' | tail -1
   expect:
@@ -191,7 +191,7 @@ checks:
   probe: |
     export DEBIAN_FRONTEND=noninteractive
     apt-get -qq -y install rsyslog-gnutls >/dev/null 2>&1
-    s=/etc/puppetlabs/puppet/ssl; c=$(hostname); d=/etc/rsyslog.d/p8test-tls
+    s=$(p8_agent ssldir); c=$(hostname); d=/etc/rsyslog.d/p8test-tls
     install -d -m 0750 -o root -g syslog $d
     install -m 0640 -o root -g syslog $s/certs/ca.pem $d/ca.pem
     install -m 0640 -o root -g syslog $s/certs/$c.pem $d/cert.pem
@@ -397,7 +397,7 @@ checks:
     text: source  => "${ssldir}/private_keys/${certname}.pem",
   probe: |
     c=$(hostname); o=/var/tmp/p8test-ssldir; t=/etc/rsyslog.d/tls
-    python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); [print(r["title"], r["parameters"].get("source")) for r in d["resources"] if r["type"] == "File" and r["title"].startswith("/etc/rsyslog.d/tls/")]' /opt/puppetlabs/puppet/cache/client_data/catalog/$c.json | sed "s/$c/NODE/g" | sort
+    python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); [print(r["title"], r["parameters"].get("source")) for r in d["resources"] if r["type"] == "File" and r["title"].startswith("/etc/rsyslog.d/tls/")]' "$(p8_agent client_datadir)/catalog/$c.json" | sed "s/$c/NODE/g" | sort
     tail -n1 $t/ca.pem
     cmp -s $o/certs/ca.pem $t/ca.pem && cmp -s $o/certs/$c.pem $t/$c.pem && cmp -s $o/private_keys/$c.pem $t/$c.key && echo same-as-the-override
   expect:
@@ -425,7 +425,7 @@ checks:
   probe: |
     export DEBIAN_FRONTEND=noninteractive
     apt-get -qq -y install rsyslog-gnutls >/dev/null 2>&1
-    s=/etc/puppetlabs/puppet/ssl; c=$(hostname); d=/etc/rsyslog.d/p8test-tls
+    s=$(p8_agent ssldir); c=$(hostname); d=/etc/rsyslog.d/p8test-tls
     install -d -m 0750 -o root -g syslog $d
     install -m 0640 -o root -g syslog $s/certs/ca.pem $d/ca.pem
     install -m 0640 -o root -g syslog $s/certs/$c.pem $d/cert.pem
@@ -610,7 +610,7 @@ checks:
   probe: |
     export DEBIAN_FRONTEND=noninteractive
     apt-get -qq -y install rsyslog-gnutls >/dev/null 2>&1
-    s=/etc/puppetlabs/puppet/ssl; c=$(hostname); d=/etc/rsyslog.d/p8test-tls
+    s=$(p8_agent ssldir); c=$(hostname); d=/etc/rsyslog.d/p8test-tls
     install -d -m 0750 -o root -g syslog $d
     install -m 0640 -o root -g syslog $s/certs/ca.pem $d/ca.pem
     install -m 0640 -o root -g syslog $s/certs/$c.pem $d/cert.pem
@@ -741,7 +741,7 @@ checks:
   probe: |
     export DEBIAN_FRONTEND=noninteractive
     apt-get -qq -y install rsyslog-gnutls >/dev/null 2>&1
-    s=/etc/puppetlabs/puppet/ssl; c=$(hostname); d=/etc/rsyslog.d/p8test-tls
+    s=$(p8_agent ssldir); c=$(hostname); d=/etc/rsyslog.d/p8test-tls
     install -d -m 0750 -o root -g syslog $d
     install -m 0640 -o root -g syslog $s/certs/ca.pem $d/ca.pem
     install -m 0640 -o root -g syslog $s/certs/$c.pem $d/cert.pem

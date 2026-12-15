@@ -82,11 +82,11 @@ checks:
   - path: files/etc/puppet_boot_run.sh
     lines: 10-17
     text: 'echo "Another puppet run appears active (lockfile exists: $LOCKFILE). Skipping boot run." >> "$LOG"'
-  mutates: creates the agent's catalog-run lockfile (/opt/puppetlabs/puppet/cache/state/agent_catalog_run.lock) with a dead
+  mutates: creates the agent's catalog-run lockfile (its agent_catalog_run_lockfile setting) with a dead
     pid, starts puppet_boot_run.service (the script skips; it writes its log /tmp/puppet_boot_run.log), removes the lockfile;
     copies the unit's log and result to /run/p8test-bootrun (skip.log, skip.rc)
   probe: |
-    lock=/opt/puppetlabs/puppet/cache/state/agent_catalog_run.lock
+    lock=$(p8_agent agent_catalog_run_lockfile)
     install -d -m 0700 /run/p8test-bootrun
     echo 999999 > "$lock"
     systemctl start puppet_boot_run.service; echo "start rc=$?" > /run/p8test-bootrun/skip.rc
@@ -119,7 +119,7 @@ checks:
   mutates: holds /var/lib/dpkg/lock-frontend open (flock) for 15 s in a background shell, which writes the release time to
     /run/p8test-bootrun/released; starts puppet_boot_run.service, whose script makes one agent run against the lab master
     (the node's catalog, which the harness applied with a clean second run; the run writes the agent's state, reports and
-    last run summary under /opt/puppetlabs/puppet/cache) and its log /tmp/puppet_boot_run.log; records the start time and
+    last run summary in the agent's vardir) and its log /tmp/puppet_boot_run.log; records the start time and
     copies the unit's log and result to /run/p8test-bootrun (start, run.log, run.rc)
   probe: |
     install -d -m 0700 /run/p8test-bootrun
@@ -135,7 +135,7 @@ checks:
     [ "$ran" -ge "$(cat /run/p8test-bootrun/released)" ] && echo "the agent run started after the dpkg lock was released"
     p8_count '^Running puppet.agent at' /run/p8test-bootrun/run.log
     p8_count 'Notice: Applied catalog in ' /run/p8test-bootrun/run.log
-    last=$(sed -n 's/^ *last_run: *//p' /opt/puppetlabs/puppet/public/last_run_summary.yaml)
+    last=$(sed -n 's/^ *last_run: *//p' "$(p8_agent lastrunfile)")
     [ "$last" -ge "$(cat /run/p8test-bootrun/start)" ] && echo "last run is the unit's"
   expect:
     rc: 0
@@ -155,7 +155,7 @@ checks:
     text: echo "Apt/dpkg locks still present after ${LOCK_WAIT_MAX}s; continuing anyway." >> "$LOG"
   mutates: holds /var/lib/dpkg/lock-frontend open (flock) for 150 s in a background shell, which then writes its release time
     to /run/p8test-bootrun/bounded-released; records the start time in /run/p8test-bootrun/bounded-start and starts puppet_boot_run.service
-    (one agent run against the lab master, writing the agent's state under /opt/puppetlabs/puppet/cache and the script's log
+    (one agent run against the lab master, writing the agent's state under its vardir and the script's log
     /tmp/puppet_boot_run.log), copied to /run/p8test-bootrun/bounded.log
   probe: |
     install -d -m 0700 /run/p8test-bootrun
@@ -199,7 +199,7 @@ checks:
     [ -n "$s" ] && [ "$(date -d "$s" +%s)" -ge "$boot" ] && echo "its log is this boot's"
     p8_count '^Running puppet.agent at' /tmp/puppet_boot_run.log
     p8_count 'Notice: Applied catalog in ' /tmp/puppet_boot_run.log
-    last=$(sed -n 's/^ *last_run: *//p' /opt/puppetlabs/puppet/public/last_run_summary.yaml)
+    last=$(sed -n 's/^ *last_run: *//p' "$(p8_agent lastrunfile)")
     [ "${last:-0}" -ge "$boot" ] && echo "the agent's last run is from this boot"
   expect:
     rc: 0

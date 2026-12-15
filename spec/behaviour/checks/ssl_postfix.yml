@@ -87,7 +87,7 @@ checks:
     probe: |
       test -s /etc/ssl/certs/p8test.postfix.bundle.crt || { echo "missing bundle"; exit 1; }
       a=$(openssl x509 -noout -pubkey -in /etc/ssl/certs/p8test.postfix.bundle.crt | sha256sum)
-      b=$(openssl pkey -pubout -in "$(ls /etc/puppetlabs/puppet/ssl/private_keys/*.pem | head -1)" | sha256sum)
+      b=$(openssl pkey -pubout -in "$(ls "$(p8_agent ssldir)"/private_keys/*.pem | head -1)" | sha256sum)
       test "$a" = "$b" && echo key-matches-certificate
   expect:
     rc: 0

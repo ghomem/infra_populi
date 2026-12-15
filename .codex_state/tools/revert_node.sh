@@ -86,11 +86,12 @@ fail() {
   exit 1
 }
 
-# Two lines: the node's kernel boot ID, then the sha256 of last_run_summary.yaml (`absent` if none).
-# A reboot changes the first, any agent run the second.
+# Two lines: the node's kernel boot ID, then the sha256 of the agent's last run summary (`absent` if none).
+# A reboot changes the first, any agent run the second. The summary is where the agent's own puppet.conf puts it
+# (its lastrunfile setting: a node installer may keep /var/lib/puppet; HQ 2026-12-15 (3)).
 node_state_token() {
   ssh "${SSH_OPTIONS[@]}" "$NODE_SSH_ALIAS" \
-    'cat /proc/sys/kernel/random/boot_id; { sudo -n sha256sum /opt/puppetlabs/puppet/public/last_run_summary.yaml 2>/dev/null || echo absent; } | cut -d" " -f1'
+    'cat /proc/sys/kernel/random/boot_id; f=$(sudo -n /opt/puppetlabs/bin/puppet config print lastrunfile --section agent 2>/dev/null); { sudo -n sha256sum "${f:-/opt/puppetlabs/puppet/public/last_run_summary.yaml}" 2>/dev/null || echo absent; } | cut -d" " -f1'
 }
 
 node_kind="" state_only=0 power_off_only=0

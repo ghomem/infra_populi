@@ -165,7 +165,7 @@ def test_pluginsync_is_not_counted_as_class_events(lab):
     assert "applied nothing" in proc.stderr
 
 
-COVERAGE_CALL = r"sudo -n python3 - puppet8node infra_populi::puppet_backup$"
+COVERAGE_CALL = r"sudo -n python3 - puppet8node .*config print client_datadir --section agent.* infra_populi::puppet_backup$"
 CLEAN = [{"rc": 2, "stdout": APPLIED}, {"rc": 0, "stdout": APPLIED}]
 
 
@@ -225,7 +225,7 @@ def test_harness_writes_revert_and_harness_metrics_events_on_green_and_red(lab):
     agent_runs(lab, {"rc": 2, "stdout": APPLIED}, {"rc": 0, "stdout": APPLIED})
     lab.world["ssh"].insert(0, {"match": COVERAGE_CALL, "stdout":
         "COVERAGE infra_populi::puppet_backup: 2 concrete resources (+1 defined-type instances)\n"})
-    lab.world["ssh"].insert(0, {"match": "cat /opt/puppetlabs/puppet/public/last_run_summary.yaml", "stdout":
+    lab.world["ssh"].insert(0, {"match": r'sudo -n cat "\$\(sudo -n \$P config print lastrunfile', "stdout":
         "resources:\n  changed: 9\n  total: 26\ntime:\n  total: 10.4\ntransaction_uuid: u-1\n"})
     assert lab.run([SCRIPT, "--revert-first", "infra_populi::puppet_backup"]).returncode == 0
     events = [json.loads(l) for l in (lab.root / "metrics" / "events.jsonl").read_text().splitlines()]
@@ -320,7 +320,7 @@ def test_inherited_expected_run2_is_named_in_output_and_metrics(lab):
 
 
 # --- run-2 REPORT stage (batch 3, nginx_frontend_domain): a change logged below notice has no console line
-REPORT_CALL = r"puppet/bin/ruby - /opt/puppetlabs/puppet/cache/state/last_run_report.yaml"
+REPORT_CALL = r"puppet/bin/ruby - .*config print lastrunreport"
 DEBUG_NOTIFY = ("Notify[Generated Upstream members for p8test.example.com are: {127.0.0.1:8080 in p8test.example.com"
                 " => {server => 127.0.0.1, port => 8080}}]")
 

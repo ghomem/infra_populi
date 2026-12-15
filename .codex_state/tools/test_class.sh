@@ -613,12 +613,13 @@ coverage_check() {
   local -a targets=()
   local cls report rc
   for cls in "$@"; do targets+=("${PREFIX}${cls#"$PREFIX"}"); done
-  report="$(timeout 60 ssh "$NODE_HOST" "sudo -n python3 - ${NODE_CERTNAME} ${targets[*]}" <<'PY'
+  # the cached catalog is under the agent's own client_datadir (a node installer may keep /var/lib/puppet)
+  report="$(timeout 60 ssh "$NODE_HOST" "sudo -n python3 - ${NODE_CERTNAME} \"\$(sudo -n /opt/puppetlabs/bin/puppet config print client_datadir --section agent)\" ${targets[*]}" <<'PY'
 import json, sys
-catalog = "/opt/puppetlabs/puppet/cache/client_data/catalog/%s.json" % sys.argv[1]
+catalog = "%s/catalog/%s.json" % (sys.argv[2], sys.argv[1])
 resources = json.load(open(catalog))["resources"]
 empty = 0
-for target in sys.argv[2:]:
+for target in sys.argv[3:]:
     tag = target.lower()
     mine = [r for r in resources if tag in r.get("tags", []) and r["type"] not in ("Class", "Stage", "Node")]
     concrete = [r for r in mine if "::" not in r["type"]]
@@ -678,7 +679,8 @@ declare -a HARNESS_CLASSES=() HARNESS_AGENT_RUNS=() EXPECTED_RUN2_REFS=() EXPECT
 
 agent_run_summary() {
   local summary
-  summary="$(timeout 30 ssh "$NODE_HOST" "sudo -n cat /opt/puppetlabs/puppet/public/last_run_summary.yaml; sudo -n grep -m1 '^transaction_uuid:' /opt/puppetlabs/puppet/cache/state/last_run_report.yaml" 2>/dev/null |
+  # shellcheck disable=SC2016  # expanded on the node, on purpose
+  summary="$(timeout 30 ssh "$NODE_HOST" 'P=/opt/puppetlabs/bin/puppet; sudo -n cat "$(sudo -n $P config print lastrunfile --section agent)"; sudo -n grep -m1 "^transaction_uuid:" "$(sudo -n $P config print lastrunreport --section agent)"' 2>/dev/null |
     python3 "$METRICS_TOOL" agent-summary 2>/dev/null)" && HARNESS_AGENT_RUNS+=("$summary") || true
 }
 
@@ -764,7 +766,8 @@ describe_expected_run2() {
 # line but still counts. Fails when the report cannot be read.
 report_changed() {
   local changed
-  changed="$(timeout 60 ssh "$NODE_HOST" 'sudo -n /opt/puppetlabs/puppet/bin/ruby - /opt/puppetlabs/puppet/cache/state/last_run_report.yaml' <<'RB'
+  # shellcheck disable=SC2016  # expanded on the node, on purpose
+  changed="$(timeout 60 ssh "$NODE_HOST" 'sudo -n /opt/puppetlabs/puppet/bin/ruby - "$(sudo -n /opt/puppetlabs/bin/puppet config print lastrunreport --section agent)"' <<'RB'
 require "puppet"
 report = YAML.unsafe_load_file(ARGV[0])
 report.resource_statuses.each { |ref, status| puts ref if status.changed }
@@ -981,9 +984,10 @@ main() {
   echo "$out1"
   agent_run_summary
   [[ $rc1 -eq 0 || $rc1 -eq 2 ]] || die_agent_rc 1 "$rc1" "$out1"
-  # Catalog events only: pluginsync writes /File[/opt/puppetlabs/puppet/cache/...] outside Stage[main].
+  # Catalog events only: pluginsync writes /File[<the agent's vardir>/...] outside Stage[main] (any vardir: a node installer
+  # may keep /var/lib/puppet).
   run1_events="$(grep -E 'Notice: /Stage\[main\]/' <<<"$out1" | grep -cE "$RUN2_FORBIDDEN_RE" || true)"
-  run1_plugins="$(grep -cE 'Notice: /File\[/opt/puppetlabs/puppet/cache/' <<<"$out1" || true)"
+  run1_plugins="$(grep -cE 'Notice: /File\[' <<<"$out1" || true)"
   HARNESS_RUN1_EVENTS="$run1_events"
   echo "RUN1_EVENTS: ${run1_events} catalog, ${run1_plugins} pluginsync (rc ${rc1}; node $([[ $revert_first -eq 1 ]] && echo "reverted first" || echo "NOT reverted first"))"
   if [[ $revert_first -eq 1 && $run1_events -eq 0 ]]; then

@@ -4108,3 +4108,24 @@ needs its own rhel variant, or whether the dependency's set covers it.
   - test_install_puppet_node: argument handling, root check, help.
 - **metadata.json:** source, project_page and issues_url point to github.com/ghomem/infra_populi.
 - **Not yet done (item 6):** the installer's lab pass on stock images, then the installer-built baselines.
+
+## 2026-12-15 — The lab reads the agent's own paths (HQ 2026-12-15 (3) items 6 and 7: installer-built baselines)
+- **Why:** an installer-built node keeps the agent under /var/lib/puppet (vardir, ssldir, publicdir, client_datadir,
+  statedir). The lab tools and 15 check sets wrote OpenVox's default paths out (/opt/puppetlabs/puppet/cache,
+  /opt/puppetlabs/puppet/public, /etc/puppetlabs/puppet/ssl), so they would read nothing on such a node.
+- **The rule:** nothing in the lab assumes an agent directory either. Every path comes from the agent itself:
+  `/opt/puppetlabs/bin/puppet config print <setting> --section agent` on the node. The package's fixed binary path
+  /opt/puppetlabs/bin/puppet is not an agent directory.
+- **Tools:**
+  - revert_node.sh's state token hashes the agent's `lastrunfile`.
+  - test_class.sh reads the catalog under `client_datadir`, the summary at `lastrunfile` and the report at
+    `lastrunreport`. It counts pluginsync as File notices outside Stage[main], wherever the vardir is.
+  - Checked on the current 24.04 baseline: `test_class.sh --revert-first dns_client` is GREEN, with coverage read from
+    the catalog and the same 165 pluginsync files as before.
+- **Sets:** probe helper `p8_agent SETTING` (probe_helpers.sh, README, phase3's notes).
+  - 15 sets have it in place of the written-out paths: dns_client, filesystem_base, filesystem_base_desktop,
+    firewall_addon_hosting, nginx_static_domain, node_base, packages_base, puppet_boot_run, rsyslog_base,
+    rsyslog_client, ssl_nginx, ssl_postfix, sysmon_base, user_desktop, user_desktop_sudoer.
+  - All validate. Their reviews are stale until they run on the new baselines (the item 9 list).
+  - rsyslog_base keeps its #23 expectation until item 7's change.
+- **Tests:** test_harness_gate and test_record_green's fake ssh stubs follow the new commands (78 passed).

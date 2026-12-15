@@ -97,14 +97,14 @@ checks:
     lines: 49-71
     text: source  => "${ssldir}/private_keys/${certname}.pem",
   probe: |
-    s=/etc/puppetlabs/puppet/ssl; c=$(hostname); t=/etc/rsyslog.d/tls
+    s=$(p8_agent ssldir); c=$(hostname); t=/etc/rsyslog.d/tls
     cmp -s $s/certs/ca.pem $t/ca.pem && cmp -s $s/certs/$c.pem $t/$c.pem && cmp -s $s/private_keys/$c.pem $t/$c.key && echo same-as-puppet
     stat -c '%U:%G %a' $t $t/ca.pem $t/$c.pem $t/$c.key
     openssl verify -CAfile $t/ca.pem $t/$c.pem | sed 's/^.*: //'
   mismatch:
     varies: the CA (the system bundle instead of the copied Puppet CA), which did not sign the node's certificate
     probe: |
-      s=/etc/puppetlabs/puppet/ssl; c=$(hostname); t=/etc/rsyslog.d/tls
+      s=$(p8_agent ssldir); c=$(hostname); t=/etc/rsyslog.d/tls
       cmp -s $s/certs/ca.pem $t/ca.pem && cmp -s $s/certs/$c.pem $t/$c.pem && cmp -s $s/private_keys/$c.pem $t/$c.key && echo same-as-puppet
       stat -c '%U:%G %a' $t $t/ca.pem $t/$c.pem $t/$c.key
       openssl verify -CAfile /etc/ssl/certs/ca-certificates.crt $t/$c.pem 2>&1 | tail -1 | sed 's/^.*: //'
@@ -124,7 +124,7 @@ checks:
     text: source  => "${ssldir}/certs/${certname}.pem",
   probe: |
     c=$(hostname)
-    python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); [print(r["title"], r["parameters"].get("source")) for r in d["resources"] if r["type"] == "File" and r["title"].startswith("/etc/rsyslog.d/tls/")]' /opt/puppetlabs/puppet/cache/client_data/catalog/$c.json | sed "s/$c/NODE/g" | sort
+    python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); [print(r["title"], r["parameters"].get("source")) for r in d["resources"] if r["type"] == "File" and r["title"].startswith("/etc/rsyslog.d/tls/")]' "$(p8_agent client_datadir)/catalog/$c.json" | sed "s/$c/NODE/g" | sort
   expect:
     rc: 0
     stdout: \A/etc/rsyslog\.d/tls/NODE\.key /etc/puppetlabs/puppet/ssl/private_keys/NODE\.pem\n/etc/rsyslog\.d/tls/NODE\.pem
@@ -143,7 +143,7 @@ checks:
     text: source  => "${ssldir}/private_keys/${certname}.pem",
   probe: |
     c=$(hostname); o=/var/tmp/p8test-ssldir; t=/etc/rsyslog.d/tls
-    python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); [print(r["title"], r["parameters"].get("source")) for r in d["resources"] if r["type"] == "File" and r["title"].startswith("/etc/rsyslog.d/tls/")]' /opt/puppetlabs/puppet/cache/client_data/catalog/$c.json | sed "s/$c/NODE/g" | sort
+    python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); [print(r["title"], r["parameters"].get("source")) for r in d["resources"] if r["type"] == "File" and r["title"].startswith("/etc/rsyslog.d/tls/")]' "$(p8_agent client_datadir)/catalog/$c.json" | sed "s/$c/NODE/g" | sort
     tail -n1 $t/ca.pem
     cmp -s $o/certs/ca.pem $t/ca.pem && cmp -s $o/certs/$c.pem $t/$c.pem && cmp -s $o/private_keys/$c.pem $t/$c.key && echo same-as-the-override
     openssl verify -CAfile $t/ca.pem $t/$c.pem 2>&1 | sed "s|$t/$c.pem|NODE|"
@@ -282,7 +282,7 @@ checks:
   probe: |
     true
   effect: |
-    cmp -s /etc/puppetlabs/puppet/ssl/certs/ca.pem /etc/rsyslog.d/tls/ca.pem && echo ca-restored
+    cmp -s "$(p8_agent ssldir)/certs/ca.pem" /etc/rsyslog.d/tls/ca.pem && echo ca-restored
     . /run/p8test-rsyslog/before
     now=$(systemctl show -p MainPID --value rsyslog)
     [ -n "$now" ] && [ "$now" != 0 ] && [ "$now" != "$pid" ] && echo restarted
@@ -309,7 +309,7 @@ checks:
   probe: |
     getent group syslog | cut -d: -f1,3
     getent passwd syslog | cut -d: -f1,3
-    s=/etc/puppetlabs/puppet/ssl; c=$(hostname); t=/etc/rsyslog.d/tls
+    s=$(p8_agent ssldir); c=$(hostname); t=/etc/rsyslog.d/tls
     cmp -s $s/certs/ca.pem $t/ca.pem && cmp -s $s/certs/$c.pem $t/$c.pem && cmp -s $s/private_keys/$c.pem $t/$c.key && echo same-as-puppet
     stat -c '%u:%g %a' $t $t/ca.pem $t/$c.pem $t/$c.key
     systemctl is-active rsyslog
