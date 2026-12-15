@@ -135,6 +135,7 @@ def shape(msg: str, pub: dict) -> str:
     variables = set(pub.get("variables", []))
     s = re.sub(r"\x1b\[[0-9;]*m", "", msg)
     s = re.sub(r"^Error:\s*", "", s)
+    s = re.sub(r"^Could not call '[^']*' on '[^']*':\s*", "", s)
     s = re.sub(r"\s*\((?:file|line):[^)]*\)", "", s)
     s = re.sub(r"\s+on node \S+", "", s)
     s = re.sub(r"'[^']*'|\"[^\"]*\"", " <value> ", s)
@@ -209,8 +210,20 @@ def classify(msg: str, pub: dict) -> dict:
 
 
 def error_lines(err: str) -> list[str]:
+    """Each Error: line joined with its indented continuation lines (a message ending in `Class[...]:` carries its
+    detail on the next lines)."""
     err = re.sub(r"\x1b\[[0-9;]*m", "", err)
-    return [ln for ln in err.splitlines() if ln.startswith("Error:")]
+    out: list[str] = []
+    keep = False
+    for ln in err.splitlines():
+        if ln.startswith("Error:"):
+            out.append(ln)
+            keep = True
+        elif keep and ln[:1].isspace() and ln.strip():
+            out[-1] += " " + ln.strip()
+        else:
+            keep = False
+    return out
 
 
 def classes_of(out: str) -> tuple[int | None, list[str]]:
@@ -253,8 +266,8 @@ def cmd_prep(argv: list[str]) -> int:
             if m.group(2) not in lab:
                 missing.append(f"{m.group(1)}-{m.group(2)} {m.group(3)}")
     variables = [v for v in Path(vars_txt).read_text().split() if re.fullmatch(r"[a-z_][a-z0-9_]*", v)]
-    vocab = sorted({w.lower() for w in Path(vocab_txt).read_text().split() if re.fullmatch(r"[A-Za-z]{2,}", w)}) \
-        if Path(vocab_txt).exists() else []
+    vocab = sorted({w.lower() for w in Path(vocab_txt).read_text().split() if re.fullmatch(r"[A-Za-z]{2,}", w)}
+                   | {"a"}) if Path(vocab_txt).exists() else []
     Path(pub_p).write_text(json.dumps({"modules": sorted(lab | prod), "variables": variables, "vocabulary": vocab}))
     Path(missing_p).write_text("\n".join(sorted(set(missing))) + "\n")
     print(f"modules: {len(lab)} on the lab's modulepath; production lists {len(prod)}; {len(set(missing))} of them not on the lab master; "

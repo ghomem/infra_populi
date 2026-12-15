@@ -19,7 +19,7 @@
 #                              passwd/ layer, which is never read) and its top-level common.pp (the site variables the
 #                              node files read), converted; in common.pp the value of every variable whose name looks
 #                              secret (the export's rule: password|pwd|pass|secret|token|credential|private|key|hash) is
-#                              a placeholder of the same shape
+#                              a placeholder of the same shape (a hash keeps its keys, so a lookup by key resolves)
 #   manifests/zz_p8fleet_standins.pp  an empty class for each passwd* class the node files declare and nothing defines
 #                              (the passwd/ layer), and a placeholder for each Hashman user variable they read
 #                              ($::<user>_pwd_hash, _ssh_key, _cname; HQ 2026-12-15 (3): placeholders)
@@ -101,6 +101,43 @@ def value_end(text, i):
         i += 1
     return i
 
+def hash_keys_kept(text):
+    """A hash literal with its keys kept and every value (nested ones whole) replaced: lookups by key still resolve."""
+    out, i, depth, q, start = [], 0, 0, None, None
+    while i < len(text):
+        c = text[i]
+        if q:
+            if c == "\\":
+                i += 2
+                continue
+            if c == q:
+                q = None
+        elif c in "'\"":
+            if start is None:
+                q = c
+            else:
+                q = c
+        elif c in "[{(":
+            depth += 1
+        elif c in "]})":
+            depth -= 1
+            if depth == 0 and start is not None:
+                out.append(" 'p8-scrubbed'")
+                start = None
+        elif c == "," and depth == 1 and start is not None:
+            out.append(" 'p8-scrubbed'")
+            start = None
+        elif text.startswith("=>", i) and depth == 1 and start is None:
+            out.append("=>")
+            start = i + 2
+            i += 2
+            continue
+        if start is None:
+            out.append(c)
+        i += 1
+    return "".join(out)
+
+
 common = (fleet / "common.pp").read_text()
 out, pos, scrubbed = [], 0, 0
 for m in re.finditer(r"^[ \t]*\$(\w+)[ \t]*=[ \t]*", common, re.M):
@@ -108,7 +145,7 @@ for m in re.finditer(r"^[ \t]*\$(\w+)[ \t]*=[ \t]*", common, re.M):
         continue
     end = value_end(common, m.end())
     first = common[m.end():m.end() + 1]
-    ph = {"[": "['p8-scrubbed']", "{": "{'p8-scrubbed' => 'p8-scrubbed'}"}.get(first)
+    ph = {"[": "['p8-scrubbed']", "{": hash_keys_kept(common[m.end():end])}.get(first)
     if ph is None:
         ph = "0" if re.match(r"\d", first) else "'p8-scrubbed'"
     out.append(common[pos:m.end()] + ph)

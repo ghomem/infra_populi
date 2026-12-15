@@ -25,7 +25,9 @@ def public(tmp_path):
     p.write_text(json.dumps({"modules": ["infra_populi", "firewall", "stdlib", "meaningful_puppet"],
                              "variables": ["localdir"],
                              "vocabulary": ["evaluation", "error", "operator", "is", "not", "applicable", "to", "an",
-                                            "undef", "value", "at", "for"]}))
+                                            "undef", "value", "at", "for", "a", "while", "evaluating", "resource",
+                                            "statement", "class", "parameter", "expects", "of", "type", "or", "string",
+                                            "got", "integer"]}))
     n = tmp_path / "names.json"
     n.write_text(json.dumps([CERT, "p8test-node7", "192.0.2.77", "example.invalid"]))
     return p, n
@@ -93,6 +95,17 @@ def test_an_unrecognised_error_keeps_only_puppets_own_words(tmp_path):
         assert leak not in raw
 
 
+def test_continuation_lines_join_their_error_and_the_call_wrapper_goes(tmp_path):
+    err = (f"Error: Could not call 'compile' on 'catalog': Evaluation Error: Error while evaluating a Resource Statement,"
+           f" Class[P8test_site]:\n  parameter 'p8test' expects a value of type Undef or String, got Integer on node {CERT}\n")
+    raw, rec = one(tmp_path, err)
+    assert rec["causes"] == [{"kind": "parameter type mismatch", "what": "a class of no known module p8test", "where": "-"}]
+    err = f"Error: Could not call 'compile' on 'catalog': Evaluation Error: p8test odd:\n  Undef Value at p8testhost on node {CERT}\n"
+    raw, rec = one(tmp_path, err)
+    assert rec["causes"] == [{"kind": "other", "where": "-", "what": "Evaluation Error : … : Undef Value at …"}]
+    assert "p8testhost" not in raw
+
+
 def test_the_closing_line_alone_is_reported_as_such(tmp_path):
     _, rec = one(tmp_path, "Error: Try 'puppet help catalog compile' for usage\n")
     assert rec["causes"] == [{"kind": "closing line", "what": "-", "where": "-"}]
@@ -157,7 +170,7 @@ def test_prep_lists_production_modules_the_lab_lacks(tmp_path):
     assert r.returncode == 0, r.stderr
     pub = json.loads((tmp_path / "public.json").read_text())
     assert pub["modules"] == ["extra", "stdlib"] and pub["variables"] == ["localdir"]
-    assert pub["vocabulary"] == ["error", "node"]
+    assert pub["vocabulary"] == ["a", "error", "node"]
     assert (tmp_path / "missing.txt").read_text().strip() == "p8test-extra 1.2.3"
 
 
@@ -193,7 +206,7 @@ def git_repo(path, files):
 def build(tmp_path):
     git_repo(tmp_path / "nodes", {
         "common.pp": "$p8test_site = 'p8test-keep'\n$p8test_admin_password = [\n  'p8test-secret-1',\n  'p8test-secret-2',\n]\n"
-                     "$p8test_port = 22\n",
+                     "$p8test_port = 22\n$p8test_host_keys = {\n  'p8test-a' => 'p8test-secret-3',\n  'p8test-b' => ['p8test-secret-4', {'x' => 1}],\n}\n",
         "operations/p8test-node1.pp": "node 'p8test-node1.example.invalid' {\n  include passwd_common\n"
                                       "  class { 'puppet_infrastructure::ssh_secure': }\n  $u = $::p8testuser_pwd_hash\n}\n",
         "deleted/p8test-old.pp": "node 'p8test-old' {}\n",
@@ -237,11 +250,13 @@ def test_common_pp_secret_looking_values_are_placeholders_of_their_shape(tmp_pat
     assert "p8test-secret" not in common
     assert "$p8test_admin_password = ['p8-scrubbed']" in common
     assert "$p8test_site = 'p8test-keep'" in common and "$p8test_port = 22" in common
+    keys = common.split("$p8test_host_keys = ", 1)[1]
+    assert "'p8test-a' => 'p8-scrubbed'" in keys and "'p8test-b' => 'p8-scrubbed'" in keys
 
 
 def test_the_laptop_side_prints_counts_only(tmp_path):
     r, _ = build(tmp_path)
-    assert "node files: 1; common.pp: 1 secret-looking value(s) replaced; stand-ins: 1 passwd-layer class(es), " \
+    assert "node files: 1; common.pp: 2 secret-looking value(s) replaced; stand-ins: 1 passwd-layer class(es), " \
            "1 Hashman variable(s)" in r.stdout
     for leak in ("p8test-node1", "operations", "p8testuser", "p8test-secret"):
         assert leak not in r.stdout + r.stderr
