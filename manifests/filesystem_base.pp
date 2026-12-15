@@ -1,4 +1,4 @@
-# Puppet 8 migration: release-0.9.10 manifest validated unchanged.
+# Puppet 8 migration: release-0.9.10 manifest validated unchanged, plus one local change (policy B; rules/local_changes.md #49): /etc/default/locale is written through a link, so the setting survives the boot of Ubuntu 24.04 and later.
 # Module dependencies: none (uses Puppet built-in file resources and lookup()).
 ### Purpose ########
 # This class provides basic filesystem definitions for all non-desktop machines
@@ -26,8 +26,12 @@ class infra_populi::filesystem_base (
   }
 
   # fix locale errors with ssh sessions
+  # Local change #49 (HQ 2026-12-15 (5) item 4): on Ubuntu 24.04 and later systemd's tmpfiles rule makes this path a link
+  # to ../locale.conf at every boot; the content goes to the link's target, so the setting survives the boot. Where the
+  # path is a file, nothing changes.
   file { '/etc/default/locale':
   source => 'puppet:///modules/infra_populi/locale/locale',
+  links  => follow,
   owner  => root,
   group  => root,
   mode   => '0644'
