@@ -10,8 +10,9 @@ outcomes:
   checks:
   - rsyslog-and-its-tls-driver-are-installed-and-running
 - outcome: 'with no ssldir_override, the node''s Puppet CA, certificate and key are copied for rsyslog from the agent''s own
-    ssldir (an AIO agent''s /etc/puppetlabs/puppet/ssl, local change #23), byte for byte, and form a valid identity'
-  from: 'manifests/rsyslog_base.pp:32-35 (the undef arm; local change #23), 49-71'
+    ssldir, as the agent reports it (local change #48: whatever its puppet.conf sets, the site installer''s /var/lib/puppet/ssl
+    or OpenVox''s default), byte for byte, and form a valid identity'
+  from: 'manifests/rsyslog_base.pp:32-35 (the undef arm; local changes #23, #48), 49-71'
   checks:
   - the-tls-files-are-the-nodes-puppet-identity
   - the-catalog-copies-from-the-agents-ssldir
@@ -20,15 +21,15 @@ outcomes:
   from: manifests/rsyslog_base.pp:32-35 (the override arm)
   checks:
   - the-catalog-copies-from-the-override
-- outcome: on an agent without the aio_agent_version fact (the pre-AIO packages), the copies come from /var/lib/puppet/ssl
-  from: 'manifests/rsyslog_base.pp:32-35 (the undef arm, as at the baseline; local change #23 keeps it for such agents)'
+- outcome: 'an agent that does not report its ssldir (no infra_populi_agent fact: pluginsync off) gets no assumed directory:
+    the class fails, naming ssldir_override (local change #48)'
+  from: 'manifests/rsyslog_base.pp:32-35 (the undef arm; local change #48)'
   uncovered:
-    why: every lab agent is an AIO agent, and so is the production agent read on the laptop (puppet-agent 5.5.22); no lab
-      node kind runs the pre-AIO packages
-    lifted_by: 'capability: an agent without the aio_agent_version fact (the pre-AIO puppet packages)'
-    evidence: facter aio_agent_version gives 8.24.2 on {{NODE:ubuntu}} and on {{NODE:rhel9}} (2026-11-24), each with puppet
-      config print ssldir /etc/puppetlabs/puppet/ssl; {{SITE:node-inventory-file}} lists no pre-AIO agent; {{SITE:project-instructions}}
-      records the laptop's agent as puppet-agent 5.5.22
+    why: every lab agent syncs the module's plugins, so every lab agent reports the fact; an agent that does not is not part
+      of any lab node kind
+    lifted_by: 'capability: a lab node kind whose agent has plugin sync off (pluginsync = false), so it lacks the module''s facts'
+    evidence: 'puppet config print pluginsync gives true on {{NODE:ubuntu}} (ssldir /etc/puppetlabs/puppet/ssl) and on
+      {{NODE:ubuntu2604}} (installer-built, ssldir /var/lib/puppet/ssl), 2026-12-15'
 - outcome: the user rsyslog drops to (syslog) can read the key, and other users cannot
   from: manifests/rsyslog_base.pp:41-47, 65-71
   checks:
@@ -112,8 +113,8 @@ checks:
     rc: 0
     stdout: \Asame-as-puppet\nsyslog:syslog 755\nsyslog:syslog 644\nsyslog:syslog 644\nsyslog:syslog 600\nOK\n\Z
 - id: the-catalog-copies-from-the-agents-ssldir
-  what: with no ssldir_override, the agent's catalog takes the three TLS files from /etc/puppetlabs/puppet/ssl, the AIO agent's
-    ssldir
+  what: with no ssldir_override, the agent's catalog takes the three TLS files from the ssldir the agent itself reports
+    (shown as SSLDIR; on an installer-built node /var/lib/puppet/ssl, on a default one /etc/puppetlabs/puppet/ssl)
   control: negative
   derived_from:
   - path: manifests/rsyslog_base.pp
@@ -124,11 +125,12 @@ checks:
     text: source  => "${ssldir}/certs/${certname}.pem",
   probe: |
     c=$(hostname)
-    python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); [print(r["title"], r["parameters"].get("source")) for r in d["resources"] if r["type"] == "File" and r["title"].startswith("/etc/rsyslog.d/tls/")]' "$(p8_agent client_datadir)/catalog/$c.json" | sed "s/$c/NODE/g" | sort
+    s=$(p8_agent ssldir)
+    python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); [print(r["title"], r["parameters"].get("source")) for r in d["resources"] if r["type"] == "File" and r["title"].startswith("/etc/rsyslog.d/tls/")]' "$(p8_agent client_datadir)/catalog/$c.json" | sed "s|$s|SSLDIR|g; s/$c/NODE/g" | sort
   expect:
     rc: 0
-    stdout: \A/etc/rsyslog\.d/tls/NODE\.key /etc/puppetlabs/puppet/ssl/private_keys/NODE\.pem\n/etc/rsyslog\.d/tls/NODE\.pem
-      /etc/puppetlabs/puppet/ssl/certs/NODE\.pem\n/etc/rsyslog\.d/tls/ca\.pem /etc/puppetlabs/puppet/ssl/certs/ca\.pem\n\Z
+    stdout: \A/etc/rsyslog\.d/tls/NODE\.key SSLDIR/private_keys/NODE\.pem\n/etc/rsyslog\.d/tls/NODE\.pem
+      SSLDIR/certs/NODE\.pem\n/etc/rsyslog\.d/tls/ca\.pem SSLDIR/certs/ca\.pem\n\Z
 - id: the-catalog-copies-from-the-override
   what: with ssldir_override /var/tmp/p8test-ssldir (a copy of the node's ssldir whose CA file ends with a marker line, from the node fixture), the catalog takes the three TLS files from that path as given,
     and the copies are the node's Puppet identity byte for byte
