@@ -237,3 +237,24 @@ def test_an_open_row_accepted_untested_has_its_own_group():
     text = "\n".join(a.lift_table([{"class": "c", "open": [{**row, "accepted_gap": []}]}], {"gaps": {}}))
     assert f"| {a.ACCEPTED_GROUP} | 1 | 1 |" in text
 
+
+
+def test_a_confirmed_platform_is_shown_with_what_it_covers_and_leaves_open(tmp_path, monkeypatch):
+    """HQ 2026-12-14 (4) (Salatiel's 26.04 confirmation): the summary names the confirmed release by its label, the
+    date, the local changes and cutover rows it covers and what stays open; without a record nothing is claimed."""
+    meta = {"blocked": [], "done": 0, "owner_validated": [], "retired": [], "verified": 0}
+    empty = tmp_path / "none.yml"
+    empty.write_text("[]\n")
+    monkeypatch.setattr(approval_report, "DECISIONS", empty)
+    assert "confirmed by Salatiel" not in approval_report.render([], meta)
+    dec = tmp_path / "dec.yml"
+    dec.write_text("- date: 2026-12-14\n  source: s\n  platform_confirmed:\n    ubuntu2604:\n"
+                   "      what: a verified release of the module\n      local_changes: [29, 30, 46]\n"
+                   "      cutover_rows: [5, 13]\n      open: [p8test_klass waits on a p8test zone]\n"
+                   "    p8test_unknown:\n      what: a p8test release\n")
+    monkeypatch.setattr(approval_report, "DECISIONS", dec)
+    text = approval_report.render([], meta)
+    assert ("- **26.04: confirmed by Salatiel (2026-12-14)** as a verified release of the module. Local changes: #29, "
+            "#30, #46. Cutover rows (rules/documentation_list.md), instructions for the move: 5, 13. Open: p8test_klass "
+            "waits on a p8test zone.") in text
+    assert "- **p8test_unknown: confirmed by Salatiel (2026-12-14)** as a p8test release. Open: nothing." in text

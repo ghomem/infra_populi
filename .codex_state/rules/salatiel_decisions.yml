@@ -136,3 +136,28 @@
   # production counts (diagnosis/fleet_os_counts.md) show 3 RedHat machines (8.10, 9.3, 9.7). The reason is now
   # Salatiel's decision of 2026-12-13 that RHEL is not a focus.
   findings_accepted_as_known: [packages_base]
+- date: 2026-12-03
+  source: HQ 2026-12-03 ruling 3 (Salatiel accepts rsyslog_client's two failover paths as a gap; production sets no failover)
+  # Recorded here on 2026-12-14 (HQ 2026-12-14 (4) ruling 3). The acceptance was given on 2026-12-03 and written into
+  # the set's row (a935ba3c, accepted_gap [failover]) but not into this file, so the approval report rendered the row "for
+  # acceptance" and the 26.04 end-of-pass report listed it as waiting. Same row, no new acceptance: the auth.log
+  # ruleset's own failover action and the failover reached under check_names (rsyslog_client.yml, the outcome from
+  # templates/rsyslog/forward_simple.conf.epp:16-18, 21-25, 45-61).
+  accepted_gaps:
+    rsyslog_client: [failover]
+- date: 2026-12-14
+  source: HQ 2026-12-14 (4) (Salatiel approves the Ubuntu 26.04 confirmation)
+  # Ruling 1: 26.04 is a verified release of the module, on a par with 24.04 (escalations/hq-2026-12-14-3-report.md:
+  # 85 pass, 2 findings accepted as known, 2 RHEL-only sets not run on this platform, 1 deferral). Ruling 2: this does
+  # not change the default platform (nodes.yml keeps ubuntu2404 as default); a switch comes as a separate plan.
+  platform_confirmed:
+    ubuntu2604:
+      what: a verified release of the module, on a par with 24.04 (the default platform is unchanged)
+      local_changes: [29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 43, 44, 45, 46]  # 42 withdrawn
+      cutover_rows: [5, 13, 14, 15, 16, 17, 19, 20, 21, 22]
+      open:
+      - 'letsencrypt_certificate: deferred (needs: outside-service), waiting on a sandbox DNS zone and token, one per provider (DigitalOcean, Hetzner)'
+  # Ruling 3: mount_shares_desktop's share-data variants (a share's domain, an empty cifs_version), accepted as a gap;
+  # the class is not in production (no production node statement declares it).
+  accepted_gaps:
+    mount_shares_desktop: [shares]

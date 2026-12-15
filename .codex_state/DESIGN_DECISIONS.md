@@ -3917,3 +3917,29 @@ needs its own rhel variant, or whether the dependency's set covers it.
   gained one arm (#45's), lost none.
 - **Ruling 3:** the end-of-pass report for 26.04 (escalations/hq-2026-12-14-3-report.md). Every set has a verdict on
   26.04: 85 pass, 2 known findings, 2 not run (RHEL-only), 1 deferral judged. There are 17 local changes for 26.04.
+
+## 2026-12-14 — HQ 2026-12-14 (4): Salatiel confirms Ubuntu 26.04
+- **Ruling 1, the approval (recorded in rules/salatiel_decisions.yml, block 2026-12-14, `platform_confirmed`):**
+  - Ubuntu 26.04 is a verified release of the module, on a par with 24.04. The evidence is the end-of-pass report
+    (escalations/hq-2026-12-14-3-report.md): 85 pass, 2 findings accepted as known, 2 RHEL-only sets not run on this
+    platform, 1 deferral.
+  - The 17 local changes made for it are approved: #29-#41 and #43-#46 (#42 withdrawn).
+  - The cutover list's 26.04 rows (rules/documentation_list.md rows 5, 13-17 and 19-22) are instructions for the move.
+  - The one open item is letsencrypt_certificate (`needs: outside-service`), waiting on a sandbox DNS zone and token, one
+    per provider (DigitalOcean, Hetzner).
+  - approval_report.py renders a recorded `platform_confirmed` as a summary line: the platform's label, the date, the
+    local changes, the cutover rows and what stays open (test_approval_report, the confirmed-platform test).
+- **Ruling 2:** the approval does not change the default platform. nodes.yml keeps ubuntu2404 as `default`. A switch
+  to 26.04 comes as its own plan, if proposed.
+- **Ruling 3, the two open rows:**
+  - mount_shares_desktop's share-data variants (a share's domain, an empty cifs_version): accepted as a gap, since the
+    class is not in production. Recorded as accepted_gaps `mount_shares_desktop: [shares]`.
+  - rsyslog_client's failover is the row Salatiel accepted on 2026-12-03 (HQ 2026-12-03 ruling 3; set row a935ba3c,
+    `accepted_gap: [failover]`), not a new one.
+    - **My records error:** that acceptance was written into the set but never into salatiel_decisions.yml under the
+      row's key. The 2026-12-09 block holds `failover_ip` and `target_ip`, not `failover`. So the approval report
+      rendered the row "for acceptance", and my end-of-pass report listed it as waiting.
+    - **Fixed:** a block dated 2026-12-03 is now appended, recorded 2026-12-14, with `rsyslog_client: [failover]`.
+    - **Rule for the next acceptance recorded in a set:** its key goes into salatiel_decisions.yml in the same step.
+- **Ruling 4:** the commit that records the approval is tagged `ubuntu2604-confirmed`.
+- **Ruling 5:** stop here. The next stage is Salatiel's choice.
