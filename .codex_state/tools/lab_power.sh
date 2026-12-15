@@ -10,6 +10,8 @@
 #                       memory floor, lab_memory.py, HQ 2026-12-14 ruling 2), wait until it is healthy (SSH, puppetserver active, 8140
 #                       /status/v1/simple running, its clock within the limit), revert the node (which starts the sleep
 #                       guard), release the lock
+#   lab_power.sh up --master-only   the same without the services and without the node: the master alone, and the
+#                       sleep guard started (HQ 2026-12-15 (5) item 2: the fleet compile needs the master only)
 #
 # Exit 0 done, 1 refused (the reason on stderr), 2 usage. Lab VMs: the master and every `vm` of the node inventory.
 # ACPI_TIMEOUT_SECONDS, BOOT_TIMEOUT_SECONDS and RUN_STOP_TIMEOUT_SECONDS override the waits (tests); P8_LAB_LOCK as in
@@ -27,6 +29,10 @@ POLL=5
 [[ -n "${P8_LAB_POWER_POLL:-}" ]] && POLL="$P8_LAB_POWER_POLL"
 
 MODE="${1:-}"
+MASTER_ONLY=""
+if [[ "$MODE" == up && "${2:-}" == --master-only ]]; then MASTER_ONLY=1
+elif [[ $# -gt 1 ]]; then MODE="usage"
+fi
 refuse() { echo "LAB ${MODE^^} REFUSED: $*" >&2; exit 1; }
 vm_state() { VBoxManage showvminfo "$1" --machinereadable 2>/dev/null | sed -n 's/^VMState="\(.*\)"$/\1/p'; }
 lab_vms() { printf '%s\n' "$MASTER_VM"; python3 "${TOOLS}/nodes.py" list 2>/dev/null | awk '{print $3}'; }
@@ -123,6 +129,11 @@ case "$MODE" in
       pause
     done
     "${TOOLS}/clock_check.py" "$MASTER_HOST" >&2 || refuse "the master's clock is off the laptop's (CLOCK above)"
+    if [[ -n "$MASTER_ONLY" ]]; then
+      "${TOOLS}/lab_sleep_guard.sh" ensure || echo "WARNING: the lab sleep guard did not start" >&2
+      echo "LAB UP: master healthy (puppetserver active, 8140 running, clock checked); master only, no node started"
+      exit 0
+    fi
     # the services first: the node's revert refreshes apt through the cache when it answers (direct otherwise)
     while read -r vm; do
       [[ -n "$vm" && "$(vm_state "$vm")" != running ]] || continue

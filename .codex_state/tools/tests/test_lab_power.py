@@ -18,8 +18,8 @@ FAST = {"P8_LAB_POWER_POLL": "0.1", "ACPI_TIMEOUT_SECONDS": "1", "BOOT_TIMEOUT_S
         "RUN_STOP_TIMEOUT_SECONDS": "1"}
 
 
-def power(lab, mode, **env):
-    return lab.run([POWER, mode], env={**FAST, **env})
+def power(lab, mode, *args, **env):
+    return lab.run([POWER, mode, *args], env={**FAST, **env})
 
 
 def vbox(lab, vm):
@@ -218,3 +218,26 @@ def test_up_refuses_to_start_the_master_below_the_memory_floor(lab, tmp_path):
     assert proc.returncode == 1 and "would leave 2048 MB available" in proc.stderr, proc.stderr
     assert not [c for c in lab.calls("VBoxManage") if c[1] == "startvm"]
 
+
+
+def test_up_master_only_starts_the_master_and_nothing_else(lab, tmp_path):
+    # HQ 2026-12-15 (5) item 2: the fleet compile needs the master only
+    from test_lab_vm import vbox_file
+    for vm in (MASTER, NODE):
+        lab.world["vms"][vm]["state"] = "poweroff"
+    lab.world["vms"][CACHE] = {"state": "poweroff", "snapshot": None, "memory": 1024,
+                               "config": {"nic1": "nat", "nic2": "hostonly", "hostonlyadapter2": "vboxnet0",
+                                          "CfgFile": str(vbox_file(tmp_path, CACHE))}}
+    healthy_master(lab)
+    proc = power(lab, "up", "--master-only")
+    assert proc.returncode == 0, proc.stderr
+    assert "master only, no node started" in proc.stdout
+    calls = [c[1:3] for c in lab.calls("VBoxManage") if c[1] in ("startvm", "snapshot")]
+    assert calls == [["startvm", MASTER]]
+    assert not (lab.root / "lab.lock").exists()
+
+
+def test_an_unknown_up_option_is_a_usage_error(lab):
+    proc = power(lab, "up", "--bogus")
+    assert proc.returncode == 2
+    assert lab.calls("VBoxManage") == [] or all(c[1] not in ("startvm", "snapshot") for c in lab.calls("VBoxManage"))

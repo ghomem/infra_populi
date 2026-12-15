@@ -11,7 +11,7 @@
 #   .codex_state/tools/fleet_compile_bundle.sh --print-remote <bundle> <file>   write the script the master runs, send nothing
 #
 # On the master: /root/p8-fleet (0700) holds bundle/ (facts/, labels.tsv, hiera/, modules.txt, summary.txt) and the two
-# tool files the conversion needs. labels.tsv is there for the run, which prints labels only; the run (to be built)
+# tool files the conversion needs. labels.tsv is there for the run (fleet_compile.sh), which prints labels only; the run
 # removes the whole directory at its end. The label map that stays with Salatiel is the copy beside the exported bundle.
 # P8_FLEET_ROOT replaces /root/p8-fleet (tests).
 # ---------------------------------------------------------------------------
