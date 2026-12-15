@@ -148,3 +148,16 @@ the entry's `Ruled change` (plus ordinary Puppet 8 translations); anything else 
   10.5.0 (production) Ubuntu defaulted to `mysql`.
 - Proposed change: `service_name => 'mysql'` in the `mysql::server` declaration (escalations/mysql_server.md option 1).
 - Status: not a defect — HQ batch-5 ruling 2: a module-compatibility change (like the firewall-8 renames), recorded in rules/class_rulings.txt; no upstream-defect marker
+
+## node_base_desktop
+- Short: ssh_port passed to the firewall
+- Defect: `$ssh_port` (release-0.9.10 node_base_desktop.pp:19) reaches ssh_secure's `port` (:46) but not
+  firewall_secure (:54-57), whose SSH rules keep their default 22 (firewall_secure.pp:11, 85-98). With any other port
+  sshd moves while the firewall admits only 22, and the INPUT drop policy locks SSH out. node_base passes the port to
+  both (node_base.pp:62, 104). Found by the documentation report (HQ 2026-12-15 (2), finding F4); no production node
+  statement sets ssh_port on node_base_desktop (0).
+- Ruled change (HQ 2026-12-15 (3) ruling 3): `class { 'infra_populi::firewall_secure': ... ssh_port => $ssh_port }`
+  in node_base_desktop, as node_base does; nothing else.
+- Check: another-host-reaches-ssh-on-the-configured-port (variant sshport: ssh_port 2222; a peer gets the SSH banner on
+  2222 and nothing on 22).
+- Status: ruled
