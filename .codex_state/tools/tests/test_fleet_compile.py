@@ -215,7 +215,9 @@ def build(tmp_path):
         "passwd/passwd_common.pp": "class passwd_common { p8test_never_read }\n",
     })
     git_repo(tmp_path / "company", {"manifests/meaningful_desktop.pp":
-                                    "class meaningful_puppet::meaningful_desktop {\n  include puppet_infrastructure::packages_base\n}\n"})
+                                    "class meaningful_puppet::meaningful_desktop {\n  include puppet_infrastructure::packages_base\n}\n",
+                                    "templates/hosts.epp": "<%= file('meaningful_puppet/p8test_generated') %>\n",
+                                    "files/p8test_tracked": "x\n"})
     remote = tmp_path / "remote.sh"
     env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "P8_FLEET_DIR": str(tmp_path / "nodes"),
            "P8_COMPANY_DIR": str(tmp_path / "company")}
@@ -240,6 +242,7 @@ def test_the_environment_holds_the_filtered_converted_node_files_and_stand_ins(t
     assert "p8test_never_read" not in remote.read_text()
     assert "infra_populi::packages_base" in m["modules/meaningful_puppet/manifests/meaningful_desktop.pp"]
     assert "modules/infra_populi/metadata.json" in m
+    assert m["modules/meaningful_puppet/files/p8test_generated"] == "" and m["modules/meaningful_puppet/files/p8test_tracked"] == "x\n"
     stand = m["manifests/zz_p8fleet_standins.pp"]
     assert "class passwd_common () {}" in stand
     assert "class passwd_p8test ($p8test_more = undef, $p8test_sudoers = undef) {}" in stand and "$p8testuser_pwd_hash = 'p8-placeholder'" in stand
@@ -259,7 +262,7 @@ def test_common_pp_secret_looking_values_are_placeholders_of_their_shape(tmp_pat
 def test_the_laptop_side_prints_counts_only(tmp_path):
     r, _ = build(tmp_path)
     assert "node files: 1; common.pp: 2 secret-looking value(s) replaced; stand-ins: 2 passwd-layer class(es), " \
-           "1 Hashman variable(s)" in r.stdout
+           "1 Hashman variable(s), 1 meaningful_puppet file(s) its repository lacks (empty)" in r.stdout
     for leak in ("p8test-node1", "operations", "p8testuser", "p8test-secret"):
         assert leak not in r.stdout + r.stderr
 

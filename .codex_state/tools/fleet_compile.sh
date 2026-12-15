@@ -20,6 +20,8 @@
 #                              node files read), converted; in common.pp the value of every variable whose name looks
 #                              secret (the export's rule: password|pwd|pass|secret|token|credential|private|key|hash) is
 #                              a placeholder of the same shape (a hash or array keeps its structure and hash keys, every scalar leaf replaced)
+#   modules/meaningful_puppet/files/<name>  an empty stand-in for each file its code reads that the repository lacks
+#                              (generated on the production master)
 #   manifests/zz_p8fleet_standins.pp  an empty class for each passwd* class the node files declare and nothing defines
 #                              (the passwd/ layer), and a placeholder for each Hashman user variable they read
 #                              ($::<user>_pwd_hash, _ssh_key, _cname; HQ 2026-12-15 (3): placeholders)
@@ -162,6 +164,22 @@ lines += [f"class {n} ({', '.join(f'${p} = undef' for p in sorted(params[n]))}) 
 lines += [f"${v} = 'p8-placeholder'" for v in sorted(hashman)]
 (env / "manifests" / "zz_p8fleet_standins.pp").write_text("\n".join(lines) + "\n")
 
+# Files meaningful_puppet's code reads that its repository does not hold (generated on the production master, e.g.
+# by a script of its own): an empty stand-in each, so the compile goes past them.
+mp = env / "modules" / "meaningful_puppet"
+wanted = set()
+for p in list(mp.rglob("*.pp")) + list(mp.rglob("*.epp")) + list(mp.rglob("*.erb")):
+    txt = p.read_text(errors="replace")
+    wanted |= set(re.findall(r"file\(\s*['\"]meaningful_puppet/([\w./-]+)['\"]", txt))
+    wanted |= set(re.findall(r"puppet:///modules/meaningful_puppet/([\w./-]+)", txt))
+generated = 0
+for rel in sorted(wanted):
+    f = mp / "files" / rel
+    if ".." not in rel and not f.exists():
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("")
+        generated += 1
+
 public = set()
 for t in module + company:
     public |= {v for v in re.findall(r"\$(?:::)?([a-z_][a-z0-9_]*)", t) if not HASHMAN.search(v)}
@@ -170,7 +188,8 @@ for p in list((env / "modules" / "infra_populi" / "templates").rglob("*")) + lis
         public |= set(re.findall(r"@([a-z_][a-z0-9_]*)", p.read_text(errors="replace")))
 (env.parent / "vars.txt").write_text("\n".join(sorted(public)) + "\n")
 print(f"node files: {len(nodes)}; common.pp: {scrubbed} secret-looking value(s) replaced; "
-      f"stand-ins: {len(passwd)} passwd-layer class(es), {len(hashman)} Hashman variable(s)")
+      f"stand-ins: {len(passwd)} passwd-layer class(es), {len(hashman)} Hashman variable(s), "
+      f"{generated} meaningful_puppet file(s) its repository lacks (empty)")
 PY
 
 conv=(env P8_MODULE_NAME=infra_populi python3 "${TOOLS}/convert_consumers.py")
