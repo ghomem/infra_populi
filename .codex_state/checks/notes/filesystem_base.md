@@ -16,3 +16,12 @@
 # default run now show its effect: the syslog file is made 0644 by hand, and the node's next agent run leaves it 0644
 # (the base run, customize_syslog_mode true, restores 0640). node_agent.after is a list of both drift checks. The
 # outcome row "by default ... left alone" maps them too. Nothing else changed.
+
+# 2026-12-15 (HQ 2026-12-15 (5) item 4): the locale across a reboot. The node installer's foolproofing passes found that
+# on Ubuntu 24.04 and 26.04 systemd's tmpfiles rule `L+ /etc/default/locale - - - - ../locale.conf` (debian.conf:15)
+# replaces the module's file with a link at every boot (escalations/filesystem_base.locale-reboot.md). The set gains
+# `reboot:` and two after_reboot checks: the-locale-setting-holds-after-a-boot (the file's content read through the link,
+# and a shell's LANG/LC_ALL, before any agent run) and the-first-agent-run-after-a-boot-changes-nothing (the node's
+# agent run after the first, from this boot, with no change and no failure). the-locale-setting-works reads the content
+# through a link instead of failing on one (`test -L ... && echo link`): with the fix the path stays systemd's link and
+# the module's content is its target's. The before run is on the current code (no fix).

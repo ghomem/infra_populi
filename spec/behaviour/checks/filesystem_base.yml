@@ -13,6 +13,12 @@ outcomes:
   from: manifests/filesystem_base.pp:26-32
   checks:
   - the-locale-setting-works
+- outcome: the locale setting holds across a reboot (Ubuntu 24.04 and later restore /etc/default/locale as a link to
+    ../locale.conf at every boot), and the first agent run after the boot changes nothing
+  from: manifests/filesystem_base.pp:26-32
+  checks:
+  - the-locale-setting-holds-after-a-boot
+  - the-first-agent-run-after-a-boot-changes-nothing
 - outcome: mypython runs the system Python 3
   from: manifests/filesystem_base.pp:34-54
   checks:
@@ -44,8 +50,12 @@ node_agent:
   after:
   - the-syslog-mode-drifts
   - default-the-syslog-mode-drifts
+  - the-locale-setting-holds-after-a-boot
   why: the class keeps the syslog file's mode when asked, and leaves it alone by default, which only its next agent run
-    after a change can show
+    after a change can show; after a reboot, the first agent run shows whether the boot undid the locale setting
+reboot:
+  why: on Ubuntu 24.04 and later systemd's tmpfiles rule (debian.conf, `L+ /etc/default/locale - - - - ../locale.conf`)
+    replaces /etc/default/locale with a link at every boot; only a real boot shows whether the locale setting survives it
 checks:
 - id: the-local-tree-exists
   what: the local, bin, etc, backup and pkgsdir directories exist, root-owned, searchable (0644 plus Puppet's x for directories)
@@ -63,8 +73,8 @@ checks:
     rc: 0
     stdout: \A\. root:root 755\nbin root:root 755\netc root:root 755\nbackup root:root 755\npkgsdir root:root 755\n\Z
 - id: the-locale-setting-works
-  what: /etc/default/locale is the module's file, and a shell that takes its settings (as PAM does for ssh sessions) gets
-    en_US.UTF-8 for LANG and LC_ALL without any locale error
+  what: /etc/default/locale (read through a link, as PAM reads it) holds the module's file, and a shell that takes its
+    settings (as PAM does for ssh sessions) gets en_US.UTF-8 for LANG and LC_ALL without any locale error
   control: negative
   derived_from:
   - path: manifests/filesystem_base.pp
@@ -73,7 +83,7 @@ checks:
   - path: files/locale/locale
     sha256: 26c9d6e9421bc06aab935a6145fa743774754cdaf8b5ea903c77a8ccd5c1a8fb
   probe: |
-    test -L /etc/default/locale && echo link || sha256sum /etc/default/locale | cut -d' ' -f1
+    sha256sum /etc/default/locale | cut -d' ' -f1
     env -i /bin/sh -c 'set -a; . /etc/default/locale; set +a; locale 2>&1 >/dev/null; echo "LANG=$LANG LC_ALL=$LC_ALL"'
   expect:
     rc: 0
@@ -205,6 +215,48 @@ checks:
   expect:
     rc: 0
     stdout: \Aroot:root 640\n/usr/bin/python3\n\Z
+- id: the-locale-setting-holds-after-a-boot
+  after_reboot: true
+  what: 'after a reboot, before any agent run, /etc/default/locale (read through a link: on Ubuntu 24.04 and later systemd''s
+    tmpfiles rule `L+ /etc/default/locale - - - - ../locale.conf` makes the path that link at every boot) still holds the
+    module''s file, and a shell that takes its settings gets en_US.UTF-8 for LANG and LC_ALL'
+  control: negative
+  derived_from:
+  - path: manifests/filesystem_base.pp
+    lines: 26-32
+    text: source => 'puppet:///modules/puppet_infrastructure/locale/locale',
+  - path: files/locale/locale
+    sha256: 26c9d6e9421bc06aab935a6145fa743774754cdaf8b5ea903c77a8ccd5c1a8fb
+  mutates: none beyond reading the file (declared mutating so the node's agent run follows it)
+  probe: |
+    true
+  effect: |
+    sha256sum /etc/default/locale | cut -d' ' -f1
+    env -i /bin/sh -c 'set -a; . /etc/default/locale; set +a; locale 2>&1 >/dev/null; echo "LANG=$LANG LC_ALL=$LC_ALL"'
+  expect:
+    rc: 0
+    stdout: \A26c9d6e9421bc06aab935a6145fa743774754cdaf8b5ea903c77a8ccd5c1a8fb\nLANG=en_US\.UTF-8 LC_ALL=en_US\.UTF-8\n\Z
+- id: the-first-agent-run-after-a-boot-changes-nothing
+  after_reboot: true
+  what: the node's first agent run after the boot is this boot's, changes nothing and fails nothing (the class is applied)
+  control: negative
+  derived_from:
+  - path: manifests/filesystem_base.pp
+    lines: 26-32
+    text: source => 'puppet:///modules/puppet_infrastructure/locale/locale',
+  mutates: none beyond reading the agent's last run summary (declared mutating so it runs after the node's agent run)
+  probe: |
+    true
+  effect: |
+    f="$(p8_agent lastrunfile)"
+    boot=$(( $(date +%s) - $(cut -d. -f1 /proc/uptime) ))
+    [ "$(sed -n 's/^ *last_run: *//p' $f)" -ge "$boot" ] && echo "a run after this boot"
+    sed -n '/^changes:/,/^[a-z]/p' $f | grep -E '^ +total: ' | sed 's/^ */changes /'
+    sed -n '/^resources:/,/^[a-z]/p' $f | grep -E '^ +failed: ' | sed 's/^ *//'
+    test -L {{LOCALDIR}}/bin/mypython && echo class-applied
+  expect:
+    rc: 0
+    stdout: '\Aa run after this boot\nchanges total: 0\nfailed: 0\nclass-applied\n\Z'
 apply:
   resource_type: class
   node: ubuntu
