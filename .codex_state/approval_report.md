@@ -10,8 +10,8 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - Done classes: 90 (90 verified by the Phase 1 reviewer). Owner-validated: postfix_smtp_base_config_file. Retired: nginx_proxy_smtp_auth_ppa. Blocked: none.
 - Verified count: user_lock was shown unverified until 2026-11-27 (89 of 90): a later `P8: migrate` commit (3731d97) changed only the tracker, and the order generator took it as the class's migration while the reviewer, by HQ 2026-11-23 ruling 1, judged the one that changed the class (a795d98, PASS); the generator now applies the same ruling.
 - Production machines follow the corrected rule (HQ 2026-11-27 item 6): a conditional include counts only where it is turned on, and a class on one OS family's branch says so.
-- Behaviour (Phase 3): 1 deferred, 3 finding, 86 pass.
-- Behaviour on 26.04 (its own runs and reviews; HQ 2026-12-02 ruling 4): 1 deferred, 2 finding, 2 not-run, 84 pass, 1 stale.
+- Behaviour (Phase 3): 1 deferred, 2 finding, 72 pass, 15 stale.
+- Behaviour on 26.04 (its own runs and reviews; HQ 2026-12-02 ruling 4): 1 deferred, 2 finding, 2 not-run, 69 pass, 16 stale.
 - Re-verification after the rename (HQ review of the behaviour suite, ruling 9): 90 rename reviews, 90 PASS, 0 FAIL; re-run by the reviewer: 34 (24 whose node-visible names changed, 10 drawn at random). Of the passes, 1 with a check environment-lifted (HQ 2026-11-29 ruling 1): filesystem_apt.
 - Open rows (outcomes no check probes): 75 in 54 classes.
 - Stand-ins: 7. Local changes: 46 (in 32 classes).
@@ -22,7 +22,6 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 
 - **firewall_secure_extra** — the-rst-limit-dropped-the-third (escalations/firewall_secure_extra.behaviour.md) — *accepted as known (Salatiel, 2026-11-27)*
 - **openvpn_server** — the-data-channel-is-compressed-both-ways (escalations/openvpn_server.behaviour.md) — *accepted as known (Salatiel, 2026-11-27)*
-- **packages_base** — on-redhat-unattended-upgrades-are-turned-on-when-asked (variant rhel-unattended) (escalations/packages_base.behaviour.md) — *accepted as known (Salatiel, 2026-12-13)*
 
 ### Open rows by what would lift them (HQ 2026-12-01 item 5)
 
@@ -108,6 +107,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 
 ### Open escalations
 
+- escalations/filesystem_base.locale-reboot.md: OPEN — filesystem_base: /etc/default/locale is rewritten after every boot on Ubuntu 24.04 and 26.04
 - escalations/mariadb_server.datadir-2604.md: OPEN — mariadb_server: a moved data directory on Ubuntu 26.04 needs an AppArmor rule (HQ 2026-12-15 (3) ruling 2, F3)
 
 ## One row per class
@@ -118,18 +118,18 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | backup_rsnapshot | 2 | ubuntu | pass | pass | 5 | 1 |  |  |  |
 | backup_rsnapshot_pre | 2 | ubuntu | pass | pass | 5 | 0 |  |  |  |
 | caching_nameserver | 3 | ubuntu + ubuntu2 | pass | pass | 6 | 1 |  |  | #9 |
-| dns_client | 58 | ubuntu | pass | pass | 5 | 0 |  |  |  |
+| dns_client | 58 | ubuntu | stale | stale | 5 | 0 |  |  |  |
 | docker_container | 13 | ubuntu + ubuntu2 | pass | pass | 9 | 2 |  |  |  |
 | extra_packages_el | RedHat-only (the fleet's RHEL servers are not counted by name) | rhel9 | pass | not-run | 3 | 1 |  |  |  |
 | filesystem_apt | at most 58 (the non-RedHat branch; the RHEL servers are not subtracted) | ubuntu | pass | pass | 8 | 3 |  |  | #24, #29 |
-| filesystem_base | 58 | ubuntu | pass | pass | 6 | 0 |  |  |  |
-| filesystem_base_desktop | 20 | ubuntu | pass | pass | 4 | 0 |  |  |  |
+| filesystem_base | 58 | ubuntu | stale | stale | 6 | 0 |  |  |  |
+| filesystem_base_desktop | 20 | ubuntu | stale | stale | 4 | 0 |  |  |  |
 | filesystem_lib64 | at most 58 (the non-RedHat branch; the RHEL servers are not subtracted) | ubuntu | pass | pass | 2 | 0 |  |  |  |
 | filesystem_sec | 58 (node_base's filesystem_security defaults on and no node statement sets it) | ubuntu | pass | pass | 7 | 0 |  |  | #6 |
 | filesystem_yum | RedHat-only (the fleet's RHEL servers are not counted by name) | rhel9 | pass | not-run | 4 | 0 |  |  | #27 |
 | firewall | 0 | ubuntu + ubuntu2 | pass | pass | 7 | 1 |  |  |  |
 | firewall_addon_caching_nameserver | 3 | ubuntu | pass | pass | 2 | 1 |  |  |  |
-| firewall_addon_hosting | 0 | ubuntu | pass | pass | 5 | 0 |  |  | #43 |
+| firewall_addon_hosting | 0 | ubuntu | stale | stale | 5 | 0 |  |  | #43 |
 | firewall_addon_openvpn_server | 3 | ubuntu | pass | pass | 4 | 1 |  |  |  |
 | firewall_addon_web | 8 | ubuntu + ubuntu2 | pass | pass | 2 | 0 |  |  |  |
 | firewall_addon_xrdp | 0 | ubuntu + ubuntu2 | pass | pass | 3 | 0 |  |  |  |
@@ -160,34 +160,34 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | nginx_frontend_domain | 35 | ubuntu | pass | pass | 10 | 1 |  |  |  |
 | nginx_frontend_mail | 0 | ubuntu + ubuntu2 | pass | pass | 7 | 1 |  |  | #35 |
 | nginx_static | 0 | ubuntu | pass | pass | 3 | 1 |  |  |  |
-| nginx_static_domain | 1 | ubuntu | pass | pass | 6 | 2 |  |  |  |
-| node_base | 58 | ubuntu | pass | pass | 12 | 1 |  |  | #30 |
+| nginx_static_domain | 1 | ubuntu | stale | stale | 6 | 2 |  |  |  |
+| node_base | 58 | ubuntu | stale | stale | 12 | 1 |  |  | #30 |
 | node_base_desktop | 0 | gnome + ubuntu2 | pass | pass | 12 | 1 |  |  |  |
 | node_base_domain_desktop | 0 | ubuntu | pass | pass | 7 | 0 |  |  | #34 |
 | openvpn_domain | 0 | ubuntu + dc | pass | pass | 6 | 0 | yes |  | #17, #32 |
 | openvpn_nm_connection | 0 | gnome + ubuntu2 | pass | pass | 4 | 1 | yes |  | #39 |
 | openvpn_server | 3 | ubuntu + ubuntu2 | finding | finding | 12 | 1 | yes | yes | #7, #25 |
 | openvpn_set_vpn_passwd_file | 0 | kubuntu + ubuntu2 | pass | pass | 5 | 1 |  |  | #21 |
-| packages_base | 78 | ubuntu | finding | pass | 6 | 0 |  | yes |  |
+| packages_base | 78 | ubuntu | stale | stale | 6 | 0 |  |  |  |
 | postfix_smtp_base | 0 | ubuntu + ubuntu2 | pass | pass | 11 | 2 |  |  | #33 |
 | postfix_smtp_node | 3 | ubuntu + ubuntu2 | pass | pass | 7 | 0 |  |  |  |
 | puppet_backup | 1 | ubuntu | pass | pass | 5 | 1 |  |  |  |
-| puppet_boot_run | at most 2 (only where node_base's run_puppet_on_boot is turned on; it defaults off and 2 node statement(s) set it) | ubuntu | pass | pass | 5 | 1 |  |  | #13 |
+| puppet_boot_run | at most 2 (only where node_base's run_puppet_on_boot is turned on; it defaults off and 2 node statement(s) set it) | ubuntu | stale | stale | 5 | 1 |  |  | #13 |
 | puppet_commush | 2 | ubuntu | pass | pass | 4 | 1 |  |  |  |
 | puppet_reports_cleanup | 1 | ubuntu | pass | pass | 2 | 1 |  |  |  |
 | rsyslog_apparmor_exception | 1 | ubuntu | pass | pass | 3 | 0 |  |  |  |
-| rsyslog_base | 77 | ubuntu | pass | pass | 8 | 1 |  |  | #1, #23 |
-| rsyslog_client | 76 | ubuntu + ubuntu2 | pass | pass | 11 | 1 |  |  | #22 |
+| rsyslog_base | 77 | ubuntu | stale | stale | 8 | 1 |  |  | #1, #23 |
+| rsyslog_client | 76 | ubuntu + ubuntu2 | stale | stale | 11 | 1 |  |  | #22 |
 | rsyslog_server | 1 | ubuntu | pass | pass | 6 | 1 |  |  |  |
 | sftp_only | 0 | ubuntu | pass | pass | 4 | 0 |  |  |  |
 | ssh_secure | 58 | ubuntu | pass | pass | 8 | 3 |  |  | #8 |
 | ssl_base | 38 | ubuntu | pass | pass | 6 | 1 |  |  |  |
-| ssl_nginx | 0 | ubuntu | pass | pass | 4 | 0 |  |  |  |
+| ssl_nginx | 0 | ubuntu | stale | stale | 4 | 0 |  |  |  |
 | ssl_nginx_domain | 37 | ubuntu | pass | pass | 6 | 0 |  |  |  |
-| ssl_postfix | 0 | ubuntu | pass | pass | 5 | 0 |  |  |  |
+| ssl_postfix | 0 | ubuntu | stale | stale | 5 | 0 |  |  |  |
 | sync | 2 | ubuntu + ubuntu2 | pass | pass | 6 | 1 |  |  |  |
 | sysmon_backup | 1 | ubuntu | pass | pass | 5 | 2 |  |  |  |
-| sysmon_base | 58 | ubuntu + ubuntu2 | pass | pass | 14 | 0 |  |  | #3, #4, #31 |
+| sysmon_base | 58 | ubuntu + ubuntu2 | stale | stale | 14 | 0 |  |  | #3, #4, #31 |
 | sysmon_fs_health | 0 | ubuntu | pass | pass | 5 | 0 |  |  |  |
 | sysmon_integrity_master | 0 | ubuntu | pass | pass | 2 | 1 |  |  |  |
 | sysmon_integrity_node | 0 | ubuntu | pass | pass | 4 | 1 |  |  |  |
@@ -195,8 +195,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | sysmon_puppet_cert_status | 0 | ubuntu | pass | pass | 3 | 0 |  |  | #19 |
 | user | 2 | ubuntu | pass | pass | 7 | 1 |  |  |  |
 | user_base | 3 | ubuntu | pass | pass | 8 | 1 |  |  |  |
-| user_desktop | 0 | kubuntu | pass | pass | 4 | 1 |  |  |  |
-| user_desktop_sudoer | 0 | kubuntu | pass | pass | 5 | 1 |  |  |  |
+| user_desktop | 0 | kubuntu | stale | stale | 4 | 1 |  |  |  |
+| user_desktop_sudoer | 0 | kubuntu | stale | stale | 5 | 1 |  |  |  |
 | user_kde_lock_screen | 20 | kubuntu | pass | pass | 6 | 2 |  |  |  |
 | user_kde_lock_screen_common | 20 | ubuntu | pass | pass | 2 | 1 |  |  | #37 |
 | user_lock | 0 | puppetserver | pass | pass | 2 | 0 |  |  |  |
@@ -272,8 +272,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### dns_client
 
 - **Purpose:** Points the node's resolver at the given DNS servers, and only those, and keeps it so, so that names resolve through them.
-- **Behaviour:** pass; node ubuntu; production machines: 58.
-- **Behaviour on 26.04:** pass — rhel: not run on this platform
+- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 58.
+- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the resolver names exactly the given servers, in order (`resolv-conf-names-exactly-the-given-servers`)
@@ -339,8 +339,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### filesystem_base
 
 - **Purpose:** The basic filesystem of every non-desktop machine: the local tree for custom scripts and data, a locale setting that stops locale errors in ssh sessions, the mypython link to the system Python 3, and (when asked) the syslog file's owner and mode kept as set.
-- **Behaviour:** pass; node ubuntu; production machines: 58.
-- **Behaviour on 26.04:** pass — rhel: not run on this platform
+- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 58.
+- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the local tree for custom scripts and data exists (localdir, bin, etc, backup, pkgsdir), root-owned (`the-local-tree-exists`)
@@ -353,8 +353,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### filesystem_base_desktop
 
 - **Purpose:** Basic filesystem definitions for desktop machines: the local directories for custom scripts and configuration (localdir, bindir, etcdir), root-owned and usable by everyone, and, when asked, the syslog file's owner and mode enforced over what rsyslog sets.
-- **Behaviour:** pass; node ubuntu; production machines: 20.
-- **Behaviour on 26.04:** pass
+- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 20.
+- **Behaviour on 26.04:** stale — the check file changed after its review
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - localdir, bindir and etcdir exist, root:root, traversable (0644 as declared, 0755 in effect for directories) (`base-directories`)
@@ -433,8 +433,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### firewall_addon_hosting
 
 - **Purpose:** Locks down a hosting server's outbound IPv4 traffic: the OUTPUT chain drops everything except replies, DNS, NTP and the agent's connection to its Puppet master, and any OUTPUT rule Puppet does not manage is removed, so a compromised service cannot open new IPv4 connections out.
-- **Behaviour:** pass; node ubuntu; production machines: 0.
-- **Behaviour on 26.04:** pass
+- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 0.
+- **Behaviour on 26.04:** stale — the check file changed after its review
 - **Tracker:** `[from: release-0.9.10; upstream defect fixed: OUTPUT accept for the master on 8140]`
 - **Proven:**
   - the OUTPUT policy is DROP with accept rules for replies, DNS, NTP and the master on 8140 (`output-policy-drop`, `related-established-dns-ntp-accepted`, `master-rule-follows-the-nodes-resolution`)
@@ -921,8 +921,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### nginx_static_domain
 
 - **Purpose:** Sets up nginx servers (vhosts) that serve a domain's static content from a local directory, with the class's redirect and TLS options, so requests for the domain get that content.
-- **Behaviour:** pass; node ubuntu; production machines: 1.
-- **Behaviour on 26.04:** pass — rhel: not run on this platform
+- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 1.
+- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - nginx accepts the configuration, and plain HTTP for the domain is redirected to HTTPS keeping the path and query (`nginx-config-valid`, `http-redirects-to-https-same-host`)
@@ -938,8 +938,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### node_base
 
 - **Purpose:** The base of a generic Ubuntu server: hardened SSH (key-only, no root login, a fixed set of ciphers, MACs and key exchange), a default-drop firewall that admits SSH from the node's ACL and drops IPv6, base packages without unattended upgrades, the local tree with the server update scripts, restricted network tools, and time kept by NTP.
-- **Behaviour:** pass; node ubuntu; production machines: 58.
-- **Behaviour on 26.04:** pass — rhel: not run on this platform
+- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 58.
+- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - every base component is applied together on an Ubuntu node (packages, monitoring scripts, SSH, firewall, IPv6 drop, local tree, lib64 link, apt scripts, restricted tools) (`the-base-components-are-all-applied`)
@@ -1072,8 +1072,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### packages_base
 
 - **Purpose:** The minimum package set of a generic node: the tools every node needs (monitoring plugins, ACLs, ecryptfs, the firewall's persistence, vim, wget, aptitude) installed and usable, package lists refreshed on every agent run, and supervisor, cloud-init and, by default, unattended upgrades removed.
-- **Behaviour:** finding — on-redhat-unattended-upgrades-are-turned-on-when-asked (variant rhel-unattended); node ubuntu; production machines: 78.
-- **Behaviour on 26.04:** pass — rhel, rhel-unattended: not run on this platform
+- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 78.
+- **Behaviour on 26.04:** stale — the check file changed after its review; rhel, rhel-unattended: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the base tools are installed and usable (monitoring plugins, ACLs, ecryptfs, the firewall's persistence, vim, wget, aptitude) (`the-package-list-is-installed`, `the-tools-work`)
@@ -1082,7 +1082,6 @@ What remains untested, and why: each open row (an outcome no check probes) under
   - the exec update-package-lists refreshes the lists before the packages are installed (`the-update-package-lists-exec-never-runs`)
   - unattended upgrades installed when asked (unattended_upgrades true) (`unattended-upgrades-installed-when-asked`, `unattended-upgrades-run-when-asked`, `on-redhat-dnf-automatic-installed-when-asked`, `on-redhat-unattended-upgrades-are-turned-on-when-asked`)
   - the RedHat branch (dnf makecache every run, extra_packages_el, the RedHat package list and dnf-automatic) (`on-redhat-the-package-list-and-dnf-automatic-absent`)
-- **Finding:** on-redhat-unattended-upgrades-are-turned-on-when-asked (variant rhel-unattended) (escalations/packages_base.behaviour.md)
 
 ### postfix_smtp_base
 
@@ -1140,8 +1139,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### puppet_boot_run
 
 - **Purpose:** Makes sure a machine runs the Puppet agent once during every boot: a oneshot systemd unit, enabled for the multi-user target, runs a script that waits for apt/dpkg locks, skips if another agent run is in progress, and runs the agent with a time limit.
-- **Behaviour:** pass; node ubuntu; production machines: at most 2 (only where node_base's run_puppet_on_boot is turned on; it defaults off and 2 node statement(s) set it).
-- **Behaviour on 26.04:** pass
+- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: at most 2 (only where node_base's run_puppet_on_boot is turned on; it defaults off and 2 node statement(s) set it).
+- **Behaviour on 26.04:** stale — the check file changed after its review
 - **Tracker:** `[from: release-0.9.10; upstream defect fixed: ensure dropped]`
 - **Proven:**
   - the script and the unit are installed, and the unit is enabled for multi-user.target (not kept running) (`script-and-unit-installed`, `unit-enabled-for-boot`)
@@ -1193,8 +1192,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### rsyslog_base
 
 - **Purpose:** The shared rsyslog setup of log servers and clients: rsyslog with its GnuTLS driver installed and running, and the node's Puppet CA, certificate and key copied where rsyslog (which drops to the syslog user) can read them for TLS; rsyslog is kept running and is restarted when its TLS material changes.
-- **Behaviour:** pass; node ubuntu; production machines: 77.
-- **Behaviour on 26.04:** pass — rhel: not run on this platform
+- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 77.
+- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - rsyslog and its GnuTLS driver are installed, and rsyslog runs and starts at boot (`rsyslog-and-its-tls-driver-are-installed-and-running`)
@@ -1212,8 +1211,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### rsyslog_client
 
 - **Purpose:** Forwards all of the node's local logs to a remote rsyslog server over TLS, authenticated with the node's Puppet certificate and CA, with the target optionally pinned in /etc/hosts.
-- **Behaviour:** pass; node ubuntu, peer ubuntu2; production machines: 76.
-- **Behaviour on 26.04:** pass — rhel: not run on this platform
+- **Behaviour:** stale — the check file changed after its review; node ubuntu, peer ubuntu2; production machines: 76.
+- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the forwarding rule sends every facility and severity to the target over TLS with the node's certificate, key and CA, validating the server's certificate (`forwarding-rule-sends-everything-over-tls`, `tls-material-is-the-nodes-puppet-identity`)
@@ -1299,8 +1298,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### ssl_nginx
 
 - **Purpose:** Installs a site's TLS key and certificate for nginx: the private key root-only and the certificate bundled with its intermediate in the form nginx reads, and restarts nginx whenever either changes.
-- **Behaviour:** pass; node ubuntu; production machines: 0.
-- **Behaviour on 26.04:** pass — rhel: not run on this platform
+- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 0.
+- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the private key is installed root-only, and the bundle holds the certificate then the intermediate, the certificate matching the key (`private-key-installed-root-only`, `nginx-bundle-cert-then-intermediate`, `bundle-certificate-matches-the-key`)
@@ -1325,8 +1324,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### ssl_postfix
 
 - **Purpose:** Installs a site's TLS key and certificate for postfix: the private key root-only and the certificate bundled with its intermediate in the form postfix reads, and restarts postfix whenever either changes.
-- **Behaviour:** pass; node ubuntu; production machines: 0.
-- **Behaviour on 26.04:** pass — rhel: not run on this platform
+- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 0.
+- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the private key is installed root-only, and the bundle holds the certificate then the intermediate, the certificate matching the key (`private-key-installed-root-only`, `postfix-bundle-cert-then-intermediate`, `bundle-certificate-matches-the-key`)
@@ -1370,8 +1369,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### sysmon_base
 
 - **Purpose:** Installs the node-side Nagios checks a monitoring server runs: Puppet agent health, pending reboot, file handles, network connections, upgradable packages, bandwidth, disk write latency, OS version, TLS certificate expiry, CPU and memory. Each prints a Nagios status line with performance data and exits 0 (OK), 1 (WARNING), 2 (CRITICAL) or 3 (UNKNOWN).
-- **Behaviour:** pass; node ubuntu, peer ubuntu2; production machines: 58.
-- **Behaviour on 26.04:** pass — rhel: not run on this platform
+- **Behaviour:** stale — the check file changed after its review; node ubuntu, peer ubuntu2; production machines: 58.
+- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the checks are installed root-owned 0755 as the module's files (check_cpu.py from its template, run by the local python) (`the-checks-are-installed`)
@@ -1497,8 +1496,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### user_desktop
 
 - **Purpose:** Defines a desktop user: an account with its own group and the desktop groups (cdrom, dip, plugdev, lp), its password and SSH key (through user_base), and the KDE screen-lock settings applied in the user's session (through user_kde_lock_screen).
-- **Behaviour:** pass; node kubuntu; production machines: 0.
-- **Behaviour on 26.04:** pass
+- **Behaviour:** stale — the check file changed after its review; node kubuntu; production machines: 0.
+- **Behaviour on 26.04:** stale — the check file changed after its review
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the given groups (mygrouplist) are prepended to the user's own group and the desktop groups, and the first given group becomes the primary group, unless it is sudo or wheel (then the user's own group stays primary) (`user-with-own-primary-group`, `desktop-groups`, `sudofirst-the-own-group-stays-primary`)
@@ -1511,8 +1510,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### user_desktop_sudoer
 
 - **Purpose:** Defines a desktop sudoer user: a desktop user (own group, desktop groups, password, SSH key, KDE screen lock) who is also in the admin groups adm and sudo, so the user can become root with the password.
-- **Behaviour:** pass; node kubuntu; production machines: 0.
-- **Behaviour on 26.04:** pass
+- **Behaviour:** stale — the check file changed after its review; node kubuntu; production machines: 0.
+- **Behaviour on 26.04:** stale — the check file changed after its review
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the given groups (mygrouplist) are prepended to the user's own group, the desktop groups and the admin groups, and the first given group becomes the primary group, unless it is sudo or wheel (then the user's own group stays primary) (`user-with-own-primary-group`, `desktop-and-admin-groups`, `sudofirst-the-own-group-stays-primary`)
