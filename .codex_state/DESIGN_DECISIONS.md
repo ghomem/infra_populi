@@ -4005,3 +4005,35 @@ needs its own rhel variant, or whether the dependency's set covers it.
   - test_prod_compile_export (5);
   - test_fleet_compile_bundle (3: the master-side script run against a temporary root);
   - test_convert_consumers (the quiet mode).
+
+## 2026-12-15 — HQ 2026-12-15 (4): the export scrubs secrets before the bundle leaves the production master
+- **Item 1, scrubbing:**
+  - In the copy of the Hiera data, every key at any depth whose own name matches
+    `password|pwd|pass|secret|token|credential|private|key|hash` gets a placeholder of its value's type. "Own name" is
+    the part after the last `::`, so a namespace such as `hashman::` never counts: matching the whole path scrubbed
+    every hashman key in the trial.
+  - The placeholders: "p8-scrubbed", 0, false; nil stays nil; an array or hash keeps its shape.
+  - ENC[...] values are left as they are.
+  - Only YAML/eyaml/JSON data files are copied. One that does not parse is left out, never copied unscrubbed, and
+    counted.
+  - **The Ruby:** the agent's (/opt/puppetlabs/puppet/bin/ruby). The loader branches on Psych's version: before 3.1
+    it takes positional arguments only, and it would read keywords as a positional hash without an error.
+    - Run in tests with the laptop's puppet-agent 5 Ruby (2.4.10, Psych 2.2.2, production's generation). That only
+      interprets the script: nothing is installed and puppet is not run. This is flagged for HQ.
+    - Run once on the lab master's OpenVox Ruby (3.2.11, Psych 5.0.1): the same result.
+  - Without the agent's Ruby nothing is exported.
+- **Item 2, the key list:**
+  - `--list-keys` prints every key path with "scrubbed" or "kept", no value, and writes nothing.
+  - `--scrub-key REGEX` (repeatable) adds names.
+  - The summary gains "N value(s) scrubbed, M key(s) kept; left out: unparseable, not data".
+- **Item 3, the ssh facts:** only the host keys are dropped (`ssh`, `ssh*key`, `sshfp_*`). In the three repositories
+  (infra_populi; meaningful_puppet; puppet-nodes by the existing filter, names only), the one ssh* fact read is
+  `ssh_server_version_release` (ssh_secure.pp:60, saz-ssh's fact). The old `ssh*` pattern would have dropped it; it
+  now stays. `$sshkey` in user_base.pp is a local variable.
+- **Item 4, wording:**
+  - labels.tsv travels in the bundle and sits on the lab master, root-only, for the run, which removes it. The copy
+    beside the bundle is the one that stays with Salatiel.
+  - Both headers now say the install step prints counts only (Hiera file names can be machine names).
+- **Found on the way:** lab_exec.sh's detach guard refused the scrubber's comment `(at any depth)`, read as `at`. It
+  is reworded, and a test checks the install step's remote script and the scrubber against the guard.
+- **Tests:** test_prod_compile_export (11), test_fleet_compile_bundle (4).
