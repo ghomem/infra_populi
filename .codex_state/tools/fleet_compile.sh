@@ -19,7 +19,7 @@
 #                              passwd/ layer, which is never read) and its top-level common.pp (the site variables the
 #                              node files read), converted; in common.pp the value of every variable whose name looks
 #                              secret (the export's rule: password|pwd|pass|secret|token|credential|private|key|hash) is
-#                              a placeholder of the same shape (a hash keeps its keys, so a lookup by key resolves)
+#                              a placeholder of the same shape (a hash or array keeps its structure and hash keys, every scalar leaf replaced)
 #   manifests/zz_p8fleet_standins.pp  an empty class for each passwd* class the node files declare and nothing defines
 #                              (the passwd/ layer), and a placeholder for each Hashman user variable they read
 #                              ($::<user>_pwd_hash, _ssh_key, _cname; HQ 2026-12-15 (3): placeholders)
@@ -101,40 +101,20 @@ def value_end(text, i):
         i += 1
     return i
 
-def hash_keys_kept(text):
-    """A hash literal with its keys kept and every value (nested ones whole) replaced: lookups by key still resolve."""
-    out, i, depth, q, start = [], 0, 0, None, None
-    while i < len(text):
-        c = text[i]
-        if q:
-            if c == "\\":
-                i += 2
-                continue
-            if c == q:
-                q = None
-        elif c in "'\"":
-            if start is None:
-                q = c
-            else:
-                q = c
-        elif c in "[{(":
-            depth += 1
-        elif c in "]})":
-            depth -= 1
-            if depth == 0 and start is not None:
-                out.append(" 'p8-scrubbed'")
-                start = None
-        elif c == "," and depth == 1 and start is not None:
-            out.append(" 'p8-scrubbed'")
-            start = None
-        elif text.startswith("=>", i) and depth == 1 and start is None:
-            out.append("=>")
-            start = i + 2
-            i += 2
-            continue
-        if start is None:
-            out.append(c)
-        i += 1
+def leaves_scrubbed(text):
+    """A hash or array literal with its structure and hash keys kept and every scalar leaf replaced ('p8-scrubbed', 0
+    for a number); variables, booleans and undef stay. A lookup by key and a walk over the structure still work."""
+    toks = re.findall(r"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"|=>|[\[\]{}(),]|\s+|\$[\w:]+|[^\s\[\]{}(),'\"=]+|=", text)
+    out = []
+    for i, t in enumerate(toks):
+        nxt = next((x for x in toks[i + 1:] if not x.isspace()), "")
+        if t.isspace() or t in ("[", "]", "{", "}", "(", ")", ",", "=>", "=") or t.startswith("$") \
+                or t in ("true", "false", "undef") or nxt == "=>":
+            out.append(t)
+        elif re.fullmatch(r"-?\d+(\.\d+)?", t):
+            out.append("0")
+        else:
+            out.append("'p8-scrubbed'")
     return "".join(out)
 
 
@@ -145,7 +125,7 @@ for m in re.finditer(r"^[ \t]*\$(\w+)[ \t]*=[ \t]*", common, re.M):
         continue
     end = value_end(common, m.end())
     first = common[m.end():m.end() + 1]
-    ph = {"[": "['p8-scrubbed']", "{": hash_keys_kept(common[m.end():end])}.get(first)
+    ph = leaves_scrubbed(common[m.end():end]) if first in "[{" else None
     if ph is None:
         ph = "0" if re.match(r"\d", first) else "'p8-scrubbed'"
     out.append(common[pos:m.end()] + ph)
@@ -165,11 +145,20 @@ defined = set()
 for t in texts + company:
     defined |= set(re.findall(r"^\s*class\s+(?:::)?([a-z][\w:]*)", t, re.M))
 passwd = sorted(n for n in ref - defined if n.startswith("passwd"))
+params = {n: set() for n in passwd}  # the parameter names the node files pass to each stand-in (resource-like form)
+for t in texts:
+    for m in re.finditer(r"\bclass\s*\{\s*['\"](?:::)?([a-z][\w:]*)['\"]\s*:", t):
+        if m.group(1) in params:
+            depth, i = 1, m.end()
+            while i < len(t) and depth:
+                depth += {"{": 1, "}": -1}.get(t[i], 0)
+                i += 1
+            params[m.group(1)] |= set(re.findall(r"^\s*(\w+)\s*=>", t[m.end():i], re.M))
 hashman = set()
 for t in texts + company:
     hashman |= {v for v in re.findall(r"\$(?:::)?([a-z_][a-z0-9_]*)", t) if HASHMAN.search(v)}
 lines = ["# P8 fleet compile stand-ins (fleet_compile.sh): the passwd/ layer's classes and Hashman's user variables"]
-lines += [f"class {n} {{}}" for n in passwd]
+lines += [f"class {n} ({', '.join(f'${p} = undef' for p in sorted(params[n]))}) {{}}" for n in passwd]
 lines += [f"${v} = 'p8-placeholder'" for v in sorted(hashman)]
 (env / "manifests" / "zz_p8fleet_standins.pp").write_text("\n".join(lines) + "\n")
 

@@ -208,6 +208,7 @@ def build(tmp_path):
         "common.pp": "$p8test_site = 'p8test-keep'\n$p8test_admin_password = [\n  'p8test-secret-1',\n  'p8test-secret-2',\n]\n"
                      "$p8test_port = 22\n$p8test_host_keys = {\n  'p8test-a' => 'p8test-secret-3',\n  'p8test-b' => ['p8test-secret-4', {'x' => 1}],\n}\n",
         "operations/p8test-node1.pp": "node 'p8test-node1.example.invalid' {\n  include passwd_common\n"
+                                      "  class { 'passwd_p8test': p8test_sudoers => true,\n    p8test_more => [1] }\n"
                                       "  class { 'puppet_infrastructure::ssh_secure': }\n  $u = $::p8testuser_pwd_hash\n}\n",
         "deleted/p8test-old.pp": "node 'p8test-old' {}\n",
         "tests/p8test-t.pp": "node 'p8test-t' {}\n",
@@ -240,7 +241,8 @@ def test_the_environment_holds_the_filtered_converted_node_files_and_stand_ins(t
     assert "infra_populi::packages_base" in m["modules/meaningful_puppet/manifests/meaningful_desktop.pp"]
     assert "modules/infra_populi/metadata.json" in m
     stand = m["manifests/zz_p8fleet_standins.pp"]
-    assert "class passwd_common {}" in stand and "$p8testuser_pwd_hash = 'p8-placeholder'" in stand
+    assert "class passwd_common () {}" in stand
+    assert "class passwd_p8test ($p8test_more = undef, $p8test_sudoers = undef) {}" in stand and "$p8testuser_pwd_hash = 'p8-placeholder'" in stand
     assert "modulepath = modules:/etc/puppetlabs/code/environments/production/modules" in m["environment.conf"]
 
 
@@ -248,15 +250,15 @@ def test_common_pp_secret_looking_values_are_placeholders_of_their_shape(tmp_pat
     _, remote = build(tmp_path)
     common = env_members(remote)["manifests/common.pp"]
     assert "p8test-secret" not in common
-    assert "$p8test_admin_password = ['p8-scrubbed']" in common
+    assert "$p8test_admin_password = [\n  'p8-scrubbed',\n  'p8-scrubbed',\n]" in common
     assert "$p8test_site = 'p8test-keep'" in common and "$p8test_port = 22" in common
     keys = common.split("$p8test_host_keys = ", 1)[1]
-    assert "'p8test-a' => 'p8-scrubbed'" in keys and "'p8test-b' => 'p8-scrubbed'" in keys
+    assert keys.startswith("{\n  'p8test-a' => 'p8-scrubbed',\n  'p8test-b' => ['p8-scrubbed', {'x' => 0}],\n}")
 
 
 def test_the_laptop_side_prints_counts_only(tmp_path):
     r, _ = build(tmp_path)
-    assert "node files: 1; common.pp: 2 secret-looking value(s) replaced; stand-ins: 1 passwd-layer class(es), " \
+    assert "node files: 1; common.pp: 2 secret-looking value(s) replaced; stand-ins: 2 passwd-layer class(es), " \
            "1 Hashman variable(s)" in r.stdout
     for leak in ("p8test-node1", "operations", "p8testuser", "p8test-secret"):
         assert leak not in r.stdout + r.stderr
