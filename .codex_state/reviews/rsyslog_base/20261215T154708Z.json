@@ -1,0 +1,110 @@
+{
+ "schema": 1,
+ "class": "rsyslog_base",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-15T15:47:08Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "b1ebf5fa6ef4",
+ "migrate_subject": "P8: migrate infra_populi::rsyslog_base",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit b1ebf5fa6ef4; 8 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "2 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/rsyslog_base.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": [
+    "listed in the local-change row (confirm each is justified): manifests/rsyslog_base.pp: # Normal nodes use the default Puppet SSL dir; the master can override it."
+   ]
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `rsyslog_base Done [from: release-0.9.10; local changes: #1, #23, #48]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims none match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 5 catalog events; COVERAGE infra_populi::rsyslog_base: 7 concrete resources (+0 defined-type instances)"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A @@1: the 2-line migration header (purpose with #1/#23/#48, 'Module dependencies: none.'), comment only",
+   "DIFF A @@28 (baseline :30-35): local change #48 exactly as its row states: $ssldir = ssldir_override if set, else $facts.dig('infra_populi_agent','ssldir') (module fact lib/facter/infra_populi_agent.rb, Puppet[:ssldir] read inside the agent run), else fail() naming ssldir_override; it supersedes #23's aio_agent_version selector (DIFF B removes that), so the old /var/lib/puppet/ssl default is reached only via the agent's own report; minimal for the row's after-check (apply gate + the-catalog-copies-from-the-agents-ssldir: FAIL on installer-built 26.04 with /etc/puppetlabs path, PASS after on 24.04/26.04/RHEL 9 + override variant); no resource added, removed or retitled",
+   "DIFF A @@28 comment: baseline :30 '# Normal nodes use the default Puppet SSL dir; the master can override it.' -> 'the agent's own SSL dir' and its following blank line dropped, both listed in row #48; justified, the comment describes the default that #48 replaced; the added 3-line #48 comment block is new comment only",
+   "DIFF A @@77 (baseline :79): local change #1 exactly as its row states: service rsyslog subscribe => File['/etc/rsyslog.d/tls'] extended to also the three TLS files ca.pem, ${certname}.pem, ${certname}.key (titles of resources the class already declares; $certname assigned before use); no other attribute changed",
+   "DIFF B (b1ebf5fa6ef4, re-migration): replaces #23's earlier aio_agent_version selector and its 2-line comment with #48's fact-based if/elsif/else and updates the header; that replaced content was expected drift, DIFF A carries the whole claim; no other hunk; no translation hunks needed (baseline already Puppet-4+ syntax)"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 14,
+  "removed": 5,
+  "non_comment_changes": 12,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: release-0.9.10 manifest, plus local changes (policy B; rules/local_changes.md): #1 (HQ batch-10 ruling 5): rsyslog also subscribes to the three TLS files, so a renewed certificate restarts it, as the comment on the service says; #23 (HQ 2026-11-24 ruling 2): with no ssldir_override, an AIO agent's TLS files are copied from its own ssldir, /etc/puppetlabs/puppet/ssl. #48 (HQ 2026-12-15 (3)): the ssldir comes from the agent's own report (fact infra_populi_agent), replacing #23's guess; an agent that reports none fails, naming ssldir_override.",
+  "# Module dependencies: none."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 5,
+  "coverage": [
+   "COVERAGE infra_populi::rsyslog_base: 7 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "total_s": 23.557,
+   "master_check_s": 0.337,
+   "poweroff_s": 0.157,
+   "restore_s": 0.452,
+   "boot_to_ssh_s": 14.869,
+   "apt_update_s": 7.393,
+   "verify_s": 0.349,
+   "nic1_rx_bytes": 744866,
+   "boot_wait_s": 0.058,
+   "boot_state": "running",
+   "apt_mirror": "primary",
+   "apt_proxy": "http://192.168.56.27:3142"
+  },
+  "log": ".codex_state/logs/reviews/rsyslog_base.20261215T154525Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": null,
+  "node_stopped": {
+   "kind": "ubuntu",
+   "rc": 0
+  }
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu"
+}
