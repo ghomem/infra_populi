@@ -1,0 +1,84 @@
+{
+ "class": "rsyslog_base",
+ "at": "20261215T160025Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-next-agent-run-starts-rsyslog-again: rsyslog_base.pp:75-80 declares service rsyslog ensure running; after a manual stop (rsyslog-is-stopped) the effect reads systemctl is-active = active after the next agent run, which is what ensure => running produces",
+  "rsyslog-and-its-tls-driver-are-installed-and-running: rsyslog_base.pp:10-12 installs rsyslog and rsyslog-gnutls (and :75-80 running/enabled); the probe reads both packages' dpkg status, the gtls driver lmnsd_gtls.so that rsyslog-gnutls ships, and is-active/is-enabled",
+  "the-agent-run-restores-the-directory-and-restarts-rsyslog: rsyslog_base.pp:41-47 declares /etc/rsyslog.d/tls mode 0755 and :73-80 subscribes the service to it; after a chmod 0700 drift the effect shows mode 755 restored and a new rsyslog MainPID, i.e. the refresh restart the subscribe causes",
+  "purpose covered: Purpose matches the header (shared rsyslog setup: rsyslog + GnuTLS installed, Puppet TLS material copied for rsyslog) and the code. Tested: packages and gtls driver installed, service active and enabled; the three files are the node's Puppet identity byte for byte with syslog ownership and key 0600, and the cert verifies against the copied CA (mismatch with the system bundle fails); the catalog sources them from the agent's own ssldir (local change #48) and, in the override run, from the given ssldir_override (marker line in ca.pem proves the source); syslog (rsyslog's PrivDropToUser) can read the key, nobody cannot; a stopped rsyslog is started by the next agent run; directory drift and a CA-file change each restore the file and restart rsyslog (once, per journal). RedHat arm (rhel9 run): syslog group/user with ids 0 exist and own the files, rsyslog runs as root. One uncovered row, the fail() arm for an agent that does not report infra_populi_agent: honest, since every lab agent has pluginsync on, lifted by a capability (a pluginsync-off agent kind). OS branches: the one RedHat arm exercised by on-redhat-a-syslog-account-with-ids-0-exists, nothing NOT COVERED. Parameters: ssldir_override (production 1) shown in effect by the-catalog-copies-from-the-override. Node fixture p8test_ssldir_copy only copies the agent's ssldir to /var/tmp/p8test-ssldir with a marker line, a test arrangement for the override run."
+ ],
+ "review_s": 433.0,
+ "check_file_sha256": "4812cec9add7d2480c162ce3aa151a08b1b5bae7270058927727f43fb7396d5f",
+ "content_sha256": "4812cec9add7d2480c162ce3aa151a08b1b5bae7270058927727f43fb7396d5f",
+ "reviewer_result": "20261215T155313Z-reviewer",
+ "author_result": "20261215T145922Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "c4d520b0-1252-45b2-b102-961a635d852e",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "c4d520b0-1252-45b2-b102-961a635d852e",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/rsyslog_base.pp",
+   "lines": "16-28",
+   "arm": "if $facts['os']['family'] == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-a-syslog-account-with-ids-0-exists (rhel run on rhel9)",
+    "exercised: check on-redhat-a-syslog-account-with-ids-0-exists (rhel run on rhel9)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "ssldir_override",
+   "run": "override",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: the-catalog-copies-from-the-override"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/rsyslog_base.pp:16-28",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-a-syslog-account-with-ids-0-exists",
+    "observes": "on the rhel9 run, getent shows group syslog gid 0 and user syslog uid 0, and the copied TLS files are owned 0:0 (the RedHat arm's group and user resources in effect)"
+   }
+  },
+  {
+   "item": "param override ssldir_override",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-catalog-copies-from-the-override",
+    "observes": "in the override run the cached catalog sources the three TLS files from /var/tmp/p8test-ssldir, and the deployed ca.pem ends with the fixture's marker line and is byte-identical to the override copy, so the files really came from the given directory"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
