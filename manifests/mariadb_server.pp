@@ -1,4 +1,4 @@
-# Puppet 8 migration: guard certificate generation; preserve /var/log/mysql via the module's resource; plus one local change (policy B; rules/local_changes.md #46): the class initialises /var/lib/mysql as the mysql user when it holds no database (HQ 2026-12-14 (3) ruling 1).
+# Puppet 8 migration: guard certificate generation; preserve /var/log/mysql via the module's resource; plus two local changes (policy B; rules/local_changes.md #46, #47): the class initialises its data directory as the mysql user when it holds no database (HQ 2026-12-14 (3) ruling 1), the directory the merged options give, so a moved datadir is followed (HQ 2026-12-15 (3) ruling 2).
 # Module dependencies: puppetlabs-mysql 17.3.0; puppetlabs-stdlib 9.7.0.
 # Expected run-2 events: Notify[Produced configs: *] — the baseline debug notify reports the generated configuration on every run.
 # This class creates:
@@ -180,12 +180,16 @@ class infra_populi::mariadb_server (
   # holds no database (no subdirectory at all, other than lost+found), the class initialises it as the mysql user before
   # the module's resource, rewriting those files; a directory with a database is never touched (on 24.04 the package
   # initialises it itself, and the guard holds).
+  # Local change #47 (HQ 2026-12-15 (3) ruling 2): the data directory is the one the merged options give
+  # (custom_mysqld_configs may move it), as puppetlabs-mysql's installdb titles its Mysql_datadir; the exec runs after the
+  # module has created that directory (managed_dirs).
+  $datadir = $mysql::server::_options['mysqld']['datadir']
   if $facts['os']['family'] == 'Debian' {
-    exec { 'mariadb_server initialises /var/lib/mysql when it holds no database':
-      command => "/bin/sh -c 'systemctl stop mariadb; /usr/sbin/runuser -u mysql -- /usr/bin/mariadb-install-db --datadir=/var/lib/mysql --user=mysql --auth-root-authentication-method=socket'",
-      unless  => "/bin/sh -c 'find /var/lib/mysql -mindepth 1 -maxdepth 1 -type d ! -name lost+found | grep -q .'",
-      require => Package['mysql-server'],
-      before  => Mysql_datadir['/var/lib/mysql'],
+    exec { "mariadb_server initialises ${datadir} when it holds no database":
+      command => "/bin/sh -c 'systemctl stop mariadb; /usr/sbin/runuser -u mysql -- /usr/bin/mariadb-install-db --datadir=${datadir} --user=mysql --auth-root-authentication-method=socket'",
+      unless  => "/bin/sh -c 'find ${datadir} -mindepth 1 -maxdepth 1 -type d ! -name lost+found | grep -q .'",
+      require => [Package['mysql-server'], Class['mysql::server::managed_dirs']],
+      before  => Mysql_datadir[$datadir],
     }
   }
 }
