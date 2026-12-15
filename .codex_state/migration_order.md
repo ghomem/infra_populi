@@ -1,6 +1,6 @@
 # Puppet Class Migration Order
 
-Generated: 2026-12-15 06:23:48 UTC
+Generated: 2026-12-15 08:13:26 UTC
 
 DERIVED file: scores/deps come from `.codex_state/migration_plan.md`; DONE comes from git minus `.codex_state/blocked.txt`. MUST NOT be hand-edited; regenerate via `python3 .codex_state/gen_migration_order.py`.
 
@@ -141,6 +141,7 @@ Order (step 4.3): HQ re-migrations marked `first`, then the pending queue — de
 - `infra_populi::firewall_addon_hosting` [from: release-0.9.10] — OUTPUT accept for the master on 8140
 - `infra_populi::linux_policies_user` [from: release-0.9.10] — policy exec guarded by the script login check
 - `infra_populi::mariadb_server` [from: 874f854] — certificate generation guarded by its post-condition
+- `infra_populi::node_base_desktop` [from: release-0.9.10] — ssh_port passed to the firewall
 - `infra_populi::openvpn_nm_connection` [from: release-0.9.10] — fqdn_rand_uuid replaced by stdlib fqdn_uuid
 - `infra_populi::openvpn_server` [from: release-0.9.10] — module owns the unit (duplicate service dropped, notifies retargeted)
 - `infra_populi::puppet_boot_run` [from: release-0.9.10] — ensure dropped
