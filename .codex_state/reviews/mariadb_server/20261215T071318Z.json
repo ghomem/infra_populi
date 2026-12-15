@@ -1,0 +1,108 @@
+{
+ "schema": 1,
+ "class": "mariadb_server",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-15T07:13:18Z",
+ "baseline": "874f854 (874f854)",
+ "migrate_commit": "1005da188c1a",
+ "migrate_subject": "P8: migrate infra_populi::mariadb_server",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit 1005da188c1a; 6 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "2 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/mariadb_server.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `mariadb_server Done [from: 874f854; upstream defect fixed: certificate generation guarded by its post-condition; local changes: #46, #47]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims [('puppetlabs-mysql', '17.3.0'), ('puppetlabs-stdlib', '9.7.0')] match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 25 catalog events; run 2: 1 event(s) only from expected_run2_events Notify[Produced configs: *] [own: Notify[Produced configs: *]; inherited: none] (judge the header justification); COVERAGE infra_populi::mariadb_server: 40 concrete resources (+0 defined-type instances)"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A @@-1 header: the 2-line migration header plus the '# Expected run-2 events: Notify[Produced configs: *]' justification, which holds: baseline :64 declares notify { \"Produced configs: ${full_override_options}\" : loglevel => 'debug' } unconditionally, and a notify resource reports an event on every run (upstream design, not the migration).",
+   "DIFF A @@-99 adds unless => \"/usr/bin/test -s ${ssl_dir}ca.pem -a -s ${ssl_dir}server-key.pem -a -s ${ssl_dir}server-cert.pem\" to the certificate exec: this is exactly the ruled upstream-defect change. Baseline :37 $ssl_dir = '/etc/mysql/certificates/' has its trailing slash, and the baseline template deploy_self_signed_certificates.sh.erb:19 moves ca.pem server-key.pem server-cert.pem into <%= @ssl_dir %>. The only difference from the ruled text is the absolute /usr/bin/test, which an exec without a path needs; -s is unaffected on 26.04 per hazards.md.",
+   "DIFF A @@-166: baseline :168-174 file { '/var/log/mysql': ensure directory, owner mysql, group adm, mode 0755, require Package['mysql-server'] } -> File <| title == '/var/log/mysql' |> { mode => '0755', require => Package['mysql-server'] }. This is a module-API translation with the same result. puppetlabs-mysql 17.3.0 (master) installdb.pp:34-38 now declares file { $log_dir ('/var/log/mysql'): ensure directory, owner $mysqluser, group $mysql::server::mysql_group }, and params.pp:183 sets mysql_group = 'adm' on Debian, with the user mysql. Redeclaring the file would be a duplicate declaration, and the override restores the baseline's two attributes the module lacks. Net attributes on Debian are identical to the baseline's.",
+   "DIFF A @@-176 (DIFF B is the re-migration, which replaces #46's literal /var/lib/mysql): Debian-only exec initialising $datadir as the mysql user via runuser mariadb-install-db, guarded by find ... -type d ! -name lost+found | grep -q . This is exactly local changes #46 and #47 as their rows state. $datadir = $mysql::server::_options['mysqld']['datadir'] is the same expression installdb.pp:12 uses to title Mysql_datadir (:40), so before => Mysql_datadir[$datadir] names a resource in the catalog. require Class['mysql::server::managed_dirs'] follows the module's own order (server.pp:188-190 install -> managed_dirs -> installdb), and managed_dirs.pp creates the datadir owned by mysql (params.pp:189 lists datadir in Debian managed_dirs), so the order has no cycle. The title, comments and header changes are the ones #47's row lists. Each change is minimal for its cited check, and there is no other hunk."
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 23,
+  "removed": 4,
+  "non_comment_changes": 15,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: guard certificate generation; preserve /var/log/mysql via the module's resource; plus two local changes (policy B; rules/local_changes.md #46, #47): the class initialises its data directory as the mysql user when it holds no database (HQ 2026-12-14 (3) ruling 1), the directory the merged options give, so a moved datadir is followed (HQ 2026-12-15 (3) ruling 2).",
+  "# Module dependencies: puppetlabs-mysql 17.3.0; puppetlabs-stdlib 9.7.0.",
+  "# Expected run-2 events: Notify[Produced configs: *] \u2014 the baseline debug notify reports the generated configuration on every run."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 25,
+  "coverage": [
+   "COVERAGE infra_populi::mariadb_server: 40 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v6",
+   "total_s": 26.761,
+   "master_check_s": 0.319,
+   "poweroff_s": 0.145,
+   "restore_s": 0.438,
+   "boot_to_ssh_s": 14.441,
+   "apt_update_s": 11.051,
+   "verify_s": 0.367,
+   "nic1_rx_bytes": 742336,
+   "boot_wait_s": 0.062,
+   "boot_state": "running",
+   "apt_mirror": "primary",
+   "apt_proxy": "http://192.168.56.27:3142"
+  },
+  "log": ".codex_state/logs/reviews/mariadb_server.20261215T071052Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": "RUN2_EXPECTED_EVENTS: 1 from Notify[Produced configs: *] [own: Notify[Produced configs: *]; inherited: none] (plan",
+  "node_stopped": {
+   "kind": "ubuntu",
+   "rc": 0
+  }
+ },
+ "pregate_versions": {
+  "baseline": "874f854 (874f854)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu"
+}
