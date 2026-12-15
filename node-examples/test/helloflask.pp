@@ -19,6 +19,6 @@ node 'helloflask' {
 
   # open HTTP ports to the Internet
   include infra_populi::firewall_addon_web
-  firewall { "1000 accept alt http": proto => 'tcp', dport => 8080 , action => 'accept' }
+  firewall { "1000 accept alt http": proto => 'tcp', dport => 8080 , jump => 'accept' }
 
 }

@@ -16,8 +16,8 @@ node 'basic-secure04' {
     $web_whitelist = [ 'A.B.C.D' ]
 
     $web_whitelist.each |String $ip| {
-      firewall { "1000 accept http  $ip whitelist": proto => 'tcp', dport => 80 , action => 'accept', source => $ip }
-      firewall { "1001 accept https $ip whitelist": proto => 'tcp', dport => 443, action => 'accept', source => $ip }
+      firewall { "1000 accept http  $ip whitelist": proto => 'tcp', dport => 80 , jump => 'accept', source => $ip }
+      firewall { "1001 accept https $ip whitelist": proto => 'tcp', dport => 443, jump => 'accept', source => $ip }
     }
 
 }

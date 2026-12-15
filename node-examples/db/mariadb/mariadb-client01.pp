@@ -1,4 +1,4 @@
-node 'mysql-client01' {
+node 'mariadb-client01' {
 
   include infra_populi::node_base
   include passwd_common

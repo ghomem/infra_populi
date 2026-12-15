@@ -3,7 +3,6 @@ node 'puppet' {
   include infra_populi::node_base
   include infra_populi::puppet_reports_cleanup
   include infra_populi::hashman_base
-  include infra_populi::mcollective_master
 
   # uncomment only after SSL cert and key are deployed
   #include infra_populi::hashman_web
@@ -13,10 +12,9 @@ node 'puppet' {
   # include infra_populi::postfix_smtp_node
 
   # puppet specific firewall rules
-  firewall { '200 accept puppet':      proto  => 'tcp', dport  => 8140,  action => 'accept', }
-  firewall { '201 accept mcollective': proto  => 'tcp', dport  => 61614, action => 'accept', }
-  firewall { '300 hashman HTTPS     ': proto  => 'tcp', dport  => 443,   action => 'accept', }
-  firewall { '301 hashman HTTP redir': proto  => 'tcp', dport  => 80,    action => 'accept', }
+  firewall { '200 accept puppet':      proto  => 'tcp', dport  => 8140,  jump => 'accept', }
+  firewall { '300 hashman HTTPS     ': proto  => 'tcp', dport  => 443,   jump => 'accept', }
+  firewall { '301 hashman HTTP redir': proto  => 'tcp', dport  => 80,    jump => 'accept', }
 
   # make sure the class is present at nodes/passwd/generic.pp even if empty
   include passwd_common

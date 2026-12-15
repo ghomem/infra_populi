@@ -4066,3 +4066,45 @@ needs its own rhel variant, or whether the dependency's set covers it.
     puppet8node was powered off.
   - A reviewer's run results were left uncommitted once, and the next author run refused to start on the unclean
     worktree. They are committed with each review now.
+
+## 2026-12-15 — F5: the node installer on OpenVox 8, node-examples migrated, metadata.json (HQ 2026-12-15 (3) item 5)
+- **Starting point:** util/ at the old repository's pin cf477c6 and at its head 3a19891 is the same (last changed
+  2026-05-11, c1b80db). Both are newer than this repository's pre-migration import, so the installer starts from it.
+- **util/install-puppet-node.sh (OpenVox 8):** one script; the desktop is `--desktop`, in place of the old separate
+  desktop script.
+  - **Releases:** Ubuntu 24.04 and 26.04 (server or desktop) and RHEL 9 (server); anything else is refused by name.
+  - **The agent:** openvox-agent from the openvox8 repository's release package (apt.voxpupuli.org per Ubuntu release,
+    yum.voxpupuli.org el-9). It is held (apt-mark hold / dnf versionlock). `--agent-version` pins a version.
+  - **The site's convention, kept (the ruling):**
+    - vardir /var/lib/puppet, ssldir /var/lib/puppet/ssl, logdir /var/log/puppet, rundir /var/run/puppet;
+    - sudo's secure_path gains /opt/puppetlabs/bin (now checked with `visudo -c`);
+    - the hostname and the /etc/hosts line;
+    - on servers: swap in containers, cloud-init disabled, the dhclient MTU (skipped where netplan has no dhclient.conf).
+  - **Dropped:** Puppet 5's repository and its `trusted=yes` work-around for the expired key; `node_name`.
+  - **Hidden parts the page no longer explains:**
+    - it waits for apt's lock (cutover row 16);
+    - it warns about a hostname over 15 characters (row 20);
+    - it requests the certificate with `puppet ssl bootstrap`, prints the `puppetserver ca sign` command once, and stops
+      with a clear message when the master cannot be reached;
+    - every command's output goes to /var/log/install-puppet-node.log, and a failing step shows its last lines.
+  - **The first run:** exit 4/6 (failures) now fails the script with the errors shown; the old script reported them as
+    success.
+  - **The agent service:** a server keeps it stopped and disabled; a desktop runs it after the first run (as before).
+- **node-examples/:**
+  - The database examples are upstream 874f854's (db/mariadb/*, db/mysql/mysql-server01.pp, renamed). The four
+    old-API copies are removed (F2), and the MySQL example no longer passes `version` (#44).
+  - `action =>` → `jump =>` everywhere.
+  - MCollective removed from puppet.pp.
+  - A documentation address for 'y.y.y.y'.
+  - The desktop example gains the mandatory `log_target` and loses an undefined top-scope variable.
+  - backups01's `${mynode01}` typo is fixed (`$mynode1`; on Puppet 8 an undefined variable fails the compile).
+- **examples_compile.sh:** compiles every example (never the passwd/ layer) against the working tree's module on the
+  lab master, in a throwaway environment `p8examples`, with the master's facts renamed per example. Empty stand-ins
+  for the site classes the examples include from passwd/ are given by name only (passwd_common,
+  passwd_backups_srv). All 29 compile.
+- **Tests:**
+  - test_node_examples: one node per file, unique names, no old name, no `action`, no MCollective, no old-API
+    mysql_server; and, with P8_LAB_TESTS=1, every example compiles (run once: passed).
+  - test_install_puppet_node: argument handling, root check, help.
+- **metadata.json:** source, project_page and issues_url point to github.com/ghomem/infra_populi.
+- **Not yet done (item 6):** the installer's lab pass on stock images, then the installer-built baselines.

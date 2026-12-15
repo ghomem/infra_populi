@@ -26,7 +26,7 @@ node 'backups01' {
   }
 
   # fetches data from a remote directory
-  infra_populi::sync { "${mynode01}_folders":
+  infra_populi::sync { "${mynode1}_folders":
     localdir       => $mydir,
     localuser      => $myuser,
     remotedir      => '/directory/to/backup',
@@ -38,19 +38,19 @@ node 'backups01' {
   }
 
   # performs backups of a local directory keeping 7 days of tarball copies
-  infra_populi::backup { "${mynode01}_backups" :
-    basedir  => "${mydir}/${mynode01}",
+  infra_populi::backup { "${mynode1}_backups" :
+    basedir  => "${mydir}/${mynode1}",
     prefix   => '',
-    backdir  => "${tarballdir}/${mynode01}",
+    backdir  => "${tarballdir}/${mynode1}",
     ndays    => 7,
     bindir   => $bindir,
   }
 
   # performs backups of a local directory, keeping 30 days of rsnapshots copies
   infra_populi::backup_rsnapshot { "${mynode1}":
-    basedir => "${mydir}/${mynode01}",
+    basedir => "${mydir}/${mynode1}",
     prefix  => '',
-    backdir => "${snapdir}/${mynode01}",
+    backdir => "${snapdir}/${mynode1}",
     user    => $myuser,
     hour    => '03',
     minute  => '0',

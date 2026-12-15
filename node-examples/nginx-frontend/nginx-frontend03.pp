@@ -16,8 +16,8 @@ node 'nginx-frontend03' {
   # Install nginx and perform configurations common to all servers
   include infra_populi::nginx_base
   # Open ports for http and https
-  firewall { '200 nginx http': proto => 'tcp', dport => 80, action => 'accept', }
-  firewall { '210 nginx https': proto => 'tcp', dport => 443, action => 'accept', }
+  firewall { '200 nginx http': proto => 'tcp', dport => 80, jump => 'accept', }
+  firewall { '210 nginx https': proto => 'tcp', dport => 443, jump => 'accept', }
 
   # Backends to simulate applications
   infra_populi::hello_world_flask {'main':

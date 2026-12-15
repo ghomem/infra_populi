@@ -1,309 +1,244 @@
 #!/bin/bash
+# Install and register an OpenVox 8 agent on a new node of infra_populi.
+#
+#   install-puppet-node.sh [--desktop] [--agent-version V] [--debug] NODENAME DOMAIN [MASTER] [WAITFORCERT]
+#
+#   NODENAME     the node's name; it becomes its hostname and its Puppet certname
+#   DOMAIN       the operations domain (the master defaults to puppet.DOMAIN)
+#   MASTER       the Puppet server's name (default: puppet.DOMAIN)
+#   WAITFORCERT  seconds between certificate checks while the master has not signed yet (default: 10)
+#   --desktop    a desktop: no swap, cloud-init or MTU changes, and the agent service runs after the first run
+#                (a server keeps the agent service stopped and disabled: its runs are started from the master)
+#   --agent-version V   install openvox-agent V (e.g. 8.24.2) instead of the newest openvox8 one; either way it is held
+#   --debug      show every command's output
+#
+# Supported: Ubuntu 24.04 and 26.04 (server or desktop), RHEL 9 (server). Run it as root. It keeps the site's agent
+# layout: vardir /var/lib/puppet, ssldir /var/lib/puppet/ssl, logdir /var/log/puppet, rundir /var/run/puppet, and adds
+# /opt/puppetlabs/bin to sudo's secure_path. Every command's output goes to /var/log/install-puppet-node.log; when a
+# step fails, its last lines are shown.
+
+LOG=/var/log/install-puppet-node.log
+NODECONF=/etc/puppetlabs/puppet/puppet.conf
+PUPPETBIN=/opt/puppetlabs/bin/puppet
+SSLDIR=/var/lib/puppet/ssl
+SWAPFILE=/swapfile
+APT_LOCK_WAIT=600
 
 ###############################################################################
-# 1) FUNCTION DEFINITIONS
+# 1) OUTPUT HELPERS
 ###############################################################################
 
-function print_usage ()
-{
-  echo "Usage: $0 [--debug] NODENAME DOMAIN [MASTER] [WAITFORCERT]"
+print_usage () {
+    echo "Usage: $0 [--desktop] [--agent-version V] [--debug] NODENAME DOMAIN [MASTER] [WAITFORCERT]"
 }
+print_status ()  { echo -e "\033[1;32m$1\033[0m"; }
+print_warning () { echo -e "\033[1;33m$1\033[0m"; }
+print_error ()   { echo -e "\033[1;31m$1\033[0m" >&2; }
 
-function handle_error () {
-    rc=$1
-    err_message=$2
-    if [ "0" != "$rc" ]; then
-        print_error "$err_message"
-        exit $rc
-    fi
-}
-
-function print_status () {
-    local message=$1
-    echo -e "\033[1;32m$message\033[0m"
-}
-
-function print_error () {
-    local message=$1
-    echo -e "\033[1;31m$message\033[0m"
-}
-
-function print_debug () {
+# run_cmd "<command>" "<what failed>": the command's output goes to the log (and the screen with --debug); on failure
+# the last lines of its output are shown and the script stops.
+run_cmd () {
+    local cmd="$1" err_message="$2" rc
+    echo "+ $cmd" >> "$LOG"
     if [ "$DEBUG" = "yes" ]; then
-        echo -e "$1"
-    fi
-}
-
-function print_warning () {
-    local message=$1
-    echo -e "\033[1;33m$message\033[0m"
-}
-
-function run_cmd () {
-    local cmd="$1"
-    local err_message="$2"
-
-    print_debug "Running: $cmd"
-    if [ "$DEBUG" = "yes" ]; then
-        eval $cmd
+        bash -c "$cmd" 2>&1 | tee -a "$LOG"; rc=${PIPESTATUS[0]}
     else
-        eval $cmd > /dev/null 2>&1
+        local out; out="$(mktemp)"
+        bash -c "$cmd" > "$out" 2>&1; rc=$?
+        cat "$out" >> "$LOG"
+        if [ "$rc" != "0" ]; then
+            print_error "$err_message (exit $rc). Its last lines:"
+            tail -n 15 "$out" >&2
+        fi
+        rm -f "$out"
     fi
+    if [ "$rc" != "0" ]; then
+        print_error "Stopped. The whole output is in $LOG."
+        exit "$rc"
+    fi
+}
 
-    handle_error $? "$err_message"
+# Ubuntu: apt's lock may be held by the boot-time apt jobs (on 26.04 also at every charger plug-in): wait for it.
+wait_for_apt () {
+    [ "$OS_FAMILY" = "debian" ] || return 0
+    local waited=0
+    while fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock >/dev/null 2>&1; do
+        if [ "$waited" = "0" ]; then print_warning "apt is busy (another apt run holds its lock); waiting for it..."; fi
+        if [ "$waited" -ge "$APT_LOCK_WAIT" ]; then
+            print_error "apt was still busy after ${APT_LOCK_WAIT} s. Find what holds it with: fuser -v /var/lib/dpkg/lock-frontend"
+            exit 1
+        fi
+        sleep 5; waited=$((waited + 5))
+    done
 }
 
 ###############################################################################
-# 2) PARSE ARGUMENTS
+# 2) ARGUMENTS AND CHECKS
 ###############################################################################
 
-DEBUG=no
-
-# Process options
+DEBUG=no DESKTOP=no AGENT_VERSION=""
 while [ "$1" != "" ]; do
     case $1 in
-        --debug )           DEBUG=yes
-                            ;;
-        -h | --help )       print_usage
-                            exit
-                            ;;
-        * )                 break
-                            ;;
+        --debug )          DEBUG=yes ;;
+        --desktop )        DESKTOP=yes ;;
+        --agent-version )  shift; AGENT_VERSION="$1"
+                           [ -n "$AGENT_VERSION" ] || { print_error "--agent-version needs a version, e.g. 8.24.2"; exit 1; } ;;
+        -h | --help )      print_usage; exit 0 ;;
+        -* )               print_error "Unknown option: $1"; print_usage; exit 1 ;;
+        * )                break ;;
     esac
     shift
 done
-
-# Assign positional arguments
-NODENAME=$1
-DOMAIN=$2
-MASTER=$3
-WAITFORCERT=$4
-
+NODENAME=$1 DOMAIN=$2 MASTER=$3 WAITFORCERT=$4
 if [ -z "$NODENAME" ] || [ -z "$DOMAIN" ]; then
     print_error "NODENAME and DOMAIN are required."
     print_usage
     exit 1
 fi
+MASTER=${MASTER:-puppet.$DOMAIN}
+WAITFORCERT=${WAITFORCERT:-10}
+case "$WAITFORCERT" in ''|*[!0-9]*) print_error "WAITFORCERT must be a number of seconds, not '$WAITFORCERT'."; exit 1 ;; esac
+[ "$WAITFORCERT" -ge 1 ] || WAITFORCERT=1
+[ "$(id -u)" = "0" ] || { print_error "Run this as root (sudo -i, then run it again)."; exit 1; }
 
-# Default puppet master if not specified
-if [ -z "$MASTER" ]; then
-    MASTER="puppet.$DOMAIN"
+# shellcheck disable=SC1091
+. /etc/os-release
+case "${ID}:${VERSION_ID}" in
+    ubuntu:24.04|ubuntu:26.04) OS_FAMILY=debian ;;
+    rhel:9*)                   OS_FAMILY=redhat
+                               [ "$DESKTOP" = "no" ] || { print_error "--desktop is for Ubuntu desktops only."; exit 1; } ;;
+    *) print_error "This installer supports Ubuntu 24.04 and 26.04 and RHEL 9; this machine is ${PRETTY_NAME:-unknown}."
+       exit 1 ;;
+esac
+if [ "${#NODENAME}" -gt 15 ]; then
+    print_warning "NODENAME '$NODENAME' is ${#NODENAME} characters long: a node that joins a Samba/AD domain needs 15 or fewer."
 fi
-
-SETHOSTNAME=yes
-START=no
-NODECONF=/etc/puppetlabs/puppet/puppet.conf
-PUPPETBIN=/opt/puppetlabs/bin/puppet
-SWAPFILE=/swapfile
+: > "$LOG"; chmod 0600 "$LOG"
+print_status "Installing an OpenVox 8 agent: node $NODENAME, master $MASTER ($PRETTY_NAME$([ "$DESKTOP" = yes ] && echo ', desktop'))"
 
 ###############################################################################
-# 3) SWAPFILE CREATION IF NEEDED
+# 3) SWAP (servers in a container only), CLOUD-INIT AND MTU (servers)
 ###############################################################################
 
-print_status "Checking if swap is already in use..."
-
-if [ -z "$(swapon --show)" ]; then
-    if grep -q container /proc/1/environ; then
-        print_status "No swap detected and running inside a container. Creating swap file..."
-        run_cmd "/bin/dd if=/dev/zero of=$SWAPFILE bs=1M count=1024" "Failed to create swap file"
-        run_cmd "/sbin/mkswap $SWAPFILE" "Failed to set up swap file"
-        run_cmd "chmod 600 $SWAPFILE" "Failed to set permissions on swap file"
-        run_cmd "/sbin/swapon $SWAPFILE" "Failed to enable swap file"
-        run_cmd "cp -f /etc/fstab /etc/fstab.orig" "Failed to backup /etc/fstab"
-        grep $SWAPFILE /etc/fstab > /dev/null 2>&1 || echo "$SWAPFILE  swap  swap  defaults  0  0" >> /etc/fstab
-        handle_error $? "Failed to update /etc/fstab"
-    else
-        print_status "No swap detected but not inside a container. Skipping swap file creation."
+if [ "$DESKTOP" = "no" ]; then
+    if [ -z "$(swapon --show)" ] && grep -q container /proc/1/environ 2>/dev/null; then
+        print_status "No swap in this container: creating a 1 GB swap file..."
+        run_cmd "dd if=/dev/zero of=$SWAPFILE bs=1M count=1024 && chmod 600 $SWAPFILE && mkswap $SWAPFILE && swapon $SWAPFILE" "Creating the swap file failed"
+        grep -q "^$SWAPFILE " /etc/fstab || echo "$SWAPFILE  swap  swap  defaults  0  0" >> /etc/fstab
     fi
-else
-    print_status "Swap is already in use."
-fi
-
-###############################################################################
-# 4) DISABLE CLOUD-INIT, SET MTU
-###############################################################################
-
-print_status "Disabling cloud-init and setting MTU to 1500..."
-
-if [ -d "/etc/cloud" ]; then
-    run_cmd "touch /etc/cloud/cloud-init.disabled" "Failed to disable cloud-init"
-else
-    print_warning "/etc/cloud does not exist. Skipping cloud-init disable."
-fi
-
-if [ -f "/etc/dhcp/dhclient.conf" ]; then
-    echo "supersede interface-mtu 1500;" >> /etc/dhcp/dhclient.conf
-    handle_error $? "Failed to set MTU in dhclient.conf"
-else
-    print_warning "/etc/dhcp/dhclient.conf does not exist. Skipping MTU override."
-fi
-
-###############################################################################
-# 5) ENSURE PERL IS INSTALLED
-###############################################################################
-
-if ! command -v perl &> /dev/null; then
-    print_status "Perl could not be found. Installing Perl..."
-    if [ -f /etc/redhat-release ]; then
-        # RHEL/CentOS
-        run_cmd "yum install -y perl" "Failed to install Perl"
-    else
-        # Debian/Ubuntu
-        run_cmd "apt-get update" "Failed to update apt-get"
-        run_cmd "apt-get install -y perl" "Failed to install Perl"
+    if [ -d /etc/cloud ]; then
+        print_status "Disabling cloud-init..."
+        run_cmd "touch /etc/cloud/cloud-init.disabled" "Disabling cloud-init failed"
     fi
+    if [ -f /etc/dhcp/dhclient.conf ] && ! grep -q "supersede interface-mtu 1500;" /etc/dhcp/dhclient.conf; then
+        echo "supersede interface-mtu 1500;" >> /etc/dhcp/dhclient.conf
+    fi
+fi
+
+###############################################################################
+# 4) SUDO'S PATH AND THE HOSTNAME
+###############################################################################
+
+print_status "Adding /opt/puppetlabs/bin to sudo's secure_path..."
+if ! grep -qE '^Defaults\s+secure_path\s*=.*/opt/puppetlabs/bin' /etc/sudoers; then
+    run_cmd "cp -p /etc/sudoers /etc/sudoers.orig" "Backing up /etc/sudoers failed"
+    run_cmd "sed -i -E 's|^(Defaults\s+secure_path\s*=\s*\"?[^\"]*)(\"?)\s*$|\1:/opt/puppetlabs/bin\2|' /etc/sudoers && visudo -c -q -f /etc/sudoers" "Editing sudo's secure_path failed"
+fi
+
+print_status "Setting the hostname to $NODENAME..."
+run_cmd "hostnamectl set-hostname $NODENAME" "Setting the hostname failed"
+grep -qw "$NODENAME" /etc/hosts || echo "127.0.0.1 ${NODENAME}.${DOMAIN} ${NODENAME}" >> /etc/hosts
+
+###############################################################################
+# 5) THE OPENVOX 8 AGENT
+###############################################################################
+
+print_status "Installing openvox-agent${AGENT_VERSION:+ $AGENT_VERSION} from the openvox8 repository..."
+if [ "$OS_FAMILY" = "debian" ]; then
+    export DEBIAN_FRONTEND=noninteractive
+    wait_for_apt
+    run_cmd "apt-get update" "apt-get update failed"
+    wait_for_apt
+    run_cmd "apt-get install -y curl ca-certificates" "Installing curl failed"
+    RELEASE_DEB="/tmp/openvox8-release-ubuntu${VERSION_ID}.deb"
+    run_cmd "curl -fsSL -o $RELEASE_DEB https://apt.voxpupuli.org/openvox8-release-ubuntu${VERSION_ID}.deb" "Downloading OpenVox's repository package failed"
+    wait_for_apt
+    run_cmd "dpkg -i $RELEASE_DEB && apt-get update" "Installing OpenVox's repository package failed"
+    if [ -n "$AGENT_VERSION" ]; then
+        PKG_VERSION="$(apt-cache madison openvox-agent | awk -v v="$AGENT_VERSION" '$3 ~ "^"v"-" {print $3; exit}')"
+        [ -n "$PKG_VERSION" ] || { print_error "openvox-agent $AGENT_VERSION is not in the repository for Ubuntu $VERSION_ID."; exit 1; }
+        AGENT_PKG="openvox-agent=$PKG_VERSION"
+    else
+        AGENT_PKG="openvox-agent"
+    fi
+    wait_for_apt
+    run_cmd "apt-mark unhold openvox-agent >/dev/null 2>&1; apt-get install -y --allow-downgrades $AGENT_PKG && apt-mark hold openvox-agent" "Installing openvox-agent failed"
 else
-    print_status "Perl is already installed."
+    run_cmd "dnf install -y https://yum.voxpupuli.org/openvox8-release-el-9.noarch.rpm" "Installing OpenVox's repository package failed"
+    if [ -n "$AGENT_VERSION" ]; then AGENT_PKG="openvox-agent-$AGENT_VERSION"; else AGENT_PKG="openvox-agent"; fi
+    run_cmd "dnf install -y $AGENT_PKG 'dnf-command(versionlock)' && dnf versionlock add openvox-agent" "Installing openvox-agent failed"
 fi
+run_cmd "test -x $PUPPETBIN" "The agent's puppet binary is not at $PUPPETBIN"
 
 ###############################################################################
-# 6) FIX SUDOERS SECURE_PATH
+# 6) THE AGENT'S CONFIGURATION
 ###############################################################################
 
-print_status "Backing up /etc/sudoers and fixing secure_path..."
-run_cmd "cp -f /etc/sudoers /etc/sudoers.orig" "Failed to backup /etc/sudoers"
-perl -pi -e 's/^(Defaults\s*secure_path\s?=\s?\"?[^\"\n]*)(\"?)$/$1:\/opt\/puppetlabs\/bin$2/' /etc/sudoers
-
-###############################################################################
-# 7) SET HOSTNAME (OPTIONAL)
-###############################################################################
-
-if [ "x$SETHOSTNAME" = "xyes" ]; then
-    print_status "Setting hostname to $NODENAME..."
-    run_cmd "hostnamectl set-hostname $NODENAME" "Failed to set hostname"
-    grep "$NODENAME" /etc/hosts > /dev/null 2>&1 || echo "127.0.0.1 ${NODENAME}.${DOMAIN} ${NODENAME}" >> /etc/hosts
-    handle_error $? "Failed to update /etc/hosts"
-fi
-
-###############################################################################
-# 8) OS DETECTION AND INSTALL PUPPET 5 (TRUSTED=YES FOR UBUNTU)
-###############################################################################
-
-print_status "Detecting OS and installing Puppet agent..."
-
-if [ -f /etc/redhat-release ]; then
-    #
-    # ------------------ RHEL/CENTOS LOGIC ------------------
-    #
-    RHELREPOPKGURL="https://yum.puppet.com/puppet-release-el-$(rpm -E '%{rhel}').noarch.rpm"
-    RHELREPOPKG=/tmp/puppetlabs-release-puppet5.rpm
-
-    run_cmd "yum install -y wget" "Failed to install wget"
-    run_cmd "wget -O $RHELREPOPKG $RHELREPOPKGURL" "Failed to download Puppet repo package"
-    run_cmd "yum install -y $RHELREPOPKG" "Failed to install Puppet repo package"
-    run_cmd "yum install -y puppet-agent" "Failed to install Puppet agent"
-
-else
-    #
-    # ------------------ DEBIAN/UBUNTU LOGIC ------------------
-    #
-    UBUNTUREPOPKGURL="http://apt.puppetlabs.com/puppet5-release-bionic.deb"
-    UBUNTUREPOPKG="/tmp/puppetlabs-release-puppet5.deb"
-
-    # Basic update/install
-    run_cmd "apt-get update" "Failed to update apt-get"
-    run_cmd "apt-get install -y wget" "Failed to install wget"
-
-    # Download & install puppet5-release
-    run_cmd "wget -O $UBUNTUREPOPKG $UBUNTUREPOPKGURL" "Failed to download Puppet repo package"
-    run_cmd "dpkg -i $UBUNTUREPOPKG" "Failed to install Puppet repo package"
-
-    # -------------------------------------------------------------------------
-    # Because the Puppet 5 key is expired, we skip GPG validation entirely by
-    # marking this repo "trusted=yes".
-    # -------------------------------------------------------------------------
-    run_cmd "rm -f /etc/apt/sources.list.d/puppet5.list /etc/apt/keyrings/puppet.gpg" \
-            "Failed to remove any old puppet5 list or key"
-
-    run_cmd "echo 'deb [trusted=yes] http://apt.puppetlabs.com bionic puppet5' \
-> /etc/apt/sources.list.d/puppet5.list" \
-            "Failed to create puppet5.list (trusted=yes)"
-
-    # Now apt won't check any signature for the puppet5 repo
-    run_cmd "apt-get update" "Failed to update apt-get after puppet5 repo added"
-
-    run_cmd "apt-get install -t bionic -y puppet-agent" "Failed to install Puppet agent"
-fi
-
-###############################################################################
-# 9) CONFIGURE PUPPET AGENT (puppet.conf) & START SERVICE
-###############################################################################
-
-print_status "Configuring Puppet agent..."
-run_cmd "cp -f $NODECONF ${NODECONF}.orig" "Failed to backup puppet.conf"
-
+print_status "Configuring the agent..."
+[ -f "${NODECONF}.orig" ] || cp -p "$NODECONF" "${NODECONF}.orig" 2>/dev/null
 cat > "$NODECONF" <<EOL
 [main]
-server=${MASTER}
-node_name=cert
-certname=${NODENAME}
-logdir=/var/log/puppet
-vardir=/var/lib/puppet
-ssldir=/var/lib/puppet/ssl
-rundir=/var/run/puppet
-factpath=\$vardir/lib/facter
+server = ${MASTER}
+certname = ${NODENAME}
+logdir = /var/log/puppet
+vardir = /var/lib/puppet
+ssldir = ${SSLDIR}
+rundir = /var/run/puppet
 EOL
-handle_error $? "Failed to create puppet.conf"
-
-print_status "Starting Puppet service..."
-run_cmd "$PUPPETBIN resource service puppet ensure=running enable=true provider=systemd" "Failed to start Puppet service"
-
-if [ "x$START" = "xyes" ]; then
-    run_cmd "systemctl enable puppet" "Failed to enable Puppet service"
-    run_cmd "systemctl start puppet"  "Failed to start Puppet service"
-else
-    run_cmd "systemctl disable puppet" "Failed to disable Puppet service"
-    run_cmd "systemctl stop puppet"    "Failed to stop Puppet service"
-fi
+mkdir -p /var/log/puppet /var/lib/puppet /var/run/puppet
+run_cmd "systemctl stop puppet; systemctl disable puppet" "Stopping the agent service failed"
 
 ###############################################################################
-# 10) CERTIFICATE REQUEST & FIRST RUN
+# 7) CERTIFICATE AND FIRST RUN
 ###############################################################################
 
-if [ -z "$WAITFORCERT" ]; then
-    WAITFORCERT=10
-fi
-
-EXTRA_ARGS="--waitforcert $WAITFORCERT"
-
-print_status "Requesting certificate from Puppet master..."
-
-CERT_SIGNED=no
-CERTFILE="/var/lib/puppet/ssl/certs/${NODENAME}.pem"
-
-# Remove any existing SSL certificates for a fresh request
-rm -rf /var/lib/puppet/ssl
-
-while [ "$CERT_SIGNED" = "no" ]; do
-    if [ "$DEBUG" = "yes" ]; then
-        $PUPPETBIN agent --test $EXTRA_ARGS
-    else
-        $PUPPETBIN agent --test $EXTRA_ARGS > /dev/null 2>&1
-    fi
-
-    if [ -f "$CERTFILE" ]; then
-        CERT_SIGNED=yes
-        print_status "Certificate has been signed."
-    else
-        print_warning "Certificate request is pending. Waiting for it to be signed..."
-        sleep 5
+print_status "Asking $MASTER for a certificate..."
+run_cmd "rm -rf $SSLDIR" "Removing an old certificate failed"
+CERTFILE="$SSLDIR/certs/${NODENAME}.pem"
+asked=no
+until [ -f "$CERTFILE" ]; do
+    $PUPPETBIN ssl bootstrap --waitforcert 0 >> "$LOG" 2>&1
+    if [ ! -f "$CERTFILE" ]; then
+        if [ "$asked" = "no" ]; then
+            if grep -q "Couldn't connect\|Connection refused\|getaddrinfo\|Name or service not known\|No route to host" "$LOG"; then
+                print_error "The master $MASTER cannot be reached on port 8140. Check its name and the network, then run this again."
+                tail -n 5 "$LOG" >&2
+                exit 1
+            fi
+            print_warning "Waiting for the master to sign. On the master, run:  sudo puppetserver ca sign --certname $NODENAME"
+            asked=yes
+        fi
+        sleep "$WAITFORCERT"
     fi
 done
+print_status "The certificate is signed."
 
-print_status "Running Puppet agent for the first time..."
-
-if [ "$DEBUG" = "yes" ]; then
-    $PUPPETBIN agent --test
-else
-    $PUPPETBIN agent --test > /dev/null 2>&1
-fi
-
+print_status "Running the agent for the first time (this can take several minutes)..."
+wait_for_apt
+$PUPPETBIN agent --test >> "$LOG" 2>&1
 rc=$?
-if [ $rc -eq 0 ] || [ $rc -eq 2 ] || [ $rc -eq 4 ] || [ $rc -eq 6 ]; then
-    print_status "Puppet agent execution has completed."
-else
-    print_error "Puppet agent failed with exit code $rc. Try to run it manually with 'sudo puppet agent -t'"
-    exit $rc
-fi
+case "$rc" in
+    0|2) print_status "The first agent run finished." ;;
+    *)   print_error "The first agent run reported failures (exit $rc). Its errors:"
+         grep -E "^(Error|\S*Error)" "$LOG" | tail -n 15 >&2
+         print_warning "Fix them on the master, then run: sudo $PUPPETBIN agent --test"
+         exit "$rc" ;;
+esac
 
-print_status "Puppet node setup completed successfully."
+if [ "$DESKTOP" = "yes" ]; then
+    print_status "Starting the agent service (a desktop runs its own agent)..."
+    run_cmd "systemctl enable --now puppet" "Starting the agent service failed"
+else
+    print_status "The agent service stays stopped (a server's runs are started from the master)."
+fi
+print_status "Done: $NODENAME is a node of $MASTER. Reboot it, then check that 'sudo puppet agent -t' finishes cleanly."
