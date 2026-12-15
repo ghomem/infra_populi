@@ -45,8 +45,15 @@ run_cmd () {
     if [ "$DEBUG" = "yes" ]; then
         bash -c "$cmd" 2>&1 | tee -a "$LOG"; rc=${PIPESTATUS[0]}
     else
-        local out; out="$(mktemp)"
-        bash -c "$cmd" > "$out" 2>&1; rc=$?
+        local out pid waited=0; out="$(mktemp)"
+        bash -c "$cmd" > "$out" 2>&1 &
+        pid=$!
+        # a long step (a download over a slow link) shows that it is still working, once a minute
+        while kill -0 "$pid" 2>/dev/null; do
+            sleep 5; waited=$((waited + 5))
+            [ $((waited % 60)) = "0" ] && echo "  ... still working ($((waited / 60)) min; this step's output goes to $LOG)"
+        done
+        wait "$pid"; rc=$?
         cat "$out" >> "$LOG"
         if [ "$rc" != "0" ]; then
             print_error "$err_message (exit $rc). Its last lines:"
@@ -67,7 +74,8 @@ wait_for_apt () {
     [ "$OS_FAMILY" = "debian" ] || return 0
     local unit
     for unit in apt-daily.service apt-daily-upgrade.service; do
-        if systemctl is-active --quiet "$unit"; then
+        # a oneshot unit reads "activating" for as long as it runs, never "active"
+        if systemctl is-active "$unit" 2>/dev/null | grep -qE '^(active|activating)$'; then
             print_warning "Stopping Ubuntu's background apt job $unit (it holds apt's lock; it runs again on its own schedule)..."
             systemctl stop "$unit" >> "$LOG" 2>&1 || true
         fi
@@ -249,7 +257,8 @@ until [ -f "$CERTFILE" ]; do
                 tail -n 3 "$BOOTSTRAP" >&2
                 exit 1
             fi
-            FP="$(grep -m1 -oE '([0-9A-F]{2}:){31}[0-9A-F]{2}' "$BOOTSTRAP" "$LOG" 2>/dev/null | tail -n 1 | sed 's/^[^:]*:\([0-9A-F][0-9A-F]:\)/\1/')"
+            # the request's own line (the same output also prints the CA's CRL fingerprint, which must not be taken)
+            FP="$(cat "$BOOTSTRAP" "$LOG" 2>/dev/null | grep -m1 "Certificate Request fingerprint" | grep -oE '([0-9A-F]{2}:){31}[0-9A-F]{2}')"
             print_warning "Waiting for the master to sign. Keep this running. On the master, run:  sudo puppetserver ca sign --certname $NODENAME"
             [ -z "$FP" ] || print_warning "(the request's fingerprint, to compare with 'sudo puppetserver ca list' on the master: $FP)"
             asked=yes
@@ -266,7 +275,7 @@ $PUPPETBIN agent --test > "$FIRSTRUN" 2>&1
 rc=$?
 cat "$FIRSTRUN" >> "$LOG"
 case "$rc" in
-    0|2) print_status "The first agent run finished." ;;
+    0|2) print_status "The first agent run finished (exit $rc: $([ "$rc" = 2 ] && echo 'it applied changes' || echo 'nothing to change'); $(sed 's/\x1b\[[0-9;]*m//g' "$FIRSTRUN" | grep -c '^Warning:') warning(s), see $LOG)." ;;
     *)   print_error "The first agent run reported failures (exit $rc). Its errors:"
          sed 's/\x1b\[[0-9;]*m//g' "$FIRSTRUN" | grep -E "^(Error|Warning: .*[Ff]ailed)" | tail -n 15 >&2
          print_warning "Fix them on the master, then run: sudo $PUPPETBIN agent --test"
