@@ -53,10 +53,16 @@ outcomes:
   checks:
   - the-data-directory-is-initialised-and-served
   - an-existing-database-is-left-intact
-- outcome: custom mysqld or mariadb options, certificates not generated, a single user or none
+- outcome: a data directory moved by custom_mysqld_configs (its datadir option) is the one the class initialises when it
+    holds no database, and the server then serves from it
+  from: manifests/mariadb_server.pp:32, 56, 158, 165
+  checks:
+  - a-moved-data-directory-is-initialised-and-served
+- outcome: other custom mysqld or mariadb options, certificates not generated, a single user or none
   from: manifests/mariadb_server.pp:30-37, 89
   uncovered:
-    why: 'parameter variants no production node uses (the fixture: generated certificates, both users, no custom options)'
+    why: 'parameter variants no production node uses (the fixture: generated certificates, both users, no custom options;
+      the datadir variant sets custom_mysqld_configs to move the data directory only)'
     accepted_gap:
     - custom_mysqld_configs
     - custom_mariadb_configs
@@ -84,6 +90,29 @@ checks:
   expect:
     rc: 0
     stdout: \Amysql mysql\n/var/lib/mysql/\n1\n\Z
+- id: a-moved-data-directory-is-initialised-and-served
+  what: 'with custom_mysqld_configs moving datadir to /srv/p8test-mariadb, that directory holds the system tables, owned by
+    mysql, and the running server serves from it (HQ 2026-12-15 (3) ruling 2; before local change #47 the catalog failed
+    to compile, its initialisation ordered before a Mysql_datadir for /var/lib/mysql that a moved directory does not have)'
+  variant: datadir
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: '32'
+    text: $custom_mysqld_configs = {},
+  - path: manifests/mariadb_server.pp
+    lines: '56'
+    text: $temp_mysqld_options = $my_mysqld_options + $custom_mysqld_configs
+  - path: manifests/mariadb_server.pp
+    lines: '165'
+    text: override_options        => $full_override_options,
+  probe: |
+    stat -c '%U %G' /srv/p8test-mariadb/mysql
+    mysql -NB -e 'SELECT @@datadir'
+    mysql -NB -e 'SELECT SIGN(COUNT(*)) FROM mysql.global_priv'
+  expect:
+    rc: 0
+    stdout: \Amysql mysql\n/srv/p8test-mariadb/\n1\n\Z
 - id: an-existing-database-is-left-intact
   what: with a database and a table already in /var/lib/mysql, the class applies, does not initialise the directory (its
     guard holds) and the data is intact (the row, the table's checksum, and an account the database held)
@@ -354,6 +383,11 @@ apply:
   expected_run2_events:
   - 'Notify[Produced configs: *]'
 variants:
+- name: datadir
+  why: a node that moves the data directory with custom_mysqld_configs (the class's documented example moves it to its own
+    path) - the initialisation must follow it (HQ 2026-12-15 (3) ruling 2, finding F3)
+  node: ubuntu
+  params: datadir
 - name: existing-db
   why: a node whose /var/lib/mysql already holds a database (upgraded in place, or set up before the class) - the class
     must leave it alone (HQ 2026-12-14 (3) ruling 1)
