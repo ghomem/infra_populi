@@ -1,4 +1,4 @@
-# Puppet 8 migration: release-0.9.10 manifest, plus local changes (policy B; rules/local_changes.md): #1 (HQ batch-10 ruling 5): rsyslog also subscribes to the three TLS files, so a renewed certificate restarts it, as the comment on the service says; #23 (HQ 2026-11-24 ruling 2): with no ssldir_override, an AIO agent's TLS files are copied from its own ssldir, /etc/puppetlabs/puppet/ssl.
+# Puppet 8 migration: release-0.9.10 manifest, plus local changes (policy B; rules/local_changes.md): #1 (HQ batch-10 ruling 5): rsyslog also subscribes to the three TLS files, so a renewed certificate restarts it, as the comment on the service says; #23 (HQ 2026-11-24 ruling 2): with no ssldir_override, an AIO agent's TLS files are copied from its own ssldir, /etc/puppetlabs/puppet/ssl. #48 (HQ 2026-12-15 (3)): the ssldir comes from the agent's own report (fact infra_populi_agent), replacing #23's guess; an agent that reports none fails, naming ssldir_override.
 # Module dependencies: none.
 # Shared rsyslog setup for both server and client nodes.
 # Installs rsyslog + GnuTLS and copies Puppet TLS material so rsyslog can use it.
@@ -29,16 +29,17 @@ class infra_populi::rsyslog_base (
     }
   }
 
-  # Normal nodes use the default Puppet SSL dir; the master can override it.
-  # Local change #23: an AIO agent (puppet-agent 4 and later, OpenVox) keeps it in /etc/puppetlabs/puppet/ssl;
-  # the pre-AIO packages' /var/lib/puppet/ssl stays for any other agent.
-
-  $ssldir = $ssldir_override ? {
-    undef   => $facts['aio_agent_version'] ? {
-      undef   => '/var/lib/puppet/ssl',
-      default => '/etc/puppetlabs/puppet/ssl',
-    },
-    default => $ssldir_override,
+  # Normal nodes use the agent's own SSL dir; the master can override it.
+  # Local change #48 (HQ 2026-12-15 (3), replacing #23's guess from the agent's packaging): the agent reports its own
+  # ssldir (fact infra_populi_agent, lib/facter/infra_populi_agent.rb), whatever its puppet.conf sets (the site's node
+  # installer keeps /var/lib/puppet/ssl; OpenVox's default is /etc/puppetlabs/puppet/ssl). ssldir_override still wins.
+  $agent_ssldir = $facts.dig('infra_populi_agent', 'ssldir')
+  if $ssldir_override {
+    $ssldir = $ssldir_override
+  } elsif $agent_ssldir {
+    $ssldir = $agent_ssldir
+  } else {
+    fail("infra_populi::rsyslog_base: the agent of ${trusted['certname']} did not report its ssldir (fact infra_populi_agent: pluginsync off, or an agent older than this module); set ssldir_override")
   }
 
   $certname = $trusted['certname']
