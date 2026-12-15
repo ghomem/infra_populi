@@ -197,3 +197,39 @@ def test_bad_arguments_are_refused(tmp_path):
     p, _ = run(tmp_path, "--days", "x")
     assert p.returncode == 2
 
+
+
+def chown_stub(tmp_path):
+    stub = tmp_path / "stubbin"
+    stub.mkdir()
+    log = tmp_path / "chown.log"
+    (stub / "chown").write_text(f'#!/bin/sh\necho "$@" >> {log}\n')
+    (stub / "chown").chmod(0o755)
+    return stub, log
+
+
+def test_the_output_directory_and_the_parents_it_creates_go_to_the_caller(tmp_path):
+    # HQ 2026-12-15 (5) item 3: made by root under umask 077, the caller could neither read nor remove it
+    facts, env, puppet = site(tmp_path)
+    stub, log = chown_stub(tmp_path)
+    out = tmp_path / "p8-bundle" / "run1"
+    e = {**script_env(puppet), "PATH": f"{stub}:{os.environ['PATH']}", "SUDO_USER": "p8testcaller"}
+    p = subprocess.run(["bash", SCRIPT, str(out), "--facts-dir", str(facts), "--env-dir", str(env)],
+                       capture_output=True, text=True, env=e)
+    assert p.returncode == 0, p.stderr
+    calls = log.read_text().splitlines()
+    assert f"p8testcaller: {out} {out.parent}" in calls
+    assert not any(str(tmp_path) in c.split() for c in calls)  # a directory that existed before is left alone
+    assert any(c.startswith("p8testcaller ") and "infra_populi-compile-bundle.tar.gz" in c for c in calls)
+
+
+def test_an_existing_output_directory_keeps_its_owner(tmp_path):
+    facts, env, puppet = site(tmp_path)
+    stub, log = chown_stub(tmp_path)
+    out = tmp_path / "out"
+    out.mkdir()
+    e = {**script_env(puppet), "PATH": f"{stub}:{os.environ['PATH']}", "SUDO_USER": "p8testcaller"}
+    p = subprocess.run(["bash", SCRIPT, str(out), "--facts-dir", str(facts), "--env-dir", str(env)],
+                       capture_output=True, text=True, env=e)
+    assert p.returncode == 0, p.stderr
+    assert not any(c.split()[-1] == str(out) for c in log.read_text().splitlines())

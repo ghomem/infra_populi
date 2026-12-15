@@ -17,6 +17,7 @@
 # Ruby that ships with the agent (/opt/puppetlabs/puppet/bin/ruby): nothing is installed. A data file that does not
 # parse is left out of the bundle, never copied unscrubbed; so is any file that is not YAML/eyaml/JSON data.
 #
+# The output directory (when this run creates it, with any parent it creates) is the caller's sudo user's, mode 0700.
 # The bundle, <output dir>/infra_populi-compile-bundle.tar.gz (mode 0600, owned by the caller's sudo user), holds:
 #   facts/<certname>.yaml   the facts of every node that checked in within N days (default 30), without the SSH host
 #                           keys (the structured `ssh` fact, the ssh*key facts, sshfp_*) and without serialnumber, uuid,
@@ -182,7 +183,16 @@ fi
 puppet="${P8_PUPPET:-/opt/puppetlabs/bin/puppet}"
 now="${P8_NOW:-$(date +%s)}"
 
+# The output directory, and each parent this run creates, belong to the caller (HQ 2026-12-15 (5) item 3): made by root
+# under umask 077, the caller could neither read nor remove them. A directory that existed before is left as it is.
+owner="${SUDO_USER:-$(id -un)}"
+created=()
+d="$out"
+while [[ ! -e "$d" ]]; do created+=("$d"); d="$(dirname "$d")"; done
 mkdir -p "$out"
+if [[ ${#created[@]} -gt 0 ]]; then
+  chown "${owner}:" "${created[@]}" 2>/dev/null || chown "$owner" "${created[@]}" 2>/dev/null || true
+fi
 work="$(mktemp -d "$out/.bundle.XXXXXX")"
 trap 'rm -rf "$work"; rm -f "$scrubber"' EXIT
 mkdir -p "$work/facts" "$work/hiera"
@@ -261,7 +271,6 @@ modules="$(grep -c -E '^[├└]' "$work/modules.txt" || true)"
 bundle="$out/infra_populi-compile-bundle.tar.gz"
 tar -C "$work" -czf "$bundle" facts labels.tsv hiera modules.txt summary.txt
 cp -p "$work/labels.tsv" "$out/labels.tsv"
-owner="${SUDO_USER:-$(id -un)}"
 chown "$owner" "$bundle" "$out/labels.tsv" 2>/dev/null || true
 chmod 0600 "$bundle" "$out/labels.tsv"
 echo "bundle written (mode 0600); your copy of the label map (labels.tsv) is beside it"
