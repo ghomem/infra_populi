@@ -1,6 +1,6 @@
 # Puppet Class Migration Order
 
-Generated: 2026-12-15 23:39:19 UTC
+Generated: 2026-12-16 00:11:32 UTC
 
 DERIVED file: scores/deps come from `.codex_state/migration_plan.md`; DONE comes from git minus `.codex_state/blocked.txt`. MUST NOT be hand-edited; regenerate via `python3 .codex_state/gen_migration_order.py`.
 
