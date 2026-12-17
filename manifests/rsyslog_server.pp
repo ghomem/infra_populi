@@ -1,4 +1,4 @@
-# Puppet 8 migration: release-0.9.10 manifest, plus two opt-in parameters ruled by HQ (2026-12-15 (5) item 8; class_rulings.txt), both off by default: manage_firewall opens the listener's port, manage_apparmor declares rsyslog's AppArmor exception for a log_root outside /var/log.
+# Puppet 8 migration: release-0.9.10 manifest, plus ruled addition #1 (rules/ruled_additions.md; HQ 2026-12-15 (5) item 8): two opt-in parameters, both off by default: manage_firewall opens the listener's port, manage_apparmor declares rsyslog's AppArmor exception for a log_root outside /var/log.
 # Module dependencies: puppetlabs-cron_core 1.3.0 (vendored with Puppet 8.24.2); puppetlabs-firewall 8.3.0 (manage_firewall).
 # Configure a node as the central rsyslog listener.
 # Receives local and remote logs over TLS, stores them under a host-based tree,
