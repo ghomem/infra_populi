@@ -464,7 +464,16 @@ old_module_cleanup() {
 
 deploy_repo_to_master() {
   [[ -d "$LOCAL_REPO" ]] || die "Local repo not found: $LOCAL_REPO"
-  echo "==> Deploying local repo to master module dir (root-owned via staging)"
+  # P8_DEPLOY_SRC (HQ 2026-12-17 ruling 1, ruled additions): another tree of the module, e.g. a commit before a ruled
+  # addition, for a compile-only digest compare (ruled_addition.py digest). Refused outside --compile-only, so no GREEN
+  # stamp or apply ever comes from another tree.
+  local src="${LOCAL_REPO}"
+  if [[ -n "${P8_DEPLOY_SRC:-}" ]]; then
+    [[ "${COMPILE_ONLY:-0}" == "1" ]] || die "P8_DEPLOY_SRC is for --compile-only only"
+    [[ -d "$P8_DEPLOY_SRC/manifests" ]] || die "P8_DEPLOY_SRC has no manifests/: $P8_DEPLOY_SRC"
+    src="${P8_DEPLOY_SRC%/}"
+  fi
+  echo "==> Deploying ${src} to master module dir (root-owned via staging)"
 
   local stage_dir="/var/tmp/infra_populi_stage/${MODULE}"
   # 1) rsync to a writable staging location
@@ -472,7 +481,7 @@ deploy_repo_to_master() {
     --no-owner --no-group --no-perms --no-acls --no-xattrs \
     --exclude=.git/ --exclude=.github/ --exclude=.vscode/ --exclude=.idea/ --exclude=.codex_state/ \
     -e "ssh -T" \
-    "${LOCAL_REPO}/" \
+    "${src}/" \
     "${MASTER_RSYNC_HOST}:${stage_dir}/"
 
   # 2) atomically replace the module dir as root

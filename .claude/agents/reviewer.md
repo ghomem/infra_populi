@@ -56,6 +56,15 @@ Steps, all required:
      code (HQ batch-15 ruling 2: the Phase 1 PASS comes only once the change's after-check passed): the tool confirms the
      row's after result exists with its checks passed, and that the class's latest result ran on the current code with
      them passed.
+   - If the marker reads `; ruled additions: #N[, #M]` (HQ 2026-12-17 ruling 1: a class change Salatiel or HQ ruled on
+     its merits; the numbers of the class's rows in `.codex_state/rules/ruled_additions.md`), the check output prints the
+     RULED ADDITION rows and the tool's mechanical proofs: the ruling cited by date; a digest compare showing the class's
+     compiled catalog identical with the addition off, on the current code; a check showing the addition on, passed on
+     the current code; the manifest header naming it. DIFF A may then also contain exactly those additions: no more, no
+     less. Judge that each is opt-in (off by default, nothing changes for a node that does not turn it on), that it is
+     what the cited ruling describes, and that the on-check shows the new behaviour itself. Any other non-translation
+     hunk still FAILs. A marker without rows, or numbers that differ from the class's rows, fails `records`
+     mechanically, and so does a missing proof.
    - A node fixture listed in `.codex_state/rules/test_asset_fixtures.txt` is a test asset (e.g. placeholder site
      images), not a stand-in (HQ 2026-11-18 ruling 9): the class carries no mock-apply marker; judge with
      `--fixture-scope` that the fixture only supplies that asset.

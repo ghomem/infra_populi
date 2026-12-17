@@ -331,6 +331,105 @@ def local_change_after_problems(cls: str, class_files: list[str], path: Path | N
     return problems
 
 
+# HQ 2026-12-17 ruling 1: the ruled addition, a class change Salatiel or HQ rules on its merits. Its row in
+# rules/ruled_additions.md:  | # | class | the addition | ruling | off | on | review | date |
+#   ruling  cites the ruling by date: "HQ YYYY-MM-DD ..." or "Salatiel YYYY-MM-DD ..."
+#   off     the digest compare that shows the compiled catalog identical with the addition off:
+#           "IDENTICAL (diagnosis/ruled_additions/<file>)", written by ruled_addition.py digest
+#   on      the check that shows the new behaviour with it on: "<check id> (variant <name>)[ and ...]: PASS on
+#           (results/<class>/<UTC>-author ...)", read as a local change's after-check is
+# and the class's manifest header names it ("ruled addition #N").
+RULED_ON_RE = re.compile(r"PASS on \((?:checks/)?results/([a-z0-9_]+)/(\d{8}T\d{6}Z)-(author|reviewer)")
+RULING_RE = re.compile(r"\b(?:HQ|Salatiel) \d{4}-\d{2}-\d{2}\b")
+OFF_RE = re.compile(r"IDENTICAL \((?:\.codex_state/)?(diagnosis/ruled_additions/[\w.-]+)\)")
+
+
+def ruled_addition_rows(cls: str, path: Path | None = None) -> list[list[str]]:
+    path = path or STATE / "rules" / "ruled_additions.md"
+    if not path.is_file():
+        return []
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if line.startswith("|") and len(cells) >= 6 and cells[1] == cls and cells[0].isdigit():
+            rows.append(cells)
+    return rows
+
+
+def ruled_addition_numbers(cls: str, path: Path | None = None) -> list[int]:
+    return [int(r[0]) for r in ruled_addition_rows(cls, path)]
+
+
+def ruled_addition_entry(cls: str, path: Path | None = None) -> str | None:
+    rows = ruled_addition_rows(cls, path)
+    return " | ".join(f"#{r[0]}: {r[2]} (ruling: {r[3]}; off: {r[4]}; on: {r[5]})" for r in rows) or None
+
+
+def _changed_since(runner: str, files: list[str]) -> bool:
+    return subprocess.run(["git", "-C", str(REPO), "diff", "--quiet", runner, "HEAD", "--", *files],
+                          capture_output=True).returncode != 0
+
+
+def ruled_addition_problems(cls: str, class_files: list[str], header: str, path: Path | None = None,
+                            results: Path | None = None, state: Path | None = None, changed=None) -> list[str]:
+    """What keeps a ruled addition from being accepted: the ruling not cited by date, no digest compare showing the
+    catalog identical with the addition off on the current code, no passing check of the addition on the current code
+    (as a local change's after-check), or a manifest header that does not name it."""
+    results = results or STATE / "checks" / "results"
+    state = state or STATE
+    changed = changed or _changed_since
+    problems = []
+    for cells in ruled_addition_rows(cls, path):
+        n, ruling, off, on = cells[0], cells[3], cells[4], cells[5]
+        if not RULING_RE.search(ruling):
+            problems.append(f"ruled addition #{n}: the ruling is not cited by date (`HQ YYYY-MM-DD` or `Salatiel YYYY-MM-DD`)")
+        m = OFF_RE.search(off)
+        if not m:
+            problems.append(f"ruled addition #{n}: the off cell names no digest compare (`IDENTICAL (diagnosis/ruled_additions/...)`)")
+        else:
+            rec = state / m.group(1)
+            text = rec.read_text(encoding="utf-8") if rec.is_file() else ""
+            after = re.search(r"^after: (\S+)", text, re.M)
+            if not text:
+                problems.append(f"ruled addition #{n}: its digest compare {m.group(1)} does not exist")
+            elif f"RULED_ADDITION_OFF {cls}: IDENTICAL" not in text:
+                problems.append(f"ruled addition #{n}: its digest compare {m.group(1)} does not show the catalog identical")
+            elif not after or changed(after.group(1), class_files):
+                problems.append(f"ruled addition #{n}: the class's files changed since its digest compare "
+                                f"({after.group(1) if after else 'no after commit'}): compare again on the current code")
+        m = RULED_ON_RE.search(on)
+        if not m:
+            problems.append(f"ruled addition #{n}: the on cell names no passing check (`PASS on (results/...)`)")
+        else:
+            ids = []
+            for i in re.split(r"\s+and\s+|,\s*", on.split(":", 1)[0]):
+                if i.strip():
+                    v = VARIANT_ID_RE.match(i.strip())
+                    ids.append((v.group("id"), v.group("variant")) if v else (i.strip(), None))
+            res = results / m.group(1) / f"{m.group(2)}-{m.group(3)}.json"
+            if not res.is_file():
+                problems.append(f"ruled addition #{n}: its result results/{m.group(1)}/{res.name} does not exist")
+            else:
+                data = json.loads(res.read_text(encoding="utf-8"))
+                for check_id, variant in ids:
+                    if not check_passed(data, check_id, variant):
+                        where = f" (variant {variant})" if variant else ""
+                        problems.append(f"ruled addition #{n}: check {check_id}{where} did not pass in {res.name}")
+                latest = max((p for p in res.parent.glob("*.json") if p.stem.endswith(("-author", "-reviewer"))),
+                             key=lambda p: p.name[:16])
+                last = json.loads(latest.read_text(encoding="utf-8"))
+                if not last.get("runner") or changed(last["runner"], class_files):
+                    problems.append(f"ruled addition #{n}: the latest result {latest.name} did not run on the current code")
+                else:
+                    for check_id, variant in ids:
+                        if not check_passed(last, check_id, variant):
+                            problems.append(f"ruled addition #{n}: check {check_id} did not pass in the latest result "
+                                            f"{latest.name}")
+        if not re.search(rf"ruled additions?[^\n]*#{n}\b", header, re.I):
+            problems.append(f"ruled addition #{n}: the manifest header does not name it (`ruled addition #{n}`)")
+    return problems
+
+
 def defect_entry(cls: str, path: Path | None = None) -> dict | None:
     """The class's entry in .codex_state/upstream_defects.md: {'status', 'change'} or None."""
     path = path or STATE / "upstream_defects.md"
@@ -631,6 +730,24 @@ def run_checks(cls: str, harness: bool) -> dict:
                 after = local_change_after_problems(cls, class_paths(cls, base))
                 rec.extend(after)
                 out["local_change_after"] = after or "every row's after-check passed on the current code"
+        if entry is not None and entry.done:
+            rows = ruled_addition_numbers(cls)
+            listed = generator.local_change_numbers(entry.ruled_addition) or []
+            if rows or listed:
+                out["ruled_addition"] = entry.ruled_addition
+                if listed != rows:
+                    rec.append(f"marker lists ruled additions `{entry.ruled_addition or '(none)'}` but "
+                               f"rules/ruled_additions.md has rows {', '.join(f'#{n}' for n in rows) or '(none)'} "
+                               "for the class (generated numbers, HQ 2026-12-17 ruling 1)")
+                else:
+                    out["ruled_addition_row"] = ruled_addition_entry(cls)
+                    header = "\n".join((REPO / "manifests" / f"{cls}.pp").read_text(encoding="utf-8").splitlines()[:5]) \
+                        if (REPO / "manifests" / f"{cls}.pp").is_file() else ""
+                    found = ruled_addition_problems(cls, class_paths(cls, base), header)
+                    rec.extend(found)
+                    out["ruled_addition_proofs"] = found or ("the ruling cited by date; the catalog identical with it off "
+                                                             "on the current code; its check passing on the current code; "
+                                                             "the header names it")
         if entry is not None and entry.done and entry.from_ref == base.name and entry.defect_fixed:
             out["defect_fixed"] = entry.defect_fixed
             ruled = defect_entry(cls)
@@ -850,6 +967,9 @@ def cmd_check(argv: list[str]) -> int:
         print(f"  RULED UPSTREAM-DEFECT CHANGE (tracker: {data.get('defect_fixed')}): {data['ruled_change']}")
     if data.get("local_change_row"):
         print(f"  LOCAL CHANGE, POLICY B (tracker: {data.get('local_change')}): {data['local_change_row']}")
+    if data.get("ruled_addition_row"):
+        print(f"  RULED ADDITION (tracker: {data.get('ruled_addition')}; HQ 2026-12-17 ruling 1): {data['ruled_addition_row']}")
+        print(f"  RULED ADDITION PROOFS: {data.get('ruled_addition_proofs')}")
     print("---- DIFF A: final content vs baseline (what the tracker marker claims) ----")
     print(data["diffs"].get("final_vs_baseline", "")[:12000])
     print("---- DIFF B: the migrate commit itself (what the migration changed) ----")

@@ -260,11 +260,24 @@ def local_marker(cls: str, current: str, rows: list[int], shrink: bool) -> str:
     return ", ".join(f"#{n}" for n in rows)
 
 
-def tracker_text(text: str, cls: str, base_name: str, defect: str, mock: str = "", local: str = "") -> str:
+def ruled_marker(cls: str, current: str, rows: list[int]) -> str:
+    """The `ruled additions` marker for the class's rows in rules/ruled_additions.md (HQ 2026-12-17 ruling 1), generated
+    like the local changes'. It never loses a number: a row is not removed while the addition is in the class."""
+    listed = generator.local_change_numbers(current) or []
+    lost = [n for n in listed if n not in rows]
+    if lost:
+        raise SystemExit(f"ERROR: the tracker marker for {cls} lists ruled addition(s) {', '.join(f'#{n}' for n in lost)}, "
+                         "which rules/ruled_additions.md no longer gives the class")
+    return ", ".join(f"#{n}" for n in rows)
+
+
+def tracker_text(text: str, cls: str, base_name: str, defect: str, mock: str = "", local: str = "",
+                 ruled: str = "") -> str:
     marker = (f"[from: {base_name}" + (f"; upstream defect fixed: {defect}" if defect else "")
-              + (f"; local changes: {local}" if local else "") + (f"; mock-apply: {mock}" if mock else "") + "]")
+              + (f"; local changes: {local}" if local else "") + (f"; ruled additions: {ruled}" if ruled else "")
+              + (f"; mock-apply: {mock}" if mock else "") + "]")
     new_line = f"{cls} Done {marker}"
-    want = generator.TrackerEntry(cls, True, base_name, defect, mock, local_change=local)
+    want = generator.TrackerEntry(cls, True, base_name, defect, mock, local_change=local, ruled_addition=ruled)
     if generator.parse_tracker_line(new_line) != want:
         raise SystemExit(f"ERROR: marker does not parse back: {new_line!r}")
     lines, hits = [], 0
@@ -299,10 +312,12 @@ def cmd_tracker_set(cls: str, argv: list[str]) -> int:
         # 2026-11-17: a --fix without --defect silently dropped linux_policies_user's ruled-defect marker
         raise SystemExit(f"ERROR: the tracker carries `upstream defect fixed: {current.defect_fixed}` for {cls}; repeat "
                          f"--defect \"{current.defect_fixed}\" (a different marker needs a ruled upstream_defects.md change)")
+    ruled = ruled_marker(cls, current.ruled_addition if current is not None else "",
+                         review_class.ruled_addition_numbers(cls))
     base_name = baseline.for_class(cls).name
-    TRACKER.write_text(tracker_text(TRACKER.read_text(encoding="utf-8"), cls, base_name, defect, mock, local))
+    TRACKER.write_text(tracker_text(TRACKER.read_text(encoding="utf-8"), cls, base_name, defect, mock, local, ruled))
     extra = (f"; upstream defect fixed: {defect}" if defect else "") + (f"; local changes: {local}" if local else "") \
-        + (f"; mock-apply: {mock}" if mock else "")
+        + (f"; ruled additions: {ruled}" if ruled else "") + (f"; mock-apply: {mock}" if mock else "")
     print(f"TRACKER {cls} Done [from: {base_name}{extra}]")
     return 0
 
