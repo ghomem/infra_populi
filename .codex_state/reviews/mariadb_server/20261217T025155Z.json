@@ -1,0 +1,110 @@
+{
+ "schema": 1,
+ "class": "mariadb_server",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-17T02:51:55Z",
+ "baseline": "874f854 (874f854)",
+ "migrate_commit": "a5994f4f6b36",
+ "migrate_subject": "P8: migrate infra_populi::mariadb_server",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit a5994f4f6b36; 3 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "3 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/mariadb_server.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `mariadb_server Done [from: 874f854; upstream defect fixed: certificate generation guarded by its post-condition; local changes: #46, #47, #50]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims [('puppetlabs-mysql', '17.3.0'), ('puppetlabs-stdlib', '9.7.0')] match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 25 catalog events; run 2: 1 event(s) only from expected_run2_events Notify[Produced configs: *] [own: Notify[Produced configs: *]; inherited: none] (judge the header justification); COVERAGE infra_populi::mariadb_server: 40 concrete resources (+0 defined-type instances)"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A @@-1: header comment only (purpose, local changes #46/#47/#50, deps puppetlabs-mysql 17.3.0 / stdlib 9.7.0, expected run-2 events). The Expected run-2 justification holds: baseline :64 declares notify { \"Produced configs: ${full_override_options}\" : loglevel => 'debug' }, which emits an event on every run by upstream's own design; the migration did not add it.",
+   "DIFF A @@-99: exactly the ruled upstream-defect change (upstream_defects.md, certificate generation guarded by its post-condition): unless => \"/usr/bin/test -s ${ssl_dir}ca.pem -a -s ${ssl_dir}server-key.pem -a -s ${ssl_dir}server-cert.pem\"; baseline :37 sets $ssl_dir = '/etc/mysql/certificates/' with its trailing slash, and the exec has no path so the fully qualified /usr/bin/test is the parseable form of the ruled 'test'; command and require unchanged.",
+   "DIFF A @@-166 (/var/log/mysql): baseline file { '/var/log/mysql': directory, owner mysql, group adm, mode 0755, require Package['mysql-server'] } becomes File <| title == '/var/log/mysql' |> { mode => '0755', require => Package['mysql-server'] }. puppetlabs-mysql 17.3.0 installdb.pp (read on the master) now declares file { $log_dir ('/var/log/mysql'): ensure directory, owner $mysqluser (mysql), group $mysql::server::mysql_group } and params.pp:183 gives mysql_group 'adm' on Debian, so a second declaration would be a duplicate-declaration compile error; the override keeps the same resource with identical ensure/owner/group/mode/require on the class's Ubuntu platform: a module API translation, no behaviour change.",
+   "DIFF A @@-166 local change #46/#47: $datadir = $mysql::server::_options['mysqld']['datadir'] and, on the Debian family, exec \"mariadb_server initialises ${datadir} when it holds no database\" (systemctl stop mariadb; runuser -u mysql -- mariadb-install-db --datadir=${datadir} --user=mysql --auth-root-authentication-method=socket; unless find ${datadir} -mindepth 1 -maxdepth 1 -type d ! -name lost+found | grep -q .; require Package['mysql-server'] + Class['mysql::server::managed_dirs']; before Mysql_datadir[$datadir]) is exactly rows #46 and #47 and matches the module's installdb.pp:12/40 Mysql_datadir title; nothing beyond the rows.",
+   "DIFF A @@-166 local change #50 + new templates/mariadb/apparmor-local.epp (DIFF B is this hunk plus the header line): $apparmor_datadir = regsubst($datadir,'/+$',''); only when Debian and outside /var/lib/(mysql|mariadb): file /etc/apparmor.d/local/mariadbd (root:root 0644, template writes '<dir>/ r,' and '<dir>/** rwk,') and exec 'reload mariadb apparmor profile' (apparmor_parser -r /etc/apparmor.d/mariadbd, refreshonly, subscribe the file, require Package['mysql-server'], onlyif test -f the profile, before #47's exec and Class['mysql::server::service']). Exactly row #50, the same pattern as mysql_server.pp's usr.sbin.mysqld exception; minimal for the cited failing check (26.04 datadir variant: mariadb-install-db Errcode 13 under the enforcing mariadbd profile). On the default datadir the block is not compiled, so the base catalog is unchanged by it.",
+   "comments_preserved ok (no baseline comment removed); no other hunk in DIFF A; provenance: re-migration, DIFF A judged in full."
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 50,
+  "removed": 4,
+  "non_comment_changes": 36,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: guard certificate generation; preserve /var/log/mysql via the module's resource; plus three local changes (policy B; rules/local_changes.md #46, #47, #50): the class initialises its data directory as the mysql user when it holds no database (HQ 2026-12-14 (3) ruling 1), the directory the merged options give, so a moved datadir is followed (HQ 2026-12-15 (3) ruling 2). A data directory outside the paths Ubuntu's mariadbd AppArmor profile allows gets the profile's local rule (HQ 2026-12-15 (5) item 5).",
+  "# Module dependencies: puppetlabs-mysql 17.3.0; puppetlabs-stdlib 9.7.0.",
+  "# Expected run-2 events: Notify[Produced configs: *] \u2014 the baseline debug notify reports the generated configuration on every run."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 25,
+  "coverage": [
+   "COVERAGE infra_populi::mariadb_server: 40 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "total_s": 36.363,
+   "master_check_s": 0.327,
+   "poweroff_s": 0.167,
+   "restore_s": 0.432,
+   "boot_to_ssh_s": 13.983,
+   "apt_update_s": 21.16,
+   "verify_s": 0.294,
+   "nic1_rx_bytes": 6778163,
+   "boot_wait_s": 0.053,
+   "boot_state": "running",
+   "apt_mirror": "primary",
+   "apt_proxy": "DIRECT"
+  },
+  "log": ".codex_state/logs/reviews/mariadb_server.20261217T024859Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": "RUN2_EXPECTED_EVENTS: 1 from Notify[Produced configs: *] [own: Notify[Produced configs: *]; inherited: none] (plan",
+  "node_stopped": {
+   "kind": "ubuntu",
+   "rc": 0
+  }
+ },
+ "pregate_versions": {
+  "baseline": "874f854 (874f854)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu"
+}
