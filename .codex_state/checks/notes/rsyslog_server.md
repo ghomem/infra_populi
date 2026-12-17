@@ -21,3 +21,5 @@
 # manage_apparmor), and the base run's invariant by-default-no-firewall-rule-and-no-apparmor-exception. The plan's
 # required_external firewall (hazard 14, manage_firewall's rule) is in the harness's catalog, so the set's apply lists
 # `external: firewall` too: run 20261217T062908Z refused to apply on the difference (MANIFEST DIFFERS, every run).
+# 2026-12-17: runs 20261217T064009Z and (26.04) 20261217T064240Z refused again: the harness renders the required_base
+# classes, then the externals, then the target; the set's catalog follows that order now (authoring correction 2).
