@@ -23,3 +23,8 @@
 # `external: firewall` too: run 20261217T062908Z refused to apply on the difference (MANIFEST DIFFERS, every run).
 # 2026-12-17: runs 20261217T064009Z and (26.04) 20261217T064240Z refused again: the harness renders the required_base
 # classes, then the externals, then the target; the set's catalog follows that order now (authoring correction 2).
+# 2026-12-17: run 20261217T065208Z: the apparmor variant's message did not land (no /srv/p8test-logs/hosts/...). Measured
+# on puppet8node v7: rsyslogd runs as syslog ($PrivDropToUser syslog) and /srv is root:root 0755, so rsyslog cannot
+# create the log root; the AppArmor exception alone does not make it writable. The operator prepares that directory
+# (the old page's mounted volume); the variant gets it from node fixture p8test_log_root_dir (syslog:adm 0755), and the
+# page says so (authoring correction 3: the fixture stood for less than the operator's step).
