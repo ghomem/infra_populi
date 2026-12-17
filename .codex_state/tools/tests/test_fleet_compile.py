@@ -268,7 +268,7 @@ def test_common_pp_secret_looking_values_are_placeholders_of_their_shape(tmp_pat
 def test_the_laptop_side_prints_counts_only(tmp_path):
     r, _ = build(tmp_path)
     assert "node files: 1; common.pp: 2 secret-looking value(s) replaced; stand-ins: 2 passwd-layer class(es) (0 not named passwd*), " \
-           "1 Hashman variable(s), 1 meaningful_puppet file(s) its repository lacks (empty)" in r.stdout
+           "1 Hashman variable(s), 1 meaningful_puppet file(s) its repository lacks (empty); 0 class(es) named like a node statement left without a stand-in" in r.stdout
     for leak in ("p8test-node1", "operations", "p8testuser", "p8test-secret"):
         assert leak not in r.stdout + r.stderr
 
@@ -335,3 +335,11 @@ def test_every_undefined_top_level_class_gets_a_stand_in_and_namespaced_ones_do_
     stand = env_members(remote)["manifests/zz_p8fleet_standins.pp"]
     assert "class p8test_site_users () {}" in stand and "p8test_missing" not in stand
     assert "(1 not named passwd*)" in r.stdout
+
+
+def test_a_class_named_like_a_node_statement_gets_no_stand_in(tmp_path):
+    # pass 9: OpenVox 8 refuses a class and a node of the same name in one environment (the whole environment failed)
+    r, remote = build(tmp_path, extra={"operations/p8test-clash.pp": "node 'p8testclash' {\n  include p8testclash\n}\n"})
+    assert r.returncode == 0, r.stderr
+    assert "class p8testclash" not in env_members(remote)["manifests/zz_p8fleet_standins.pp"]
+    assert "1 class(es) named like a node statement left without a stand-in" in r.stdout

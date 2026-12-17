@@ -149,7 +149,13 @@ for t in texts + company:
 # every top-level (not namespaced) class the node files declare and no visible file defines: the site's classes of the
 # passwd/ layer (never read), not only the passwd* ones (pass 8, 2026-12-17: two are named like node statements, and
 # their stand-in shows whether OpenVox 8 accepts a class named like a node)
-passwd = sorted(n for n in ref - defined if "::" not in n)
+nodenames = set()
+for t in texts:
+    nodenames |= set(re.findall(r"^\s*node\s+['\"]([^'\"]+)['\"]", t, re.M))
+# pass 9: a stand-in class named exactly like a node statement makes OpenVox 8 refuse the whole environment ("Node ... is
+# already defined; cannot be redefined as a class"): left out, so the machines that declare it show that cause alone
+passwd = sorted(n for n in ref - defined if "::" not in n and n not in nodenames)
+clashing = sorted(n for n in ref - defined if "::" not in n and n in nodenames)
 params = {n: set() for n in passwd}  # the parameter names the node files pass to each stand-in (resource-like form)
 for t in texts:
     for m in re.finditer(r"\bclass\s*\{\s*['\"](?:::)?([a-z][\w:]*)['\"]\s*:", t):
@@ -192,7 +198,8 @@ for p in list((env / "modules" / "infra_populi" / "templates").rglob("*")) + lis
 (env.parent / "vars.txt").write_text("\n".join(sorted(public)) + "\n")
 print(f"node files: {len(nodes)}; common.pp: {scrubbed} secret-looking value(s) replaced; "
       f"stand-ins: {len(passwd)} passwd-layer class(es) ({sum(1 for n in passwd if not n.startswith('passwd'))} not named passwd*), {len(hashman)} Hashman variable(s), "
-      f"{generated} meaningful_puppet file(s) its repository lacks (empty)")
+      f"{generated} meaningful_puppet file(s) its repository lacks (empty); "
+      f"{len(clashing)} class(es) named like a node statement left without a stand-in")
 PY
 
 conv=(env P8_MODULE_NAME=infra_populi python3 "${TOOLS}/convert_consumers.py")
