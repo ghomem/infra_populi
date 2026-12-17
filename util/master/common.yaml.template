@@ -1,0 +1,166 @@
+---
+# Hiera data of the production environment of an infra_populi master:
+#   /etc/puppetlabs/code/environments/production/data/common.yaml
+# util/install-puppet-master.sh writes it from util/master/common.yaml.template once, when the file does not exist yet;
+# it never overwrites it afterwards (edit it by hand), except the "mail" block at the end, which `--relay` rewrites.
+# Keep it 0640 puppet:puppet: it holds the mail relay password (the master's node statement enforces that mode).
+#
+# Each key names the class(es) that read it and says:
+#   required  the class has no default: a node that declares it fails to compile without the key;
+#   optional  the class has a default (shown), so the line is commented out;
+#   module    a key of a Forge module's class (automatic parameter lookup), not read by infra_populi itself.
+# A key read as "<certname>::<key>" first and "<key>" second can be overridden for one node by its certname prefix.
+
+###############################################################################
+# Directories on every node
+###############################################################################
+# required: filesystem_base, filesystem_base_desktop, filesystem_apt, filesystem_yum, firewall, firewall_secure,
+# firewall_secure_extra, hashman_base, hashman_web, hello_world_flask(_common), letsencrypt_base, linux_policies_common,
+# linux_policies_user, nginx_frontend, node_base_desktop, puppet_commush, sysmon_base, sysmon_puppet_cert_status,
+# user_samba. Production's value since the rename is /opt/infra-populi.
+filesystem::localdir: '/opt/infra-populi'
+# required: filesystem_base(_desktop), backup_rsnapshot_pre, mariadb_server, puppet_backup, puppet_boot_run,
+# rsyslog_server, sync, sysmon_backup, sysmon_base, sysmon_fs_health, sysmon_integrity_master, sysmon_integrity_node,
+# sysmon_mysqldump_health, user_kde_lock_screen(_common). Must stay <localdir>/bin: hashman_base and firewall_secure
+# put files into "<localdir>/bin" and require File["<localdir>/bin"], which filesystem_base declares from this key.
+filesystem::bindir: "%{lookup('filesystem::localdir')}/bin"
+# required: filesystem_base(_desktop), letsencrypt_base, letsencrypt_certificate
+filesystem::etcdir: "%{lookup('filesystem::localdir')}/etc"
+# required: filesystem_base (puppet::backdir and sysmon::backdir below live under it)
+filesystem::backdir: "%{lookup('filesystem::localdir')}/backup"
+# required: filesystem_base
+filesystem::pkgsdir: "%{lookup('filesystem::localdir')}/pkgsdir"
+
+# required: node_base (passed to filesystem_sec; "<certname>::filesystem::restricted_cmds" overrides it per node).
+# Commands only the restricted group may run. A command that is not installed is left alone.
+# Note: /usr/bin/ssh and /usr/bin/scp here also stop users outside the group (the deployment user among them) from
+# using ssh or a git remote over ssh.
+filesystem::restricted_cmds:
+  - /bin/nc
+  - /bin/netstat
+  - /usr/bin/wget
+  - /usr/bin/curl
+  - /usr/bin/lynx
+  - /usr/bin/traceroute
+  - /usr/bin/telnet
+  - /usr/bin/ftp
+  - /usr/bin/sftp
+  - /usr/bin/scp
+  - /usr/bin/make
+  - /usr/bin/pip
+  - /usr/bin/ssh
+  - /usr/bin/gcc
+# required: node_base ("<certname>::filesystem::restricted_mode" overrides it)
+filesystem::restricted_mode: '0750'
+# required: node_base on Ubuntu / on RHEL ("<certname>::filesystem::restricted_group" overrides both)
+filesystem::restricted_group_ubuntu: 'sudo'
+filesystem::restricted_group_rhel: 'wheel'
+
+###############################################################################
+# Firewall and time
+###############################################################################
+# required: firewall_secure (node_base), firewall_secure_extra. Addresses (or networks) that may always log in by SSH
+# (strict mode) or bypass the SSH rate limits (default mode). At least one entry.
+firewall::whitelist: @@FIREWALL_WHITELIST@@
+
+# module (puppetlabs-ntp; node_base declares the ntp class on Ubuntu). Optional: without it the module's own pool.
+ntp::servers: @@NTP_SERVERS@@
+# module (puppet-chrony; node_base declares the chrony class on RHEL). Optional: without it the module's own pool.
+# chrony::servers: @@NTP_SERVERS@@
+
+###############################################################################
+# The master
+###############################################################################
+# required: sysmon_integrity_master; hashman::dbdir below is built from it.
+puppet::manifdir: '/etc/puppetlabs/code/environments/production/manifests'
+# required: puppet_backup (what it archives, the archive's name prefix, where, and how many days it keeps)
+puppet::basedir: '/etc/puppetlabs/'
+puppet::address: '@@MASTER_FQDN@@'
+puppet::backdir: "%{lookup('filesystem::backdir')}/puppet"
+puppet::backdays: '10'
+# optional: puppet_backup (default true)
+# puppet::compression: true
+# required: puppet_reports_cleanup (OpenVox server's report directory, and the days reports are kept)
+puppet::reportdir: '/opt/puppetlabs/server/data/puppetserver/reports'
+puppet::reportdays: 7
+
+# required only where a node declares sysmon_backup (same keys as puppet_backup's, for the monitoring server):
+# sysmon::basedir: '/directory/to/archive/'
+# sysmon::address: 'monitoring.example.com'
+# sysmon::backdir: "%{lookup('filesystem::backdir')}/sysmon"
+# sysmon::backdays: '10'
+# sysmon::compression: true
+
+###############################################################################
+# Hashman (hashman_base on the master; hashman_web once its certificate exists; user_lock reads bindir and dbdir)
+###############################################################################
+# required: hashman_base, hashman_web, user_lock. Must stay <localdir>/hashman: pp_auth.sh calls
+# <localdir>/hashman/common/pp_auth.py (templates/hashman/pp_auth.sh.erb).
+hashman::bindir: "%{lookup('filesystem::localdir')}/hashman"
+# required: hashman_web
+hashman::logdir: '/var/log/hashman'
+# required: hashman_base, user_lock. The user database, loaded by the master with the node statements.
+hashman::dbdir: "%{lookup('puppet::manifdir')}/01_hashman/"
+# required: hashman_base, hashman_web (also db::organization below). No single quote: it is written into Python code.
+hashman::company: '@@HASHMAN_COMPANY@@'
+# required: hashman_base (its web address, https://<address>, in the mails it sends), hashman_web
+hashman::address: "%{lookup('puppet::address')}"
+# required: hashman_base. The sender of Hashman's mails.
+hashman::mailfrom: '@@HASHMAN_MAILFROM@@'
+# required: hashman_base. A Python list (written as is into Python code): who receives Hashman's notifications.
+hashman::team: "@@HASHMAN_TEAM@@"
+# required: hashman_web
+hashman::customname: 'Hashman'
+# required: hashman_web
+hashman::companywebsite: '@@HASHMAN_WEBSITE@@'
+# required: hashman_web. The web certificate's file prefix in the extra_files mount: ssl/<prefix>.crt, .key, ...
+hashman::sslprefix: '@@HASHMAN_SSLPREFIX@@'
+# optional: hashman_web (defaults shown)
+# hashman::companylogo: 'img/logo.png'
+# hashman::companylogomail: 'img/logo-email.png'
+# hashman::client_side_timeout: 600
+# hashman::server_side_timeout: 1800
+# hashman::active_session_expiration: 'False'
+# optional: hashman_base, hashman_web (defaults shown)
+# hashman::minpasswordlen: '6'
+# hashman::relaxpassword: true
+
+###############################################################################
+# Databases (mariadb_server: the subject of the certificates it generates)
+###############################################################################
+# required: mariadb_server
+db::organization: "%{lookup('hashman::company')}"
+db::cname: '@@DOMAIN@@'
+db::email: '@@ADMIN_EMAIL@@'
+
+###############################################################################
+# Other per-node and module keys (all optional)
+###############################################################################
+# optional: filesystem_apt (defaults 'High', '0', '0'; each also "<certname>::filesystem_apt::<key>")
+# filesystem_apt::prio_threshold: 'High'
+# filesystem_apt::checkhour: '0'
+# filesystem_apt::checkmin: '0'
+# optional, per node only: ssh_secure adds these groups to AllowGroups (default none)
+# <certname>::ssh::othergroups: 'sftp_in sftp_out'
+# module (saz-sudo): sysmon_fs_health and sysmon_puppet_cert_status declare sudo::conf, which declares the sudo class;
+# with the module's defaults that class replaces /etc/sudoers and purges /etc/sudoers.d. Production keeps both.
+sudo::config_file_replace: false
+sudo::purge: false
+
+# >>> mail: install-puppet-master.sh --relay rewrites this block; keep both marker lines
+# required: hashman_base. 'True' sends no notification mail (Hashman's test mode, used while the master has no mail
+# relay: a notification without one fails); the installer sets 'False' when it sets up the relay.
+hashman::testenv: '@@HASHMAN_TESTENV@@'
+# required: postfix_smtp_node (every node that declares it); myorigin also "<certname>::postfix_smtp_node::myorigin"
+@@MAIL_ON@@postfix_smtp_node::relayhost: '@@RELAY_HOST@@'
+@@MAIL_ON@@postfix_smtp_node::relayport: '@@RELAY_PORT@@'
+@@MAIL_ON@@postfix_smtp_node::myorigin: '@@RELAY_ORIGIN@@'
+# required: postfix_smtp_node, per node only ("<certname>::"): the master's relay account. Another node that declares
+# postfix_smtp_node needs its own two lines with its certname.
+@@MAIL_ON@@@@CERTNAME@@::postfix_smtp_node::relayuser: '@@RELAY_USER@@'
+@@MAIL_ON@@@@CERTNAME@@::postfix_smtp_node::relaypass: '@@RELAY_PASSWORD@@'
+# optional: postfix_smtp_node (defaults: the node's host name, '10240000'; per node: mynetworks '127.0.0.0/8',
+# root_email_alias '')
+# postfix_smtp_node::mydestination: 'localhost'
+# postfix_smtp_node::message_size_limit: '10240000'
+# <<< mail
