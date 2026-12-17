@@ -77,6 +77,12 @@ def cmd_digest(cls: str, before_ref: str) -> int:
         print("the module's files differ from HEAD: commit the class first (the record proves HEAD's code)",
               file=sys.stderr)
         return 2
+    # compile-only reads the facts from the default node: it must be up (a behaviour run leaves it powered off)
+    rv = subprocess.run([str(TOOLS / "revert_node.sh")], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if rv.returncode != 0:
+        print("the node could not be reverted and started (compile-only reads its facts):\n" + rv.stdout[-400:] + rv.stderr[-400:],
+              file=sys.stderr)
+        return 2
     lines = [f"# Ruled addition off-proof (HQ 2026-12-17 ruling 1): {cls}'s compiled catalog with the addition off,",
              "# before the addition and now. Resource names and parameter digests only.",
              f"class: {cls}", f"before: {before.stdout.strip()}", f"after: {head}"]
@@ -98,6 +104,10 @@ def cmd_digest(cls: str, before_ref: str) -> int:
             lines.append(f"{params} / {facts}: before {nb} resources, after {na}: "
                          + ("identical" if not diff else f"{len(diff)} difference(s)"))
             lines += [f"  {d}" for d in diff]
+            for side, text in (("before", b), ("after", a)):
+                if not digests(text)[1]:
+                    err = [ln for ln in text.splitlines() if ln.startswith(("ERROR", "Error", "COMPILE_FAILED"))][:2]
+                    lines += [f"  {side}: {e[:200]}" for e in err]
             total += len(diff)
     verdict = "IDENTICAL" if total == 0 else f"DIFFERS ({total} difference(s))"
     lines.append(f"RULED_ADDITION_OFF {cls}: {verdict}")
