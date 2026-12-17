@@ -190,6 +190,8 @@ def puppet_branches(path: str, text: str) -> list[Branch]:
     for m in re.finditer(r"\b(if|unless|case)\b", masked):
         if m.start() and masked[m.start() - 1] in "$@_:":
             continue
+        if re.match(r"\s*=>", masked[m.end():]):  # a resource attribute (an exec's `unless =>`), not a conditional
+            continue
         word, i = m.group(1), m.end()
         brace = masked.find("{", i)
         if brace < 0:
@@ -507,13 +509,65 @@ def label_matches(value, label: str):
     return None
 
 
+def and_terms(cond: str) -> list[str]:
+    """The top-level `and` (or `&&`) terms of a condition; one term when it has none. Parentheses, quotes and the
+    regular expressions of =~ / !~ do not split."""
+    terms, depth, start, i, q, rx = [], 0, 0, 0, None, False
+    while i < len(cond):
+        c = cond[i]
+        if q:
+            if c == "\\":
+                i += 2
+                continue
+            if c == q:
+                q = None
+        elif rx:
+            if c == "\\":
+                i += 2
+                continue
+            if c == "/":
+                rx = False
+        elif c in "'\"":
+            q = c
+        elif c == "/" and re.search(r"[=!]~\s*$", cond[:i]):
+            rx = True
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+        elif depth == 0:
+            m = re.match(r"\s+and\s+|\s*&&\s*", cond[i:])
+            if m and (cond[i:i + 2] == "&&" or (i and cond[i].isspace())):
+                terms.append(cond[start:i].strip())
+                i += m.end()
+                start = i
+                continue
+        i += 1
+    terms.append(cond[start:].strip())
+    return [x for x in terms if x]
+
+
+def os_part(cond: str, alias: dict) -> str:
+    """For `<OS test> and <parameter test>`: the OS terms only. A term that reads no OS fact depends on the run's
+    parameters (its fixture), which the reviewer judges, as for an OS arm nested in a parameter's condition (2026-12-17,
+    mariadb_server's local change #50). A condition without such a term is returned as it is."""
+    terms = and_terms(cond)
+    keep = [x for x in terms if os_reads(x, alias)]
+    return " and ".join(f"({x})" for x in keep) if keep and len(keep) < len(terms) else cond
+
+
 def arm_taken(arm: Arm, facts: dict, alias: dict):
     test = arm.test
     if test[0] in ("if", "not", "else"):
         prior = []
         for w, c in test[2]:
-            v = evaluate(c, facts, alias)
+            reduced = os_part(c, alias)
+            v = evaluate(reduced, facts, alias)
+            if reduced != c and v is True:
+                v = None  # its parameter term may be false: a later arm may still be taken
             prior.append(None if v is None else (not v if w == "unless" else v))
+        if test[1]:
+            test = (test[0], os_part(test[1], alias), test[2])
         if any(p is True for p in prior):
             return False
         if test[0] == "else":

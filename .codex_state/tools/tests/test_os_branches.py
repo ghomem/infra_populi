@@ -287,3 +287,44 @@ def test_an_epp_parameter_and_an_erb_variable_carry_the_manifests_os_condition()
     found = ob.erb_branches("templates/p8test/conf.erb", ERB, ealias)
     assert [taken_on(b, ealias) for b in found] == [["ubuntu-next"], ["rhel9"]]
     assert ob.erb_branches("templates/p8test/conf.epp", EPP) == []  # without the manifest it reads no OS fact
+
+
+MIXED = """class p8test_mixed ( $dir = '/var/lib/p8test' ) {
+  exec { 'p8test guard':
+    command => '/bin/true',
+    unless  => "/bin/sh -c 'test -d ${dir}'",
+  }
+  if $facts['os']['family'] == 'Debian' and $dir !~ /^\\/var\\/lib\\/(p8a|p8b)(\\/|$)/ {
+    notify { 'moved': }
+  } else {
+    notify { 'kept': }
+  }
+}
+"""
+
+
+@pytest.fixture
+def mixed(monkeypatch):
+    monkeypatch.setattr(ob, "class_files", lambda cls: (None, [("manifests/p8test_mixed.pp", MIXED)]))
+    return ob.branches("p8test_mixed", KINDS)
+
+
+def test_an_exec_unless_attribute_is_not_a_branch(mixed):
+    # 2026-12-17: mariadb_server's `unless => "..."` was read as an `unless` chain running to the class's end
+    assert [(b.line, b.kind) for b in mixed] == [(6, "if")]
+
+
+def test_an_os_test_and_a_parameter_test_are_decided_by_the_os_term(mixed):
+    # 2026-12-17 (mariadb_server's local change #50): the parameter term is the run's fixture's, judged by the reviewer
+    _, a = arm(mixed, "if $facts", path="manifests/p8test_mixed.pp")
+    assert taken(a) == ["ubuntu", "ubuntu-next"] and a.taken["rhel9"] is False
+    # the else arm: taken on RedHat, and possibly on Debian (when the parameter term is false): undecided there
+    _, e = arm(mixed, "else", path="manifests/p8test_mixed.pp")
+    assert taken(e) == ["rhel9"] and e.taken["ubuntu"] is None
+
+
+def test_and_terms_keep_regexes_quotes_and_parentheses_whole():
+    assert ob.and_terms("$a == 'x and y' and $b =~ /(c|d) and e/ and ($f or $g)") == \
+        ["$a == 'x and y'", "$b =~ /(c|d) and e/", "($f or $g)"]
+    assert ob.and_terms("$a && $b") == ["$a", "$b"]
+    assert ob.and_terms("$facts['os']['family'] == 'Debian'") == ["$facts['os']['family'] == 'Debian'"]
