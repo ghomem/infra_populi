@@ -25,7 +25,7 @@
 # /etc/puppetlabs/code/modules. Every command's output goes to /var/log/install-puppet-master.log; when a step fails,
 # its last lines are shown.
 #
-# Steps marked UNVERIFIED have not yet run on a real OpenVox 8 master; the foolproofing rehearsal checks them.
+# Every step ran on a fresh Ubuntu 26.04 master in the foolproofing rehearsal (HQ 2026-12-15 (5) item 8, 2026-12-17).
 
 LOG=/var/log/install-puppet-master.log
 DEFAULT_REPO=https://github.com/ghomem/infra_populi.git
@@ -424,7 +424,10 @@ while [ $# -gt 0 ]; do
         --relay )            MODE=relay ;;
         --show-common-yaml ) MODE=show ;;
         --debug )            DEBUG=yes ;;
-        -h | --help )        print_usage; exit 0 ;;
+        -h | --help )        print_usage
+                             echo; echo "The answers (an --answers FILE holds key=value lines; required: yes, relay: with relay_host):"
+                             printf '%s\n' "$ANSWER_KEYS" | awk -F'|' '{printf "  %-20s %-6s %s\n", $1, $2, $3}'
+                             exit 0 ;;
         -* )                 print_error "Unknown option: $1"; print_usage; exit 1 ;;
         * )                  print_error "Unexpected argument '$1': this installer takes options only (the relay password is never an argument)."
                              print_usage; exit 1 ;;
@@ -640,7 +643,11 @@ run_cmd "test -x $PUPPET" "The agent's puppet binary is not at $PUPPET"
 # puppet.DOMAIN are among its names: the node installer's default master is puppet.DOMAIN.
 # The master keeps OpenVox's default vardir and ssldir: its agent shares the server's ssldir.
 print_status "Configuring the agent (certname $CERTNAME, server $MASTER_FQDN)..."
-run_cmd "$PUPPET config set --section main certname $CERTNAME && $PUPPET config set --section main server $MASTER_FQDN && $PUPPET config set --section main dns_alt_names $CERTNAME,$MASTER_FQDN,puppet,puppet.${ANS[domain]}" "Writing puppet.conf failed"
+# each name once (with the master named puppet.DOMAIN, the certname is already `puppet`)
+ALT_NAMES=$(printf '%s\n' "$CERTNAME" "$MASTER_FQDN" puppet "puppet.${ANS[domain]}" | awk '!seen[$0]++' | paste -sd,)
+# the CA setup adds the certname itself: the other names only
+CA_ALT_NAMES=$(printf '%s\n' "$MASTER_FQDN" puppet "puppet.${ANS[domain]}" | awk -v c="$CERTNAME" '$0 != c && !seen[$0]++' | paste -sd,)
+run_cmd "$PUPPET config set --section main certname $CERTNAME && $PUPPET config set --section main server $MASTER_FQDN && $PUPPET config set --section main dns_alt_names $ALT_NAMES" "Writing puppet.conf failed"
 
 print_status "Deploying infra_populi..."
 git config --system --get-all safe.directory 2>/dev/null | grep -qx "$MODDIR" || git config --system --add safe.directory "$MODDIR"
@@ -682,7 +689,6 @@ wait_for_apt
 run_cmd "apt-mark unhold openvox-server >/dev/null 2>&1; apt-get install -y --allow-downgrades $SERVER_PKG && apt-mark hold openvox-agent openvox-server" "Installing openvox-server failed"
 run_cmd "test -x $PUPPETSERVER" "The puppetserver command is not at $PUPPETSERVER"
 
-# UNVERIFIED: openvox-server's defaults file and its JAVA_ARGS line (puppetserver's layout).
 if grep -qE '^JAVA_ARGS=.*-Xmx' "$PUPPETSERVER_DEFAULTS" 2>/dev/null; then
     print_status "Setting puppetserver's Java heap to $HEAP (${MEM_MB} MB RAM)..."
     run_cmd "sed -i -E '/^JAVA_ARGS=/ s/-Xms[0-9]+[kmgKMG]?/-Xms$HEAP/; /^JAVA_ARGS=/ s/-Xmx[0-9]+[kmgKMG]?/-Xmx$HEAP/' $PUPPETSERVER_DEFAULTS" "Setting the Java heap failed"
@@ -707,7 +713,6 @@ if ! $PUPPET config print basemodulepath 2>/dev/null | tr ':' '\n' | grep -qx "$
     exit 1
 fi
 print_status "Installing the Puppetfile's modules into $FORGE_MODDIR (r10k)..."
-# UNVERIFIED: r10k 5 under the OpenVox agent's Ruby, against the Forge.
 run_cmd "mkdir -p $FORGE_MODDIR && $R10K puppetfile install --puppetfile $MODDIR/Puppetfile --moduledir $FORGE_MODDIR" "r10k could not install the Puppetfile's modules"
 MODLIST="$(mktemp)"
 $PUPPET module list --environment production > "$MODLIST" 2>&1
@@ -720,7 +725,6 @@ if grep -qi 'invalid' "$MODLIST"; then
     exit 1
 fi
 rm -f "$MODLIST"
-# UNVERIFIED: generate types over a basemodulepath moduledir.
 run_cmd "$PUPPET generate types --environment production" "Generating the modules' resource types failed"
 
 ###############################################################################
@@ -848,14 +852,12 @@ RELAY_PASSWORD=""
 # 11) THE CA, PUPPETSERVER, THE FIRST AGENT RUN
 ###############################################################################
 
-# UNVERIFIED: the cadir setting on OpenVox 8 (expected: /etc/puppetlabs/puppetserver/ca).
 CADIR=$($PUPPET config print cadir --section server 2>>"$LOG")
 SSLDIR=$($PUPPET config print ssldir --section main 2>>"$LOG")
 if [ ! -f "$CADIR/ca_crt.pem" ]; then
-    # UNVERIFIED: puppetserver ca setup's options on openvox-server 8.
     print_status "Creating the CA and the master's certificate ($CERTNAME, $MASTER_FQDN)..."
     systemctl stop puppetserver >> "$LOG" 2>&1
-    run_cmd "$PUPPETSERVER ca setup --certname $CERTNAME --subject-alt-names $CERTNAME,$MASTER_FQDN" "Creating the CA failed"
+    run_cmd "$PUPPETSERVER ca setup --certname $CERTNAME --subject-alt-names $CA_ALT_NAMES" "Creating the CA failed"
 elif [ ! -f "$SSLDIR/certs/$CERTNAME.pem" ]; then
     print_error "A CA exists ($CADIR) but the master has no certificate for '$CERTNAME' in $SSLDIR: it was made under another name. On a new machine with no node signed yet, remove $CADIR and $SSLDIR, then run this again; otherwise keep the old certname."
     exit 1
@@ -874,7 +876,6 @@ until [ "$(curl -sk --max-time 5 https://localhost:8140/status/v1/simple 2>/dev/
 done
 print_status "puppetserver is running."
 
-# UNVERIFIED: the master's first catalog (node_base, puppet_reports_cleanup, hashman_base) on a fresh 26.04 master.
 agent_run
 # a server's agent runs are started by hand (or over SSH from the master), as on the nodes
 run_cmd "systemctl disable --now puppet" "Stopping the agent service failed"
@@ -901,7 +902,6 @@ ADMIN=${ANS[admin_user]}
 if [ ! -x "$PPAUTH" ] || [ ! -f "$HASHES" ]; then
     print_warning "Hashman is not where the installer expects it ($PPAUTH, $HASHES): its first administrator is not set up. See the page."
 else
-    # UNVERIFIED: the pp_auth sequence (useradd SILENT, setpubkey, unlock, setpwint) on the installer-built master.
     print_status "Setting up Hashman's first administrator, $ADMIN..."
     hash_entry () { awk -v k="\$${ADMIN}_pwd_hash" '$1 == k {print $3; exit}' "$HASHES"; }
     if [ -z "$(hash_entry)" ]; then

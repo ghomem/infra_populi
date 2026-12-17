@@ -267,3 +267,19 @@ def test_rehearsal_pass_1_fixes_are_in_place():
     assert not re.search(r"\binstall\b[^\n]*/dev/stdin", text)
     assert "grep -E '^Error:'" in text and "head -n 40 <<< \"$errs\"" in text
     assert "util/install-puppet-master.sh --relay" in text and "sudo $0 --relay" not in text
+
+
+def test_the_ca_names_puppet_and_puppet_domain_once_each():
+    # master rehearsal pass 2 (2026-12-17): `ca setup` took only the certname and the FQDN (the certname twice), so a
+    # master not named puppet.DOMAIN lacked the name the node installer defaults to
+    text = SCRIPT.read_text()
+    assert '--subject-alt-names $CA_ALT_NAMES"' in text and '--subject-alt-names $CERTNAME' not in text
+    assert 'CA_ALT_NAMES=$(printf \'%s\\n\' "$MASTER_FQDN" puppet "puppet.${ANS[domain]}"' in text
+    assert "!seen[$0]++" in text
+
+
+def test_help_lists_every_answer_key():
+    # master rehearsal pass 2: the page points to --help for the optional keys
+    out = run("--help").stdout
+    for key in ("master_fqdn", "hashman_sslprefix", "relay_host", "relay_port", "relay_origin", "relay_user", "nodes_repo"):
+        assert key in out
