@@ -38,6 +38,11 @@ outcomes:
   from: manifests/filesystem_base.pp:36-41
   checks:
   - on-redhat-the-messages-file-is-managed
+- outcome: on releases other than Ubuntu 24.04 and later (RHEL 9 here), the locale setting is /etc/default/locale itself, a
+    file, as at the baseline
+  from: manifests/filesystem_base.pp:26-32
+  checks:
+  - on-redhat-the-locale-setting-is-the-modules-file
 variants:
 - name: default
   why: customize_syslog_mode false, which node_base passes to this class by default on every server (node_base.pp:9, 108-110),
@@ -197,6 +202,24 @@ checks:
   expect:
     rc: 0
     stdout: \A644\nclass-applied\n\Z
+- id: on-redhat-the-locale-setting-is-the-modules-file
+  variant: rhel
+  what: on RHEL 9 (the branch for releases other than Ubuntu 24.04 and later), /etc/default/locale is a regular file holding the
+    module's file, and a shell that takes its settings gets en_US.UTF-8 for LANG and LC_ALL
+  control: negative
+  derived_from:
+  - path: manifests/filesystem_base.pp
+    lines: 26-32
+    text: source => 'puppet:///modules/puppet_infrastructure/locale/locale',
+  - path: files/locale/locale
+    sha256: 26c9d6e9421bc06aab935a6145fa743774754cdaf8b5ea903c77a8ccd5c1a8fb
+  probe: |
+    stat -c '%F' /etc/default/locale
+    sha256sum /etc/default/locale | cut -d' ' -f1
+    env -i /bin/sh -c 'set -a; . /etc/default/locale; set +a; echo "LANG=$LANG LC_ALL=$LC_ALL"'
+  expect:
+    rc: 0
+    stdout: \Aregular file\n26c9d6e9421bc06aab935a6145fa743774754cdaf8b5ea903c77a8ccd5c1a8fb\nLANG=en_US\.UTF-8 LC_ALL=en_US\.UTF-8\n\Z
 - id: on-redhat-the-messages-file-is-managed
   variant: rhel
   what: on RedHat, with customize_syslog_mode true, /var/log/messages is root:root with the u=rw,g=r,o= mode (0640), and bin/mypython

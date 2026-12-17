@@ -25,3 +25,7 @@
 # agent run after the first, from this boot, with no change and no failure). the-locale-setting-works reads the content
 # through a link instead of failing on one (`test -L ... && echo link`): with the fix the path stays systemd's link and
 # the module's content is its target's. The before run is on the current code (no fix).
+
+# 2026-12-17: review 20261217T004319Z FAILed coverage: local change #49's other branch (the baseline's /etc/default/locale
+# file, taken on every release but Ubuntu 24.04 and later) is taken by the rhel run, and no check of that run read it.
+# Added on-redhat-the-locale-setting-is-the-modules-file (variant rhel) and its outcome row.
