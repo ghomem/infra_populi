@@ -267,7 +267,7 @@ def test_common_pp_secret_looking_values_are_placeholders_of_their_shape(tmp_pat
 
 def test_the_laptop_side_prints_counts_only(tmp_path):
     r, _ = build(tmp_path)
-    assert "node files: 1; common.pp: 2 secret-looking value(s) replaced; stand-ins: 2 passwd-layer class(es), " \
+    assert "node files: 1; common.pp: 2 secret-looking value(s) replaced; stand-ins: 2 passwd-layer class(es) (0 not named passwd*), " \
            "1 Hashman variable(s), 1 meaningful_puppet file(s) its repository lacks (empty)" in r.stdout
     for leak in ("p8test-node1", "operations", "p8testuser", "p8test-secret"):
         assert leak not in r.stdout + r.stderr
@@ -324,3 +324,14 @@ def test_the_last_guard_replaces_whole_words_only(tmp_path):
     r = filt("one", "m018", "exported", 1, tmp_path / "out", tmp_path / "err", p, n)
     rec = json.loads(r.stdout)
     assert rec["causes"] == [{"kind": "unknown function", "what": "m018", "where": "infra_populi/manifests/openvpn_server.pp:9"}]
+
+
+def test_every_undefined_top_level_class_gets_a_stand_in_and_namespaced_ones_do_not(tmp_path):
+    # pass 8: the site's passwd/ layer defines classes not named passwd* too; a namespaced class no module defines
+    # (a stale meaningful_puppet) stays a real error
+    r, remote = build(tmp_path, extra={"operations/p8test-two.pp": "node 'p8test-two' {\n  include p8test_site_users\n"
+                                       "  include meaningful_puppet::p8test_missing\n}\n"})
+    assert r.returncode == 0, r.stderr
+    stand = env_members(remote)["manifests/zz_p8fleet_standins.pp"]
+    assert "class p8test_site_users () {}" in stand and "p8test_missing" not in stand
+    assert "(1 not named passwd*)" in r.stdout

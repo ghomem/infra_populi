@@ -146,7 +146,10 @@ for t in texts:
 defined = set()
 for t in texts + company:
     defined |= set(re.findall(r"^\s*class\s+(?:::)?([a-z][\w:]*)", t, re.M))
-passwd = sorted(n for n in ref - defined if n.startswith("passwd"))
+# every top-level (not namespaced) class the node files declare and no visible file defines: the site's classes of the
+# passwd/ layer (never read), not only the passwd* ones (pass 8, 2026-12-17: two are named like node statements, and
+# their stand-in shows whether OpenVox 8 accepts a class named like a node)
+passwd = sorted(n for n in ref - defined if "::" not in n)
 params = {n: set() for n in passwd}  # the parameter names the node files pass to each stand-in (resource-like form)
 for t in texts:
     for m in re.finditer(r"\bclass\s*\{\s*['\"](?:::)?([a-z][\w:]*)['\"]\s*:", t):
@@ -188,7 +191,7 @@ for p in list((env / "modules" / "infra_populi" / "templates").rglob("*")) + lis
         public |= set(re.findall(r"@([a-z_][a-z0-9_]*)", p.read_text(errors="replace")))
 (env.parent / "vars.txt").write_text("\n".join(sorted(public)) + "\n")
 print(f"node files: {len(nodes)}; common.pp: {scrubbed} secret-looking value(s) replaced; "
-      f"stand-ins: {len(passwd)} passwd-layer class(es), {len(hashman)} Hashman variable(s), "
+      f"stand-ins: {len(passwd)} passwd-layer class(es) ({sum(1 for n in passwd if not n.startswith('passwd'))} not named passwd*), {len(hashman)} Hashman variable(s), "
       f"{generated} meaningful_puppet file(s) its repository lacks (empty)")
 PY
 
