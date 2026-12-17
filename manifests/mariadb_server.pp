@@ -1,4 +1,4 @@
-# Puppet 8 migration: guard certificate generation; preserve /var/log/mysql via the module's resource; plus two local changes (policy B; rules/local_changes.md #46, #47): the class initialises its data directory as the mysql user when it holds no database (HQ 2026-12-14 (3) ruling 1), the directory the merged options give, so a moved datadir is followed (HQ 2026-12-15 (3) ruling 2).
+# Puppet 8 migration: guard certificate generation; preserve /var/log/mysql via the module's resource; plus three local changes (policy B; rules/local_changes.md #46, #47, #50): the class initialises its data directory as the mysql user when it holds no database (HQ 2026-12-14 (3) ruling 1), the directory the merged options give, so a moved datadir is followed (HQ 2026-12-15 (3) ruling 2). A data directory outside the paths Ubuntu's mariadbd AppArmor profile allows gets the profile's local rule (HQ 2026-12-15 (5) item 5).
 # Module dependencies: puppetlabs-mysql 17.3.0; puppetlabs-stdlib 9.7.0.
 # Expected run-2 events: Notify[Produced configs: *] — the baseline debug notify reports the generated configuration on every run.
 # This class creates:
@@ -190,6 +190,30 @@ class infra_populi::mariadb_server (
       unless  => "/bin/sh -c 'find ${datadir} -mindepth 1 -maxdepth 1 -type d ! -name lost+found | grep -q .'",
       require => [Package['mysql-server'], Class['mysql::server::managed_dirs']],
       before  => Mysql_datadir[$datadir],
+    }
+  }
+
+  # Local change #50 (HQ 2026-12-15 (5) item 5): Ubuntu confines mariadbd with AppArmor (enforcing on 26.04: its profile
+  # allows data only under /var/lib/mysql and /var/lib/mariadb). A data directory elsewhere gets the profile's local rule,
+  # as mysql_server does for mysqld, and the profile is reloaded before the directory is initialised and served. The
+  # reload runs only where the package ships the profile.
+  $apparmor_datadir = regsubst($datadir, '/+$', '')
+  if $facts['os']['family'] == 'Debian' and $apparmor_datadir !~ /^\/var\/lib\/(mysql|mariadb)(\/|$)/ {
+    file { '/etc/apparmor.d/local/mariadbd':
+      ensure  => file,
+      owner   => 'root',
+      group   => 'root',
+      mode    => '0644',
+      content => epp('infra_populi/mariadb/apparmor-local.epp', { 'data_dir' => $apparmor_datadir }),
+    }
+
+    exec { 'reload mariadb apparmor profile':
+      command     => '/usr/sbin/apparmor_parser -r /etc/apparmor.d/mariadbd',
+      refreshonly => true,
+      subscribe   => File['/etc/apparmor.d/local/mariadbd'],
+      require     => Package['mysql-server'],
+      onlyif      => '/usr/bin/test -f /etc/apparmor.d/mariadbd',
+      before      => [Exec["mariadb_server initialises ${datadir} when it holds no database"], Class['mysql::server::service']],
     }
   }
 }
