@@ -1,0 +1,637 @@
+{
+ "class": "mariadb_server",
+ "role": "author",
+ "at": "20261217T022426Z",
+ "platform": null,
+ "runner": "4d36d6fe",
+ "baseline": "874f854 (874f854)",
+ "check_file_sha256": "db9b832561dd945c3637f820ba43cb963713c5e6f7f851e3f4925296e989e2f6",
+ "content_sha256": "db9b832561dd945c3637f820ba43cb963713c5e6f7f851e3f4925296e989e2f6",
+ "valid": true,
+ "problems": [],
+ "clean": [
+  {
+   "id": "the-data-directory-is-initialised-and-served",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "stat: cannot statx '/var/lib/mysql/mysql': No such file or directory\nbash: line 105: mysql: command not found\nbash: line 106: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "mariadb-server-installed-and-running",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "0\n",
+   "stderr": "dpkg-query: no packages found matching mariadb-server\nbash: line 105: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "server-runs-the-override-options",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 104: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "ed25519-plugin-active",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 104: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "insecure-transport-refused",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "tls=refused plain=refused\n",
+   "stderr": "",
+   "ok": true
+  },
+  {
+   "id": "root-is-local-only-and-no-anonymous-user",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 104: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "server-key-matches-certificate",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "Could not open file or uri for loading certificate from /etc/mysql/certificates/server-cert.pem\n4087722AE3750000:error:16000069:STORE routines:ossl_store_get0_loader_int:unregistered scheme:../crypto/store/store_register.c:237:scheme=file\n4087722AE3750000:error:80000002:system library:file_open:No such file or directory:../providers/implementations/storemgmt/file_store.c:267:calling stat(/etc/mysql/certificates/server-cert.pem)\nUnable to load certificate\nCould not open file or uri for loading key from /etc/mysql/certificates/server-key.pem\n4037B694AF710000:error:16000069:STORE routines:ossl_store_get0_loader_int:unregistered scheme:../crypto/store/store_register.c:237:scheme=file\n4037B694AF710000:error:80000002:system library:file_open:No such file or directory:../providers/implementations/storemgmt/file_store.c:267:calling stat(/etc/mysql/certificates/server-key.pem)\n",
+   "ok": true
+  },
+  {
+   "id": "certificate-subject-from-hiera",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "",
+   "stderr": "Could not open file or uri for loading certificate from /etc/mysql/certificates/server-cert.pem\n40273BE175750000:error:16000069:STORE routines:ossl_store_get0_loader_int:unregistered scheme:../crypto/store/store_register.c:237:scheme=file\n40273BE175750000:error:80000002:system library:file_open:No such file or directory:../providers/implementations/storemgmt/file_store.c:267:calling stat(/etc/mysql/certificates/server-cert.pem)\nUnable to load certificate\n",
+   "ok": true
+  },
+  {
+   "id": "certificate-files-owner-and-mode",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "stat: cannot statx '/etc/mysql/certificates/ca.pem': No such file or directory\nstat: cannot statx '/etc/mysql/certificates/server-cert.pem': No such file or directory\nstat: cannot statx '/etc/mysql/certificates/server-key.pem': No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "log-directory-attributes",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "stat: cannot statx '/var/log/mysql': No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "the-users-are-ed25519-and-require-tls",
+   "control": "negative",
+   "rc": 127,
+   "passed": false,
+   "stdout": "",
+   "stderr": "bash: line 104: mysql: command not found\n",
+   "ok": true
+  },
+  {
+   "id": "the-users-log-in-with-their-grants",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-mariadb/answers.txt: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-grants-take-effect",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-mariadb/grants.txt: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "another-host-logs-in-over-tls",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-mariadb-peer/answers.txt: No such file or directory\n",
+   "host": "peer",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  }
+ ],
+ "apply": {
+  "rc": 0,
+  "green": true,
+  "node_fresh": true,
+  "tail": "/certificates/]\n  File[/opt/infra-populi/bin/deploy_self_signed_certificates.sh]\n  Exec[generate the ssl certificates, sign them and deploy them at /etc/mysql/certificates/]\n  File[/etc/mysql/conf.d]\n  File[/etc/mysql]\n  Exec[datadir-managed_dir-mkdir]\n  Exec[datadir-managed_dir-chmod]\n  File[mysql-config-file]\n  Package[mysql-server]\n  File[datadir-managed_dir]\n  File[/var/log/mysql/error.log]\n  File[/var/log/mysql]\n  Mysql_datadir[/var/lib/mysql]\n  Service[mysqld]\n  Exec[wait_for_mysql_socket_to_open]\n  Exec[remove install pass]\n  Mysql_user[root@localhost]\n  File[/root/.my.cnf]\n  Mysql_user[p8test_mrw@%]\n  Mysql_user[p8test_mro@%]\n  Mysql_grant[p8test_mrw@%/*.*]\n  Mysql_grant[p8test_mro@%/*.*]\n  Mysql_user[root@127.0.0.1]\n  Mysql_user[root@::1]\n  Mysql_user[@localhost]\n  Mysql_user[@%]\n  Mysql_user[root@localhost.localdomain]\n  Mysql_user[@localhost.localdomain]\n  Mysql_user[root@puppet8node.example.com]\n  Mysql_user[@puppet8node.example.com]\n  Mysql_user[root@puppet8node]\n  Mysql_user[@puppet8node]\n  Mysql_database[test]\n  Anchor[mysql::server::start]\n  Anchor[mysql::server::end]\n  Exec[mariadb_server initialises /var/lib/mysql when it holds no database]\nGREEN: run 2 events limited to the plan's expected_run2_events (Notify[Produced configs: *]) (gate v2).\nGREEN_STAMP mariadb_server 948d1833b695\n\nNODE_FRESH: yes (boot eb817a38 of the latest revert, no agent run since)\nGREEN: run 2 events limited to the plan's expected_run2_events (Notify[Produced configs: *]) (gate v2).\n\n"
+ },
+ "applied": [
+  {
+   "id": "the-data-directory-is-initialised-and-served",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "mysql mysql\n/var/lib/mysql/\n1\n",
+   "stderr": ""
+  },
+  {
+   "id": "mariadb-server-installed-and-running",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "mariadb-server install ok installed\n1\n",
+   "stderr": ""
+  },
+  {
+   "id": "server-runs-the-override-options",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "/etc/mysql/certificates//ca.pem\t/etc/mysql/certificates//server-cert.pem\t/etc/mysql/certificates//server-key.pem\t1\t0.0.0.0\n",
+   "stderr": ""
+  },
+  {
+   "id": "ed25519-plugin-active",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "ACTIVE\n",
+   "stderr": ""
+  },
+  {
+   "id": "insecure-transport-refused",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "tls=connected plain=refused\n",
+   "stderr": "",
+   "mismatch": {
+    "varies": "only the transport of the first login (--skip-ssl instead of --ssl): it must be refused too, so \"tls=connected\" must not come back",
+    "rc": 0,
+    "passed": false,
+    "stdout": "tls=refused plain=refused\n",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "root-is-local-only-and-no-anonymous-user",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "root@localhost\n",
+   "stderr": ""
+  },
+  {
+   "id": "server-key-matches-certificate",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "key-matches-certificate\n",
+   "stderr": "",
+   "mismatch": {
+    "varies": "only the certificate compared (the generated ca.pem instead of server-cert.pem): the CA has its own key, so the public keys must differ",
+    "rc": 1,
+    "passed": false,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "certificate-subject-from-hiera",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "subject=C=PT, ST=Lisbon, L=Lisbon, O=My Company, OU=IT, CN=example.com, emailAddress=user@example.com\n",
+   "stderr": ""
+  },
+  {
+   "id": "certificate-files-owner-and-mode",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "/etc/mysql/certificates/ca.pem root root 644\n/etc/mysql/certificates/server-cert.pem root root 644\n/etc/mysql/certificates/server-key.pem root root 644\n",
+   "stderr": ""
+  },
+  {
+   "id": "log-directory-attributes",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "directory mysql adm 755\n",
+   "stderr": ""
+  },
+  {
+   "id": "the-users-are-ed25519-and-require-tls",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "p8test_mro\t%\ted25519\t1\np8test_mrw\t%\ted25519\t1\n",
+   "stderr": ""
+  },
+  {
+   "id": "the-users-log-in-with-their-grants",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "p8test_mrw@%\np8test_mro@%\nwrong password: ERROR 1045\nro create: ERROR 1044\n",
+   "stderr": "",
+   "mutating": true,
+   "action": {
+    "mutates": "six TCP logins to 127.0.0.1:3306; as p8test_mrw creates and drops the database p8test_mrwdb, as p8test_mro one refused CREATE DATABASE; the server records them in its data directory (/var/lib/mysql: system tables, logs); the answers go to /run/p8test-mariadb/answers.txt",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "the-grants-take-effect",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "rw setup: ok\nro select: 7\nro show view: v\nro insert: ERROR 1142\nro grant insert: ERROR 1044\nrw grant insert: ok\nro grant select: ok\nGRANT SELECT, INSERT ON `p8test_mgrdb`.* TO `p8test_mgx`@`localhost`\n",
+   "stderr": "",
+   "mutating": true,
+   "action": {
+    "mutates": "as p8test_mrw creates the database p8test_mgrdb (a table with one row and a view) and the account p8test_mgx@localhost; as p8test_mro reads them and makes one refused INSERT and one refused GRANT; each user grants p8test_mgx one privilege on p8test_mgrdb; root then drops p8test_mgx and p8test_mgrdb; the answers go to /run/p8test-mariadb/grants.txt",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "another-host-logs-in-over-tls",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "p8test_mrw@%\tpuppet8node\nTLS\nERROR 1045\n",
+   "stderr": "",
+   "host": "peer",
+   "mutating": true,
+   "action": {
+    "mutates": "installs mariadb-client-core on the peer if absent; makes three TCP logins from the peer to the class node's port 3306; the answers go to /run/p8test-mariadb-peer/answers.txt",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  }
+ ],
+ "findings": [],
+ "not_run": [],
+ "outcome": "ALL_PASS",
+ "node": "ubuntu",
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "eb817a38-8a55-4b8f-82dd-089d254fa6cb",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "eb817a38-8a55-4b8f-82dd-089d254fa6cb",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "f1a5cbaa-8bc3-4440-b045-4a4eae9ff4fb",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "f1a5cbaa-8bc3-4440-b045-4a4eae9ff4fb",
+   "fresh": true
+  }
+ },
+ "peer": "ubuntu2",
+ "laptop_memory": {
+  "min_available_mb": 19451,
+  "min_swap_free_mb": 70,
+  "samples": 225,
+  "every_s": 2.0,
+  "floor_mb": 3072
+ },
+ "variants": {
+  "datadir": {
+   "name": "datadir",
+   "node": "ubuntu",
+   "params": "datadir",
+   "clean": [
+    {
+     "id": "a-moved-data-directory-is-initialised-and-served",
+     "control": "negative",
+     "rc": 127,
+     "passed": false,
+     "stdout": "",
+     "stderr": "stat: cannot statx '/srv/p8test-mariadb/mysql': No such file or directory\nbash: line 105: mysql: command not found\nbash: line 106: mysql: command not found\n",
+     "ok": true
+    }
+   ],
+   "apply": {
+    "rc": 0,
+    "green": true,
+    "node_fresh": true,
+    "tail": "m at /etc/mysql/certificates/]\n  File[/etc/mysql/conf.d]\n  File[/etc/mysql]\n  Exec[datadir-managed_dir-mkdir]\n  Exec[datadir-managed_dir-chmod]\n  File[mysql-config-file]\n  Package[mysql-server]\n  File[datadir-managed_dir]\n  File[/var/log/mysql/error.log]\n  File[/var/log/mysql]\n  Mysql_datadir[/srv/p8test-mariadb]\n  Service[mysqld]\n  Exec[wait_for_mysql_socket_to_open]\n  Exec[remove install pass]\n  Mysql_user[root@localhost]\n  File[/root/.my.cnf]\n  Mysql_user[p8test_mrw@%]\n  Mysql_user[p8test_mro@%]\n  Mysql_grant[p8test_mrw@%/*.*]\n  Mysql_grant[p8test_mro@%/*.*]\n  Mysql_user[root@127.0.0.1]\n  Mysql_user[root@::1]\n  Mysql_user[@localhost]\n  Mysql_user[@%]\n  Mysql_user[root@localhost.localdomain]\n  Mysql_user[@localhost.localdomain]\n  Mysql_user[root@puppet8node.example.com]\n  Mysql_user[@puppet8node.example.com]\n  Mysql_user[root@puppet8node]\n  Mysql_user[@puppet8node]\n  Mysql_database[test]\n  Anchor[mysql::server::start]\n  Anchor[mysql::server::end]\n  Exec[mariadb_server initialises /srv/p8test-mariadb when it holds no database]\n  File[/etc/apparmor.d/local/mariadbd]\n  Exec[reload mariadb apparmor profile]\nGREEN: run 2 events limited to the plan's expected_run2_events (Notify[Produced configs: *]) (gate v2).\nGREEN_STAMP: none (a Phase 3 variant run with params variant datadir; never a Phase 1 record)\n\nNODE_FRESH: yes (boot 1be2340b of the latest revert, no agent run since)\nGREEN: run 2 events limited to the plan's expected_run2_events (Notify[Produced configs: *]) (gate v2).\n\n"
+   },
+   "applied": [
+    {
+     "id": "a-moved-data-directory-is-initialised-and-served",
+     "control": "negative",
+     "rc": 0,
+     "passed": true,
+     "stdout": "mysql mysql\n/srv/p8test-mariadb/\n1\n",
+     "stderr": ""
+    }
+   ],
+   "findings": [],
+   "not_run": [],
+   "problems": [],
+   "valid": true,
+   "outcome": "ALL_PASS",
+   "nodes": {
+    "node": {
+     "kind": "ubuntu",
+     "dest": "puppet8node",
+     "boot_id": "1be2340b-446d-40e2-9451-9127b8f663ac",
+     "snapshot": "P8NODE_BASELINE_GREEN_v7",
+     "apt_mirror": "primary",
+     "boot_id_at_end": "1be2340b-446d-40e2-9451-9127b8f663ac",
+     "fresh": true
+    }
+   },
+   "release": "ubuntu-24.04",
+   "values": {
+    "NODE_NAME": "puppet8node",
+    "NODE_ADDR": "192.168.56.20",
+    "LOCALDIR": "/opt/infra-populi",
+    "NODE_NETWORK": "192.168.56.0",
+    "SERVER_NAME": "puppet8master.example.com",
+    "SERVER_HOST": "puppet8master",
+    "SERVER_ADDR": "192.168.56.10",
+    "CONTROLLER_ADDR": "192.168.56.1",
+    "NODE_PRIMARY_ADDR": "10.0.2.15",
+    "PEER_NAME": "p8lab-ubuntu2",
+    "PEER_ADDR": "192.168.56.24",
+    "NODE:ubuntu": "puppet8node",
+    "ADDR:ubuntu": "192.168.56.20",
+    "NODE:rhel9": "p8lab-rhel9",
+    "ADDR:rhel9": "192.168.56.21",
+    "NODE:kubuntu": "p8lab-kubuntu",
+    "ADDR:kubuntu": "192.168.56.22",
+    "NODE:gnome": "p8lab-gnome",
+    "ADDR:gnome": "192.168.56.23",
+    "NODE:ubuntu2": "p8lab-ubuntu2",
+    "ADDR:ubuntu2": "192.168.56.24",
+    "NODE:dc": "p8lab-dc",
+    "ADDR:dc": "192.168.56.25",
+    "NODE:puppetserver": "p8lab-puppetserver",
+    "ADDR:puppetserver": "192.168.56.26",
+    "NODE:ubuntu2604": "p8lab-ubuntu2604",
+    "ADDR:ubuntu2604": "192.168.56.28",
+    "NODE:inst2404": "p8lab-inst2404",
+    "ADDR:inst2404": "192.168.56.36",
+    "NODE:inst2604": "p8lab-inst2604",
+    "ADDR:inst2604": "192.168.56.37",
+    "NODE:ubuntu2604s": "p8lab-u2604s",
+    "ADDR:ubuntu2604s": "192.168.56.35",
+    "NODE:puppetserver2604": "p8lab-puppetserver2604",
+    "ADDR:puppetserver2604": "192.168.56.30",
+    "NODE:kubuntu2604": "p8lab-kubuntu2604",
+    "ADDR:kubuntu2604": "192.168.56.31",
+    "NODE:gnome2604": "p8lab-gnome2604",
+    "ADDR:gnome2604": "192.168.56.32",
+    "NODE:ubuntu1804": "p8lab-ubuntu1804",
+    "ADDR:ubuntu1804": "192.168.56.33",
+    "NODE:ubuntu2204": "p8lab-ubuntu2204",
+    "ADDR:ubuntu2204": "192.168.56.34",
+    "FIXTURE_B64:p8test-throwaway-private-sig": "M2RlYzQ1NTNjZjIyYmNjNQphMTYxZDlmYmFhYTg4YTM3Cg==",
+    "FIXTURE_B64:p8test-throwaway-rsa": "LS0tLS1CRUdJTiBPUEVOU1NIIFBSSVZBVEUgS0VZLS0tLS0KYjNCbGJuTnphQzFyWlhrdGRqRUFBQUFBQkc1dmJtVUFBQUFFYm05dVpRQUFBQUFBQUFBQkFBQUJsd0FBQUFkemMyZ3RjbgpOaEFBQUFBd0VBQVFBQUFZRUFzZzNuR2JmSnQ5ZzZPNXQ1SGhrM0JrQS9EYnlXRTFQV09WS0NVbGhNZnlSNVdHZ2JRQ1kwCjM3Yk5INU5yeDhPbDZyTW8rVmx3Z0RBZm8vTU40TzdDdTcwbUtVUjNuTjZaM2h1VXEwYld6bDdBN1loWEFCeUdON1ZZMVMKbVZEZmhMeUFhTzB2OXg1cDBNQ0hYWTBiRlNZZENWZi9zU1Z1ckxUWWpvdkVLdDBXYVJrd3BqVTB2aHh0S1g2TEZaWWVubgozU0dzbkRGKzN1ejBUWVhOeU81TW1zUUExVlppLzk0TVl4QmwwNmU0MXBKSEcyQjVKeDVScm0zN0RaSzRjaEFscForTlpKCmFScnBVNVlJWGVFMXJWc01ZUUdIQ0RpY2FML1JwcTZueEJBcUZWN1lKdnpMOGJybTJXd0VpZlRIRERoMTBkMHVBMS9WbC8KRmxvQ2F5Z3ZhVm1KdXZPUGEwc1pIU2tLZnZpVXhTb1lXM0ZhL3B5aWkyeXI1VlMzSGZyKzQxRTEvaVc5cVJtUDN3eUNBUwpMRXM5WTBaTmpqTlBIcWFzS25IR3hyZGZGN0x0ZDhEU1paY3Jsak5NVUJudmhscXNoMUpTQzNWYTV6YWUrOURCbDAvMThPCmtiSkxIZGhIM3orM1ZjaFRicFNYZ0ZkdUtVUWJJZ0s3bytiZDBDalZBQUFGbUVOMGtLRkRkSkNoQUFBQUIzTnphQzF5YzIKRUFBQUdCQUxJTjV4bTN5YmZZT2p1YmVSNFpOd1pBUHcyOGxoTlQxamxTZ2xKWVRIOGtlVmhvRzBBbU5OKzJ6UitUYThmRApwZXF6S1BsWmNJQXdINlB6RGVEdXdydTlKaWxFZDV6ZW1kNGJsS3RHMXM1ZXdPMklWd0FjaGplMVdOVXBsUTM0UzhnR2p0CkwvY2VhZERBaDEyTkd4VW1IUWxYLzdFbGJxeTAySTZMeENyZEZta1pNS1kxTkw0Y2JTbCtpeFdXSHA1OTBockp3eGZ0N3MKOUUyRnpjanVUSnJFQU5WV1l2L2VER01RWmRPbnVOYVNSeHRnZVNjZVVhNXQrdzJTdUhJUUphV2ZqV1NXa2E2Vk9XQ0YzaApOYTFiREdFQmh3ZzRuR2kvMGFhdXA4UVFLaFZlMkNiOHkvRzY1dGxzQkluMHh3dzRkZEhkTGdOZjFaZnhaYUFtc29MMmxaCmlicnpqMnRMR1IwcENuNzRsTVVxR0Z0eFd2NmNvb3RzcStWVXR4MzYvdU5STmY0bHZha1pqOThNZ2dFaXhMUFdOR1RZNHoKVHg2bXJDcHh4c2EzWHhleTdYZkEwbVdYSzVZelRGQVo3NFphcklkU1VndDFXdWMybnZ2UXdaZFA5ZkRwR3lTeDNZUjk4Lwp0MVhJVTI2VWw0QlhiaWxFR3lJQ3U2UG0zZEFvMVFBQUFBTUJBQUVBQUFHQUM1OEExM1YwSkR4bjRwWTlhUTQrd0k1R3YwClFHTElsRExtSERwcEc0ODhSdGxNR291UDYxWXBPVHRFSk5pQ1V0ZEtjbHRHUHNHenNUaEVKeEdiT2pxMEt5RlZmd3ZFdVkKRWRQTmdvSDJDUDZpQzI3T1g0Vm52NFk3SDhzemFBMFlaSEZaekRlR3dpL21XNUtyZmRZeERtTE1NSHFkTEx0QzNTZzQwOAo3QXBGaVVNRVlVTmxra2RETUZzMWJkN1ZncHFBMjlBOE1aazMyMk1wZ2FMQW1IbjVpaTJ2Umsza0VxZGFNWjdrbWdYMXJUCjZzWVl2NG1lVGFydWRqNlRyTUxWRjZWSHhLdlF5WnpyT3pTS3Y4THp2dC9sdTBiSnF4c3dNNG56RFdjWTJEdnNzUWM2VUIKR2M2YzBoNDZUT1BUNzl3TlprUTBXamlYNlVuQ3RGSEM2ZWFFQVdzWHVCdFFBc29BakMxTVRtYlNwS2NRa25QWWYvTVhYagpTRm9oOEMrcnpBVWd6VnA4d1dFWTU3ODZwSTdBd3hCUDhSVWp2RjVxUFRKQWtiVXJJVXd4Q1pxMTE4eHZEUlhqS1VCUHZaCkZkWlJleERMRnRONmtpY0ZoaVVNRWJ5UTM4d05OY3VMb2d5L3dXdUtIUElQQ1NrR05OazNJam9aUkpodVZETDJyNUFBQUEKd0dLNHlzditRRDFWQTZDMWxGVDJwcUxPMkh0eEQ0c1dmWkl2Vjd2YzQvQ2Z0RFgxUlZTUkNYYVFSU01EMXJFK2JtTlJLYwo1Z09zMTFvY2ZyT2RVeUZTTWt3YUFQNUZuV1pPWjNXUUx5cTRXZ2RDWU15MG8wS3VYZGhHSmRtVmhxNXRRN0VHcGIzYTVNCitZMDJMNzFIWnVWQlM5N1c3OVQ2UndOd0FIbVd1SHZVaGJMcDU5SEZod2xLbU9jL2ZQcEloWXpUblhNY2tvelU0azgzaHgKRkNrNGpNYWlBTkF4aTNJK1hwR3JNajdRckpsMVJlSzRNMHMwKzB4NFN6dE9ibG93QUFBTUVBM09meFVoR1FTUkJIZFl4TgpqaVg1NHhqMG5vempIdk15YWRYWWNTNVFoZDNDUnJpUXVXc2J3QXdnbisycWFQNFBrN0x2ZStvS01MK1V6ZDN2MllzZVJiCm9hcVdmdkxlMU52YUI2eXlSM2RvNG40TmV1RENma056RDZ2dmdCNnhGbEdybldabmdLeEN1NDF1V2JONDZFczlUQ1VrbGYKTG40aTU3ZU52ZjRoWi9oUXNwdDZQQU9QQVRBV3JvcDdQakpWZmY3b09tczB2NkdJNlA3anFtRkZHSndmVWFSbEttRkFGSwpkNFVLcEZhV1NLV3ZEa0pzaWk0QWtxU1ZDbndVSlpBQUFBd1FET1Z6ZTZZdmExTVBJcmQwcGVicDRlaGgvS01oZWRBMEsvCnlCcjBMNVlHZ1hwTzVsdnhidGZhTUZnQUwwWVBrL3Fvc0tJODVLZ2JwNjNoWHlUSDRoRlhiQ3FhRGZJN2tXcTBTQ0J6Y1MKSFRwcUdMRHVJNkRuQVJteTZMWmMxdkJrVDlvSTVTSkM4S0dxOVdFVTF6bU5STUlTQWRoS09YRlhTZE0vWFEyN2FiclU2VwpLZ2taR2x4dDlZTHdYT09LWUthamJ1VTAwRkZqelFwK2labUNaRWY0a2ZxOHpFNUF2VUhPOWVobnJCbnFWVko5SDF4UW5NCittUUlybmRaK1lzdDBBQUFBZGNEaDBaWE4wTFhSb2NtOTNZWGRoZVMxT1QxUXRRUzFUUlVOU1JWUUJBZ01FQlFZPQotLS0tLUVORCBPUEVOU1NIIFBSSVZBVEUgS0VZLS0tLS0K",
+    "FIXTURE_B64:p8test-throwaway-rsa.pub": "c3NoLXJzYSBBQUFBQjNOemFDMXljMkVBQUFBREFRQUJBQUFCZ1FDeURlY1p0OG0zMkRvN20za2VHVGNHUUQ4TnZKWVRVOVk1VW9KU1dFeC9KSGxZYUJ0QUpqVGZ0czBmazJ2SHc2WHFzeWo1V1hDQU1CK2o4dzNnN3NLN3ZTWXBSSGVjM3BuZUc1U3JSdGJPWHNEdGlGY0FISVkzdFZqVktaVU4rRXZJQm83Uy8zSG1uUXdJZGRqUnNWSmgwSlYvK3hKVzZzdE5pT2k4UXEzUlpwR1RDbU5UUytIRzBwZm9zVmxoNmVmZElheWNNWDdlN1BSTmhjM0k3a3lheEFEVlZtTC8zZ3hqRUdYVHA3aldra2NiWUhrbkhsR3ViZnNOa3JoeUVDV2xuNDFrbHBHdWxUbGdoZDRUV3RXd3hoQVljSU9KeG92OUdtcnFmRUVDb1ZYdGdtL012eHV1YlpiQVNKOU1jTU9IWFIzUzREWDlXWDhXV2dKcktDOXBXWW02ODQ5clN4a2RLUXArK0pURktoaGJjVnIrbktLTGJLdmxWTGNkK3Y3alVUWCtKYjJwR1kvZkRJSUJJc1N6MWpSazJPTTA4ZXBxd3FjY2JHdDE4WHN1MTN3TkpsbHl1V00weFFHZStHV3F5SFVsSUxkVnJuTnA3NzBNR1hUL1h3NlJza3NkMkVmZlA3ZFZ5Rk51bEplQVYyNHBSQnNpQXJ1ajV0M1FLTlU9IHA4dGVzdC10aHJvd2F3YXktTk9ULUEtU0VDUkVUCg==",
+    "FIXTURE_B64:p8test-throwaway-wrapped-passphrase": "OgLD7cOD4lefVTA0YzMxOTM5OWFhNzA3Y2LnKercRt+UGWJfPQaw9+xVCYg47pOXzfS23L0ATBC+qA==",
+    "PARAM:root-pw": "p8test-not-a-secret",
+    "PARAM:rw-user": "p8test_mrw",
+    "PARAM:rw-hash": "OGYbF+h8mJEwzDI6L74mIFal86jtq0ccegNcGOSE5X8",
+    "PARAM:ro-user": "p8test_mro",
+    "PARAM:ro-hash": "aXZ2DWQOziw+rC6iy4beN7N22PQ+pAoMoyTuVdEd76M",
+    "PARAM:customize-syslog-mode": "true"
+   },
+   "manifest_sha256": "2cddca64a9a72878db4ce35648dead3e9dcb7c0f5dcf7f11546d9994f902a963"
+  },
+  "existing-db": {
+   "name": "existing-db",
+   "node": "ubuntu",
+   "params": null,
+   "clean": [
+    {
+     "id": "an-existing-database-is-left-intact",
+     "control": "negative",
+     "rc": 0,
+     "passed": false,
+     "stdout": "checksum-differs\nguard-open\n",
+     "stderr": "bash: line 104: mysql: command not found\nbash: line 105: mysql: command not found\nbash: line 106: mysql: command not found\nfind: '/var/lib/mysql': No such file or directory\n",
+     "ok": true
+    }
+   ],
+   "apply": {
+    "rc": 0,
+    "green": true,
+    "node_fresh": true,
+    "tail": "/certificates/]\n  File[/opt/infra-populi/bin/deploy_self_signed_certificates.sh]\n  Exec[generate the ssl certificates, sign them and deploy them at /etc/mysql/certificates/]\n  File[/etc/mysql/conf.d]\n  File[/etc/mysql]\n  Exec[datadir-managed_dir-mkdir]\n  Exec[datadir-managed_dir-chmod]\n  File[mysql-config-file]\n  Package[mysql-server]\n  File[datadir-managed_dir]\n  File[/var/log/mysql/error.log]\n  File[/var/log/mysql]\n  Mysql_datadir[/var/lib/mysql]\n  Service[mysqld]\n  Exec[wait_for_mysql_socket_to_open]\n  Exec[remove install pass]\n  Mysql_user[root@localhost]\n  File[/root/.my.cnf]\n  Mysql_user[p8test_mrw@%]\n  Mysql_user[p8test_mro@%]\n  Mysql_grant[p8test_mrw@%/*.*]\n  Mysql_grant[p8test_mro@%/*.*]\n  Mysql_user[root@127.0.0.1]\n  Mysql_user[root@::1]\n  Mysql_user[@localhost]\n  Mysql_user[@%]\n  Mysql_user[root@localhost.localdomain]\n  Mysql_user[@localhost.localdomain]\n  Mysql_user[root@puppet8node.example.com]\n  Mysql_user[@puppet8node.example.com]\n  Mysql_user[root@puppet8node]\n  Mysql_user[@puppet8node]\n  Mysql_database[test]\n  Anchor[mysql::server::start]\n  Anchor[mysql::server::end]\n  Exec[mariadb_server initialises /var/lib/mysql when it holds no database]\nGREEN: run 2 events limited to the plan's expected_run2_events (Notify[Produced configs: *]) (gate v2).\nGREEN_STAMP mariadb_server 948d1833b695\n\nNODE_FRESH: yes (boot c1060fdd of the latest revert, no agent run since)\nGREEN: run 2 events limited to the plan's expected_run2_events (Notify[Produced configs: *]) (gate v2).\n\n"
+   },
+   "applied": [
+    {
+     "id": "an-existing-database-is-left-intact",
+     "control": "negative",
+     "rc": 0,
+     "passed": true,
+     "stdout": "p8test-kept-row\nchecksum-same\n1\nguard-holds\n",
+     "stderr": ""
+    }
+   ],
+   "findings": [],
+   "not_run": [],
+   "problems": [],
+   "valid": true,
+   "outcome": "ALL_PASS",
+   "nodes": {
+    "node": {
+     "kind": "ubuntu",
+     "dest": "puppet8node",
+     "boot_id": "c1060fdd-e2a0-4c81-9e3a-56265d88aadc",
+     "snapshot": "P8NODE_BASELINE_GREEN_v7",
+     "apt_mirror": "primary",
+     "boot_id_at_end": "c1060fdd-e2a0-4c81-9e3a-56265d88aadc",
+     "fresh": true
+    }
+   },
+   "release": "ubuntu-24.04",
+   "values": {
+    "NODE_NAME": "puppet8node",
+    "NODE_ADDR": "192.168.56.20",
+    "LOCALDIR": "/opt/infra-populi",
+    "NODE_NETWORK": "192.168.56.0",
+    "SERVER_NAME": "puppet8master.example.com",
+    "SERVER_HOST": "puppet8master",
+    "SERVER_ADDR": "192.168.56.10",
+    "CONTROLLER_ADDR": "192.168.56.1",
+    "NODE_PRIMARY_ADDR": "10.0.2.15",
+    "PEER_NAME": "p8lab-ubuntu2",
+    "PEER_ADDR": "192.168.56.24",
+    "NODE:ubuntu": "puppet8node",
+    "ADDR:ubuntu": "192.168.56.20",
+    "NODE:rhel9": "p8lab-rhel9",
+    "ADDR:rhel9": "192.168.56.21",
+    "NODE:kubuntu": "p8lab-kubuntu",
+    "ADDR:kubuntu": "192.168.56.22",
+    "NODE:gnome": "p8lab-gnome",
+    "ADDR:gnome": "192.168.56.23",
+    "NODE:ubuntu2": "p8lab-ubuntu2",
+    "ADDR:ubuntu2": "192.168.56.24",
+    "NODE:dc": "p8lab-dc",
+    "ADDR:dc": "192.168.56.25",
+    "NODE:puppetserver": "p8lab-puppetserver",
+    "ADDR:puppetserver": "192.168.56.26",
+    "NODE:ubuntu2604": "p8lab-ubuntu2604",
+    "ADDR:ubuntu2604": "192.168.56.28",
+    "NODE:inst2404": "p8lab-inst2404",
+    "ADDR:inst2404": "192.168.56.36",
+    "NODE:inst2604": "p8lab-inst2604",
+    "ADDR:inst2604": "192.168.56.37",
+    "NODE:ubuntu2604s": "p8lab-u2604s",
+    "ADDR:ubuntu2604s": "192.168.56.35",
+    "NODE:puppetserver2604": "p8lab-puppetserver2604",
+    "ADDR:puppetserver2604": "192.168.56.30",
+    "NODE:kubuntu2604": "p8lab-kubuntu2604",
+    "ADDR:kubuntu2604": "192.168.56.31",
+    "NODE:gnome2604": "p8lab-gnome2604",
+    "ADDR:gnome2604": "192.168.56.32",
+    "NODE:ubuntu1804": "p8lab-ubuntu1804",
+    "ADDR:ubuntu1804": "192.168.56.33",
+    "NODE:ubuntu2204": "p8lab-ubuntu2204",
+    "ADDR:ubuntu2204": "192.168.56.34",
+    "FIXTURE_B64:p8test-throwaway-private-sig": "M2RlYzQ1NTNjZjIyYmNjNQphMTYxZDlmYmFhYTg4YTM3Cg==",
+    "FIXTURE_B64:p8test-throwaway-rsa": "LS0tLS1CRUdJTiBPUEVOU1NIIFBSSVZBVEUgS0VZLS0tLS0KYjNCbGJuTnphQzFyWlhrdGRqRUFBQUFBQkc1dmJtVUFBQUFFYm05dVpRQUFBQUFBQUFBQkFBQUJsd0FBQUFkemMyZ3RjbgpOaEFBQUFBd0VBQVFBQUFZRUFzZzNuR2JmSnQ5ZzZPNXQ1SGhrM0JrQS9EYnlXRTFQV09WS0NVbGhNZnlSNVdHZ2JRQ1kwCjM3Yk5INU5yeDhPbDZyTW8rVmx3Z0RBZm8vTU40TzdDdTcwbUtVUjNuTjZaM2h1VXEwYld6bDdBN1loWEFCeUdON1ZZMVMKbVZEZmhMeUFhTzB2OXg1cDBNQ0hYWTBiRlNZZENWZi9zU1Z1ckxUWWpvdkVLdDBXYVJrd3BqVTB2aHh0S1g2TEZaWWVubgozU0dzbkRGKzN1ejBUWVhOeU81TW1zUUExVlppLzk0TVl4QmwwNmU0MXBKSEcyQjVKeDVScm0zN0RaSzRjaEFscForTlpKCmFScnBVNVlJWGVFMXJWc01ZUUdIQ0RpY2FML1JwcTZueEJBcUZWN1lKdnpMOGJybTJXd0VpZlRIRERoMTBkMHVBMS9WbC8KRmxvQ2F5Z3ZhVm1KdXZPUGEwc1pIU2tLZnZpVXhTb1lXM0ZhL3B5aWkyeXI1VlMzSGZyKzQxRTEvaVc5cVJtUDN3eUNBUwpMRXM5WTBaTmpqTlBIcWFzS25IR3hyZGZGN0x0ZDhEU1paY3Jsak5NVUJudmhscXNoMUpTQzNWYTV6YWUrOURCbDAvMThPCmtiSkxIZGhIM3orM1ZjaFRicFNYZ0ZkdUtVUWJJZ0s3bytiZDBDalZBQUFGbUVOMGtLRkRkSkNoQUFBQUIzTnphQzF5YzIKRUFBQUdCQUxJTjV4bTN5YmZZT2p1YmVSNFpOd1pBUHcyOGxoTlQxamxTZ2xKWVRIOGtlVmhvRzBBbU5OKzJ6UitUYThmRApwZXF6S1BsWmNJQXdINlB6RGVEdXdydTlKaWxFZDV6ZW1kNGJsS3RHMXM1ZXdPMklWd0FjaGplMVdOVXBsUTM0UzhnR2p0CkwvY2VhZERBaDEyTkd4VW1IUWxYLzdFbGJxeTAySTZMeENyZEZta1pNS1kxTkw0Y2JTbCtpeFdXSHA1OTBockp3eGZ0N3MKOUUyRnpjanVUSnJFQU5WV1l2L2VER01RWmRPbnVOYVNSeHRnZVNjZVVhNXQrdzJTdUhJUUphV2ZqV1NXa2E2Vk9XQ0YzaApOYTFiREdFQmh3ZzRuR2kvMGFhdXA4UVFLaFZlMkNiOHkvRzY1dGxzQkluMHh3dzRkZEhkTGdOZjFaZnhaYUFtc29MMmxaCmlicnpqMnRMR1IwcENuNzRsTVVxR0Z0eFd2NmNvb3RzcStWVXR4MzYvdU5STmY0bHZha1pqOThNZ2dFaXhMUFdOR1RZNHoKVHg2bXJDcHh4c2EzWHhleTdYZkEwbVdYSzVZelRGQVo3NFphcklkU1VndDFXdWMybnZ2UXdaZFA5ZkRwR3lTeDNZUjk4Lwp0MVhJVTI2VWw0QlhiaWxFR3lJQ3U2UG0zZEFvMVFBQUFBTUJBQUVBQUFHQUM1OEExM1YwSkR4bjRwWTlhUTQrd0k1R3YwClFHTElsRExtSERwcEc0ODhSdGxNR291UDYxWXBPVHRFSk5pQ1V0ZEtjbHRHUHNHenNUaEVKeEdiT2pxMEt5RlZmd3ZFdVkKRWRQTmdvSDJDUDZpQzI3T1g0Vm52NFk3SDhzemFBMFlaSEZaekRlR3dpL21XNUtyZmRZeERtTE1NSHFkTEx0QzNTZzQwOAo3QXBGaVVNRVlVTmxra2RETUZzMWJkN1ZncHFBMjlBOE1aazMyMk1wZ2FMQW1IbjVpaTJ2Umsza0VxZGFNWjdrbWdYMXJUCjZzWVl2NG1lVGFydWRqNlRyTUxWRjZWSHhLdlF5WnpyT3pTS3Y4THp2dC9sdTBiSnF4c3dNNG56RFdjWTJEdnNzUWM2VUIKR2M2YzBoNDZUT1BUNzl3TlprUTBXamlYNlVuQ3RGSEM2ZWFFQVdzWHVCdFFBc29BakMxTVRtYlNwS2NRa25QWWYvTVhYagpTRm9oOEMrcnpBVWd6VnA4d1dFWTU3ODZwSTdBd3hCUDhSVWp2RjVxUFRKQWtiVXJJVXd4Q1pxMTE4eHZEUlhqS1VCUHZaCkZkWlJleERMRnRONmtpY0ZoaVVNRWJ5UTM4d05OY3VMb2d5L3dXdUtIUElQQ1NrR05OazNJam9aUkpodVZETDJyNUFBQUEKd0dLNHlzditRRDFWQTZDMWxGVDJwcUxPMkh0eEQ0c1dmWkl2Vjd2YzQvQ2Z0RFgxUlZTUkNYYVFSU01EMXJFK2JtTlJLYwo1Z09zMTFvY2ZyT2RVeUZTTWt3YUFQNUZuV1pPWjNXUUx5cTRXZ2RDWU15MG8wS3VYZGhHSmRtVmhxNXRRN0VHcGIzYTVNCitZMDJMNzFIWnVWQlM5N1c3OVQ2UndOd0FIbVd1SHZVaGJMcDU5SEZod2xLbU9jL2ZQcEloWXpUblhNY2tvelU0azgzaHgKRkNrNGpNYWlBTkF4aTNJK1hwR3JNajdRckpsMVJlSzRNMHMwKzB4NFN6dE9ibG93QUFBTUVBM09meFVoR1FTUkJIZFl4TgpqaVg1NHhqMG5vempIdk15YWRYWWNTNVFoZDNDUnJpUXVXc2J3QXdnbisycWFQNFBrN0x2ZStvS01MK1V6ZDN2MllzZVJiCm9hcVdmdkxlMU52YUI2eXlSM2RvNG40TmV1RENma056RDZ2dmdCNnhGbEdybldabmdLeEN1NDF1V2JONDZFczlUQ1VrbGYKTG40aTU3ZU52ZjRoWi9oUXNwdDZQQU9QQVRBV3JvcDdQakpWZmY3b09tczB2NkdJNlA3anFtRkZHSndmVWFSbEttRkFGSwpkNFVLcEZhV1NLV3ZEa0pzaWk0QWtxU1ZDbndVSlpBQUFBd1FET1Z6ZTZZdmExTVBJcmQwcGVicDRlaGgvS01oZWRBMEsvCnlCcjBMNVlHZ1hwTzVsdnhidGZhTUZnQUwwWVBrL3Fvc0tJODVLZ2JwNjNoWHlUSDRoRlhiQ3FhRGZJN2tXcTBTQ0J6Y1MKSFRwcUdMRHVJNkRuQVJteTZMWmMxdkJrVDlvSTVTSkM4S0dxOVdFVTF6bU5STUlTQWRoS09YRlhTZE0vWFEyN2FiclU2VwpLZ2taR2x4dDlZTHdYT09LWUthamJ1VTAwRkZqelFwK2labUNaRWY0a2ZxOHpFNUF2VUhPOWVobnJCbnFWVko5SDF4UW5NCittUUlybmRaK1lzdDBBQUFBZGNEaDBaWE4wTFhSb2NtOTNZWGRoZVMxT1QxUXRRUzFUUlVOU1JWUUJBZ01FQlFZPQotLS0tLUVORCBPUEVOU1NIIFBSSVZBVEUgS0VZLS0tLS0K",
+    "FIXTURE_B64:p8test-throwaway-rsa.pub": "c3NoLXJzYSBBQUFBQjNOemFDMXljMkVBQUFBREFRQUJBQUFCZ1FDeURlY1p0OG0zMkRvN20za2VHVGNHUUQ4TnZKWVRVOVk1VW9KU1dFeC9KSGxZYUJ0QUpqVGZ0czBmazJ2SHc2WHFzeWo1V1hDQU1CK2o4dzNnN3NLN3ZTWXBSSGVjM3BuZUc1U3JSdGJPWHNEdGlGY0FISVkzdFZqVktaVU4rRXZJQm83Uy8zSG1uUXdJZGRqUnNWSmgwSlYvK3hKVzZzdE5pT2k4UXEzUlpwR1RDbU5UUytIRzBwZm9zVmxoNmVmZElheWNNWDdlN1BSTmhjM0k3a3lheEFEVlZtTC8zZ3hqRUdYVHA3aldra2NiWUhrbkhsR3ViZnNOa3JoeUVDV2xuNDFrbHBHdWxUbGdoZDRUV3RXd3hoQVljSU9KeG92OUdtcnFmRUVDb1ZYdGdtL012eHV1YlpiQVNKOU1jTU9IWFIzUzREWDlXWDhXV2dKcktDOXBXWW02ODQ5clN4a2RLUXArK0pURktoaGJjVnIrbktLTGJLdmxWTGNkK3Y3alVUWCtKYjJwR1kvZkRJSUJJc1N6MWpSazJPTTA4ZXBxd3FjY2JHdDE4WHN1MTN3TkpsbHl1V00weFFHZStHV3F5SFVsSUxkVnJuTnA3NzBNR1hUL1h3NlJza3NkMkVmZlA3ZFZ5Rk51bEplQVYyNHBSQnNpQXJ1ajV0M1FLTlU9IHA4dGVzdC10aHJvd2F3YXktTk9ULUEtU0VDUkVUCg==",
+    "FIXTURE_B64:p8test-throwaway-wrapped-passphrase": "OgLD7cOD4lefVTA0YzMxOTM5OWFhNzA3Y2LnKercRt+UGWJfPQaw9+xVCYg47pOXzfS23L0ATBC+qA==",
+    "PARAM:root-pw": "p8test-not-a-secret",
+    "PARAM:rw-user": "p8test_mrw",
+    "PARAM:rw-hash": "OGYbF+h8mJEwzDI6L74mIFal86jtq0ccegNcGOSE5X8",
+    "PARAM:ro-user": "p8test_mro",
+    "PARAM:ro-hash": "aXZ2DWQOziw+rC6iy4beN7N22PQ+pAoMoyTuVdEd76M",
+    "PARAM:customize-syslog-mode": "true"
+   },
+   "manifest_sha256": "6ad18a8b462bc0389b1d7d1b73c1f102579f22bff84a03a7eeb83a80e5222b6c"
+  }
+ },
+ "manifest_sha256": "fc5df068deb13abcb8830a470dd46a5ab5b886897d08a03dfb9c939d3edf6e54",
+ "outcomes": [
+  {
+   "outcome": "MariaDB runs with the class's TLS files, required secure transport, the ed25519 plugin and a bind on every address",
+   "checks": [
+    "mariadb-server-installed-and-running",
+    "server-runs-the-override-options",
+    "ed25519-plugin-active",
+    "insecure-transport-refused"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "root is local only and no anonymous user remains",
+   "checks": [
+    "root-is-local-only-and-no-anonymous-user"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "the class generates the server certificate from Hiera's subject data and deploys key, certificate and CA",
+   "checks": [
+    "server-key-matches-certificate",
+    "certificate-subject-from-hiera",
+    "certificate-files-owner-and-mode"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "the log directory has the class's owner and mode",
+   "checks": [
+    "log-directory-attributes"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "the rw and ro users exist for any host with ed25519 and required TLS; they log in over TLS, rw with every privilege, ro read-only (it reads tables and view definitions and cannot write); each may pass its own privileges on (GRANT OPTION)",
+   "checks": [
+    "the-users-are-ed25519-and-require-tls",
+    "the-users-log-in-with-their-grants",
+    "the-grants-take-effect"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "another host logs in over the network with TLS, and without TLS is refused",
+   "checks": [
+    "another-host-logs-in-over-tls"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "on Ubuntu 18.04 the client package for ed25519 logins is libmariadbclient18 (every other release takes libmariadb3, shown in effect by the-users-log-in-with-their-grants)",
+   "uncovered": {
+    "why": "no lab node runs Ubuntu 18.04; the planned kind ubuntu1804 is an inventory entry, not built (HQ 2026-12-12 ruling 5)",
+    "lifted_by": "ubuntu1804",
+    "evidence": "nodes.yml: ubuntu1804 has status planned and no baseline snapshot"
+   }
+  },
+  {
+   "outcome": "the class initialises the data directory /var/lib/mysql only when it holds no database (no subdirectory but lost+found), and the server then serves from it; a database already there is left as it is",
+   "checks": [
+    "the-data-directory-is-initialised-and-served",
+    "an-existing-database-is-left-intact"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "a data directory moved by custom_mysqld_configs (its datadir option) is the one the class initialises when it holds no database, and the server then serves from it",
+   "checks": [
+    "a-moved-data-directory-is-initialised-and-served"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "other custom mysqld or mariadb options, certificates not generated, a single user or none",
+   "uncovered": {
+    "why": "parameter variants no production node uses (the fixture: generated certificates, both users, no custom options; the datadir variant sets custom_mysqld_configs to move the data directory only)",
+    "accepted_gap": [
+     "custom_mysqld_configs",
+     "custom_mariadb_configs",
+     "generate_certificates",
+     "ro_user",
+     "rw_user"
+    ],
+    "evidence": "{SITE:fleet-usage} (2026-11-23): no production node statement sets custom_mysqld_configs, custom_mariadb_configs, generate_certificates, ro_user, rw_user, and no class of the repository sets them on mariadb_server"
+   }
+  }
+ ],
+ "duration_s": 447.4
+}
