@@ -100,6 +100,8 @@ def cmd_facts(argv: list[str]) -> int:
     for k in ("hostname", "fqdn", "domain", "ip", "ip6"):
         names.add(str(net.get(k) or ""))
     (Path(outdir) / "names.json").write_text(json.dumps(sorted(n for n in names if n)))
+    # the machine's fact names (all sets), for classifying an undefined variable without naming it (pass 11)
+    (Path(outdir) / "factnames.json").write_text(json.dumps(sorted(set(values) | set(fact_sets(legacy, lab, values)["openvox8"]))))
     fam = (values.get("os") or {}).get("family") or values.get("osfamily") or "unknown"
     print(fam if re.fullmatch(r"[A-Za-z]+", str(fam)) else "unknown")
     return 0
@@ -180,7 +182,10 @@ def classify(msg: str, pub: dict) -> dict:
     if m:
         name = m.group(1)
         what = ("a Hashman user variable" if HASHMAN.search(name)
-                else name if name in variables else "a site variable")
+                else name if name in variables
+                else "a site variable assigned in common.pp" if name in set(pub.get("common_vars", []))
+                else "a fact name (legacy or absent in this set)" if name in set(pub.get("fact_names", []))
+                else "a site variable assigned nowhere in the copied code")
         return {"kind": "undefined variable", "what": what, "where": loc}
     m = re.search(r"(?:has no parameter named|no parameter named|Invalid parameter:?) '?(\w+)", msg)
     if m:
@@ -286,6 +291,8 @@ def cmd_one(argv: list[str]) -> int:
     label, set_name, rc, out_p, err_p, pub_p, names_p = argv
     pub = json.loads(Path(pub_p).read_text())
     pub["names"] = json.loads(Path(names_p).read_text()) if Path(names_p).exists() else []
+    fn = Path(names_p).with_name("factnames.json")
+    pub["fact_names"] = json.loads(fn.read_text()) if fn.exists() else []
     out = Path(out_p).read_text(errors="replace") if Path(out_p).exists() else ""
     err = Path(err_p).read_text(errors="replace") if Path(err_p).exists() else ""
     n, cls = classes_of(out) if rc == "0" else (None, [])

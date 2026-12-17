@@ -320,6 +320,8 @@ cp "$W/plain.json" "$W/lab.json"
 find /opt/puppetlabs/puppet/lib/ruby/vendor_ruby/puppet -name '*.rb' -print0 | xargs -0 grep -ohE '[A-Za-z]{2,}' | sort -u > "$W/vocab.txt"
 python3 "$W/filter.py" prep "$F/bundle/modules.txt" "$W/vars.txt" "$W/vocab.txt" "$W/public.json" "$W/missing.txt" \
   /etc/puppetlabs/code/environments/production/modules "$E/modules"
+# common.pp's variable names, for classifying an undefined variable without naming it (pass 11)
+python3 -c 'import json, re, sys; p = json.load(open(sys.argv[1])); p["common_vars"] = re.findall(r"^\s*\$(\w+)\s*=", open(sys.argv[2]).read(), re.M); json.dump(p, open(sys.argv[1], "w"))' "$W/public.json" "$E/manifests/common.pp"
 total="$(wc -l < "$F/bundle/labels.tsv")"; n=0; nofacts=0
 start=$(date +%s)
 : > "$W/results.jsonl"; : > "$W/families"

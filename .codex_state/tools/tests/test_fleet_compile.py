@@ -65,7 +65,8 @@ def test_variables_are_named_only_when_public_module_code_reads_them(tmp_path):
     err = "".join(f"Error: Evaluation Error: Unknown variable: '::{v}'. (file: {E}/manifests/adam/x.pp, line: {i}, column: 1)"
                   f" on node {CERT}\n" for i, v in enumerate(["p8testuser_pwd_hash", "localdir", "p8test_site_var"], 1))
     raw, rec = one(tmp_path, err)
-    assert [c["what"] for c in rec["causes"]] == ["a Hashman user variable", "localdir", "a site variable"]
+    assert [c["what"] for c in rec["causes"]] == ["a Hashman user variable", "localdir",
+                                                   "a site variable assigned nowhere in the copied code"]
     assert "p8testuser" not in raw and "p8test_site_var" not in raw
 
 
@@ -351,3 +352,21 @@ def test_a_modules_main_class_gets_no_stand_in(tmp_path):
     assert r.returncode == 0, r.stderr
     stand = env_members(remote)["manifests/zz_p8fleet_standins.pp"]
     assert "class gitlab" not in stand and "class firewall" not in stand
+
+
+def test_an_undefined_variable_is_classified_without_its_name(tmp_path):
+    p, n = public(tmp_path)
+    pub = json.loads(p.read_text())
+    pub["common_vars"] = ["p8test_common_var"]
+    p.write_text(json.dumps(pub))
+    (tmp_path / "factnames.json").write_text(json.dumps(["p8test_fact"]))
+    err = "".join(f"Error: Evaluation Error: Unknown variable: '{v}'. (file: {E}/manifests/adam/x.pp, line: {i}) on node {CERT}\n"
+                  for i, v in enumerate(["p8test_common_var", "p8test_fact", "p8test_orphan"], 1))
+    (tmp_path / "err").write_text(err)
+    (tmp_path / "out").write_text("")
+    r = filt("one", "m056", "exported", 1, tmp_path / "out", tmp_path / "err", p, n)
+    rec = json.loads(r.stdout)
+    assert [c["what"] for c in rec["causes"]] == ["a site variable assigned in common.pp",
+                                                   "a fact name (legacy or absent in this set)",
+                                                   "a site variable assigned nowhere in the copied code"]
+    assert "p8test_common_var" not in r.stdout and "p8test_orphan" not in r.stdout
