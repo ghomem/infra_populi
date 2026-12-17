@@ -46,6 +46,19 @@ outcomes:
   - custom-the-retention-script-keeps-to-the-custom-days
   - custom-retention-values-and-cron
   - custom-remote-message-lands-under-the-root
+- outcome: when asked (manage_firewall, HQ 2026-12-15 (5) item 8), the listener's port is opened to the clients; by default
+    the class opens nothing
+  from: manifests/rsyslog_server.pp:5-16
+  checks:
+  - by-default-no-firewall-rule-and-no-apparmor-exception
+  - firewall-the-listener-port-is-opened
+- outcome: when asked (manage_apparmor, HQ 2026-12-15 (5) item 8), a log root outside /var/log gets rsyslog's AppArmor
+    exception and messages land there; by default the class declares none
+  from: manifests/rsyslog_apparmor_exception.pp:1-13
+  checks:
+  - by-default-no-firewall-rule-and-no-apparmor-exception
+  - apparmor-the-exception-names-the-log-root
+  - apparmor-remote-message-lands-under-the-root
 - outcome: another session limit or connection-close notices (max_sessions, notify_on_connection_close)
   from: manifests/rsyslog_server.pp:14-15
   uncovered:
@@ -424,7 +437,80 @@ checks:
     rc: 0
     stdout: \A1\n\Z
   variant: custom
+- id: by-default-no-firewall-rule-and-no-apparmor-exception
+  control: invariant
+  what: with manage_firewall and manage_apparmor at their defaults (false) the class adds no INPUT rule for the listener's
+    port and no line to rsyslog's AppArmor exception (HQ 2026-12-15 (5) item 8, both opt-in)
+  why_invariant: the clean node has neither, and with the defaults the class must leave it so (the baseline declared
+    neither; the options are off by default)
+  derived_from:
+  - path: manifests/rsyslog_server.pp
+    lines: '6'
+    text: Integer $port                       = 6514,
+  - path: manifests/rsyslog_apparmor_exception.pp
+    lines: '11'
+    text: content => "${logs_dir}/ rw,\n${logs_dir}/** rwk,\n",
+  probe: |
+    iptables -S INPUT | p8_count -- '--dport 6514 '
+    grep -cs '/' /etc/apparmor.d/local/usr.sbin.rsyslogd || true
+  expect:
+    rc: 0
+    stdout: \A0\n0\n\Z
+- id: firewall-the-listener-port-is-opened
+  variant: firewall
+  control: negative
+  what: with manage_firewall true, INPUT accepts new TCP connections to the listener's port 6514 under the rule title the
+    page used to have operators write by hand (201 accept rsyslog)
+  derived_from:
+  - path: manifests/rsyslog_server.pp
+    lines: '6'
+    text: Integer $port                       = 6514,
+  probe: |
+    iptables -S INPUT | grep -- '--dport 6514 ' | grep -c -- '-j ACCEPT'
+    iptables -S INPUT | grep -- '--dport 6514 ' | grep -c '201 accept rsyslog'
+  expect:
+    rc: 0
+    stdout: \A1\n1\n\Z
+- id: apparmor-the-exception-names-the-log-root
+  variant: apparmor
+  control: negative
+  what: with log_root /srv/p8test-logs and manage_apparmor true, rsyslog's AppArmor local exception allows that root (the
+    rules rsyslog_apparmor_exception writes) and the loaded rsyslogd profile is reloaded with it
+  derived_from:
+  - path: manifests/rsyslog_apparmor_exception.pp
+    lines: '11'
+    text: content => "${logs_dir}/ rw,\n${logs_dir}/** rwk,\n",
+  probe: |
+    cat /etc/apparmor.d/local/usr.sbin.rsyslogd
+  expect:
+    rc: 0
+    stdout: \A/srv/p8test-logs/ rw,\n/srv/p8test-logs/\*\* rwk,\n\Z
+- id: apparmor-remote-message-lands-under-the-root
+  variant: apparmor
+  control: negative
+  what: a message sent over TLS to the listener lands under the log root outside /var/log, which rsyslogd may write only
+    with the exception
+  mutates: sends one syslog message over TLS to the listener on 127.0.0.1:6514
+  derived_from:
+  - path: templates/rsyslog/listener_simple.conf.epp
+    lines: 34-35
+    text: action(type="omfile" dynaFile="remote" createDirs="on")
+  probe: |
+    c=$(basename /etc/rsyslog.d/tls/*.key .key)
+    { printf '<14>Nov 16 19:00:00 p8testremote p8test: p8test-apparmor-marker\n'; sleep 2; } | timeout 15 openssl s_client -quiet -connect 127.0.0.1:6514 -CAfile /etc/rsyslog.d/tls/ca.pem -cert "/etc/rsyslog.d/tls/$c.pem" -key "/etc/rsyslog.d/tls/$c.key" >/dev/null 2>&1; sleep 2
+  effect: |
+    grep -c 'p8test-apparmor-marker' /srv/p8test-logs/hosts/p8testremote/p8test.log
+  expect:
+    rc: 0
+    stdout: \A1\n\Z
 variants:
+- name: firewall
+  params: firewall
+  why: 'manage_firewall true (HQ 2026-12-15 (5) item 8, opt-in): the class opens the listener''s port itself'
+- name: apparmor
+  params: apparmor
+  why: 'a log root outside /var/log with manage_apparmor true (HQ 2026-12-15 (5) item 8, opt-in), production''s case of a
+    log volume under /mnt, which needs rsyslog''s AppArmor exception'
 - name: custom
   params: custom
   why: 'other port, log root, active and retention periods and rotation and retention times, which production sets (fleet_variant_usage.md:
