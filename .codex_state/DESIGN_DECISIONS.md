@@ -4185,3 +4185,40 @@ Salatiel took P8NODE_BASELINE_GREEN_v7 (UUID 3c2295a5-ff0e-4884-90a9-1e26a84fc81
   installer-built node signed, a clean first run), repeated until one clean pass; rsyslog_server's two opt-in parameters
   (off by default) and util/rsyslog-check.sh with its page draft.
 - **Item 9:** wiki pages stay local. Stop for HQ with the compile results, the rehearsal's passes and defects, the drafts.
+
+## 2026-12-17 — HQ 2026-12-15 (5): what was done, and the decisions it took
+- **The fleet compile (item 2):** five passes, each installing the bundle, compiling 82 machines under three fact sets on
+  the master alone and removing everything (checked every time). Passes 1-4 fixed the run itself, not the fleet: the
+  filter's "other" now shows a message's shape in Puppet's own words (a vocabulary from Puppet's source), continuation
+  lines join their error, a scrubbed common.pp value keeps its structure and keys, the passwd-layer stand-ins take the
+  parameter names passed to them, and a file meaningful_puppet's code reads but its repository lacks gets an empty
+  stand-in. Pass 5: 28 of 82 compile, the same labels under all three fact sets. Results:
+  diagnosis/fleet_compile_2026-12-15.md (labels only).
+- **Decision: common.pp is part of the compile environment, scrubbed.** It holds 40 of the 41 site variables the node
+  files read. The plan's "existing filter" leaves top-level files out; without it every machine would fail on undefined
+  variables. Its 4 secret-looking values are replaced leaf by leaf (the export's rule), on the lab master only for the
+  run's length.
+- **lab_power.sh up --master-only:** HQ asked for the master only; `up` also starts the apt cache and reverts the node.
+- **Item 3:** prod_compile_export.sh hands the directories it creates to the caller.
+- **Item 4, local change #49:** the preferred form (`links => follow`) did not pass: Puppet 8 replaces a link with a file
+  even with links => follow (measured). The fallback HQ named: on Ubuntu 24.04 and later the setting goes to
+  /etc/locale.conf and /etc/default/locale is systemd's link. Cutover row 24.
+- **Item 5, local change #50:** passed in the first round.
+- **os_branches.py:** an exec's `unless =>` is not a branch; `<OS test> and <parameter test>` is decided by its OS terms
+  (the parameter term is the fixture's, judged by the reviewer), and an earlier arm's reduced condition makes a later
+  arm undecided. Found by mariadb_server's 26.04 review, which could not record a verdict.
+- **Item 8, the master installer:** drafted by a subagent from the proposal, then rehearsed by fresh agents.
+  - Decision (the draft's, kept): Forge modules go to /etc/puppetlabs/code/modules, apart from the infra_populi
+    checkout, so r10k never purges the module (the lab's layout lets it). r10k pinned 5.0.3.
+  - Pass 1 found: apt-daily restarted every few seconds on 26.04 by apt's udev rule (a VM's virtual battery), so three
+    runs failed on apt's lock; both installers now mask the jobs (--runtime) for their whole run. Also: every Error:
+    line shown; rust-coreutils' install cannot copy /dev/stdin over an existing file; the node installer keeps a
+    pending request on a rerun.
+  - Pass 2: the master built on its first run; minor page gaps, and the CA's names lacked puppet.DOMAIN.
+- **rsyslog_server's opt-in parameters:** class_rulings.txt; plan required_external firewall. The apparmor variant
+  showed that rsyslog (user syslog) cannot create a log root in root's directory: the page names that operator step,
+  and node fixture p8test_log_root_dir stands for it.
+- **The stop:** rsyslog_server's Phase 1 review FAILed: the rubric has no form for an HQ-ruled interface addition
+  (escalations/rsyslog_server.ruled-interface-addition.md). Under batch-12 ruling 5 the leg stops for HQ; rehearsal pass
+  3, 11 of the item 7 re-runs, rsyslog_server's Phase 3 reviews and the check script's lab measurement are not done.
+  Report: escalations/hq-2026-12-15-5-leg2-report.md.

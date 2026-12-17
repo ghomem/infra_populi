@@ -2,7 +2,10 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-197 entries; 6 marked superseded (in whole or part); newest first.
+198 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-17 — HQ 2026-12-15 (5): what was done, and the decisions it took
+- (no numbered/Rule/Decision lines; read the entry)
 
 ## 2026-12-15 — HQ 2026-12-15 (5): rulings on the leg-1 report, and leg 2
 - (no numbered/Rule/Decision lines; read the entry)
