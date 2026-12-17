@@ -1,0 +1,27 @@
+# DRAFT site Puppetfile (HQ 2026-12-17 ruling 5): the Forge modules the production site's own code (its node statements
+# and meaningful_puppet) uses beyond infra_populi's verified set (the repository-root Puppetfile), each at a version for
+# OpenVox 8. Not part of the public module: it moves to the site's repository at the cutover. Installed only into the
+# fleet compile's environment (fleet_compile.sh), never into the lab's production environment.
+#
+# Chosen 2026-12-17 under the module rules: the newest release whose metadata declares Puppet/OpenVox 8, with every
+# dependency inside the versions infra_populi already pins (stdlib 9.7.0, concat 9.1.0, systemd 8.2.0, apt 11.3.2).
+# Production's versions (the bundle's module list) are noted; usage is counted from the node files by the existing filter
+# and from meaningful_puppet's manifests (names only).
+forge 'https://forge.puppet.com'
+
+# production 6.10.2; 15 node statements and meaningful_puppet's postgresql_server.pp. Puppet >= 8.0.0 < 10.0.0;
+# deps stdlib >= 9.0.0, apt >= 9.2.0, puppet/systemd >= 4.0.1, concat >= 4.1.0 (all < their next majors)
+mod 'puppetlabs-postgresql', '10.9.0'
+
+# production 3.2.1; meaningful_puppet's md_simple_app.pp and 1 node statement. Puppet >= 8.0.0 < 10.0.0; no deps
+mod 'puppetlabs-vcsrepo', '8.0.0'
+
+# production 9.0.0; 1 node statement. OpenVox >= 8.19.0 < 9.0.0; deps stdlib >= 4.13.1, apt >= 9.2.0
+mod 'puppet-gitlab', '11.1.0'
+
+# Not listed:
+# - npwalker-recursive_file_permissions (production 0.6.2; 2 node statements): its only release, 0.6.2 (2021), declares
+#   Puppet >= 4.6.0 < 8.0.0. Under the module rules (hazard 1) it is not installed hopefully: those node statements need
+#   another way (a file resource with recurse, or a maintained module) before the cutover.
+# - archive, boolean, certregen, posix_acl, powershell, pwshlib, rabbitmq, reboot, translate: production has them, and
+#   neither the node files nor meaningful_puppet uses them by name (dependencies of production's Puppet 5 module set).

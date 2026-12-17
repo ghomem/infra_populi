@@ -52,12 +52,13 @@ def test_a_failed_compile_keeps_whitelisted_fields_only_and_never_a_name_value_o
            f"Error: Could not find class ::p8test_site::thing for {CERT} (file: {E}/manifests/operations/{CERT}.pp,"
            f" line: 3, column: 3) on node {CERT}\n")
     raw, rec = one(tmp_path, err)
-    for leak in (CERT, "p8test-node7", "192.0.2.77", "p8test-secret-value", "p8test_site", "operations", "cannot reach"):
+    for leak in (CERT, "p8test-node7", "192.0.2.77", "p8test-secret-value", "operations", "cannot reach"):
         assert leak not in raw
     assert rec["compiled"] is False and rec["label"] == "m007"
     assert {"kind": "fail() or function error", "what": "infra_populi",
             "where": "infra_populi/manifests/rsyslog_base.pp:47"} in rec["causes"]
-    assert {"kind": "unknown class", "what": "a class of no known module", "where": "node file:3"} in rec["causes"]
+    # HQ 2026-12-17 ruling 5: identifiers are printed, values are not
+    assert {"kind": "unknown class", "what": "p8test_site::thing", "where": "node file:3"} in rec["causes"]
 
 
 def test_variables_are_named_only_when_public_module_code_reads_them(tmp_path):
@@ -99,7 +100,7 @@ def test_continuation_lines_join_their_error_and_the_call_wrapper_goes(tmp_path)
     err = (f"Error: Could not call 'compile' on 'catalog': Evaluation Error: Error while evaluating a Resource Statement,"
            f" Class[P8test_site]:\n  parameter 'p8test' expects a value of type Undef or String, got Integer on node {CERT}\n")
     raw, rec = one(tmp_path, err)
-    assert rec["causes"] == [{"kind": "parameter type mismatch", "what": "a class of no known module p8test", "where": "-"}]
+    assert rec["causes"] == [{"kind": "parameter type mismatch", "what": "p8test_site p8test", "where": "-"}]
     err = f"Error: Could not call 'compile' on 'catalog': Evaluation Error: p8test odd:\n  Undef Value at p8testhost on node {CERT}\n"
     raw, rec = one(tmp_path, err)
     assert rec["causes"] == [{"kind": "other", "where": "-", "what": "Evaluation Error : … : Undef Value at …"}]
@@ -203,8 +204,8 @@ def git_repo(path, files):
         subprocess.run(["git", "-C", str(path), *cmd], check=True, env=env, capture_output=True)
 
 
-def build(tmp_path):
-    git_repo(tmp_path / "nodes", {
+def build(tmp_path, extra=None):
+    git_repo(tmp_path / "nodes", {**(extra or {}),
         "common.pp": "$p8test_site = 'p8test-keep'\n$p8test_admin_password = [\n  'p8test-secret-1',\n  'p8test-secret-2',\n]\n"
                      "$p8test_port = 22\n$p8test_host_keys = {\n  'p8test-a' => 'p8test-secret-3',\n  'p8test-b' => ['p8test-secret-4', {'x' => 1}],\n}\n",
         "operations/p8test-node1.pp": "node 'p8test-node1.example.invalid' {\n  include passwd_common\n"
@@ -246,7 +247,9 @@ def test_the_environment_holds_the_filtered_converted_node_files_and_stand_ins(t
     stand = m["manifests/zz_p8fleet_standins.pp"]
     assert "class passwd_common () {}" in stand
     assert "class passwd_p8test ($p8test_more = undef, $p8test_sudoers = undef) {}" in stand and "$p8testuser_pwd_hash = 'p8-placeholder'" in stand
-    assert "modulepath = modules:/etc/puppetlabs/code/environments/production/modules" in m["environment.conf"]
+    assert "modulepath = modules:site-modules:/etc/puppetlabs/code/environments/production/modules" in m["environment.conf"]
+    # HQ 2026-12-17 ruling 5: the draft site Puppetfile, installed by r10k into this environment only
+    assert "mod 'puppetlabs-postgresql'" in m["site_Puppetfile"]
 
 
 def test_common_pp_secret_looking_values_are_placeholders_of_their_shape(tmp_path):
@@ -265,6 +268,20 @@ def test_the_laptop_side_prints_counts_only(tmp_path):
            "1 Hashman variable(s), 1 meaningful_puppet file(s) its repository lacks (empty)" in r.stdout
     for leak in ("p8test-node1", "operations", "p8testuser", "p8test-secret"):
         assert leak not in r.stdout + r.stderr
+
+
+def test_the_passwd_stand_in_gets_the_required_users_on_the_master_unprinted(tmp_path):
+    _, remote = build(tmp_path)
+    text = remote.read_text()
+    assert "r10k puppetfile install --puppetfile \"$E/site_Puppetfile\" --moduledir \"$E/site-modules\"" in text
+    assert "user(s) the node files require, declared (names not printed)" in text
+
+
+def test_a_node_files_firewall_action_is_converted_before_sending(tmp_path):
+    r, remote = build(tmp_path, extra={"operations/p8test-fw.pp": "node 'p8test-fw' {\n  firewall { '100 p8test':"
+                                       " proto => 'tcp', dport => 22, action => 'accept' }\n}\n"})
+    assert r.returncode == 0, r.stderr
+    assert "jump => 'accept'" in env_members(remote)["manifests/operations/p8test-fw.pp"]
 
 
 def test_the_remote_script_passes_the_detach_guard_and_always_removes_the_data(tmp_path):

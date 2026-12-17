@@ -122,8 +122,9 @@ def where(msg: str) -> str:
 
 
 def public_class(name: str, modules: set[str]) -> str:
-    n = name.strip(":").lower()
-    return n if n.split("::")[0] in modules else "a class of no known module"
+    """A class, type or function name as an identifier. HQ 2026-12-17 ruling 5: the filter may print identifiers
+    (class, type, module and parameter names); values stay hidden, and so do variable names (Hashman's carry users')."""
+    return name.strip(":").lower()
 
 
 CLOSING = re.compile(r"Try 'puppet help|Failed to compile catalog for node|Could not (?:compile|retrieve) catalog")
@@ -145,7 +146,7 @@ def shape(msg: str, pub: dict) -> str:
         if tok == "<value>" or re.fullmatch(r"[,.:;()\[\]{}=>$-]", tok):
             out.append(tok)
         elif "::" in tok:
-            out.append(tok.lower() if tok.strip(":").lower().split("::")[0] in modules else "…")
+            out.append(tok.lower())
         elif tok.isdigit():
             out.append("<n>")
         elif re.fullmatch(r"[A-Za-z]+", tok) and tok.lower() in vocab:
@@ -172,8 +173,7 @@ def classify(msg: str, pub: dict) -> dict:
     m = re.search(r"Unknown function:? '?(" + IDENT + ")", msg)
     if m:
         name = m.group(1).lower()
-        return {"kind": "unknown function", "what": name if "::" not in name or name.split("::")[0] in modules
-                else "a function of no known module", "where": loc}
+        return {"kind": "unknown function", "what": name, "where": loc}
     m = re.search(r"Unknown variable:? '?\$?(?:::)?(" + IDENT + ")", msg)
     if m:
         name = m.group(1)

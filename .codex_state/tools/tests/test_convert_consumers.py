@@ -181,3 +181,37 @@ def test_quiet_prints_counts_only_never_a_line_a_value_or_a_name(tmp_path):
     assert "infra_populi::mariadb_server::rw_user" in (
         tmp_path / "data" / "nodes" / "p8test-host.example.invalid.yaml").read_text()
     assert run("check", str(tmp_path), "--quiet").stdout.startswith("CONVERSION CHECK PASS")
+
+
+# HQ 2026-12-17 ruling 5: the firewall type as the node files use it
+FW = """node 'p8test-node' {
+  firewall { '100 p8test web':
+    proto  => 'tcp',
+    dport  => [80, 443],
+    action => 'accept',
+  }
+  firewall { '101 p8test one': proto => 'tcp', dport => 22, source => '192.0.2.1', action => accept }
+  $action = 'keep'
+  notify { 'p8test': message => $action }
+  exec { 'p8test': command => '/bin/true', unless => '/bin/false' }
+}
+"""
+
+
+def test_firewall_action_becomes_jump_inside_firewall_bodies_only(tmp_path):
+    sys.path.insert(0, str(TOOLS))
+    import convert_consumers as cc
+    (tmp_path / "n.pp").write_text(FW)
+    assert len(cc.firewall_problems(tmp_path)) == 2
+    assert cc.firewall_convert(tmp_path, False) == 1
+    out = (tmp_path / "n.pp").read_text()
+    assert "    jump => 'accept'," in out and "source => '192.0.2.1', jump => accept }" in out
+    assert "$action = 'keep'" in out and "message => $action" in out
+    assert cc.firewall_problems(tmp_path) == []
+
+
+def test_check_fails_on_a_firewall_action_left(tmp_path):
+    (tmp_path / "n.pp").write_text(FW)
+    p = subprocess.run([sys.executable, str(TOOL), "check", str(tmp_path), "--quiet"], capture_output=True, text=True,
+                       env={**__import__("os").environ, "P8_MODULE_NAME": "infra_populi"})
+    assert p.returncode == 1 and "2 leftover(s)" in p.stdout

@@ -200,8 +200,11 @@ for d in "$env/manifests" "$env/modules/meaningful_puppet"; do
     exit 1
   fi
 done
+# HQ 2026-12-17 ruling 5: the site's own Forge modules (.codex_state/lab/site_Puppetfile.draft), installed by r10k into
+# this environment only (site-modules), never into the lab's production environment
+cp "${REPO}/.codex_state/lab/site_Puppetfile.draft" "$env/site_Puppetfile"
 cat > "$env/environment.conf" <<'EOF'
-modulepath = modules:/etc/puppetlabs/code/environments/production/modules:$basemodulepath
+modulepath = modules:site-modules:/etc/puppetlabs/code/environments/production/modules:$basemodulepath
 EOF
 
 remote="$work/remote.sh"
@@ -244,6 +247,35 @@ EOF
   echo 'P8_FILTER_EOF'
   cat <<'EOF'
 cp -a "$F/bundle/hiera/." "$E/"
+r10k puppetfile install --puppetfile "$E/site_Puppetfile" --moduledir "$E/site-modules" > "$W/r10k.log" 2>&1 ||
+  { echo "REFUSED: r10k could not install the site Puppetfile:"; tail -5 "$W/r10k.log"; exit 1; }
+echo "site modules (r10k, this environment only): $(ls "$E/site-modules" | wc -l) installed: $(ls "$E/site-modules" | paste -sd' ')"
+# HQ 2026-12-17 ruling 5: the users node files require (`User['<name>']`), declared in the passwd_common stand-in;
+# generated here, never printed (counts only)
+python3 - "$E/manifests" <<'P8_USERS_EOF'
+import re, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+names = set()
+for p in root.rglob("*.pp"):
+    if p.name == "zz_p8fleet_standins.pp":
+        continue
+    names |= set(re.findall(r"\bUser\[\s*['\"]([a-z_][a-z0-9_.-]*)['\"]\s*\]", p.read_text(errors="replace")))
+declared = set()
+for p in root.rglob("*.pp"):
+    declared |= set(re.findall(r"\buser\s*\{\s*['\"]([a-z_][a-z0-9_.-]*)['\"]\s*:", p.read_text(errors="replace")))
+need = sorted(names - declared)
+s = root / "zz_p8fleet_standins.pp"
+text = s.read_text()
+body = "\n".join(f"  user {{ '{n}': ensure => present }}" for n in need)
+new, k = re.subn(r"^class passwd_common \(([^)]*)\) \{\}$", lambda m: f"class passwd_common ({m.group(1)}) {{\n{body}\n}}", text, flags=re.M)
+if need and not k:
+    text += f"class passwd_common () {{\n{body}\n}}\n"
+else:
+    text = new
+s.write_text(text)
+print(f"passwd stand-in: {len(need)} user(s) the node files require, declared (names not printed)")
+P8_USERS_EOF
 /opt/puppetlabs/puppet/bin/ruby -ryaml -e '
   h = YAML.safe_load(File.read(ARGV[0])) || {}
   abort "REFUSED: the bundle hiera.yaml is not version 5" unless h["version"].to_i == 5

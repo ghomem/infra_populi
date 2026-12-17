@@ -20,8 +20,11 @@ fleet's repositories and the production master are converted by their owners at 
       without them cannot compile as the new class). An old-API declaration becomes `mariadb_server`, its Hiera keys
       move with it, and so do `Class[...]` references in the files that declared it. Only parameter names are printed.
   convert_consumers.py check <dir> [--quiet]
-      exit 1 and list every leftover of the old name (content and names) and every old-API `mysql_server` (or one
-      that sets parameters of both APIs); exit 0 when none is left.
+      exit 1 and list every leftover of the old name (content and names), every old-API `mysql_server` (or one
+      that sets parameters of both APIs) and every firewall `action` (the firewall rule below); exit 0 when none is
+      left.
+  The firewall rule (HQ 2026-12-17 ruling 5): `convert` also turns `action =>` into `jump =>` inside every
+  `firewall { ... }` body of a .pp file (puppetlabs-firewall 8 dropped `action`).
 
 <name> defaults to metadata.json's (module_name.py). Symlinks are not followed; binary files are left alone (and
 reported by `check` if their bytes name the module). Exit 0 done/clean, 1 leftovers, 2 usage.
@@ -235,6 +238,64 @@ def mysql_convert(root: Path, dry: bool) -> int:
     return changed
 
 
+# HQ 2026-12-17 ruling 5: the firewall type as the node files use it. puppetlabs-firewall 8 (the module's pin) dropped
+# `action` for `jump`; of the parameters the node files give firewall resources (proto, dport, action, source, chain;
+# counted by the existing filter, 2026-12-17), it is the only one renamed or dropped, and no dport value uses the old
+# `a-b` range form. Inside a `firewall { ... }` body, `action =>` becomes `jump =>` (values unchanged: the module's
+# own classes made the same translation). `check` reports a leftover.
+FIREWALL_BODY = re.compile(r"\bfirewall\s*\{")
+ACTION = re.compile(r"(?<![\w$])action(\s*=>)")
+
+
+def firewall_bodies(text: str):
+    """(start, end) of every `firewall { ... }` body."""
+    for m in FIREWALL_BODY.finditer(text):
+        depth, j = 1, m.end()
+        while j < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[j], 0)
+            j += 1
+        yield m.end(), j - 1
+
+
+def firewall_scan(root: Path) -> list[tuple[Path, int]]:
+    out = []
+    for path in walk(root):
+        if not path.is_file() or path.is_symlink() or path.suffix != ".pp":
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        for a, b in firewall_bodies(text):
+            for m in ACTION.finditer(text, a, b):
+                out.append((path, text.count("\n", 0, m.start()) + 1))
+    return out
+
+
+def firewall_problems(root: Path) -> list[str]:
+    return [f"{p.relative_to(root)}:{n}: firewall `action` (puppetlabs-firewall 8: `jump`)" for p, n in firewall_scan(root)]
+
+
+def firewall_convert(root: Path, dry: bool) -> int:
+    changed = 0
+    for path in sorted({p for p, _ in firewall_scan(root)}):
+        text = path.read_text(encoding="utf-8")
+        spans = list(firewall_bodies(text))
+        out, pos = [], 0
+        for a, b in spans:
+            out.append(text[pos:a])
+            out.append(ACTION.sub(r"jump\1", text[a:b]))
+            pos = b
+        out.append(text[pos:])
+        after = "".join(out)
+        if after != text:
+            changed += 1
+            say(f"{path.relative_to(root)}: firewall action -> jump")
+            if not dry:
+                path.write_text(after, encoding="utf-8")
+    return changed
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2 or argv[0] not in ("convert", "check") or not Path(argv[1]).is_dir():
         print(__doc__)
@@ -243,7 +304,7 @@ def main(argv: list[str]) -> int:
     global QUIET
     QUIET = "--quiet" in argv
     if argv[0] == "check":
-        found = leftovers(root) + mysql_problems(root)
+        found = leftovers(root) + mysql_problems(root) + firewall_problems(root)
         for line in found:
             say(line)
         print(f"CONVERSION CHECK {'FAIL' if found else 'PASS'}: {len(found)} leftover(s) under {root}")
@@ -255,8 +316,10 @@ def main(argv: list[str]) -> int:
     n = convert(root, new, "--dry-run" in argv)
     if "--dry-run" not in argv:
         n += mysql_convert(root, False)
+        n += firewall_convert(root, False)
     else:  # the rename was not written: report the MySQL rule on what the names would become
         n += sum(1 for d in mysql_scan(root)["decls"] if d["api"] == "old")
+        n += len({p for p, _ in firewall_scan(root)})
     print(f"{'would change' if '--dry-run' in argv else 'changed'} {n} file(s) or name(s) under {root}")
     return 0
 
