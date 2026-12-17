@@ -1,4 +1,8 @@
-# OPEN — rsyslog_server: the review has no form for an HQ-ruled interface addition (Phase 1 FAIL, run stopped)
+# RESOLVED (HQ 2026-12-17 ruling 1, the ruled addition) — rsyslog_server: the review has no form for an HQ-ruled interface addition (Phase 1 FAIL, run stopped)
+
+**Resolved 2026-12-17:** HQ ruled a third registry form, the ruled addition (stricter than option 1: it also asks for
+the catalog identical with the addition off, by digest compare, and a check of the addition on). rsyslog_server's two
+parameters are its first use: rules/ruled_additions.md #1; reviews PASS (Phase 1, Phase 3 on 24.04 and 26.04).
 
 **For HQ.** HQ 2026-12-15 (5) item 8 ruled two opt-in parameters for rsyslog_server (`manage_firewall`,
 `manage_apparmor`, both off by default). They are in place, recorded in `rules/class_rulings.txt` (their entry, line 18)
