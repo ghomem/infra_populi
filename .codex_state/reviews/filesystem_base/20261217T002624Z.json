@@ -1,0 +1,108 @@
+{
+ "schema": 1,
+ "class": "filesystem_base",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-17T00:26:24Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "7321286fa315",
+ "migrate_subject": "P8: migrate infra_populi::filesystem_base",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit 7321286fa315; 2 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "1 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/filesystem_base.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `filesystem_base Done [from: release-0.9.10; local changes: #49]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims none match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 7 catalog events; COVERAGE infra_populi::filesystem_base: 9 concrete resources (+0 defined-type instances)"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A :1-2: the two-line migration header (validated unchanged + local change #49; module dependencies none).",
+   "DIFF A :27-31 -> :30-50: exactly local change #49 and nothing more: under $facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['full'], '24.04') >= 0 the baseline's file content goes to file{'/etc/locale.conf'} with the baseline's source puppet:///modules/infra_populi/locale/locale, owner root, group root, mode '0644', and /etc/default/locale becomes ensure => link, target => '../locale.conf' (the link systemd's tmpfiles rule makes at boot, per the row); the else arm is the baseline resource with identical source/owner/group/mode (only indented one level for the nesting). Minimal for the row's failing checks the-locale-setting-holds-after-a-boot / the-first-agent-run-after-a-boot-changes-nothing: the row records that the unconditional links => follow form (DIFF B's replaced content) did not pass; no other class declares /etc/locale.conf or /etc/default/locale (git grep).",
+   "DIFF A :27-33: the added comment block explains local change #49; the upstream comment '# fix locale errors with ssh sessions' is kept; comments_preserved ok.",
+   "DIFF B (re-migration 7321286f): replaces the earlier migrated links => follow form (expected drift) with the release-conditioned form; DIFF A carries the whole claim.",
+   "Row 49 after evidence read: results/filesystem_base/20261216T001717Z-author (24.04) and platforms/ubuntu2604/results/filesystem_base/20261216T002704Z-author (26.04) are valid, ALL_PASS, manifest_sha256 6b33b708..., the three locale checks fail clean / pass applied. Note: the row's closing sentence 'No release condition: ...' is stale wording from round 1 and contradicts the row's own description of the release-conditioned form; records wording only, not the class."
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 24,
+  "removed": 5,
+  "non_comment_changes": 23,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: release-0.9.10 manifest validated unchanged, plus one local change (policy B; rules/local_changes.md #49): on Ubuntu 24.04 and later the locale setting goes to /etc/locale.conf, the target of systemd's link /etc/default/locale, so it survives the boot.",
+  "# Module dependencies: none (uses Puppet built-in file resources and lookup())."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 7,
+  "coverage": [
+   "COVERAGE infra_populi::filesystem_base: 9 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "total_s": 36.826,
+   "master_check_s": 0.322,
+   "poweroff_s": 0.153,
+   "restore_s": 0.443,
+   "boot_to_ssh_s": 14.132,
+   "apt_update_s": 21.433,
+   "verify_s": 0.343,
+   "nic1_rx_bytes": 6767343,
+   "boot_wait_s": 0.068,
+   "boot_state": "running",
+   "apt_mirror": "primary",
+   "apt_proxy": "DIRECT"
+  },
+  "log": ".codex_state/logs/reviews/filesystem_base.20261217T002415Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": null,
+  "node_stopped": {
+   "kind": "ubuntu",
+   "rc": 0
+  }
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu"
+}
