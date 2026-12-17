@@ -1,4 +1,8 @@
-# OPEN — mariadb_server: a moved data directory on Ubuntu 26.04 needs an AppArmor rule (HQ 2026-12-15 (3) ruling 2, F3)
+# RESOLVED (HQ 2026-12-15 (5) item 5; local change #50) — mariadb_server: a moved data directory on Ubuntu 26.04 needs an AppArmor rule (HQ 2026-12-15 (3) ruling 2, F3)
+
+**Resolved 2026-12-17:** HQ chose option 1 (item 5). Local change #50: for a data directory outside /var/lib/mysql and
+/var/lib/mariadb the class writes /etc/apparmor.d/local/mariadbd and reloads the profile before the initialisation.
+The datadir variant is ALL_PASS on 26.04 and 24.04 in the first round; reviews PASS (local_changes.md #50).
 
 **For HQ.** Local change #47 (the initialisation follows the data directory the merged options give) is done. It
 works on 24.04. On 26.04 a moved directory meets a second obstacle that the ruling did not cover, and lifting it has
