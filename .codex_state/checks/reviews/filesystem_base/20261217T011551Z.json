@@ -1,0 +1,191 @@
+{
+ "class": "filesystem_base",
+ "at": "20261217T011551Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-syslog-file-is-left-alone-by-default: baseline 56-63 declares the syslog file only inside if ($customize_syslog_mode); with the default fixture (false) the probe counts 0 File resources titled /var/log/syslog or /var/log/messages in the node's cached catalog, and checks bin/mypython so the class is shown applied",
+  "mypython-runs-python-3: baseline 50-54 declares ${bindir}/mypython ensure link to $mypython_target (/usr/bin/python3, lines 42-47); the probe reads the link under the rendered bindir and runs it, expecting /usr/bin/python3 and python 3",
+  "the-local-tree-exists: baseline 10-16 builds $basedirs from the five filesystem:: lookups and 19-24 makes them root:root directories mode 0644; the probe stats ., bin, etc, backup, pkgsdir under the rendered localdir expecting root:root 755 (Puppet adds search bits to a directory wherever read is set)",
+  "purpose covered: Purpose matches the header (basic filesystem for non-desktop machines) and the code. The checks test each part in effect: the local tree (stat of the five dirs), the locale setting working (a shell sourcing /etc/default/locale gets en_US.UTF-8 with no locale error) and, for local change #49, surviving a real reboot with the first agent run after it changing nothing; mypython running Python 3; customize_syslog_mode true restoring the syslog mode after drift and false leaving it alone (catalog read plus an agent run after drift); on rhel9 the RedHat arm (/var/log/messages root:root 640) and the else arm of #49 (/etc/default/locale a regular file with the module's content). All 4 OS arms and both params runs are covered by checks of runs whose node kind takes them; syslog_mode is never set by a fixture (class default u=rw,g=r,o=, shown as 640). Nothing the lab can exercise is left out; my run 20261217T010500Z-reviewer was ALL_PASS in base, default and rhel runs, including the reboot phase."
+ ],
+ "review_s": 651.4,
+ "check_file_sha256": "062b0768c7a0ec5d1a787319c75f06874d0c0d4902299a6e2b24813a7f46924d",
+ "content_sha256": "062b0768c7a0ec5d1a787319c75f06874d0c0d4902299a6e2b24813a7f46924d",
+ "reviewer_result": "20261217T010500Z-reviewer",
+ "author_result": "20261217T004408Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "5adc9701-1623-41ca-b5dd-157c4a28dcb8",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "f2ef0132-e894-4ad7-8898-5f866886c0df",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/filesystem_base.pp",
+   "lines": "34-41",
+   "arm": "case $facts['os']['family']: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-the-messages-file-is-managed (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/filesystem_base.pp",
+   "lines": "41-47",
+   "arm": "case $facts['os']['family']: default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check mypython-runs-python-3 (base run on ubuntu)",
+    "exercised: check the-next-agent-run-restores-the-syslog-mode (base run on ubuntu)"
+   ]
+  },
+  {
+   "path": "manifests/filesystem_base.pp",
+   "lines": "33-44",
+   "arm": "if $facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['full'], '24.04') >= 0",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": [
+    "exercised: check mypython-runs-python-3 (base run on ubuntu)",
+    "exercised: check the-next-agent-run-restores-the-syslog-mode (base run on ubuntu)"
+   ]
+  },
+  {
+   "path": "manifests/filesystem_base.pp",
+   "lines": "44-51",
+   "arm": "else",
+   "taken_on": [
+    "rhel9",
+    "ubuntu1804",
+    "ubuntu2204"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "customize_syslog_mode",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-syslog-mode-drifts",
+    "effect: the-next-agent-run-restores-the-syslog-mode"
+   ]
+  },
+  {
+   "param": "customize_syslog_mode",
+   "run": "default",
+   "production": "0",
+   "status": "the class default",
+   "by": [
+    "effect: the-syslog-file-is-left-alone-by-default",
+    "effect: default-the-syslog-mode-drifts",
+    "effect: default-the-next-agent-run-leaves-the-syslog-mode-alone"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/filesystem_base.pp:34-41",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-messages-file-is-managed",
+    "observes": "on rhel9 with customize_syslog_mode true, /var/log/messages (this arm's path) is root:root 640 after apply, where the clean RHEL 9 node has it otherwise; and bin/mypython links to /usr/bin/python3, this arm's target"
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_base.pp:41-47",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-next-agent-run-restores-the-syslog-mode",
+    "observes": "on ubuntu, after /var/log/syslog (this arm's path) was chmod 0644 by hand, the node's agent run (1 change) puts it back to syslog:adm 640, this arm's owner and group with the class's mode"
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_base.pp:33-44",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "the-locale-setting-holds-after-a-boot",
+    "observes": "on ubuntu 24.04, after a real reboot (systemd's tmpfiles L+ rule remakes /etc/default/locale as the link to ../locale.conf) and before any agent run, /etc/default/locale read through the link holds the module's file (26c9d6e9...) and a shell sourcing it gets LANG and LC_ALL en_US.UTF-8; the-first-agent-run-after-a-boot-changes-nothing then shows 0 changes, so this arm's locale.conf + link form is what the node keeps"
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_base.pp:44-51",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "on-redhat-the-locale-setting-is-the-modules-file",
+    "observes": "on rhel9 (os.name not Ubuntu, so the else arm), /etc/default/locale is a regular file holding the module's file (26c9d6e9...) and a shell sourcing it gets LANG and LC_ALL en_US.UTF-8: the baseline's resource unchanged"
+   }
+  },
+  {
+   "item": "param base customize_syslog_mode",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-next-agent-run-restores-the-syslog-mode",
+    "observes": "with customize_syslog_mode true the class manages /var/log/syslog: the agent run after the hand chmod 0644 restores syslog:adm 640"
+   }
+  },
+  {
+   "item": "param default customize_syslog_mode",
+   "tool_status": "the class default",
+   "entry": {
+    "check": "default-the-next-agent-run-leaves-the-syslog-mode-alone",
+    "observes": "with customize_syslog_mode false (the default) the agent run after the hand chmod 0644 changes nothing and /var/log/syslog stays 644; the-syslog-file-is-left-alone-by-default also reads 0 syslog file resources in the cached catalog"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
