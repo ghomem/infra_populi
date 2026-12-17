@@ -62,8 +62,10 @@ def fact_sets(legacy_names: set[str], lab: dict, values: dict) -> dict[str, dict
     exported = {**values, "infra_populi_agent": AGENT_FACT}
     ov8 = {k: v for k, v in values.items() if k not in legacy_names}
     ov8["infra_populi_agent"] = AGENT_FACT
-    for k in ("puppetversion", "aio_agent_version"):
-        if k in lab:
+    # what an OpenVox 8 agent reports instead of a Puppet 5 one: its version, and stdlib's service_provider (Puppet 5
+    # reports `debian` on Ubuntu even under systemd; OpenVox 8 `systemd`, as the lab's agent does; pass 6, 2026-12-17)
+    for k in ("puppetversion", "aio_agent_version", "service_provider"):
+        if k in lab and (k != "service_provider" or k in ov8):
             ov8[k] = lab[k]
     family = (values.get("os") or {}).get("family") or values.get("osfamily")
     u = None
@@ -201,7 +203,11 @@ def classify(msg: str, pub: dict) -> dict:
     if re.search(r"Could not find node statement|Could not find default node", msg):
         return {"kind": "no node statement", "what": "-", "where": "-"}
     if re.search(r"Could not find data item|Function lookup\(\) did not find a value", msg):
-        return {"kind": "Hiera lookup without value", "what": "-", "where": loc}
+        k = re.search(r"for the name '(" + IDENT + r")'", msg)
+        return {"kind": "Hiera lookup without value", "what": k.group(1) if k else "-", "where": loc}
+    m = re.search(r"Could not find resource '(" + IDENT + r")\[[^']*\]' (?:in parameter|for relationship) '?(\w+)", msg)
+    if m:
+        return {"kind": "missing resource", "what": f"{m.group(1)} (in {m.group(2)})", "where": loc}
     if re.search(r"Syntax error|Could not parse", msg):
         return {"kind": "syntax error", "what": "-", "where": loc}
     if CLOSING.search(msg):
@@ -246,7 +252,8 @@ def scrub(obj, forbidden: list[str], label: str):
     whitelist)."""
     s = json.dumps(obj)
     for f in sorted((x for x in forbidden if x and len(x) >= 3), key=len, reverse=True):
-        s = s.replace(f, label)
+        # whole words only (2026-12-17, pass 6: a host named like a word was replaced inside openvpn_server.pp)
+        s = re.sub(r"(?<![A-Za-z0-9_-])" + re.escape(f) + r"(?![A-Za-z0-9_-])", label, s)
     return json.loads(s)
 
 

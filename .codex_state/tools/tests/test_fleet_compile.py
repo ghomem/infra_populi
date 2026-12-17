@@ -124,8 +124,9 @@ def test_the_three_fact_sets(tmp_path):
     (tmp_path / "plain.json").write_text(json.dumps({"os": {}, "networking": {}, "puppetversion": "8.24.2"}))
     (tmp_path / "full.json").write_text(json.dumps({"os": {}, "networking": {}, "puppetversion": "8.24.2",
                                                     "osfamily": "Debian", "operatingsystem": "Ubuntu"}))
-    (tmp_path / "lab.json").write_text(json.dumps({"puppetversion": "8.24.2", "aio_agent_version": "8.24.2"}))
-    values = {"os": {"family": "Debian", "name": "Ubuntu", "release": {"full": "22.04", "major": "22.04"},
+    (tmp_path / "lab.json").write_text(json.dumps({"puppetversion": "8.24.2", "aio_agent_version": "8.24.2",
+                                                   "service_provider": "systemd"}))
+    values = {"service_provider": "debian", "os": {"family": "Debian", "name": "Ubuntu", "release": {"full": "22.04", "major": "22.04"},
                      "distro": {"codename": "jammy"}, "architecture": "amd64"},
               "osfamily": "Debian", "operatingsystem": "Ubuntu", "puppetversion": "5.5.22", "p8test_custom": "x",
               "hostname": "p8test-node7", "networking": {"ip": "192.0.2.77", "fqdn": CERT}}
@@ -142,6 +143,8 @@ def test_the_three_fact_sets(tmp_path):
     assert exp["osfamily"] == "Debian" and exp["puppetversion"] == "5.5.22"
     assert "osfamily" not in ov8 and "operatingsystem" not in ov8 and ov8["p8test_custom"] == "x"
     assert ov8["puppetversion"] == "8.24.2"
+    # pass 6: Puppet 5 reports service_provider debian on Ubuntu; an OpenVox 8 agent reports systemd
+    assert exp["service_provider"] == "debian" and ov8["service_provider"] == "systemd" and u["service_provider"] == "systemd"
     assert u["os"]["release"]["full"] == "26.04" and u["os"]["distro"]["codename"] == "resolute"
     assert u["os"]["architecture"] == "amd64"
     for s in (exp, ov8, u):
@@ -275,6 +278,8 @@ def test_the_passwd_stand_in_gets_the_required_users_on_the_master_unprinted(tmp
     text = remote.read_text()
     assert "r10k puppetfile install --puppetfile \"$E/site_Puppetfile\" --moduledir \"$E/site-modules\"" in text
     assert "user(s) the node files require, declared (names not printed)" in text
+    # pass 7: a title held in a variable assigned a literal (same file or common.pp) is resolved too
+    assert "a title held in a variable assigned a literal" in text
 
 
 def test_a_node_files_firewall_action_is_converted_before_sending(tmp_path):
@@ -297,3 +302,25 @@ def test_the_remote_script_passes_the_detach_guard_and_always_removes_the_data(t
 def test_bad_arguments_are_refused(tmp_path):
     r = subprocess.run(["bash", SCRIPT, "--bogus"], capture_output=True, text=True)
     assert r.returncode == 2
+
+
+def test_a_missing_resource_and_a_lookup_key_are_named_by_identifiers_only(tmp_path):
+    err = (f"Error: Could not find resource 'Service[openvpn-server@p8test-secret]' in parameter 'notify' "
+           f"(file: {E}/modules/infra_populi/manifests/openvpn_server.pp, line: 125) on node {CERT}\n"
+           f"Error: Function lookup() did not find a value for the name 'p8test::relay_host' "
+           f"(file: {E}/manifests/adam/x.pp, line: 7) on node {CERT}\n")
+    raw, rec = one(tmp_path, err)
+    assert {"kind": "missing resource", "what": "Service (in notify)", "where": "infra_populi/manifests/openvpn_server.pp:125"} in rec["causes"]
+    assert {"kind": "Hiera lookup without value", "what": "p8test::relay_host", "where": "node file:7"} in rec["causes"]
+    assert "p8test-secret" not in raw
+
+
+def test_the_last_guard_replaces_whole_words_only(tmp_path):
+    p, _ = public(tmp_path)
+    n = tmp_path / "names.json"
+    n.write_text(json.dumps(["vpn"]))
+    (tmp_path / "err").write_text(f"Error: Unknown function: 'vpn' (file: {E}/modules/infra_populi/manifests/openvpn_server.pp, line: 9)\n")
+    (tmp_path / "out").write_text("")
+    r = filt("one", "m018", "exported", 1, tmp_path / "out", tmp_path / "err", p, n)
+    rec = json.loads(r.stdout)
+    assert rec["causes"] == [{"kind": "unknown function", "what": "m018", "where": "infra_populi/manifests/openvpn_server.pp:9"}]

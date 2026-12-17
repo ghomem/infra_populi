@@ -257,10 +257,18 @@ import re, sys
 from pathlib import Path
 root = Path(sys.argv[1])
 names = set()
+common = (root / "common.pp").read_text(errors="replace") if (root / "common.pp").is_file() else ""
 for p in root.rglob("*.pp"):
     if p.name == "zz_p8fleet_standins.pp":
         continue
-    names |= set(re.findall(r"\bUser\[\s*['\"]([a-z_][a-z0-9_.-]*)['\"]\s*\]", p.read_text(errors="replace")))
+    text = p.read_text(errors="replace")
+    names |= set(re.findall(r"\bUser\[\s*['\"]([a-z_][a-z0-9_.-]*)['\"]\s*\]", text))
+    # a title held in a variable assigned a literal in the same file or in common.pp (pass 7, 2026-12-17)
+    for var in re.findall(r"\bUser\[\s*\$(?:::)?(\w+)\s*\]", text):
+        m = (re.search(rf"^\s*\${var}\s*=\s*['\"]([a-z_][a-z0-9_.-]*)['\"]", text, re.M)
+             or re.search(rf"^\s*\${var}\s*=\s*['\"]([a-z_][a-z0-9_.-]*)['\"]", common, re.M))
+        if m:
+            names.add(m.group(1))
 declared = set()
 for p in root.rglob("*.pp"):
     declared |= set(re.findall(r"\buser\s*\{\s*['\"]([a-z_][a-z0-9_.-]*)['\"]\s*:", p.read_text(errors="replace")))
