@@ -257,3 +257,13 @@ def test_the_pins_are_the_lab_masters():
     lab_forge = [line for line in (REPO / ".codex_state/lab/Puppetfile").read_text().splitlines()
                  if line.startswith("forge ")]
     assert forge == lab_forge
+
+
+def test_rehearsal_pass_1_fixes_are_in_place():
+    # 2026-12-17, master rehearsal pass 1: apt-daily held for the whole run; every Error: line shown; no `install` from
+    # /dev/stdin (rust-coreutils on 26.04 cannot copy it over an existing file); the relay hint names the real path
+    text = SCRIPT.read_text()
+    assert "systemctl mask --runtime apt-daily.service apt-daily-upgrade.service" in text and "trap unmask_apt EXIT" in text
+    assert not re.search(r"\binstall\b[^\n]*/dev/stdin", text)
+    assert "grep -E '^Error:'" in text and "head -n 40 <<< \"$errs\"" in text
+    assert "util/install-puppet-master.sh --relay" in text and "sudo $0 --relay" not in text

@@ -48,3 +48,18 @@ def test_help_names_the_supported_releases():
     assert p.returncode == 0 and "Usage:" in p.stdout
     head = open(SCRIPT).read().split("LOG=")[0]
     assert "Ubuntu 24.04 and 26.04" in head and "RHEL 9" in head and "/var/lib/puppet" in head
+
+
+def test_ubuntus_background_apt_jobs_are_held_for_the_whole_run_and_released_at_exit():
+    # master rehearsal pass 1 (2026-12-17): on 26.04 apt's udev rule restarts apt-daily whenever the power supply
+    # reports, so a stop is not enough; the mask is --runtime and goes at exit
+    text = open(SCRIPT).read()
+    assert "systemctl mask --runtime apt-daily.service apt-daily-upgrade.service" in text
+    assert "trap unmask_apt EXIT" in text and "systemctl unmask --runtime apt-daily.service" in text
+
+
+def test_a_pending_request_of_this_node_is_kept_on_a_rerun():
+    # master rehearsal pass 1: a rerun wiped the key whose request the master was about to sign
+    text = open(SCRIPT).read()
+    keep = text.index('[ -f "$SSLDIR/certificate_requests/${NODENAME}.pem" ]')
+    assert keep < text.index('run_cmd "rm -rf $SSLDIR"')

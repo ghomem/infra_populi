@@ -67,20 +67,25 @@ run_cmd () {
     fi
 }
 
-# Ubuntu: apt's lock may be held by Ubuntu's own background jobs (apt-daily / apt-daily-upgrade, which run
-# `unattended-upgrade --download-only` after a boot, on 26.04 also at every charger plug-in, and can download for a
-# long time). Those are stopped (they run again on their own schedule); any other apt run is waited for.
+# Ubuntu: apt's lock is taken by Ubuntu's own background jobs (apt-daily / apt-daily-upgrade) after a boot, on their
+# timers, and on 26.04 each time the power supply reports (apt's udev rule 61-apt.rules: a charger plugged in, or a VM's
+# virtual battery, every few seconds). Stopping them is not enough: for as long as this script runs they are masked
+# (--runtime: the mask goes at exit and with any reboot) and stopped, so none starts in the middle of the first agent
+# run's package installs. Any other apt run is waited for.
+APT_MASKED=no
+unmask_apt () {
+    [ "$APT_MASKED" = yes ] && systemctl unmask --runtime apt-daily.service apt-daily-upgrade.service >> "$LOG" 2>&1
+    return 0
+}
 wait_for_apt () {
     [ "$OS_FAMILY" = "debian" ] || return 0
-    local unit
-    for unit in apt-daily apt-daily-upgrade; do
-        # a oneshot unit reads "activating" for as long as it runs, never "active"; its timer would start it again, so
-        # the timer is stopped too, until the next boot (both stay enabled)
-        if systemctl is-active "$unit.service" 2>/dev/null | grep -qE '^(active|activating)$'; then
-            print_warning "Pausing Ubuntu's background apt job $unit until the next boot (it holds apt's lock)..."
-            systemctl stop "$unit.timer" "$unit.service" >> "$LOG" 2>&1 || true
-        fi
-    done
+    if [ "$APT_MASKED" = no ]; then
+        print_status "Holding Ubuntu's background apt jobs (apt-daily) for as long as this installer runs..."
+        systemctl mask --runtime apt-daily.service apt-daily-upgrade.service >> "$LOG" 2>&1 || true
+        systemctl stop apt-daily.service apt-daily-upgrade.service >> "$LOG" 2>&1 || true
+        APT_MASKED=yes
+        trap unmask_apt EXIT
+    fi
     local waited=0
     while fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock >/dev/null 2>&1; do
         if [ "$waited" = "0" ]; then
@@ -234,8 +239,14 @@ run_cmd "systemctl stop puppet; systemctl disable puppet" "Stopping the agent se
 ###############################################################################
 
 print_status "Asking $MASTER for a certificate..."
-run_cmd "rm -rf $SSLDIR" "Removing an old certificate failed"
 CERTFILE="$SSLDIR/certs/${NODENAME}.pem"
+# A request of this node that the master has not signed yet (an earlier run, interrupted while it waited) is kept: its
+# key is the one the master signs. Anything else (a certificate already, another name, an image's leftovers) goes.
+if [ -f "$SSLDIR/private_keys/${NODENAME}.pem" ] && [ ! -f "$CERTFILE" ] && [ -f "$SSLDIR/certificate_requests/${NODENAME}.pem" ]; then
+    print_warning "Keeping this node's pending certificate request from an earlier run (the master signs that one)."
+else
+    run_cmd "rm -rf $SSLDIR" "Removing an old certificate failed"
+fi
 asked=no
 BOOTSTRAP="$(mktemp)"
 until [ -f "$CERTFILE" ]; do

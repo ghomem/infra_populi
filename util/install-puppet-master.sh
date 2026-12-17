@@ -101,16 +101,24 @@ run_cmd () {
     fi
 }
 
-# Ubuntu's apt-daily / apt-daily-upgrade jobs may hold apt's lock after a boot: they are paused until the next boot;
-# any other apt run is waited for (install-puppet-node.sh's wait_for_apt).
+# Ubuntu's apt-daily / apt-daily-upgrade jobs take apt's lock after a boot, on their timers, and on 26.04 each time the
+# power supply reports (apt's udev rule 61-apt.rules: a laptop's charger, or a VM's virtual battery, every few
+# seconds). Stopping them is not enough: for as long as this script runs they are masked (--runtime: the mask goes at
+# exit and with any reboot) and stopped, so they cannot start in the middle of the agent run's package installs. Any
+# other apt run is waited for.
+APT_MASKED=no
+unmask_apt () {
+    [ "$APT_MASKED" = yes ] && systemctl unmask --runtime apt-daily.service apt-daily-upgrade.service >> "$LOG" 2>&1
+    return 0
+}
 wait_for_apt () {
-    local unit
-    for unit in apt-daily apt-daily-upgrade; do
-        if systemctl is-active "$unit.service" 2>/dev/null | grep -qE '^(active|activating)$'; then
-            print_warning "Pausing Ubuntu's background apt job $unit until the next boot (it holds apt's lock)..."
-            systemctl stop "$unit.timer" "$unit.service" >> "$LOG" 2>&1 || true
-        fi
-    done
+    if [ "$APT_MASKED" = no ]; then
+        print_status "Holding Ubuntu's background apt jobs (apt-daily) for as long as this installer runs..."
+        systemctl mask --runtime apt-daily.service apt-daily-upgrade.service >> "$LOG" 2>&1 || true
+        systemctl stop apt-daily.service apt-daily-upgrade.service >> "$LOG" 2>&1 || true
+        APT_MASKED=yes
+        trap unmask_apt EXIT
+    fi
     local waited=0
     while fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock >/dev/null 2>&1; do
         if [ "$waited" = "0" ]; then
@@ -127,6 +135,17 @@ wait_for_apt () {
 }
 
 have_tty () { ( : < /dev/tty ) 2>/dev/null; }
+
+# put_file TARGET [install options]: stdin into TARGET through a temporary file (on 26.04 `install` is rust-coreutils,
+# which cannot copy /dev/stdin over an existing file)
+put_file () {
+    local target="$1" tmp; shift
+    tmp="$(mktemp)"
+    cat > "$tmp"
+    install "$@" "$tmp" "$target"; local rc=$?
+    rm -f "$tmp"
+    return "$rc"
+}
 
 ###############################################################################
 # 2) THE ANSWERS: keys, checks, the answers file, the questions
@@ -334,7 +353,7 @@ save_answers () {
     {
         echo "# The answers of install-puppet-master.sh's last run ($(date -Is)); the relay password is never kept here."
         while IFS='|' read -r key _; do printf '%s=%s\n' "$key" "${ANS[$key]}"; done <<< "$ANSWER_KEYS"
-    } | install -m 0600 -o root -g root /dev/stdin "$SAVED_ANSWERS"
+    } | put_file "$SAVED_ANSWERS" -m 0600 -o root -g root
 }
 
 ###############################################################################
@@ -425,7 +444,14 @@ fi
 if [ "$MODE" = "show" ]; then
     [ -n "$ANSWERS_FILE" ] || { print_error "--show-common-yaml needs --answers FILE."; exit 1; }
     TEMPLATE=${TEMPLATE:-"$(dirname "$(readlink -f "$0")")/master/common.yaml.template"}
-    [ -r "$TEMPLATE" ] || { print_error "No template at $TEMPLATE (give one with --template FILE)."; exit 1; }
+    if [ ! -r "$TEMPLATE" ]; then
+        # a downloaded script has no template beside it: take the repository's, of the same ref
+        TEMPLATE="$(mktemp)"
+        if ! curl -fsSL -o "$TEMPLATE" "https://raw.githubusercontent.com/ghomem/infra_populi/${REF:-main}/util/master/common.yaml.template"; then
+            print_error "No template beside this script, and it could not be downloaded (give one with --template FILE)."
+            exit 1
+        fi
+    fi
     render_common_yaml "$TEMPLATE" hide
     exit $?
 fi
@@ -507,10 +533,15 @@ agent_run () {
     cat "$out" >> "$LOG"
     case "$rc" in
         0|2) print_status "The agent run finished (exit $rc: $([ "$rc" = 2 ] && echo 'it applied changes' || echo 'nothing to change'); $(sed 's/\x1b\[[0-9;]*m//g' "$out" | grep -c '^Warning:') warning(s), see $LOG)." ;;
-        *)   print_error "The agent run reported failures (exit $rc). Its errors:"
-             sed 's/\x1b\[[0-9;]*m//g' "$out" | grep -E "^(Error|Warning: .*[Ff]ailed)" | tail -n 15 >&2
+        *)   errs="$(sed 's/\x1b\[[0-9;]*m//g' "$out" | grep -E '^Error:')"
+             print_error "The agent run reported failures (exit $rc): $(grep -c . <<< "$errs") error line(s):"
+             head -n 40 <<< "$errs" >&2
+             if grep -q "Could not get lock" <<< "$errs"; then
+                 print_warning "Another apt run held apt's lock during the agent run. Wait until 'sudo fuser -v /var/lib/dpkg/lock-frontend' shows nothing, then run this installer again."
+             else
+                 print_warning "Fix them (often common.yaml or a node statement), then run this installer again."
+             fi
              rm -f "$out"
-             print_warning "Fix them (usually common.yaml or a node statement), then run this installer again."
              exit "$rc" ;;
     esac
     rm -f "$out"
@@ -727,7 +758,7 @@ fi
 if ! grep -rqsE '^[[:space:]]*class[[:space:]]+passwd_common\b' "$MANIFESTS"; then
     install -d -o "$DEPLOY_USER" -g "$DEPLOY_USER" -m 0755 "$NODESDIR/passwd"
     printf '%s\n' "# The site's user accounts, included by every node statement (an empty class from install-puppet-master.sh)." \
-        "class passwd_common {}" | install -o "$DEPLOY_USER" -g "$DEPLOY_USER" -m 0644 /dev/stdin "$NODESDIR/passwd/generic.pp"
+        "class passwd_common {}" | put_file "$NODESDIR/passwd/generic.pp" -o "$DEPLOY_USER" -g "$DEPLOY_USER" -m 0644
     print_status "Wrote an empty passwd_common class: $NODESDIR/passwd/generic.pp"
 fi
 
@@ -735,7 +766,7 @@ fi
 NODEFILE=$NODESDIR/$CERTNAME.pp
 if ! grep -rqsE "^[[:space:]]*node[[:space:]]+['\"]${CERTNAME}['\"]" "$MANIFESTS"; then
     if [ -n "${ANS[relay_host]}" ]; then POSTFIX="  include infra_populi::postfix_smtp_node"; else POSTFIX="  # include infra_populi::postfix_smtp_node"; fi
-    install -o "$DEPLOY_USER" -g "$DEPLOY_USER" -m 0644 /dev/stdin "$NODEFILE" <<EOF
+    put_file "$NODEFILE" -o "$DEPLOY_USER" -g "$DEPLOY_USER" -m 0644 <<EOF
 $NODE_MARKER on $(date -I). It is yours to edit;
 # the installer only uncomments the postfix_smtp_node line below when you run it with --relay.
 node '$CERTNAME' {
@@ -795,7 +826,7 @@ if ! grep -qE 'common\.yaml' "$ENVDIR/hiera.yaml" 2>/dev/null; then
         exit 1
     fi
     printf '%s\n' "---" "version: 5" "defaults:" "  datadir: data" "  data_hash: yaml_data" "hierarchy:" \
-        "  - name: \"Common\"" "    path: \"common.yaml\"" | install -m 0644 /dev/stdin "$ENVDIR/hiera.yaml"
+        "  - name: \"Common\"" "    path: \"common.yaml\"" | put_file "$ENVDIR/hiera.yaml" -m 0644
 fi
 if [ -f "$COMMON" ]; then
     MISSING=""
@@ -880,7 +911,7 @@ else
         "$PPAUTH" useradd "$ADMIN" "${ANS[admin_email]}" "${ANS[admin_name]}" "${ANS[hashman_company]}" SILENT > "$OUT" 2>&1
         rc=$?
         sed 's/initial password .*/initial password [not logged]/' "$OUT" >> "$LOG"
-        sed -n 's/.*created with initial password //p' "$OUT" | head -n 1 | install -m 0600 /dev/stdin "$HASHMAN_TMP_PW"
+        ( umask 077; sed -n 's/.*created with initial password //p' "$OUT" | head -n 1 > "$HASHMAN_TMP_PW" )
         rm -f "$OUT"
         if [ "$rc" != 0 ] || [ ! -s "$HASHMAN_TMP_PW" ]; then
             print_error "Hashman's useradd failed (exit $rc; see $LOG)."
@@ -925,5 +956,5 @@ Next:
   - Give $ADMIN an account on every node: add them to passwd_common ($NODESDIR/passwd/), then run the agent.
   - Hashman's web interface: once its certificate is in $EXTRA_DIR/ssl, uncomment hashman_web in $NODEFILE.
 EOF
-[ -n "${ANS[relay_host]}" ] || echo "  - Mail (Hashman's notifications): once the relay account exists, run: sudo $0 --relay"
+[ -n "${ANS[relay_host]}" ] || echo "  - Mail (Hashman's notifications): once the relay account exists, run: sudo bash $MODDIR/util/install-puppet-master.sh --relay"
 echo "The whole output is in $LOG; the answers (no password) in $SAVED_ANSWERS."
