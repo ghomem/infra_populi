@@ -68,6 +68,12 @@ python3 - "$FLEET" "$env" "$REPO" <<'PY'
 import re, shutil, sys
 from pathlib import Path
 fleet, env, repo = (Path(a) for a in sys.argv[1:4])
+# the modules on the compile's modulepath (the lab's Puppetfile, the site draft): their main classes are not site classes
+# (pass 10, 2026-12-17: a stand-in for `gitlab` shadowed the module's class on 6 machines)
+module_names = {"infra_populi", "meaningful_puppet"}
+for pf in (repo / ".codex_state/lab/Puppetfile", repo / ".codex_state/lab/site_Puppetfile.draft", repo / "Puppetfile"):
+    if pf.is_file():
+        module_names |= set(re.findall(r"^mod\s+['\"][A-Za-z0-9]+[-/]([a-z][a-z0-9_]*)['\"]", pf.read_text(), re.M))
 SKIP = {"deleted", "tests", "passwd"}
 SECRET = re.compile(r"password|pwd|pass|secret|token|credential|private|key|hash", re.I)
 HASHMAN = re.compile(r"_(pwd_hash|ssh_key|cname)$")
@@ -154,8 +160,8 @@ for t in texts:
     nodenames |= set(re.findall(r"^\s*node\s+['\"]([^'\"]+)['\"]", t, re.M))
 # pass 9: a stand-in class named exactly like a node statement makes OpenVox 8 refuse the whole environment ("Node ... is
 # already defined; cannot be redefined as a class"): left out, so the machines that declare it show that cause alone
-passwd = sorted(n for n in ref - defined if "::" not in n and n not in nodenames)
-clashing = sorted(n for n in ref - defined if "::" not in n and n in nodenames)
+passwd = sorted(n for n in ref - defined - module_names if "::" not in n and n not in nodenames)
+clashing = sorted(n for n in ref - defined - module_names if "::" not in n and n in nodenames)
 params = {n: set() for n in passwd}  # the parameter names the node files pass to each stand-in (resource-like form)
 for t in texts:
     for m in re.finditer(r"\bclass\s*\{\s*['\"](?:::)?([a-z][\w:]*)['\"]\s*:", t):

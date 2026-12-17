@@ -343,3 +343,11 @@ def test_a_class_named_like_a_node_statement_gets_no_stand_in(tmp_path):
     assert r.returncode == 0, r.stderr
     assert "class p8testclash" not in env_members(remote)["manifests/zz_p8fleet_standins.pp"]
     assert "1 class(es) named like a node statement left without a stand-in" in r.stdout
+
+
+def test_a_modules_main_class_gets_no_stand_in(tmp_path):
+    # pass 10: a stand-in for `gitlab` (the site Puppetfile's module) shadowed the module's own class
+    r, remote = build(tmp_path, extra={"operations/p8test-gl.pp": "node 'p8test-gl' {\n  class { 'gitlab': }\n  include firewall\n}\n"})
+    assert r.returncode == 0, r.stderr
+    stand = env_members(remote)["manifests/zz_p8fleet_standins.pp"]
+    assert "class gitlab" not in stand and "class firewall" not in stand
