@@ -1,0 +1,190 @@
+{
+ "class": "filesystem_base",
+ "at": "20261217T012627Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-first-agent-run-after-a-boot-changes-nothing: baseline :26-32 declares the /etc/default/locale file from the module's source; the probe reads the last run summary after a real reboot (a run after this boot, changes total 0, failed 0), which shows the boot did not undo that managed setting (as implemented by local change #49's link to ../locale.conf on >= 24.04); on 26.04 the reviewer run saw node agent run rc 0, 0 changed",
+  "mypython-runs-python-3: baseline :42-47 (default arm) sets $mypython_target = '/usr/bin/python3', and :50-54 link bindir/mypython to it; the probe readlinks /opt/infra-populi/bin/mypython (bindir from filesystem::bindir) and runs it, expecting /usr/bin/python3 and python 3: exactly what the lines produce",
+  "the-local-tree-exists: baseline :19-24 declares the five basedirs ensure directory root:root mode '0644'; Puppet adds x for directories where r is set, so 755 root:root for localdir and its bin, etc, backup, pkgsdir (lookups under /opt/infra-populi) is the value the code produces",
+  "purpose covered: On ubuntu2604 (reviewer run 20261217T012212Z ALL_PASS, base and default variants; the rhel variant is not run on this platform and is not counted): the checks test the class doing its job, not just files existing: the local tree root-owned 755; the locale setting sourced by a shell as PAM does gives LANG/LC_ALL en_US.UTF-8 without locale errors, and still does after a real reboot (26.04's tmpfiles L+ rule), with the first agent run after the boot changing nothing; mypython runs Python 3; with customize_syslog_mode true a hand drift of /var/log/syslog is restored to syslog:adm 640 by the next agent run, and by default (false, node_base's production default) the drift is left alone and no syslog file is in the catalog. The RedHat arm (/var/log/messages root:root) and the else arm of the release condition (RHEL 9, pre-24.04) are taken only by kinds this platform does not map: not_on_platform here, judged on the default platform. syslog_mode is set by no run (class default 'u=rw,g=r,o=' shown as 640). No uncovered rows; nothing the lab can exercise on 26.04 is left untested."
+ ],
+ "review_s": 255.3,
+ "check_file_sha256": "062b0768c7a0ec5d1a787319c75f06874d0c0d4902299a6e2b24813a7f46924d",
+ "content_sha256": "062b0768c7a0ec5d1a787319c75f06874d0c0d4902299a6e2b24813a7f46924d",
+ "reviewer_result": "20261217T012212Z-reviewer",
+ "author_result": "20261217T005454Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "5693f8a3-7c02-4ebb-b3c0-782677668088",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "73d781d2-fe55-4318-bf38-fd1bcb24b27e",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/filesystem_base.pp",
+   "lines": "34-41",
+   "arm": "case $facts['os']['family']: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/filesystem_base.pp",
+   "lines": "41-47",
+   "arm": "case $facts['os']['family']: default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check mypython-runs-python-3 (base run on ubuntu2604)",
+    "exercised: check the-next-agent-run-restores-the-syslog-mode (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/filesystem_base.pp",
+   "lines": "33-44",
+   "arm": "if $facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['full'], '24.04') >= 0",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": [
+    "exercised: check mypython-runs-python-3 (base run on ubuntu2604)",
+    "exercised: check the-next-agent-run-restores-the-syslog-mode (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/filesystem_base.pp",
+   "lines": "44-51",
+   "arm": "else",
+   "taken_on": [
+    "rhel9",
+    "ubuntu1804",
+    "ubuntu2204"
+   ],
+   "status": "not run on this platform (taken only on rhel9, ubuntu1804, ubuntu2204, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "customize_syslog_mode",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-syslog-mode-drifts",
+    "effect: the-next-agent-run-restores-the-syslog-mode"
+   ]
+  },
+  {
+   "param": "customize_syslog_mode",
+   "run": "default",
+   "production": "0",
+   "status": "the class default",
+   "by": [
+    "effect: the-syslog-file-is-left-alone-by-default",
+    "effect: default-the-syslog-mode-drifts",
+    "effect: default-the-next-agent-run-leaves-the-syslog-mode-alone"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/filesystem_base.pp:34-41",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_base.pp:41-47",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-next-agent-run-restores-the-syslog-mode",
+    "observes": "on the ubuntu2604 base run the default arm's syslog path, owner and group: /var/log/syslog back to syslog:adm 640 after the agent run (mypython's target is the same in both arms, so the syslog values are what distinguish this arm)"
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_base.pp:33-44",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "the-locale-setting-holds-after-a-boot",
+    "observes": "on ubuntu2604 (26.04 takes the Ubuntu >= 24.04 arm), after a real reboot /etc/default/locale read through systemd's link has the module file's sha256 26c9d6e9... and a sourcing shell gets LANG/LC_ALL en_US.UTF-8 without locale errors; the-first-agent-run-after-a-boot-changes-nothing shows the arm's resources unchanged by the boot"
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_base.pp:44-51",
+   "tool_status": "not run on this platform (taken only on rhel9, ubuntu1804, ubuntu2204, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "param base customize_syslog_mode",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-next-agent-run-restores-the-syslog-mode",
+    "observes": "with customize_syslog_mode true (params fixture), a hand chmod 0644 of /var/log/syslog is undone by the next agent run: syslog:adm 640"
+   }
+  },
+  {
+   "item": "param default customize_syslog_mode",
+   "tool_status": "the class default",
+   "entry": {
+    "check": "default-the-next-agent-run-leaves-the-syslog-mode-alone",
+    "observes": "with the default false, the hand chmod 0644 survives the next agent run (644), and the catalog holds no syslog file resource"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

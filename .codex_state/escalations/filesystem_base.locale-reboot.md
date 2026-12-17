@@ -1,4 +1,9 @@
-# OPEN — filesystem_base: /etc/default/locale is rewritten after every boot on Ubuntu 24.04 and 26.04
+# RESOLVED (HQ 2026-12-15 (5) item 4; local change #49) — filesystem_base: /etc/default/locale is rewritten after every boot on Ubuntu 24.04 and 26.04
+
+**Resolved 2026-12-17:** HQ ruled a fix under policy B (item 4). The form without a release condition (`links => follow`)
+did not pass: Puppet replaces the link with a file. Local change #49 is the fallback HQ named: on Ubuntu 24.04 and later
+the setting goes to /etc/locale.conf and /etc/default/locale stays systemd's link. ALL_PASS across a real reboot on
+24.04 and 26.04, reviews PASS (local_changes.md #49); documentation_list.md cutover row 24.
 
 **For HQ.** Found by the node installer's foolproofing passes (HQ 2026-12-15 (3) item 6), the first lab runs to reboot a
 node between agent runs. Not a regression of the migration: the resource is release-0.9.10's, unchanged
