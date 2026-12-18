@@ -53,7 +53,8 @@ def test_the_runner_command_carries_the_platform_and_its_map(tmp_path):
     i = cmd.index("--platform")
     assert cmd[i + 1] == "ubuntu2604"
     assert {a for a in cmd if a.startswith("--map=")} == {"--map=ubuntu=ubuntu2604", "--map=puppetserver=puppetserver2604",
-                                                         "--map=kubuntu=kubuntu2604", "--map=gnome=gnome2604"}
+                                                         "--map=kubuntu=kubuntu2604", "--map=gnome=gnome2604",
+                                                         "--map=inst2604=inst2604"}
     for default in (None, "ubuntu2404"):
         cmd, _ = bl.runner_command(tmp_path, platform=default)
         assert "--platform" not in cmd and not any(a.startswith("--map") for a in cmd)

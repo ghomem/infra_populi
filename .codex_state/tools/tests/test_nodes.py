@@ -143,8 +143,23 @@ def test_the_tracked_platforms_are_the_default_and_26_04():
     plats = REAL["platforms"]
     assert [n for n, p in plats.items() if p.get("default")] == ["ubuntu2404"]
     assert plats["ubuntu2604"]["nodes"] == {"ubuntu": "ubuntu2604", "puppetserver": "puppetserver2604",
-                                            "kubuntu": "kubuntu2604", "gnome": "gnome2604"}
+                                            "kubuntu": "kubuntu2604", "gnome": "gnome2604",
+                                            "inst2604": "inst2604"}
     assert "rhel9" not in plats["ubuntu2604"]["nodes"]  # RHEL variants are not run in the 26.04 pass
+
+
+def test_every_kind_of_a_non_default_platform_s_release_is_that_platform_s():
+    """A kind left unmapped counts as a default-platform kind (os_branches.default_platform_kinds): a 26.04 kind there
+    made node_base's 26.04-only arm "run" on 24.04, and its review could not record a verdict (full pass, 2026-12-18)."""
+    kinds = REAL["nodes"]
+    for name, plat in REAL["platforms"].items():
+        if plat.get("default"):
+            continue
+        mapped = set((plat.get("nodes") or {}).values())
+        mapped |= {k for cm in (plat.get("classes") or {}).values() for k in (cm or {}).values()}
+        releases = {(kinds[k].get("os_name"), str(kinds[k].get("os_release"))) for k in mapped}
+        same = {k for k, v in kinds.items() if (v.get("os_name"), str(v.get("os_release"))) in releases}
+        assert same <= mapped, f"{name}: kinds of its release it does not map: {sorted(same - mapped)}"
 
 
 def test_platform_names_only_what_the_inventory_defines(tmp_path):
