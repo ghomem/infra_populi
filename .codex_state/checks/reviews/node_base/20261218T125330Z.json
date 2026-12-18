@@ -1,0 +1,387 @@
+{
+ "class": "node_base",
+ "at": "20261218T125330Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "fail",
+  "author_run": "ok",
+  "reproduced": "fail",
+  "derived_from": "ok",
+  "nodes_fresh": "fail",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "dns-is-left-alone: node_base.pp:167-169 pass nameservers (default []) to dns_client, whose baseline :8-12 declares resolv_conf only if nameservers != []; the probe reads the applied catalog (dns_client present, no resolv_conf resource) and that /etc/resolv.conf is older than that catalog, which is what the lines produce under the params fixture (no nameservers)",
+  "ssh-negotiates-only-the-node-base-algorithms-and-keys: node_base.pp:30-32 default kex diffie-hellman-group-exchange-sha256, ciphers incl. aes256-ctr, macs incl. hmac-sha2-256, forwarded with root_login false and password_authentication false to ssh_secure (:59); a client with that cipher/mac/kex reaching 'Permission denied (publickey)', curve25519-only kex failing to match and permitrootlogin no follow from those lines; the mismatch varies only the cipher to aes128-cbc (not in the list), which must change the negotiation verdict, and it failed as required",
+  "the-firewall-is-firewall-secure-with-the-acl: node_base.pp:100-102 declare firewall_secure (firewall_secure_extra false); baseline firewall_secure :34 and :82-83 give one '100 SSH whitelist' rule per entry of unique(flatten([Hiera firewall::whitelist ['127.0.0.1'], acl [controller, 192.0.2.3]])) = 3, :49-50 policy drop, non-strict :100 rule 116 in LIMIT_OVERALL, and no WHITELIST_SIDE_CHAIN; the expect (DROP, 3, 1, no-side-chain) matches; only the check's 'what' prose ('two addresses ... the ACL's one') is stale against its own correct expect of 3",
+  "reviewer runs 20261218T120136Z and 20261218T122716Z: base run ALL_PASS (10 checks, clean controls as required) and prod variant ALL_PASS (5 checks incl. the reboot check) both times; the rhel variant ENVIRONMENT_FAILED both times before any check ran: 'the provider gave no fresh rhel9 node: node revert failed: dnf makecache failed on node p8lab-rhel9 (no internet, DNS or repositories)'. A lab environment failure, not a finding of the set; a re-run gave no new information, so the reviewer run is not complete and this review cannot pass until rhel9 reaches its repositories",
+  "purpose covered: Purpose (header :1-2 'basic desirable properties of a generic Ubuntu node', and the composition at :52-169) is read right. The checks test behaviour, not only presence: SSH negotiation over loopback with a mismatch control, the firewall's ACL bypass vs the overall limit and strict mode from a network namespace, purge-with-ignore after a real agent run, the boot run after a real reboot, ntpsec/chrony actually synchronising, and on RHEL a process outside wheel refused curl. The RedHat arms (:61-76, :110-112, :125-127, :135-148) each have a rhel-variant check; the Ubuntu arms are covered by the base run; the local change #30 selector's true arm (:157) is taken only on 26.04 kinds and is not run on this platform, its default arm (:158) shown by ntp-keeps-the-time. All five parameters production sets have an effect check in the run that sets them. The rest (32 parameters no production statement sets, incl. firewall_secure_extra and its options, custom_ntp, nameservers) are honestly listed as an accepted_gap row. Weaker spots: IPv6 drop and the Ubuntu restricted tools are state reads only (ip6tables rule count, stat), covered functionally in their own classes' sets. The rhel arms were not exercised in my runs (environment failure above)."
+ ],
+ "review_s": 1574.6,
+ "check_file_sha256": "fcbe9a499a664c5b6ee2d35866d89d3a6d4522fabf54a55c8aa106014090d722",
+ "content_sha256": "fcbe9a499a664c5b6ee2d35866d89d3a6d4522fabf54a55c8aa106014090d722",
+ "reviewer_result": "20261218T122716Z-reviewer",
+ "author_result": "20261217T235715Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "37a4abab-3d73-41df-af71-18fd6ed08656",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "37a4abab-3d73-41df-af71-18fd6ed08656",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "61-76",
+   "arm": "if $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-chrony-keeps-the-time (rhel run on rhel9)",
+    "exercised: check on-redhat-firewalld-masked-chrony-and-the-yum-scripts (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "110-112",
+   "arm": "if $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-chrony-keeps-the-time (rhel run on rhel9)",
+    "exercised: check on-redhat-firewalld-masked-chrony-and-the-yum-scripts (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "112-120",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check the-base-components-are-all-applied (base run on ubuntu)",
+    "exercised: check the-apt-scripts-are-in-server-mode (base run on ubuntu)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "125-127",
+   "arm": "if $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-the-tools-are-restricted-to-the-rhel-group (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "127-129",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check the-tools-are-restricted-to-the-hiera-group (base run on ubuntu)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "135-148",
+   "arm": "if $facts['os']['family'] == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-chrony-keeps-the-time (rhel run on rhel9)",
+    "exercised: check on-redhat-firewalld-masked-chrony-and-the-yum-scripts (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "148-161",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check ntp-keeps-the-time (base run on ubuntu)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "157-157",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? true",
+   "taken_on": [
+    "gnome2604",
+    "inst2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "not run on this platform (taken only on gnome2604, inst2604, kubuntu2604, puppetserver2604, ubuntu2604, ubuntu2604s, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "by": []
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "158-158",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "inst2404",
+    "kubuntu",
+    "puppetserver",
+    "rhel9",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": [
+    "exercised: check ntp-keeps-the-time (base run on ubuntu)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "ssh_acl",
+   "run": "base",
+   "production": "41",
+   "status": "effect shown",
+   "by": [
+    "state: the-base-components-are-all-applied",
+    "state: the-firewall-is-firewall-secure-with-the-acl",
+    "effect: a-listed-source-bypasses-the-ssh-limits"
+   ]
+  },
+  {
+   "param": "ssh_strict",
+   "run": "prod",
+   "production": "41",
+   "status": "effect shown",
+   "by": [
+    "state: production-parameters-strict-keep-and-boot-run",
+    "effect: prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one",
+    "effect: prod-after-a-reboot-the-boot-ran-the-agent",
+    "effect: prod-two-unmanaged-rules-are-planted",
+    "effect: prod-the-agent-run-keeps-the-matching-rule"
+   ]
+  },
+  {
+   "param": "firewall_strict_purge",
+   "run": "prod",
+   "production": "13",
+   "status": "effect shown",
+   "by": [
+    "state: production-parameters-strict-keep-and-boot-run",
+    "effect: prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one",
+    "effect: prod-after-a-reboot-the-boot-ran-the-agent",
+    "effect: prod-two-unmanaged-rules-are-planted",
+    "effect: prod-the-agent-run-keeps-the-matching-rule"
+   ]
+  },
+  {
+   "param": "firewall_ignore_patterns",
+   "run": "prod",
+   "production": "13",
+   "status": "effect shown",
+   "by": [
+    "state: production-parameters-strict-keep-and-boot-run",
+    "effect: prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one",
+    "effect: prod-after-a-reboot-the-boot-ran-the-agent",
+    "effect: prod-two-unmanaged-rules-are-planted",
+    "effect: prod-the-agent-run-keeps-the-matching-rule"
+   ]
+  },
+  {
+   "param": "run_puppet_on_boot",
+   "run": "prod",
+   "production": "2",
+   "status": "effect shown",
+   "by": [
+    "state: production-parameters-strict-keep-and-boot-run",
+    "effect: prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one",
+    "effect: prod-after-a-reboot-the-boot-ran-the-agent",
+    "effect: prod-two-unmanaged-rules-are-planted",
+    "effect: prod-the-agent-run-keeps-the-matching-rule"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/node_base.pp:61-76",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-firewalld-masked-chrony-and-the-yum-scripts",
+    "observes": "systemctl is-enabled/is-active firewalld read masked and inactive on rhel9: the service stop/disable and the mask exec of this arm took effect"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:110-112",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-firewalld-masked-chrony-and-the-yum-scripts",
+    "observes": "the local bin holds filesystem_yum's yum scripts and no apt-update script on rhel9: filesystem_yum was applied in place of filesystem_apt"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:112-120",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-apt-scripts-are-in-server-mode",
+    "observes": "on ubuntu the surface script lists the server packages (nginx-core, postfix, rsyslog-gnutls, no firefox) and no desktop link exists: filesystem_apt with server_mode true; the-base-components-are-all-applied also reads /usr/lib64/nagios -> /usr/lib/nagios from filesystem_lib64"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:125-127",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-tools-are-restricted-to-the-rhel-group",
+    "observes": "curl/wget/ssh root:wheel 750 on rhel9 and nobody is refused curl while nobody with wheel as a supplementary group runs it: the rhel group lookup took effect"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:127-129",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-tools-are-restricted-to-the-hiera-group",
+    "observes": "wget/curl/ssh root:sudo 750 on ubuntu, the group the lab Hiera names in filesystem::restricted_group_ubuntu (a state read of ownership and mode)"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:135-148",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-chrony-keeps-the-time",
+    "observes": "chronyd active from the module's managed /etc/chrony.conf with its default pool servers, a source selected (^*) and NTPSynchronized yes on rhel9: include ::chrony keeps the time"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:148-161",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "ntp-keeps-the-time",
+    "observes": "ntpsec active with server pt.pool.ntp.org from the Hiera servers in /etc/ntpsec/ntp.conf, and ntpq over 127.0.0.1 shows a selected source with offset under 1 s on ubuntu 24.04"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:157-157",
+   "tool_status": "not run on this platform (taken only on gnome2604, inst2604, kubuntu2604, puppetserver2604, ubuntu2604, ubuntu2604s, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:158-158",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "ntp-keeps-the-time",
+    "observes": "on ubuntu 24.04 the selector gives {} so include ::ntp applies the module's own 24.04 data: ntpsec runs from /etc/ntpsec/ntp.conf and synchronises, the baseline behaviour kept"
+   }
+  },
+  {
+   "item": "param base ssh_acl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-listed-source-bypasses-the-ssh-limits",
+    "observes": "from a namespace, 20 simultaneous SSH connects from 192.0.2.3 (in the fixture's ssh_acl) all get in while 20 from unlisted 192.0.2.2 are cut to the LIMIT_OVERALL burst of 5: the acl reached firewall_secure's rule 100"
+   }
+  },
+  {
+   "item": "param prod ssh_strict",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one",
+    "observes": "with ssh_strict true a TCP connect to port 22 from listed 192.0.2.3 gets in and one from unlisted 192.0.2.2 is dropped (strict mode: only the list reaches SSH)"
+   }
+  },
+  {
+   "item": "param prod firewall_strict_purge",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-the-agent-run-keeps-the-matching-rule",
+    "observes": "after the node's own agent run, of two hand-planted unmanaged INPUT rules the one matching the ignore pattern stays and the other is purged: strict_purge false switches firewall_secure to the chain purge with ignore"
+   }
+  },
+  {
+   "item": "param prod firewall_ignore_patterns",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-the-agent-run-keeps-the-matching-rule",
+    "observes": "the planted rule commented p8test-keep-me (matching the pattern p8test-keep) survives the agent run while p8test-other is purged"
+   }
+  },
+  {
+   "item": "param prod run_puppet_on_boot",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-after-a-reboot-the-boot-ran-the-agent",
+    "observes": "after a real reboot puppet_boot_run.service ran this boot with result success, its log is this boot's, the agent ran once and applied its catalog, and the agent's last run is from this boot"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
