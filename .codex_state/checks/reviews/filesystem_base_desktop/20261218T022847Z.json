@@ -1,0 +1,96 @@
+{
+ "class": "filesystem_base_desktop",
+ "at": "20261218T022847Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "syslog-file-owner-and-mode: baseline 27-36 declares File['/var/log/syslog'] owner syslog, group adm, mode $syslog_mode (default u=rw,g=r,o= = 640) under customize_syslog_mode, which the base params set true; stat expecting 'syslog adm 640' tests exactly that; the invariant's why (Ubuntu 24.04 rsyslog creates the file syslog:adm 0640) is plausible and held on the clean node, the enforcement being tested by the drift pair",
+  "the-syslog-file-is-left-alone-by-default: baseline 30-37 declares the syslog file only inside if ($customize_syslog_mode); the default variant sets it false, so the probe's count of File['/var/log/syslog'] in the node's cached catalog must be 0, with the base directory showing the class was applied; failed on the clean node, passed after apply",
+  "a-script-in-bindir-runs-for-an-unprivileged-user: baseline 16-22 declares the basedirs as directories root:root 0644 (Puppet adds the search bit for readable directories, so 755 in effect); a 0755 script in bindir run by nobody and a 0644 file in etcdir read by nobody both succeed only if those directories are traversable, and a permission error would land in the captured output and fail the expect; the mutates declaration covers the two files and the output file",
+  "purpose covered: Purpose matches the header ('basic filesystem definitions for all desktop machines') and the baseline code: base-directories shows localdir/bin/etc exist root:root 755 in effect, and a-script-in-bindir shows them usable by an unprivileged user; with customize_syslog_mode the drift pair shows the class's real job (file changed by hand to root:root 0644, node agent run made 3 changes, file syslog:adm 640 again), the invariant syslog-file-owner-and-mode the resulting state; the default variant shows no syslog File resource in the catalog (left alone) with the class applied; the mode variant shows syslog_mode u=rw,g=,o= as a 0600 file (production sets syslog_mode nowhere: count 0). No OS branches in manifest or templates. Not tested: ensure => present creating a missing /var/log/syslog (rsyslog always creates it on the lab node; minor, no row needed for the class's purpose). My reviewer run: ALL_PASS in base and both variants, clean-phase controls all as required."
+ ],
+ "review_s": 206.0,
+ "check_file_sha256": "f2d205ba795f512a526c6451c794f6c99cf436676d9a7192a3b9474a353932ed",
+ "content_sha256": "f2d205ba795f512a526c6451c794f6c99cf436676d9a7192a3b9474a353932ed",
+ "reviewer_result": "20261218T022522Z-reviewer",
+ "author_result": "20261217T233707Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "9c6c5e81-9e74-4aae-b792-4380a8b3b1f6",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "9c6c5e81-9e74-4aae-b792-4380a8b3b1f6",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "customize_syslog_mode",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: syslog-file-owner-and-mode",
+    "effect: the-syslog-file-drifts",
+    "effect: the-agent-run-restores-the-syslog-file"
+   ]
+  },
+  {
+   "param": "customize_syslog_mode",
+   "run": "default",
+   "production": "1",
+   "status": "the class default",
+   "by": [
+    "effect: the-syslog-file-is-left-alone-by-default"
+   ]
+  },
+  {
+   "param": "syslog_mode",
+   "run": "mode",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: another-syslog-mode-is-applied"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base customize_syslog_mode",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-agent-run-restores-the-syslog-file",
+    "observes": "with customize_syslog_mode true, /var/log/syslog changed by hand to root:root 0644 (the-syslog-file-drifts) is syslog:adm 640 again after the node's own agent run (run reported 3 changes): the enforcement the parameter turns on"
+   }
+  },
+  {
+   "item": "param default customize_syslog_mode",
+   "tool_status": "the class default",
+   "entry": {
+    "class_default": true
+   }
+  },
+  {
+   "item": "param mode syslog_mode",
+   "tool_status": "rendering only",
+   "entry": {
+    "production_unset": true
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

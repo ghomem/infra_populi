@@ -1,0 +1,43 @@
+{
+ "class": "firewall_addon_hosting",
+ "at": "20261218T023553Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "related-established-dns-ntp-accepted (ref :18-19): baseline declares OUTPUT rules 150 udp/53 accept and 151 udp/123 accept; the probe reads iptables -S OUTPUT for comments 149/150/151 and expects '-p udp -m udp --dport 53 -j ACCEPT' and '--dport 123 -j ACCEPT', exactly what those lines (jump accept) compile to",
+  "new-outbound-tcp-dropped (ref :13-14): baseline sets firewallchain OUTPUT:filter:IPv4 policy drop with purge; a NEW TCP SYN to 127.0.0.1:22 crosses OUTPUT on lo and matches none of 149 (state RELATED,ESTABLISHED), 150/151 (udp) or 152 (tcp/8140 to the master), so the policy drops it: 'blocked' is what the code produces; open on the clean node (negative failed as required)",
+  "related-established-dns-ntp-accepted (ref :15): baseline rule 149 accepts state RELATED,ESTABLISHED on OUTPUT; with local change #43 (proto all, row 43, HQ 2026-12-13 (3) ruling 6) iptables prints it with no -p, and the expect '-A OUTPUT -m state --state RELATED,ESTABLISHED -j ACCEPT' is that rule",
+  "purpose covered: Purpose (outbound IPv4 lockdown on hosting servers, matching the header 'COMPLEMENTARY firewall configurations for hosting servers' and the manifest's OUTPUT override) is tested as behaviour, not only rule text: policy DROP read (output-policy-drop), NEW TCP actually dropped on loopback and to archive.ubuntu.com:80 (new-outbound-tcp-dropped, new-outbound-tcp-to-the-internet-dropped), DNS resolution and an NTP answer still working through it (dns-still-resolves, ntp-still-answers, invariants that pass clean and applied), purge shown by an unmanaged p8test-unmanaged OUTPUT rule removed by a real agent run, and that agent run (rc 2, 1 change = the purge) fetching and applying its catalog through the DROP policy with failed: 0 (an-agent-run-is-due, the-agent-run-through-the-firewall-succeeded), plus the ruled rule 152 carrying the address the node resolves for its configured server (master-rule-follows-the-nodes-resolution). Every outcome row maps to checks that probe it; no uncovered rows. The class has no parameters, no OS branches and no templates/files (spot: none; coverage template empty). IPv6 is not touched by the class, so its absence is not a gap. My reviewer run 20261218T022903Z: CLEAN all 9 controls behaved (7 negatives failed, 2 invariants passed), APPLIED ALL_PASS."
+ ],
+ "review_s": 410.6,
+ "check_file_sha256": "c9033f8c00c01b441ce51011c7a7e2896dadc2c2e290a5c9bba0dd137d4d639e",
+ "content_sha256": "c9033f8c00c01b441ce51011c7a7e2896dadc2c2e290a5c9bba0dd137d4d639e",
+ "reviewer_result": "20261218T022903Z-reviewer",
+ "author_result": "20261217T233953Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "98178942-c1a7-4da3-b427-013e30ce0e75",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "98178942-c1a7-4da3-b427-013e30ce0e75",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
