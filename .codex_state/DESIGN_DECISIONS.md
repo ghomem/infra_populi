@@ -4222,3 +4222,43 @@ Salatiel took P8NODE_BASELINE_GREEN_v7 (UUID 3c2295a5-ff0e-4884-90a9-1e26a84fc81
   (escalations/rsyslog_server.ruled-interface-addition.md). Under batch-12 ruling 5 the leg stops for HQ; rehearsal pass
   3, 11 of the item 7 re-runs, rsyslog_server's Phase 3 reviews and the check script's lab measurement are not done.
   Report: escalations/hq-2026-12-15-5-leg2-report.md.
+
+## 2026-12-17 — HQ 2026-12-17, rulings on the leg-2 report
+- **Ruling 1, the ruled addition:** a third registry form (rules/ruled_additions.md, marker `; ruled additions: #N`)
+  for a class change Salatiel or HQ rules on its merits. The reviewer accepts it when the row cites the ruling by date,
+  the change is opt-in and the compiled catalog with it off is identical to before (digest compare:
+  `.codex_state/tools/ruled_addition.py digest <class> <before-ref>`, 4 compiles, fixture and defaults on Debian and
+  RedHat facts), a check shows it on, and the header names it. It differs from the escalation's option 1 in substance:
+  option 1 asked for a ruling reference only; the ruling adds the off-proof and the on-check. rsyslog_server's two
+  parameters are #1.
+- **Ruling 2, stop rule for this stage:** a Phase 1 FAIL stops work on that class and what depends on it; unrelated
+  work continues; every FAIL is in the report. This amends batch-12 ruling 5's "only a Phase 1 FAIL ... stops
+  everything" for this stage.
+- **Ruling 3:** resume rsyslog_server's reviews, the lab check of util/rsyslog-check.sh, rehearsal pass 3.
+- **Ruling 4:** the master installer's module layout (Forge modules in /etc/puppetlabs/code/modules, apart from the
+  infra_populi checkout) is approved.
+- **Ruling 5, the compile's next passes:** firewall conversion (`action` to `jump`, a leftover fails the check); the
+  bundle's modules.txt may be read (names and versions); a draft site Puppetfile under .codex_state/lab, installed in
+  the compile environment only, moving to the site's repository at cutover; the passwd stand-in declares the users node
+  files require, generated on the master, never printed; the filter may print identifiers, never values; labels per
+  cause.
+- **Ruling 6:** the full pass on installer-built baselines (v7) replaces the 11 pending re-runs. A set unchanged since
+  its last passing review: one reviewer run per platform. A changed (stale) set: author and reviewer runs.
+- **Ruling 7:** the installer draft's open questions go to Salatiel under FOR SALATIEL, who answers directly.
+- **Ruling 8:** stop for HQ after the full pass, with the compile results; what a compile pass needs from Salatiel goes
+  under FOR SALATIEL and work carries on.
+
+## 2026-12-17 — HQ 2026-12-17: what was done
+- **Ruled addition #1 (rsyslog_server):** off-proof IDENTICAL (diagnosis/ruled_additions/rsyslog_server.3b639e8d.txt;
+  every resource digest equal in 4 compiles); on-checks ALL_PASS on 24.04 and 26.04; reviews PASS (Phase 1, Phase 3 on
+  both platforms). The tool reverts the node first: compile-only reads the default node's facts.
+- **util/rsyslog-check.sh** measured in the lab (server, client, and both failing as they should):
+  diagnosis/rsyslog_check_2026-12-17.md.
+- **Rehearsal pass 3: clean** (master on its first run, node signed, first run and reboot check clean); five page gaps,
+  fixed in the local wiki drafts (diagnosis/master_rehearsal_pass3_2026-12-17.md).
+- **The fleet compile, passes 6-12:** every failure understood (diagnosis/fleet_compile_2026-12-17.md).
+  - Decision: no stand-in for a name a node statement uses or a module's main class; each broke compiles that were
+    otherwise right (pass 9: the whole environment; pass 10: gitlab on 6 machines).
+  - Decision: the OpenVox 8 fact sets carry the lab agent's `service_provider` (systemd): it is what an OpenVox 8 agent
+    sends, and the exported Puppet 5 value is the cause of the openvpn_server failure, kept visible in the exported set.
+  - Cutover rows 25-29.
