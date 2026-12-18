@@ -4262,3 +4262,30 @@ Salatiel took P8NODE_BASELINE_GREEN_v7 (UUID 3c2295a5-ff0e-4884-90a9-1e26a84fc81
   - Decision: the OpenVox 8 fact sets carry the lab agent's `service_provider` (systemd): it is what an OpenVox 8 agent
     sends, and the exported Puppet 5 value is the cause of the openvpn_server failure, kept visible in the exported set.
   - Cutover rows 25-29.
+
+## 2026-12-18 — HQ 2026-12-18: the documentation standard (every wiki page from now on)
+Salatiel's verdict on the three drafts: technical documents with too much how and why; wanted: procedural pages the
+reader follows and pastes. The work runs only while reviewer runs are in the background, never uses the lab, changes no
+class, script or engine (a page that needs a script change reports it), and stays in the wiki repository (local
+commits, no push); it does not pause the full pass.
+1. Shape: one sentence on what the reader ends up with, a short "You need" checklist, numbered steps, then the bottom
+   sections of point 5.
+2. Each step: where it runs (master, node, your computer), one copy-paste block, one line on what the reader should see,
+   taken from the rehearsal logs, never invented.
+3. Every sentence outside a step passes the test: would a reader who follows the steps stop, or break something,
+   without it? If not, it goes. Cut: how the scripts work inside, why a decision was made, lab measurements and
+   timings, option lists in the main flow. Kept: a warning where skipping it breaks something.
+4. Copy-paste: the values the reader chooses are set once as shell variables in the first block of each terminal, and
+   every later block pastes unchanged; a new file is written with tee and a heredoc, an existing file's edit names the
+   file and gives the exact block to add; no command inside a sentence; mind "$" in Puppet code inside heredocs.
+5. Bottom, trimmed: "If a step stops" (a few lines), options (one line each, or --help), and on the rsyslog page the two
+   parameter tables.
+Applied to Node Configuration, Puppet Master Configuration and Rsyslog Centralized Logging (wiki f867f54). The next
+rehearsal after the full pass runs each page by paste only.
+
+## 2026-12-18 — the full pass: inst2604 mapped to the 26.04 platform
+node_base's 24.04 review ran ALL_PASS but could not record its verdict: its 26.04-only arm (local change #30,
+node_base.pp:157) was no longer "not run on this platform", because inst2604 (the installers' rehearsal kind, status
+planned, added 2026-12-15) was mapped by no platform and so counted as a default-platform kind. A 26.04 kind belongs to
+the 26.04 platform: nodes.yml maps it there (no set runs on it), and a test keeps every kind of a non-default platform's
+release on that platform (3bfcafed). The review is dispatched again.

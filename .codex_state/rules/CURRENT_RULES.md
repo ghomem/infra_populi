@@ -2,7 +2,17 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-200 entries; 6 marked superseded (in whole or part); newest first.
+202 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-18 — the full pass: inst2604 mapped to the 26.04 platform
+- (no numbered/Rule/Decision lines; read the entry)
+
+## 2026-12-18 — HQ 2026-12-18: the documentation standard (every wiki page from now on)
+- 1. Shape: one sentence on what the reader ends up with, a short "You need" checklist, numbered steps, then the bottom
+- 2. Each step: where it runs (master, node, your computer), one copy-paste block, one line on what the reader should see,
+- 3. Every sentence outside a step passes the test: would a reader who follows the steps stop, or break something,
+- 4. Copy-paste: the values the reader chooses are set once as shell variables in the first block of each terminal, and
+- 5. Bottom, trimmed: "If a step stops" (a few lines), options (one line each, or --help), and on the rsyslog page the two
 
 ## 2026-12-17 — HQ 2026-12-17: what was done
 - (no numbered/Rule/Decision lines; read the entry)
