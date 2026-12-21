@@ -18,4 +18,17 @@
 # report as its effect; the effect now reads the account's user database through a profile holding only it, and the
 # values it is served. (b) The GNOME lock was an uncovered row although the lab has a GNOME node and a GDM automatic
 # login (test asset p8test_desktop_login); it is now a check in the variant `gnome` on that node.
+# 2026-12-21 the full pass (HQ 2026-12-17 ruling 6), correction round 1 (review FAIL on 26.04, 20261221T173129Z: coverage
+# gap, param gnome screenlock_grace_seconds): the grace period was shown only as the served lock-delay; the lock under 300 s
+# passes equally with stock GNOME's lock-delay 0. a-gnome-session-locks-after-the-idle-time now records, each second, when
+# the screensaver goes active (org.gnome.ScreenSaver GetActive in the user's session) and when logind's LockedHint turns
+# yes, and expects the lock 8 to 30 s after the screensaver for the variant's 10 s grace. The set changed, so it gets author
+# and reviewer runs on both platforms.
+# Authoring error 2026-12-21 (author run on 26.04, 20261221T173834Z, gnome variant): the lock came 0 s after the
+# screensaver with the 10 s grace. GNOME Shell's js/ui/screenShield.js (gnome-46 and main, _onStatusChanged) arms the lock
+# timer for the longer of its 10 s idle fade (STANDARD_FADE_TIME) and lock-delay, and the screensaver goes active
+# (_setActive, GetActive) when that fade ends; LockedHint is set by lock() only (_setLocked). A 10 s grace therefore locks
+# as the fade ends, exactly as lock-delay 0 does: the run measured what the code produces, no finding. The gnome variant's
+# grace is now 30 s (suite fixture and the local params file) and the check expects the lock 15 to 25 s after the
+# screensaver (20 s by the code).
 ```

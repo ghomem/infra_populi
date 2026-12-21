@@ -1,0 +1,144 @@
+{
+ "class": "firewall_secure",
+ "at": "20261221T170201Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "after-a-reboot-the-rules-are-back: manifests/firewall_secure.pp:100 declares rule 116 LIMIT_OVERALL, one of the eight non-strict SSH rules 110-117 (lines 94-101); with lines 49-50 (INPUT/FORWARD drop) and 82-83 (one whitelist rule per entry of Hiera 127.0.0.1 plus the params acl's two addresses = 3), the probe's policies, whitelist count 3, SSH rule count 8 and running == saved after a real reboot are exactly what the code plus the module's persistence produce",
+  "loopback-reaches-a-local-service: lines 59-63 declare rule 001 accepting all protocols on iniface lo; port 8888 has no rule and INPUT drops by policy, so p8_tcp 127.0.0.1 8888 answering open shows rule 001 at work (rule 003 cannot admit the NEW SYN); the clean-node control failed because no listener existed before the setup check",
+  "the-running-rules-are-saved-for-the-next-boot: line 55 (rule 000) and line 37 stand for the managed rule set; the saving itself is the firewall module's base class (the outcome row says so, plan required_external firewall); netfilter-persistent enabled, rules.v4 equal to the running filter table and 8 SSH rules 110-117 in it (lines 94-101) is what the compiled catalog persists; a fair derivation",
+  "purpose covered: Purpose matches the header (lines 1-3) and code: on the 26.04 node (ubuntu2604) with the peer, the checks test the firewall doing its job from another host (ICMP and SSH in, an unallowed listening port 8888 dropped), loopback accepted, the whitelist (Hiera + acl) bypassing every limit (20/20 burst), the rate limits themselves (burst cut 5/15 by the 20/min overall limit, 8 held per host with counters showing only rule 112 dropped, 14 then drops by the 15/min recent limit), purge of an unmanaged rule at the next agent run, the flush script clearing everything and the next agent run rebuilding, and persistence across a real reboot. The strict variant shows only listed sources reach SSH (netns 192.0.2.3 in, 192.0.2.2 dropped, no rate-limit chain); the keep variant shows strict_purge false with ignore_patterns keeping the matching rule and purging the other. No OS branches. Left out honestly: rule 002 (127.0.0.0/8 on non-lo), uncovered with evidence that the kernel drops that destination before INPUT (counter 0 with route_localnet 0 and 1), lifted by a capability. ssh_port is set by no run (default 22). All five parameter items have effect checks of their own run."
+ ],
+ "review_s": 828.3,
+ "check_file_sha256": "39a5ba0b7241cbb9acd8dfeedc262e8571e87a2c61dd369c8dd92f7c7d8698b5",
+ "content_sha256": "39a5ba0b7241cbb9acd8dfeedc262e8571e87a2c61dd369c8dd92f7c7d8698b5",
+ "reviewer_result": "20261221T164813Z-reviewer",
+ "author_result": "20261209T042201Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "3dbd8a1e-da45-4844-a7a5-3332d2d426a4",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "4430a4ca-bc7f-4a43-85a0-a55b0da2a490",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "09cb07e1-5b85-47b7-aa30-b10fa04282e5",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "09cb07e1-5b85-47b7-aa30-b10fa04282e5",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "acl",
+   "run": "base",
+   "production": "41",
+   "status": "effect shown",
+   "by": [
+    "state: whitelist-is-the-hiera-list-plus-the-acl",
+    "effect: a-whitelisted-host-is-not-limited"
+   ]
+  },
+  {
+   "param": "acl",
+   "run": "strict",
+   "production": "41",
+   "status": "effect shown",
+   "by": [
+    "effect: strict-mode-admits-a-listed-source-and-drops-an-unlisted-one"
+   ]
+  },
+  {
+   "param": "strict",
+   "run": "strict",
+   "production": "41",
+   "status": "effect shown",
+   "by": [
+    "state: strict-mode-has-no-rate-limit-only-the-whitelist",
+    "effect: strict-mode-admits-a-listed-source-and-drops-an-unlisted-one"
+   ]
+  },
+  {
+   "param": "strict_purge",
+   "run": "keep",
+   "production": "14",
+   "status": "effect shown",
+   "by": [
+    "effect: keep-two-unmanaged-rules-are-planted",
+    "effect: keep-the-agent-run-keeps-the-matching-rule"
+   ]
+  },
+  {
+   "param": "ignore_patterns",
+   "run": "keep",
+   "production": "14",
+   "status": "effect shown",
+   "by": [
+    "effect: keep-two-unmanaged-rules-are-planted",
+    "effect: keep-the-agent-run-keeps-the-matching-rule"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base acl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-whitelisted-host-is-not-limited",
+    "observes": "the acl's peer-second address (192.168.56.124) gets all 20 of a simultaneous SSH burst through, while the unlisted primary address is cut at 5 by the overall limit: rule 100 for the acl entry accepts before any limit"
+   }
+  },
+  {
+   "item": "param strict acl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "strict-mode-admits-a-listed-source-and-drops-an-unlisted-one",
+    "observes": "in the strict run, an SSH connection from 192.0.2.3 (in that run's acl only) gets in while one from the unlisted 192.0.2.2 is dropped"
+   }
+  },
+  {
+   "item": "param strict strict",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "strict-mode-admits-a-listed-source-and-drops-an-unlisted-one",
+    "observes": "with strict true there is no rate-limit path: an unlisted source's SSH connection is dropped outright by the INPUT policy, a listed one gets in"
+   }
+  },
+  {
+   "item": "param keep strict_purge",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "keep-the-agent-run-keeps-the-matching-rule",
+    "observes": "with strict_purge false the agent run keeps the hand-added unmanaged rule matching the ignore pattern (p8test-keep-me), which the base run's purge would remove"
+   }
+  },
+  {
+   "item": "param keep ignore_patterns",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "keep-the-agent-run-keeps-the-matching-rule",
+    "observes": "after the agent run the rule whose comment matches the pattern p8test-keep stays and the non-matching unmanaged rule p8test-other is purged by the chain's purge"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

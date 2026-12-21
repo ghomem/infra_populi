@@ -1,0 +1,53 @@
+{
+ "class": "firewall_addon_xrdp",
+ "at": "20261221T154410Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "xrdp-reaches-vnc-over-ipv6-loopback-under-a-drop @ manifests/firewall_addon_xrdp.pp:13-19: the lines declare an ip6tables accept of TCP to dport 5900 on iniface lo; the action sets the IPv6 INPUT policy to DROP, connects over ::1 to 5900 (open) and 5901 (closed, no rule) and requires the '3389 allow xrdp to vnc ipv6' rule's packet counter > 0, so it tests that very rule's effect; 5901 is the control that the drop is real",
+  "the-xrdp-rules-are-in-place @ manifests/firewall_addon_xrdp.pp:13-19: expect '-A INPUT -i lo -p tcp -m tcp --dport 5900 ... -j ACCEPT' from ip6tables -S is exactly proto tcp, iniface lo, dport 5900, accept under the ip6tables provider",
+  "the-xrdp-rules-are-in-place @ manifests/firewall_addon_xrdp.pp:35-41: expect '-A INPUT -p tcp -m tcp --sport 5900 -m state --state ESTABLISHED ... -j ACCEPT' from ip6tables -S is exactly proto tcp, state ESTABLISHED, sport 5900, accept, ip6tables provider",
+  "purpose covered: The class only declares three firewall rules (no OS branches, no parameters; coverage template has no items). Purpose (header lines 1-4 and the comment 21-34: let sysadmins reach xrdp, let xrdp reach VNC over IPv6 lo with its replies) is tested in effect, not only as rule text: from the ubuntu2 peer, TCP 3389 gets through an IPv4 INPUT DROP while 3390 stays dropped (another-host-reaches-xrdp-but-not-another-port, after the base-like drop setup an-ipv4-drop-base-and-two-listeners); under an IPv6 INPUT DROP a ::1 connection to 5900 opens and both the lo-5900 and the established-sport-5900 rule count packets while ::1:5901 is dropped (the reply from 5900 to the client's ephemeral port needs the ESTABLISHED rule, so that rule's effect is shown). Real xrdp/VNC daemons are replaced by python http.server listeners on the same ports, which is sufficient since the class touches only the firewall. Reviewer run on ubuntu2604 ALL_PASS: all four negatives failed clean, all four passed applied. Nothing left out."
+ ],
+ "review_s": 166.3,
+ "check_file_sha256": "1c54bf43891e2196fc20c27e18cf92d24b1bdaed34aafef45b35c8df6e35f843",
+ "content_sha256": "1c54bf43891e2196fc20c27e18cf92d24b1bdaed34aafef45b35c8df6e35f843",
+ "reviewer_result": "20261221T154124Z-reviewer",
+ "author_result": "20261211T171006Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "1ea20af1-a155-4a6f-9af2-b2d42417afe8",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "1ea20af1-a155-4a6f-9af2-b2d42417afe8",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "06c18876-26e3-4405-96a2-f0ec5591df7b",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "06c18876-26e3-4405-96a2-f0ec5591df7b",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

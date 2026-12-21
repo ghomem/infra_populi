@@ -1,0 +1,275 @@
+{
+ "class": "firewall_secure_extra",
+ "at": "20261221T172503Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-listed-source-bypasses-the-ssh-limits: baseline 134-137 accept tcp/22 from every whitelist+acl address in INPUT as rule 100, ahead of the 110 jump to the limit chains; the fixture's acl holds 192.0.2.3, so 20 parallel connects from it all get in, while 192.0.2.2 (unlisted) goes through 112-117 and the overall 20/min limit (line 132, burst 5) admits 5 after the 61 s refill: expect 20/20 and 5/20 is what the code produces",
+  "the-next-agent-run-rebuilds-the-firewall: baseline 252 declares rule 524 drop in WHITELIST_SIDE_CHAIN (ip_filter on in the base fixture); after the flush script, the agent run must restore it with the INPUT/FORWARD drop policies (83-84) and the 18 mangle rules 501-518 (anti_ddos on); the effect reads exactly those (DROP, DROP, 18, 1)",
+  "the-rst-counters-are-recorded: baseline 187-190 declare rule 519 (RST accept, limit 2/sec burst 2) and 520 (RST drop) in INPUT; the setup records both rules' packet counters and expects two numbers, i.e. both rules present (anti_ddos on in the fixture): a faithful setup for the counter delta",
+  "finding the-rst-limit-dropped-the-third: on the 26.04 node (peer ubuntu2) the peer's 3 SO_LINGER-0 resets were sent ('3 connections reset') but the counters of 519/520 moved by 0 and 0 ('accepted by the limit: 0, dropped beyond it: 0') where 2 and 1 were expected: the RSTs never reached rules 519/520 on this platform (e.g. accepted earlier as part of an established connection by rule 003, or dropped in mangle), to be triaged",
+  "purpose covered: Purpose matches the header (firewall_secure extension with anti-DDoS and a whitelist side chain) and the baseline code. Tested in effect from the peer and a node namespace: default-drop policies and the whitelist/acl SSH bypass (rule 100), loopback accept, the non-strict SSH limits (overall burst 5, 8 held per host, 15 new a minute) with per-rule counters, invalid/not-SYN packets dropped by 501/502, low-MSS SYN by 503, ICMP echo limited to 2/s, the whitelist side chain (only ip_whitelist reaches the service; 3-connection limit; 2/s rate), the blacklist dropping every protocol (local change #5), purge of an unmanaged rule and rebuild after the flush script at the next agent run; variants: anti_ddos without ip_filter limiting every source in INPUT, and plain strict mode (unlisted SSH dropped, 555 opens the service port, every ICMP accepted). Left out, honestly listed: rule 002 (127/8 from another interface never reaches INPUT; kernel routing behaviour, measured on 24.04, not release-specific), rule 518 (fragments reassembled by conntrack defrag before the filter; same), country_whitelist (xt_geoip absent, no class installs it), internal_forward (accepted_gap, no production statement). 504-517 are not distinguishable from 501 since conntrack marks those flag combinations INVALID first; 524's drop equals the INPUT policy. No OS branches; all 12 run parameters shown in effect. The RST-limit check is a finding on this platform, not a coverage gap."
+ ],
+ "review_s": 951.3,
+ "check_file_sha256": "6f6ea054404aa02e3561a59605b4b6c6eb22a2de4b21922d6fe885f21c615efa",
+ "content_sha256": "6f6ea054404aa02e3561a59605b4b6c6eb22a2de4b21922d6fe885f21c615efa",
+ "reviewer_result": "20261221T170912Z-reviewer",
+ "author_result": "20261212T031146Z-author",
+ "findings": [
+  "the-rst-limit-dropped-the-third"
+ ],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "781bea6c-9fd9-43e5-bf21-0fd3dcade67e",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "781bea6c-9fd9-43e5-bf21-0fd3dcade67e",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "043c7caf-3308-407f-9ae0-9bad0dd09a55",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "043c7caf-3308-407f-9ae0-9bad0dd09a55",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "acl",
+   "run": "base",
+   "production": "41",
+   "status": "effect shown",
+   "by": [
+    "state: policies-and-ssh-rules",
+    "effect: a-listed-source-bypasses-the-ssh-limits"
+   ]
+  },
+  {
+   "param": "anti_ddos",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: mangle-anti-ddos-rules",
+    "effect: icmp-echo-is-rate-limited",
+    "effect: bogus-packets-are-sent",
+    "effect: the-invalid-and-not-syn-rules-dropped-them"
+   ]
+  },
+  {
+   "param": "service_list",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: a-service-listens",
+    "effect: the-service-is-reached-only-from-the-whitelist",
+    "effect: a-whitelisted-source-is-held-to-the-connection-limit",
+    "effect: a-whitelisted-source-is-held-to-the-new-connection-rate"
+   ]
+  },
+  {
+   "param": "ddos_limit",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: a-whitelisted-source-is-held-to-the-connection-limit",
+    "effect: a-whitelisted-source-is-held-to-the-new-connection-rate"
+   ]
+  },
+  {
+   "param": "ddos_limit_per_time_unit",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: a-whitelisted-source-is-held-to-the-connection-limit",
+    "effect: a-whitelisted-source-is-held-to-the-new-connection-rate"
+   ]
+  },
+  {
+   "param": "ddos_limit_time_unit",
+   "run": "base",
+   "production": "0",
+   "status": "the class default",
+   "by": [
+    "effect: a-whitelisted-source-is-held-to-the-connection-limit",
+    "effect: a-whitelisted-source-is-held-to-the-new-connection-rate"
+   ]
+  },
+  {
+   "param": "ip_filter",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: a-service-listens",
+    "effect: the-service-is-reached-only-from-the-whitelist"
+   ]
+  },
+  {
+   "param": "ip_whitelist",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: a-service-listens",
+    "effect: the-service-is-reached-only-from-the-whitelist"
+   ]
+  },
+  {
+   "param": "ip_blacklist",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: a-blacklisted-source-gets-nothing"
+   ]
+  },
+  {
+   "param": "ip_filter",
+   "run": "ddosonly",
+   "production": "0",
+   "status": "the class default",
+   "by": [
+    "effect: ddosonly-any-source-is-held-to-the-connection-limit"
+   ]
+  },
+  {
+   "param": "anti_ddos",
+   "run": "plain",
+   "production": "0",
+   "status": "the class default",
+   "by": [
+    "effect: plain-every-icmp-is-accepted"
+   ]
+  },
+  {
+   "param": "strict",
+   "run": "plain",
+   "production": "41",
+   "status": "effect shown",
+   "by": [
+    "state: without-anti-ddos-the-port-is-opened-and-ssh-is-strict",
+    "effect: plain-strict-ssh-and-the-open-port-from-a-namespace"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base acl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-listed-source-bypasses-the-ssh-limits",
+    "observes": "20 simultaneous SSH connects from the acl's 192.0.2.3 all get in while an unlisted source is cut to 5: the acl entry's rule 100 accept bypasses the limits"
+   }
+  },
+  {
+   "item": "param base anti_ddos",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-invalid-and-not-syn-rules-dropped-them",
+    "observes": "the anti_ddos mangle rules 501 and 502 count the peer's 55 SYN+FIN/RST and 5 stray ACK packets as dropped; icmp-echo-is-rate-limited shows the ICMP limit too"
+   }
+  },
+  {
+   "item": "param base service_list",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-service-is-reached-only-from-the-whitelist",
+    "observes": "port 8888, the listed service, answers the whitelisted +100 address through the side chain and not the unlisted primary"
+   }
+  },
+  {
+   "item": "param base ddos_limit",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-whitelisted-source-is-held-to-the-connection-limit",
+    "observes": "5 held connections from the whitelisted address: 3 established, ddos_limit 3 via rule 521 connlimit"
+   }
+  },
+  {
+   "item": "param base ddos_limit_per_time_unit",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-whitelisted-source-is-held-to-the-new-connection-rate",
+    "observes": "20 connects at 10/s: between 5 and 5+2/s of the measured duration +1 get in, the 2 per unit rate of rule 522"
+   }
+  },
+  {
+   "item": "param base ddos_limit_time_unit",
+   "tool_status": "the class default",
+   "entry": {
+    "check": "a-whitelisted-source-is-held-to-the-new-connection-rate",
+    "observes": "the bound is computed per second of the measured duration, so the 'sec' unit of rule 522's limit is what admits at most 2 per second"
+   }
+  },
+  {
+   "item": "param base ip_filter",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-service-is-reached-only-from-the-whitelist",
+    "observes": "with ip_filter the service port is reached only by the marked whitelisted source and not by the unlisted one (side chain 521/524)"
+   }
+  },
+  {
+   "item": "param base ip_whitelist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-service-is-reached-only-from-the-whitelist",
+    "observes": "the ip_whitelist address 192.168.56.124 (peer +100) reaches port 8888, the peer's unlisted primary does not"
+   }
+  },
+  {
+   "item": "param base ip_blacklist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-blacklisted-source-gets-nothing",
+    "observes": "ping and SSH from the blacklisted 192.168.56.174 (peer +150) are dropped while the same from the unlisted primary get in"
+   }
+  },
+  {
+   "item": "param ddosonly ip_filter",
+   "tool_status": "the class default",
+   "entry": {
+    "check": "ddosonly-any-source-is-held-to-the-connection-limit",
+    "observes": "without ip_filter an unlisted namespace source reaches port 8888 directly in INPUT and is held to 3 established of 5 (no side chain)"
+   }
+  },
+  {
+   "item": "param plain anti_ddos",
+   "tool_status": "the class default",
+   "entry": {
+    "check": "plain-every-icmp-is-accepted",
+    "observes": "without anti_ddos 20 echo requests 0.05 s apart all get replies (rule 000 accept all icmp), where anti_ddos would limit them to 2/s"
+   }
+  },
+  {
+   "item": "param plain strict",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "plain-strict-ssh-and-the-open-port-from-a-namespace",
+    "observes": "in strict mode the listed 192.0.2.3 reaches SSH, the unlisted 192.0.2.2 is dropped at SSH (no limit chain) yet reaches the opened port 8888"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

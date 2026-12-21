@@ -33,7 +33,9 @@ variants:
   params: timing
 - name: gnome
   why: the class on a GNOME desktop (node gnome, Ubuntu 24.04 desktop), where a real session locks; with a 1-minute timeout
-    and a 10 s grace, so the lock cannot be stock GNOME's own (idle-delay 300, lock-delay 0, the class's defaults)
+    and a 30 s grace, so the lock cannot be stock GNOME's own (idle-delay 300, lock-delay 0, the class's defaults); 30 s
+    because GNOME Shell's lock timer is the longer of its 10 s idle fade and lock-delay (js/ui/screenShield.js,
+    _onStatusChanged, gnome-46 and main), so a grace of 10 s or less locks as the fade ends, like lock-delay 0
   node: gnome
   params: gnome
 checks:
@@ -178,8 +180,10 @@ checks:
   variant: gnome
   what: p8testuser, logged in to GNOME through GDM's automatic login (as the test-asset fixture p8test_desktop_login does)
     and left idle, is locked by GNOME (logind's LockedHint) while the session is under 300 s old, so by the class's 1 minute
-    and 10 s, not stock GNOME's 5 minutes; inside the session GSettings serves idle-delay 60, lock-enabled true and lock-delay
-    10, none of them writable
+    and 30 s, not stock GNOME's 5 minutes; the screensaver goes active (org.gnome.ScreenSaver GetActive) when GNOME's 10 s
+    idle fade ends and the lock (logind's LockedHint, set only by lock()) comes at the 30 s grace, so 15 to 25 s after the
+    screensaver, where stock GNOME's lock-delay 0 locks as the fade ends, within the same second; inside the session
+    GSettings serves idle-delay 60, lock-enabled true and lock-delay 30, none of them writable
   control: negative
   timeout: 600
   derived_from:
@@ -197,7 +201,8 @@ checks:
     text: /org/gnome/desktop/screensaver/lock-enabled
   mutates: creates the account p8testuser, turns on GDM's automatic login for it in /etc/gdm3/custom.conf (the original kept
     under /run/p8test-gnome and put back once the session runs), restarts gdm3 so the session starts, and waits for the session
-    to lock (up to 120 s for the session, then up to 240 s)
+    to lock (up to 120 s for the session, then up to 300 s), polling each second whether the screensaver is active and the
+    session locked, and writes the two times (seconds since boot) to /run/p8test-gnome/times
   probe: |
     install -d -m 0755 /run/p8test-gnome
     id p8testuser >/dev/null 2>&1 || useradd -m -s /bin/bash p8testuser
@@ -212,7 +217,15 @@ checks:
       sleep 1
     done
     cp /run/p8test-gnome/custom.conf.orig "$conf"
-    for i in $(seq 48); do [ "$(loginctl show-session "$s" -p LockedHint --value 2>/dev/null)" = yes ] && break; sleep 5; done
+    bus="unix:path=/run/user/$(id -u p8testuser)/bus"
+    a=; l=
+    for i in $(seq 300); do
+      now=$(cut -d' ' -f1 /proc/uptime)
+      if [ -z "$a" ] && runuser -u p8testuser -- env DBUS_SESSION_BUS_ADDRESS="$bus" gdbus call --session --dest org.gnome.ScreenSaver --object-path /org/gnome/ScreenSaver --method org.gnome.ScreenSaver.GetActive 2>/dev/null | grep -q true; then a=$now; fi
+      if [ "$(loginctl show-session "$s" -p LockedHint --value 2>/dev/null)" = yes ]; then l=$now; break; fi
+      sleep 1
+    done
+    echo "${a:-none} ${l:-none}" > /run/p8test-gnome/times
   effect: |
     s=$(loginctl list-sessions --no-legend | awk '$3 == "p8testuser" {print $1}' | head -1)
     echo "locked: $(loginctl show-session "$s" -p LockedHint --value 2>/dev/null)"
@@ -223,10 +236,13 @@ checks:
       set -- $k
       echo "$2: $(runuser -u p8testuser -- env DBUS_SESSION_BUS_ADDRESS="$bus" gsettings get org.gnome.desktop.$1 $2 2>/dev/null), writable $(runuser -u p8testuser -- env DBUS_SESSION_BUS_ADDRESS="$bus" gsettings writable org.gnome.desktop.$1 $2 2>/dev/null)"
     done
+    read -r a l < /run/p8test-gnome/times 2>/dev/null
+    awk -v a="${a:-none}" -v l="${l:-none}" 'BEGIN { if (a == "none" || l == "none") { print "lock after the screensaver: not measured"; exit }
+      d = l - a; printf "lock after the screensaver: %d s\n", d; print "inside the 30 s grace window, 15-25 s: " ((15 <= d && d <= 25) ? "yes" : "no") }'
   expect:
     rc: 0
     stdout: '\Alocked: yes\nsession under 300 s old: yes\nidle-delay: uint32 60, writable false\nlock-enabled: true, writable
-      false\nlock-delay: uint32 10, writable false\n\Z'
+      false\nlock-delay: uint32 30, writable false\nlock after the screensaver: \d+ s\ninside the 30 s grace window, 15-25 s: yes\n\Z'
 apply:
   resource_type: class
   node: ubuntu

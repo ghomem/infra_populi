@@ -1,0 +1,66 @@
+{
+ "class": "firewall_addon_caching_nameserver",
+ "at": "20261221T145754Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-nameserver-rule: baseline line 11 declares firewall '1301 accept nameserver' with proto udp, iniface $lan_iface, dport $port (default '53'), action accept; under the params fixture (lan_iface p8test0) the probe reads rule 1301's comment-matched line from iptables -S INPUT and expects exactly 'p8test0 udp 53 ACCEPT' (applied run saw that; clean node empty)",
+  "the-lan-client-reaches-port-53-only: line 11 accepts UDP to 53 only on lan_iface; with the setup's stand-in default drop (53,5353 on p8test0) appended after 1301, a namespace client on p8test0 gets an answer on 53 and none on 5353 (applied: '53 answered / 5353 no answer'), which is the rule's effect, not the probe's own output",
+  "rule-1301-accepted-the-lan-client: line 11's rule title is the comment the effect reads counters for; after the client's datagrams 1301 counted and the stand-in drop counted (applied), showing the 53 datagram passed through rule 1301 itself and 5353 fell through to the drop; read-only effect, mutates declares nothing beyond the counter read",
+  "purpose covered: Purpose (header comment lines 1-2 and the single line-11 rule) is right: accept UDP to the nameserver port on the LAN interface over the base firewall's default drop. The checks test the rule's effective attributes (iptables -S) and its effect: a client in a namespace behind p8test0 reaches UDP 53 while 5353 stays dropped by a declared stand-in default drop, and rule 1301's counter proves the accept came from it. The setup check's mutates declares the namespace, veth pair, two transient UDP responders and the appended drop, and its effect reads exactly those. No OS branches. Parameters: lan_iface (base run) shown in effect by the-lan-client-reaches-port-53-only; port is left uncovered as an accepted_gap parameter variant, true: the fleet usage file lists no production statement setting it and the only caller in the repository (network_vpn.pp:37) passes lan_iface only. Reviewer run on ubuntu2604: valid, all four negative controls failed on the clean node, ALL_PASS after apply."
+ ],
+ "review_s": 161.8,
+ "check_file_sha256": "56aa23bdc8dafdf84f527ad9fdb89baafa1e03d19d7e13f56cb8dd9611d6100a",
+ "content_sha256": "56aa23bdc8dafdf84f527ad9fdb89baafa1e03d19d7e13f56cb8dd9611d6100a",
+ "reviewer_result": "20261221T145513Z-reviewer",
+ "author_result": "20261210T134440Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "f9dca8b8-5989-4bfe-803d-117e97aabc8a",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "f9dca8b8-5989-4bfe-803d-117e97aabc8a",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "lan_iface",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: the-nameserver-rule",
+    "effect: a-lan-client-a-responder-and-a-default-drop",
+    "effect: the-lan-client-reaches-port-53-only",
+    "effect: rule-1301-accepted-the-lan-client"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base lan_iface",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-lan-client-reaches-port-53-only",
+    "observes": "a UDP datagram from the namespace client arriving on lan_iface p8test0 to port 53 is answered (accepted by rule 1301 ahead of the stand-in drop), while one to 5353 on the same interface gets no answer"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

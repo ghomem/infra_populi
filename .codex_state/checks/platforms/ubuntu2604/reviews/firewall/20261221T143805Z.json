@@ -1,0 +1,53 @@
+{
+ "class": "firewall",
+ "at": "20261221T143805Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "default-policies-drop-input-and-forward: firewall.pp:30-31 set FORWARD and INPUT filter IPv4 chains to policy drop and the class sets no OUTPUT policy, so iptables -S showing -P INPUT DROP, -P FORWARD DROP, -P OUTPUT ACCEPT is exactly what those lines produce",
+  "the-next-agent-run-rebuilds-the-firewall: firewall.pp:56 declares '100 accept ssh' (and :30-31 the drop policies, :34 rule 000 icmp); after the flush script empties the chains, the next agent run must restore the drop policies and one each of the 100 ssh and 000 icmp rules, which the effect counts by comment",
+  "the-next-agent-run-purges-the-unmanaged-rule: firewall.pp:27 resources { 'firewall': purge => true } removes unmanaged rules; the hand-added p8test-rogue INPUT rule counted 0 after the agent run (rc 2, 1 change = the purge) with -P INPUT DROP intact, a direct test of that line",
+  "purpose covered: Purpose matches the baseline header (DROP INPUT/FORWARD, OUTPUT open, SSH and ICMP in) and code. On 26.04 the checks test the firewall doing its job from another machine: the peer gets ICMP and SSH but a listening port 8888 is dropped; loopback reaches 8888 (rule 001); the node's own outbound connection gets its replies and rule 003's counter rises; an unmanaged rule is purged by the next agent run (line 27); the flush script (installed root 0755, baseline sha) leaves 0 rules in filter/mangle/nat with ACCEPT policies and the next agent run rebuilds the drop policies and rules; netfilter-persistent is enabled and rules.v4 equals the running filter table. Left out: rule 002 (127.0.0.0/8 on a non-loopback iface), listed uncovered with evidence of 3 hand-built frames not reaching INPUT and lifted by a capability; honest. The flush effect reads only IPv4 tables (the script's ip6tables half is unprobed), a minor scope note since the class manages IPv4 chains only. No OS branches and no run parameters (coverage template has no items). Reviewer run on 26.04 ALL_PASS, clean phase all negatives failed."
+ ],
+ "review_s": 231.0,
+ "check_file_sha256": "8e50153fb2d38ddc8ac89c299a3343623dcdaff4ce4294a37d653b5c1d653955",
+ "content_sha256": "8e50153fb2d38ddc8ac89c299a3343623dcdaff4ce4294a37d653b5c1d653955",
+ "reviewer_result": "20261221T143414Z-reviewer",
+ "author_result": "20261211T230716Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "d42f66dd-270a-4b50-81b7-6f1a5b5da675",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "d42f66dd-270a-4b50-81b7-6f1a5b5da675",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "7e4bf2b2-a2ea-4ad1-9189-b629f75a9437",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "7e4bf2b2-a2ea-4ad1-9189-b629f75a9437",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

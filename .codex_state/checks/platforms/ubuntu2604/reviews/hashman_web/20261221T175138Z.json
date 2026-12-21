@@ -1,0 +1,53 @@
+{
+ "class": "hashman_web",
+ "at": "20261221T175138Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-next-agent-run-rebinds-the-backend-to-localhost: hashman_web.pp:176-181 declares Service['hashman'] running/enabled; with the local change #2 (unit file notifies the service, hashman.service.erb:7 binds 127.0.0.1:8080, HQ batch-10 ruling 6), the node's agent run after the previous check rewrote the bind to 0.0.0.0 must restore the unit and restart the service; the effect greps the unit's --bind and the ss listener, both 127.0.0.1:8080 only",
+  "logos-copied-from-hiera-sources: hashman_web.pp:117-123 is the else arm, taken when hashman::companylogo is not the default img/logo.png; the lab Hiera sets /path/to/logo.png (and /path/to/logo-email.png, :138-146) as the node fixture's header states, a local agent-side source; cmp of each fixture file against the copied static/img file proves the copy from the Hiera path, which the default arm (module logo) would fail",
+  "frontend-proxies-the-domain-over-tls: hashman_web.pp:186-188 makes nginx_frontend proxy $address over HTTPS to 127.0.0.1:8080; the probe fetches https://puppet.example.com/ through nginx on 443 and expects the backend's index title (Hashman @ My Company); the mismatch varies only the path to a titleless stylesheet the backend serves, so the title must come from the proxied index route; it failed as required",
+  "purpose covered: Purpose (portal on the master, HTTPS through nginx, users change their own password into the database the master's catalogs serve, backend local only) matches the manifest header and code. The checks test it end to end on 26.04: unit enabled/active on 127.0.0.1:8080 only and 8080 refused from the peer while the page loads through nginx; an old 0.0.0.0 unit rebound by the next agent run; Hiera logo sources copied; admin useradd/unlock/printinfo writing the database and the role line; a headless browser on the peer logging in and changing the password through nginx; the record holding only the new $6$ hash; the peer's agent run against the master-role server giving PAM acceptance of the new password and refusal of the initial one; /checkpwd OK (mismatch NOK); /sign and /verify with openssl cross-verification; help request and password mail leaving through a relay and received there. The one uncovered row (hashman::active_session_expiration, default False) is honest: it is a Hiera key read by lookup() at hashman_web.pp:36, and a variant run varies only the node kind and params fixture, so the lab cannot vary it per run (capability). OS BRANCHES: none; PARAMETERS: no run's params fixture sets one, so the coverage file has no items. Node fixture hashman_master_standin only supplies the placeholder logo files at the Hiera paths. All 16 checks failed on the clean node and passed after apply, 3 mismatches failed as required."
+ ],
+ "review_s": 414.7,
+ "check_file_sha256": "2b5be88fd08ef2078c52f396390e7742a9d1f0c9f6cf182c69460bb2a80b5069",
+ "content_sha256": "2b5be88fd08ef2078c52f396390e7742a9d1f0c9f6cf182c69460bb2a80b5069",
+ "reviewer_result": "20261221T174444Z-reviewer",
+ "author_result": "20261213T232648Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver2604",
+   "dest": "p8lab-puppetserver2604",
+   "boot_id": "6e41630a-f949-4b10-979e-bf68835bde92",
+   "snapshot": "P8LAB_PUPPETSERVER2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "puppetserver",
+   "boot_id_at_end": "6e41630a-f949-4b10-979e-bf68835bde92",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "fa79d3c3-890d-45b5-b51c-129af6bc9854",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "fa79d3c3-890d-45b5-b51c-129af6bc9854",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

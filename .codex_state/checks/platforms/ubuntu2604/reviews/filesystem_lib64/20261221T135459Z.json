@@ -1,0 +1,44 @@
+{
+ "class": "filesystem_lib64",
+ "at": "20261221T135459Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "lib64-nagios-is-a-link-to-lib-nagios @ manifests/filesystem_lib64.pp:5-9: the baseline declares /usr/lib64/ a directory owned root:root; the probe's stat expects 'directory root:root', exactly that (no mode is declared, none is expected)",
+  "a-plugin-runs-by-its-redhat-path @ manifests/filesystem_lib64.pp:11-15: the baseline links /usr/lib64/nagios/ to /usr/lib/nagios; the mutating action only installs Ubuntu's plugin package (declared in mutates, a precondition the class assumes rather than something it runs), and the read-only effect runs check_disk through /usr/lib64/nagios/plugins, which resolves only via that link (the package alone puts it under /usr/lib/nagios); 'DISK OK' is the plugin's own result, not the action's output",
+  "a-plugin-runs-by-its-redhat-path @ manifests/filesystem_lib64.pp:1-2: the header comment states an Ubuntu-only compatibility measure for nagios plugins invocation; invoking an installed Ubuntu plugin by its RedHat lib64 path and getting its normal verdict tests exactly that",
+  "purpose covered: The class's whole manifest is two file resources (root:root /usr/lib64 directory, /usr/lib64/nagios link to /usr/lib/nagios) and its header states the purpose: nagios plugins invocable by the RedHat path on Ubuntu. Both outcomes are tested on ubuntu2604: the state (stat + readlink) and the effect (a real plugin, check_disk, run through /usr/lib64/nagios/plugins after installing monitoring-plugins-basic returns DISK OK). Both negative controls failed on the clean node and passed after apply in my run (ALL_PASS). No OS branches and no parameters (spot lists none; the coverage template has no items), so nothing the lab can exercise is left out; no uncovered rows are needed."
+ ],
+ "review_s": 167.2,
+ "check_file_sha256": "7091c10acdb79ab4f7e91f6c95cc1109ab9ccbac22caab2c4c19539c5e2801e2",
+ "content_sha256": "7091c10acdb79ab4f7e91f6c95cc1109ab9ccbac22caab2c4c19539c5e2801e2",
+ "reviewer_result": "20261221T135212Z-reviewer",
+ "author_result": "20261209T055604Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "31661547-e2e3-4528-82bc-120332b92ddd",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "31661547-e2e3-4528-82bc-120332b92ddd",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

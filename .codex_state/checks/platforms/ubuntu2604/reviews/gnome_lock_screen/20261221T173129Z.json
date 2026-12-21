@@ -1,0 +1,115 @@
+{
+ "class": "gnome_lock_screen",
+ "at": "20261221T173129Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail",
+  "coverage": "fail"
+ },
+ "evidence": [
+  "keyfile-and-locks-rendered: manifests/gnome_lock_screen.pp:80-89 declare the locks file with exactly the three keys idle-delay, lock-enabled, lock-delay; the probe cats it and expects exactly those lines (plus the keyfile with 5*60=300 and the default grace 0 under fixture defaults)",
+  "a-gnome-session-locks-after-the-idle-time: lines 86-88 lock lock-enabled with idle-delay and lock-delay; the effect reads each key in p8testuser's live session through gsettings and expects uint32 60 (1 min x 60), true, uint32 10 under params gnome, each 'writable false', which is what the locks file produces",
+  "a-user-cannot-override-the-locked-keys: lines 1-3 state the class enforces the lock policy through system dconf settings; with 80-92 (the locks) the action has an account write the three locked keys and one unlocked control key, and the effect reads the user database alone (profile user-db:user) and the served values: only the unlocked key landed and 300/true/0 are still served, the enforcement the header claims",
+  "purpose gap: My reviewer run on ubuntu2604 is ALL_PASS in all three runs (base on ubuntu, timing on ubuntu, gnome on gnome2604); no OS branches. The checks test the package, the profile stacking user-db over system-db local, the rendered keyfile and locks, the compiled database serving the policy (with a profile mismatch control), that a user's writes to the locked keys never land while an unlocked key does, that the compiled db serves another timeout/grace (600/30), and that a real idle GNOME session locks before 300 s with idle-delay 60 / lock-enabled true / lock-delay 10 served unwritable. Gap: the grace period (screenlock_grace_seconds, set by the gnome run to 10, production sets it in 1 statement) is never shown in effect: the gnome check's lock under 300 s passes equally with a grace of 0, stock GNOME's own, and the 10 s appears only as a GSettings state read; the delay between the screensaver activating and the lock is measurable on gnome2604 (org.gnome.ScreenSaver activation vs logind LockedHint), no uncovered row states it, and the outcome row claims the session locks 'after the idle time and the grace period'."
+ ],
+ "review_s": 351.5,
+ "check_file_sha256": "3fc2e40c0e63204824fc99ccfdac75a3cfc78d9fefd4057f57dd6aea9bfce825",
+ "content_sha256": "3fc2e40c0e63204824fc99ccfdac75a3cfc78d9fefd4057f57dd6aea9bfce825",
+ "reviewer_result": "20261221T172538Z-reviewer",
+ "author_result": "20261211T163917Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "1c89b973-c3ba-4457-971f-317eb69e3b5d",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "1c89b973-c3ba-4457-971f-317eb69e3b5d",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "screenlock_timeout_minutes",
+   "run": "timing",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: another-timeout-and-grace-period-are-served"
+   ]
+  },
+  {
+   "param": "screenlock_grace_seconds",
+   "run": "timing",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: another-timeout-and-grace-period-are-served"
+   ]
+  },
+  {
+   "param": "screenlock_timeout_minutes",
+   "run": "gnome",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: a-gnome-session-locks-after-the-idle-time"
+   ]
+  },
+  {
+   "param": "screenlock_grace_seconds",
+   "run": "gnome",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: a-gnome-session-locks-after-the-idle-time"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param timing screenlock_timeout_minutes",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "another-timeout-and-grace-period-are-served",
+    "observes": "the compiled system database, read through the user profile every session uses, serves idle-delay uint32 600 (10 min x 60) after dconf update; the timing run's node (ubuntu server) has no GNOME session, so the served policy is the furthest effect it can show"
+   }
+  },
+  {
+   "item": "param timing screenlock_grace_seconds",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "another-timeout-and-grace-period-are-served",
+    "observes": "the compiled system database, read through the user profile, serves lock-delay uint32 30 after dconf update; no GNOME session exists on the timing run's server node"
+   }
+  },
+  {
+   "item": "param gnome screenlock_timeout_minutes",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-gnome-session-locks-after-the-idle-time",
+    "observes": "an idle GDM-autologin session of p8testuser gets LockedHint=yes while under 300 s old (stock GNOME would lock at 300 s), and in-session GSettings serves idle-delay uint32 60, not writable"
+   }
+  },
+  {
+   "item": "param gnome screenlock_grace_seconds",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "the gnome run sets a 10 s grace, but its check observes only the in-session GSettings value (lock-delay uint32 10, not writable: a state read) and a lock within 300 s of session start, which a grace of 0 (stock GNOME's own) passes equally; the grace's effect, the lock coming lock-delay seconds after the screensaver activates, is never timed, though the gnome2604 node can show it (e.g. org.gnome.ScreenSaver ActiveChanged/GetActive vs logind LockedHint), and no uncovered row states it, while the outcome row claims the session 'locks after the idle time and the grace period' and production sets the parameter (1 statement)"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "param gnome screenlock_grace_seconds"
+ ]
+}

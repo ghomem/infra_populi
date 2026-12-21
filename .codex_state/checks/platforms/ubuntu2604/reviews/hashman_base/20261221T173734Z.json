@@ -1,0 +1,78 @@
+{
+ "class": "hashman_base",
+ "at": "20261221T173734Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-stored-passphrase-opens-the-client-home: interface.py.erb:369 adds 'ignorekey => true' to printinfo's user_desktop role line, the encrypted-home form (with myppwrapped, :371) whose user_base file/exec (:119, :129) deliver the wrapped passphrase; the probe proves the delivered passphrase unwraps with the login password and mounts the user's ecryptfs home on the client",
+  "a-client-gets-the-encrypted-home-data: user_base.pp:129 runs 'cat wrapped-passphrase.b64 | base64 -d > wrapped-passphrase' in the ecryptfs dir; the probe compares the b64 file with the value stored by setecryptfs and the decoded file beside it with base64 -d of it, and the absent authorized_keys follows ignorekey (user_base ssh_authorized_key only when ignorekey false)",
+  "admin-sets-a-key-and-revokes-users: dbutils.py.erb:780-791 lockpw validates the user and (continuing to :803) prepends LOCKPREFIX '!' (config.py.erb:58) to the hash and stores it via setpw; the effect expects hashes.pp's p8hashlocked hash to start with '!' and the CLI's auth of the locked user to fail, which is what that code produces",
+  "purpose covered: The purpose (pp_auth CLI and library configured from Hiera, an empty database created once and never overwritten, users given to other machines through the master's catalog) matches the manifest's header (CLI interface; empty usable database after first run) and its code. My run on 26.04 (puppetserver2604 + kubuntu2604 peer) is ALL_PASS: config rendered from Hiera, the seven empty 0644 db files, the python3 packages, the wrapper starting the CLI (which on 26.04 exercises the local-change #36 arm installing python3-crypt-r, the only OS arm: covered by cli-wrapper-starts-the-cli and the $6$ hash checks), the admin adding/unlocking/setting a password and auth accepting only it, key/lock/expire/delete, the server's next agent run keeping the db (replace no), and a real client applying the users from the master: PAM accepts/refuses, authorized key pushed or replaced by the locked placeholder, deleted user absent, encrypted-home data delivered and the stored passphrase opening the home, support-team notifications from the Hiera sender, and the refusal of user-mail commands without hashman_web. Left out honestly: mails to the user need hashman_web's template (not installed by this class; refusal tested), debug_mode (accepted gap, no production node sets it), and Hiera variants of minpasswordlen/relaxpassword (the runner's variants vary only class params). Not tested: the empty plugins/1-3 directories, which carry no behaviour of their own. No parameter is set by any run."
+ ],
+ "review_s": 328.8,
+ "check_file_sha256": "ee437299615ebc9bf2c5b02c90b337f75f7061f351a4059e796f674c0d597e4b",
+ "content_sha256": "ee437299615ebc9bf2c5b02c90b337f75f7061f351a4059e796f674c0d597e4b",
+ "reviewer_result": "20261221T173206Z-reviewer",
+ "author_result": "20261214T051406Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver2604",
+   "dest": "p8lab-puppetserver2604",
+   "boot_id": "4eecd330-c9eb-4795-8682-d305c710ab24",
+   "snapshot": "P8LAB_PUPPETSERVER2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "puppetserver",
+   "boot_id_at_end": "4eecd330-c9eb-4795-8682-d305c710ab24",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "c40d11e7-dd95-4776-831b-c528ed8f22e2",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "c40d11e7-dd95-4776-831b-c528ed8f22e2",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/hashman_base.pp",
+   "lines": "177-179",
+   "arm": "if $facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '26.04') >= 0",
+   "taken_on": [
+    "gnome2604",
+    "inst2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": []
+  }
+ ],
+ "variant_params": [],
+ "coverage": [
+  {
+   "item": "branch manifests/hashman_base.pp:177-179",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "cli-wrapper-starts-the-cli",
+    "observes": "on puppetserver2604 (Python 3.14, no crypt module) the wrapper runs pp_auth.py, whose import of crypt falls back to crypt_r from the python3-crypt-r package this arm installs, and prints its usage; without the package the CLI stops at ModuleNotFoundError and prints nothing"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
