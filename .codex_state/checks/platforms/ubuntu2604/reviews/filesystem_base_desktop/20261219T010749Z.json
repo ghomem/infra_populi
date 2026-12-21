@@ -1,0 +1,98 @@
+{
+ "class": "filesystem_base_desktop",
+ "at": "20261219T010749Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "syslog-file-owner-and-mode @ manifests/filesystem_base_desktop.pp:7: syslog_mode defaults to u=rw,g=r,o= (0640) and the base fixture sets only customize_syslog_mode true, so the managed file is mode 640; stat expecting 640 matches, and as an invariant it held on the 26.04 clean node (rsyslog creates syslog:adm 0640 there too)",
+  "the-syslog-file-drifts @ manifests/filesystem_base_desktop.pp:4-5: the header comment says rsyslog may set other permissions and puppet changes them back; the action sets the file root:root 0644 by hand and the read-only effect (stat) shows that drift, the setup for the agent-run check that observes puppet changing it back",
+  "syslog-file-owner-and-mode @ manifests/filesystem_base_desktop.pp:27-36: under customize_syslog_mode the class declares /var/log/syslog owner syslog, group adm, mode $syslog_mode; the probe stats exactly owner, group and mode, expecting syslog adm 640",
+  "purpose covered: Purpose matches the baseline header and code (no OS branches; whole manifest read): base-directories stats localdir/bin/etc root:root with 0644 in effect as 755 for directories; a-script-in-bindir-runs-for-an-unprivileged-user runs a script from bindir and reads a file from etcdir as nobody (the dirs doing their job); with customize_syslog_mode the drift pair plus the-agent-run-restores-the-syslog-file show the node's own agent run restoring syslog:adm 640 after a hand change (enforcement, not just state); the default variant's catalog read shows no syslog File resource with the class's directories applied; the mode variant shows syslog_mode u=rw,g=,o= giving 600 on disk (production sets syslog_mode nowhere). No uncovered rows and nothing the 26.04 lab could exercise left untested; all three runs (base, default, mode) ran on ubuntu2604 and passed both phases."
+ ],
+ "review_s": 303.2,
+ "check_file_sha256": "f2d205ba795f512a526c6451c794f6c99cf436676d9a7192a3b9474a353932ed",
+ "content_sha256": "f2d205ba795f512a526c6451c794f6c99cf436676d9a7192a3b9474a353932ed",
+ "reviewer_result": "20261219T010246Z-reviewer",
+ "author_result": "20261218T134920Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "14f476cf-f97c-4079-a1d7-c58cb043d876",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "14f476cf-f97c-4079-a1d7-c58cb043d876",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "customize_syslog_mode",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: syslog-file-owner-and-mode",
+    "effect: the-syslog-file-drifts",
+    "effect: the-agent-run-restores-the-syslog-file"
+   ]
+  },
+  {
+   "param": "customize_syslog_mode",
+   "run": "default",
+   "production": "1",
+   "status": "the class default",
+   "by": [
+    "effect: the-syslog-file-is-left-alone-by-default"
+   ]
+  },
+  {
+   "param": "syslog_mode",
+   "run": "mode",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: another-syslog-mode-is-applied"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base customize_syslog_mode",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-agent-run-restores-the-syslog-file",
+    "observes": "with customize_syslog_mode true, the syslog file changed by hand to root:root 0644 (the-syslog-file-drifts) is syslog:adm 640 again after the node's own agent run: the File resource the parameter turns on enforces owner and mode"
+   }
+  },
+  {
+   "item": "param default customize_syslog_mode",
+   "tool_status": "the class default",
+   "entry": {
+    "class_default": true
+   }
+  },
+  {
+   "item": "param mode syslog_mode",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "another-syslog-mode-is-applied",
+    "observes": "the file's mode on disk after apply, read by stat: syslog:adm 600 for syslog_mode u=rw,g=,o=, the permission state the parameter sets (production sets it nowhere, count 0)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

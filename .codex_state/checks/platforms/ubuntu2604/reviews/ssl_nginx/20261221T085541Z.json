@@ -1,0 +1,67 @@
+{
+ "class": "ssl_nginx",
+ "at": "20261221T085541Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "private-key-installed-root-only: ssl_base.pp:77-78 sets key_file ${ssl_private_dir}/${myprefix}.key (Debian default /etc/ssl/private, 65), 85-91 mode 0600 owner/group default root; stat of /etc/ssl/private/p8test.key expecting root root 600 tests exactly that under prefix p8test",
+  "the-key-is-changed-by-hand: ssl_base.pp:84-91 the key file notifies Service[nginx]; the action notes the key digest and nginx MainPID then appends a drift line, mutates declares all three writes, and the effect reads the drift line count and the noted PID (the action's result, not its output); its follow-up check verifies the restore and new PID",
+  "the-bundle-is-changed-by-hand: ssl_base.pp:100-103 concat of the bundle notifies Service[nginx]; the action notes nginx MainPID and appends a drift line to /etc/ssl/certs/p8test.nginx.bundle.crt (bundle path per 79), mutates declares both, effect reads the drift line and the PID file; the follow-up check sees the line gone and a new PID",
+  "purpose covered: Purpose (ssl_nginx.pp header: control ssl cert and key for nginx via ssl_base, ssl_base.pp:1-10) is tested in effect on 26.04: key root:root 0600 at /etc/ssl/private/p8test.key, bundle root 0644 with 2 certificates the first being the server's (subject CN=p8test.invalid), the bundle certificate pairing with the installed key (mismatch against the agent's own key fails as required), and two agent runs after hand drift restore bundle and key and restart nginx (new MainPID, active). No OS branch in ssl_nginx itself; ssl_base's RedHat arm (57-62) is exercised by the rhel variant on rhel9, which is not run on this platform (not counted as a pass). letsencrypt arm (70-75) is unreachable from ssl_nginx (never passes letsencrypt_certificate), and the unknown-service warning (95-97) is not taken for nginx. Parameter sslprefix (production count 0) shown in effect by the key restore check. My run ALL_PASS, clean-phase controls all failed as required."
+ ],
+ "review_s": 208.3,
+ "check_file_sha256": "8c5bdead668aad2251b62180070788280e9252564fd9c018c0628129907336f5",
+ "content_sha256": "8c5bdead668aad2251b62180070788280e9252564fd9c018c0628129907336f5",
+ "reviewer_result": "20261221T085213Z-reviewer",
+ "author_result": "20261218T144124Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "a0afc836-73ef-4475-9be2-f58741edfed8",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "a0afc836-73ef-4475-9be2-f58741edfed8",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "sslprefix",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: private-key-installed-root-only",
+    "rendering: nginx-bundle-cert-then-intermediate",
+    "rendering: bundle-certificate-matches-the-key"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base sslprefix",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "the-agent-run-restores-the-key-and-restarts-nginx",
+    "observes": "the agent run puts /etc/ssl/private/p8test.key back to its pre-drift digest from the prefix-named source puppet:///extra_files/ssl/p8test.key and nginx gets a new main PID: the prefix selects the key installed, restored and notifying nginx (production sets the class nowhere: count 0)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

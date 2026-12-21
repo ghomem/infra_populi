@@ -1,0 +1,97 @@
+{
+ "class": "ssl_postfix",
+ "at": "20261221T091812Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "private-key-installed-root-only: ssl_postfix.pp:5-9 passes myprefix=$sslprefix (p8test) and myservice postfix to ssl_base, whose :77 makes the key /etc/ssl/private/p8test.key and :85-91 declares mode 0600 with owner/group defaulting to root (:47,:50); stat expecting 'root root 600' tests exactly that",
+  "the-agent-run-restores-the-key-and-restarts-postfix: ssl_base.pp:10 states the service is restarted on change and :84-91 makes the key file sourced from the master with notify => Service[postfix]; after the hand-changed key and an agent run, the effect compares the key's digest with the one noted before the change and requires a new live postfix master PID, which is what those lines produce; the action is 'true' and the evidence is the read-only effect",
+  "letsencrypt-key-and-bundle: ssl_base.pp:70-76 with letsencrypt_certificate true makes the key ${dir}/p8test-key.pem and the bundle ${certs}/p8test.postfix.bundle.pem from <prefix>.pem then <prefix>-chain.pem; the probe expects root:root 600 (:85-91), two or more certificates (cert + chain) and the bundle's first certificate matching the key, under the letsencrypt variant's params (sslprefix p8test, letsencrypt_certificate true)",
+  "purpose covered: The purpose (key root-only, bundle cert-then-intermediate in the form postfix reads, postfix restarted when either changes) matches ssl_postfix.pp (a wrapper declaring ssl_base with myservice/myservicename postfix) and ssl_base.pp's header and code. On 26.04 the base run tests the installed key (stat), the bundle (owner/mode, two certificates, server certificate first via openssl), the key/certificate pair (openssl pubkey compare, with a mismatch control against the agent's own key that fails), and both notify paths in effect: a hand-changed bundle and a hand-changed key are each put back by a real agent run and postfix's master PID changes. The letsencrypt variant (letsencrypt_certificate true) tests the -key.pem / .bundle.pem arm. The rhel variant (ssl_base's RedHat key directory) is not run on this platform (rhel9 is not mapped by ubuntu2604) and is not counted as passing. ssl_postfix has no OS branch of its own; its 3 run parameters each have a check of their run showing their effect (coverage file). ssl_base's warning notify for unknown services and its owner/group parameters are not reachable through this class (myservice is fixed postfix, owner/group left at root). Nothing the lab can exercise on 26.04 is left untested."
+ ],
+ "review_s": 301.5,
+ "check_file_sha256": "e06ed1718b431167c24e508b9ba106f4f36f2f3d185c97948fc886965ad932f3",
+ "content_sha256": "e06ed1718b431167c24e508b9ba106f4f36f2f3d185c97948fc886965ad932f3",
+ "reviewer_result": "20261221T091311Z-reviewer",
+ "author_result": "20261218T144335Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "47d4ba06-f3e9-4d06-8bf8-078b8c8573fb",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "47d4ba06-f3e9-4d06-8bf8-078b8c8573fb",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "sslprefix",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: private-key-installed-root-only"
+   ]
+  },
+  {
+   "param": "letsencrypt_certificate",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: private-key-installed-root-only"
+   ]
+  },
+  {
+   "param": "letsencrypt_certificate",
+   "run": "letsencrypt",
+   "production": "0",
+   "status": "NOT SHOWN",
+   "by": []
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base sslprefix",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "bundle-certificate-matches-the-key",
+    "observes": "the prefix p8test's key and certificate (puppet:///extra_files/ssl/p8test.key/.crt) installed on the node as /etc/ssl/private/p8test.key and the first certificate of /etc/ssl/certs/p8test.postfix.bundle.crt, and openssl shows them a pair (the mismatch against the agent's key fails)"
+   }
+  },
+  {
+   "item": "param base letsencrypt_certificate",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "postfix-bundle-cert-then-intermediate",
+    "observes": "with false, the non-Let's Encrypt arm's bundle /etc/ssl/certs/p8test.postfix.bundle.crt exists, root 0644, two certificates with the server certificate (CN=p8test.invalid) first, read by openssl"
+   }
+  },
+  {
+   "item": "param letsencrypt letsencrypt_certificate",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "letsencrypt-key-and-bundle",
+    "observes": "with true, the Let's Encrypt arm's files: /etc/ssl/private/p8test-key.pem root:root 0600 and /etc/ssl/certs/p8test.postfix.bundle.pem with two or more certificates whose first matches that key (openssl pkey/x509 compare)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

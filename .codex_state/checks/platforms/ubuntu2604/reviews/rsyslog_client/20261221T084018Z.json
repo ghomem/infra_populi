@@ -1,0 +1,318 @@
+{
+ "class": "rsyslog_client",
+ "at": "20261221T084018Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "options-the-server-received-the-line-on-the-port: forward_simple.conf.epp:20 '*.*  @@<%= $target %>:<%= $port %>' sends every line to target:port; with port 10514 and a peer listening on 10514 only (nothing on 6514, shown by the setup check), the node's line in the peer's log under the node's name proves the rule used the port given",
+  "the-agent-run-restores-the-rule-and-restarts-rsyslog-once: rsyslog_client.pp:40 'Render the forwarding rule and restart rsyslog if it changes' with 40-forward.conf's content and notify => Service['rsyslog'] (42-55); after a hand drift and an agent run the probe sees the drift line gone, a new rsyslog main PID and exactly one 'Started rsyslog.service' since the noted cursor",
+  "options-a-line-arrives-under-name-checking-on-the-port: forward_simple.conf.epp:20 sends *.* to target:port; under the options fixture (check_names true, port 10514) the effect reads the rendered AuthMode x509/name and PermittedPeer = target (15-18) and rsyslogd's established session to the peer's address on 10514, which is what those lines declare",
+  "purpose covered: Purpose matches the baseline header ('forward its local logs to a remote rsyslog server over TLS') and code. On 26.04 the checks test the job end to end: a logger line and (forward_auth_log) an auth.log line reach a real TLS log server on the peer under the node's name; TLS material is the node's Puppet identity byte for byte and verifies against the CA (mismatch with the system bundle fails); target pinned in hosts resolves; drift restored with exactly one rsyslog restart; options run proves port 10514, x509/name admitting the target and refusing a wrong permitted name, ssldir_override sourcing; failover run proves the switch to the failover while the first target is suspended and that auth.log is not forwarded by default. The rhel variant is not run on this platform (rhel9 unmapped) and is not counted. No OS branches in the class's manifest or template. Every parameter item is covered by a check of its run except options failover (the open uncovered row on the auth.log ruleset's failover action, accepted_gap failover: production sets failover nowhere, honest) and options failover_ip (production sets it nowhere; rendering only). failover target_ip (tool NOT SHOWN): with-the-first-target-down-lines-go-to-the-failover shows getent resolving the target to 127.0.0.2 and no session there, so its effect is shown."
+ ],
+ "review_s": 595.4,
+ "check_file_sha256": "c470ab9c9be4b933deb8f0a442c47f0b405719207a591363c77c6853a78930bb",
+ "content_sha256": "c470ab9c9be4b933deb8f0a442c47f0b405719207a591363c77c6853a78930bb",
+ "reviewer_result": "20261221T083023Z-reviewer",
+ "author_result": "20261218T143200Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "f6e07c14-239a-49cd-b418-bab278115d2b",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "f6e07c14-239a-49cd-b418-bab278115d2b",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "95ed7d81-cb16-4763-b73f-5c03919c9663",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "95ed7d81-cb16-4763-b73f-5c03919c9663",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "target",
+   "run": "base",
+   "production": "39",
+   "status": "effect shown",
+   "by": [
+    "rendering: forwarding-rule-sends-everything-over-tls",
+    "effect: tls-material-is-the-nodes-puppet-identity",
+    "state: the-target-is-pinned-in-hosts",
+    "effect: the-server-received-the-line-from-the-node",
+    "effect: a-line-is-written-to-auth-log",
+    "effect: the-server-received-the-auth-log-line",
+    "effect: the-forwarding-rule-drifts",
+    "effect: the-agent-run-restores-the-rule-and-restarts-rsyslog-once"
+   ]
+  },
+  {
+   "param": "target_ip",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: the-target-is-pinned-in-hosts",
+    "effect: rsyslog-starts-without-a-config-error"
+   ]
+  },
+  {
+   "param": "forward_auth_log",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: forwarding-rule-sends-everything-over-tls",
+    "effect: tls-material-is-the-nodes-puppet-identity",
+    "effect: the-server-received-the-line-from-the-node",
+    "effect: rsyslog-starts-without-a-config-error",
+    "effect: a-line-is-written-to-auth-log",
+    "effect: the-server-received-the-auth-log-line",
+    "effect: the-forwarding-rule-drifts",
+    "effect: the-agent-run-restores-the-rule-and-restarts-rsyslog-once"
+   ]
+  },
+  {
+   "param": "ssldir_override",
+   "run": "options",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: options-render-the-forwarding-rules",
+    "effect: options-copy-the-tls-files-from-the-ssldir-override"
+   ]
+  },
+  {
+   "param": "check_names",
+   "run": "options",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: options-render-the-forwarding-rules",
+    "effect: options-the-peer-runs-a-tls-log-server-on-the-port",
+    "effect: options-a-line-arrives-under-name-checking-on-the-port",
+    "effect: options-the-server-received-the-line-on-the-port",
+    "effect: options-a-line-is-written-to-auth-log",
+    "effect: options-the-server-received-the-auth-log-line-on-the-port",
+    "effect: options-a-peer-name-the-certificate-lacks-is-refused",
+    "effect: options-the-server-did-not-receive-the-line-for-the-wrong-name"
+   ]
+  },
+  {
+   "param": "failover",
+   "run": "options",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: options-render-the-forwarding-rules",
+    "effect: options-the-peer-runs-a-tls-log-server-on-the-port",
+    "effect: options-a-line-arrives-under-name-checking-on-the-port",
+    "effect: options-the-server-received-the-line-on-the-port",
+    "effect: options-a-line-is-written-to-auth-log",
+    "effect: options-the-server-received-the-auth-log-line-on-the-port",
+    "effect: options-a-peer-name-the-certificate-lacks-is-refused",
+    "effect: options-the-server-did-not-receive-the-line-for-the-wrong-name"
+   ]
+  },
+  {
+   "param": "failover_ip",
+   "run": "options",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: options-render-the-forwarding-rules"
+   ]
+  },
+  {
+   "param": "port",
+   "run": "options",
+   "production": "39",
+   "status": "effect shown",
+   "by": [
+    "rendering: options-render-the-forwarding-rules",
+    "effect: options-the-peer-runs-a-tls-log-server-on-the-port",
+    "effect: options-a-line-arrives-under-name-checking-on-the-port",
+    "effect: options-the-server-received-the-line-on-the-port",
+    "effect: options-a-line-is-written-to-auth-log",
+    "effect: options-the-server-received-the-auth-log-line-on-the-port",
+    "effect: options-a-peer-name-the-certificate-lacks-is-refused",
+    "effect: options-the-server-did-not-receive-the-line-for-the-wrong-name"
+   ]
+  },
+  {
+   "param": "target",
+   "run": "failover",
+   "production": "39",
+   "status": "effect shown",
+   "by": [
+    "effect: failover-the-peer-runs-a-tls-log-server",
+    "effect: with-the-first-target-down-lines-go-to-the-failover",
+    "effect: the-failover-server-received-the-line-from-the-node"
+   ]
+  },
+  {
+   "param": "target_ip",
+   "run": "failover",
+   "production": "0",
+   "status": "NOT SHOWN",
+   "by": []
+  },
+  {
+   "param": "failover",
+   "run": "failover",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: failover-the-peer-runs-a-tls-log-server",
+    "effect: with-the-first-target-down-lines-go-to-the-failover",
+    "effect: the-failover-server-received-the-line-from-the-node"
+   ]
+  },
+  {
+   "param": "failover_ip",
+   "run": "failover",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: failover-the-peer-runs-a-tls-log-server",
+    "effect: with-the-first-target-down-lines-go-to-the-failover",
+    "effect: the-failover-server-received-the-line-from-the-node"
+   ]
+  },
+  {
+   "param": "forward_auth_log",
+   "run": "failover",
+   "production": "1",
+   "status": "the class default",
+   "by": [
+    "effect: failover-a-line-is-written-to-auth-log",
+    "effect: failover-the-auth-log-line-is-not-forwarded-by-default"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base target",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-server-received-the-line-from-the-node",
+    "observes": "the peer named by target (p8lab-ubuntu2) received the node's logger line over TLS under the node's host name"
+   }
+  },
+  {
+   "item": "param base target_ip",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-target-is-pinned-in-hosts",
+    "observes": "the target name resolves through getent to target_ip and /etc/hosts holds exactly one entry for it (the host resource's effect on name resolution); production sets it nowhere"
+   }
+  },
+  {
+   "item": "param base forward_auth_log",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-server-received-the-auth-log-line",
+    "observes": "a line appended directly to /var/log/auth.log is read by the imfile input and arrives at the peer's log server under the node's name with tag auth"
+   }
+  },
+  {
+   "item": "param options ssldir_override",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "options-copy-the-tls-files-from-the-ssldir-override",
+    "observes": "the agent's catalog sources the three TLS files from /var/tmp/p8test-ssldir and the deployed CA ends with the copy's marker line, cert and key byte-identical to the copy"
+   }
+  },
+  {
+   "item": "param options check_names",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "options-a-peer-name-the-certificate-lacks-is-refused",
+    "observes": "under x509/name a permitted peer the peer's certificate lacks makes rsyslog log 'peer name not authorized' and hold no session, while with the target's name the line arrives (options-the-server-received-the-line-on-the-port)"
+   }
+  },
+  {
+   "item": "param options failover",
+   "tool_status": "effect shown",
+   "entry": {
+    "row": "the auth.log ruleset's own failover action takes over while the first target is suspended, and the failover is reached under check_names"
+   }
+  },
+  {
+   "item": "param options failover_ip",
+   "tool_status": "rendering only",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param options port",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "options-the-server-received-the-line-on-the-port",
+    "observes": "the peer listens on 10514 only (nothing on 6514, options-the-peer-runs-a-tls-log-server-on-the-port) and its log server wrote the node's line, so the line went to the port given"
+   }
+  },
+  {
+   "item": "param failover target",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "with-the-first-target-down-lines-go-to-the-failover",
+    "observes": "the first forwarding action goes to the target p8test-dead.invalid, where nothing listens; rsyslog's only established session is to the failover peer"
+   }
+  },
+  {
+   "item": "param failover target_ip",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "with-the-first-target-down-lines-go-to-the-failover",
+    "observes": "getent resolves the target p8test-dead.invalid to target_ip 127.0.0.2 through the pinned hosts entry, where nothing listens on 6514, so the first action suspends; production sets target_ip nowhere"
+   }
+  },
+  {
+   "item": "param failover failover",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-failover-server-received-the-line-from-the-node",
+    "observes": "with the first target down, the failover target's log server (the peer) wrote a line logged on the node under the node's name"
+   }
+  },
+  {
+   "item": "param failover failover_ip",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "with-the-first-target-down-lines-go-to-the-failover",
+    "observes": "rsyslog's only established session on 6514 is to the peer's address (failover_ip, 192.168.56.24, pinned for the failover name)"
+   }
+  },
+  {
+   "item": "param failover forward_auth_log",
+   "tool_status": "the class default",
+   "entry": {
+    "check": "failover-the-auth-log-line-is-not-forwarded-by-default",
+    "observes": "with forward_auth_log false the peer received the syslog line logged after the auth.log write but not the auth.log line"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

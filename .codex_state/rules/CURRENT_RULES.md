@@ -2,7 +2,26 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-202 entries; 6 marked superseded (in whole or part); newest first.
+206 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-19 — HQ 2026-12-19 (5): compile answers; the standing rule on site-specific code
+- 1. The Splunk tokens are site keys (production's site Hiera; never infra_populi or its common.yaml template). The lab's
+- 4. m011, m069: the class named like a node statement is renamed by adding _config, never the node statement: a
+- 5. recursive_file_permissions 0.6.2 is tested as it is: in the final compile pass, then one apply on a lab node after
+
+## 2026-12-19 — HQ 2026-12-19 (4): Salatiel's answers on the installers
+- 1. The installer writes the first administrator into passwd_common when it writes that class (script change 5,
+- 2. Production pulls the node files over HTTPS (puppet-nodes on the site's GitLab) as the deployment user; git asks for
+- 3. puppet_backup runs nightly in production; its archives are 0644 under 0755 directories: a real defect, fixed under
+- 4. Hashman's test mode stays until --relay.
+- 5. Releases are branches named release-X.Y.Z, not tags; feature branches merge into the next release branch.
+- 6. Updates are --ref release-X.Y.Z; staging moves first, production later.
+
+## 2026-12-19 — HQ 2026-12-19 (2), (3): the pass's order, the RHEL revert's timeout, commit batches
+- (no numbered/Rule/Decision lines; read the entry)
+
+## 2026-12-19 — HQ 2026-12-19: Salatiel's review of the second wiki drafts (parts A, B, C)
+- (no numbered/Rule/Decision lines; read the entry)
 
 ## 2026-12-18 — the full pass: inst2604 mapped to the 26.04 platform
 - (no numbered/Rule/Decision lines; read the entry)

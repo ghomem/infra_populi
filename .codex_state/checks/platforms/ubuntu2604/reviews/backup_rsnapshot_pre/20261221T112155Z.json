@@ -1,0 +1,44 @@
+{
+ "class": "backup_rsnapshot_pre",
+ "at": "20261221T112155Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "rdiff-reports-what-changed-between-snapshots: rdiff.sh:34-42 compare_dirs runs diff -qr DIR_B DIR_A and sed turns ' and ./' into ' ./'; with sort -V on daily.0..2 the pairs are daily.1->daily.0 then daily.2->daily.1 (lines 78-106), so the expected 'Only in ./daily.0: added.txt', 'Files ./daily.1/changed.txt ./daily.0/changed.txt differ', etc. in diff's alphabetical order, no same.txt, rc 0 (exit E_OK), is exactly what the baseline produces",
+  "rdiff-pages-the-pairs-in-interactive-mode: rdiff.sh:55-58 sets INTERACTIVE=1 when $2 is not a directory ('INTERACTIVE' is not one); lines 111-118 then echo 'press ENTER for next difference' and read once per pair (2 pairs for 3 snapshots) and end with Done!; three newlines on stdin, expect rc 0, count 2, last line Done! matches",
+  "config-directory: backup_rsnapshot_pre.pp:9-14 declares /etc/rsnapshot.d directory root:root mode '0644'; Puppet's file type adds search where read is set for directories, so 755 in effect is the value the code produces; stat '%F %U %G %a' tests that",
+  "purpose covered: Baseline manifest (23 lines, no OS branches, no parameters) declares three things: package rsnapshot, /etc/rsnapshot.d, and rdiff.sh in bindir; the header comment names a 'backup_base_rsync' define that does not exist at cf477c6 (stale lead): the actual consumer is backup_rsnapshot, which writes /etc/rsnapshot.d/rsnapshot-<title>.conf and crons '/usr/bin/rsnapshot -c <file> daily', and the set's purpose says so. Every outcome is probed in effect on the 26.04 node (ubuntu2604, my run ALL_PASS, all 7 negatives failed clean): rsnapshot installed and answering -V; the directory's owner/mode; rdiff.sh byte-identical root:root 0755; rdiff.sh actually run over planted daily.0-2 snapshots reporting the right pairs and differences, and its interactive mode paging the pairs and ending Done!; and a config placed in the directory the way backup_rsnapshot names it driving a real rsnapshot daily run whose snapshot holds /etc/hostname (the class's job as prerequisite). No mismatch control is required (no probe takes a tool's verdict on a name/user/key/cipher/vhost). Coverage file has no items (spot: no OS branches, no parameters set by any run). Nothing the lab can exercise is left out; no uncovered rows needed."
+ ],
+ "review_s": 163.6,
+ "check_file_sha256": "8c3b5ff8f6ecdf31140f4f11b52b6a82f1115b7c057020f2c1b41873a10be9d7",
+ "content_sha256": "8c3b5ff8f6ecdf31140f4f11b52b6a82f1115b7c057020f2c1b41873a10be9d7",
+ "reviewer_result": "20261221T111912Z-reviewer",
+ "author_result": "20261210T142642Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "a7f0574c-cba6-4a4f-808b-cce99f6fade2",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "a7f0574c-cba6-4a4f-808b-cce99f6fade2",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

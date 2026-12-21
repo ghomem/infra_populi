@@ -1,0 +1,85 @@
+{
+ "class": "dns_client",
+ "at": "20261218T151726Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "on-redhat-names-resolve-through-the-system-resolver: dns_client.pp:8-12 declares class resolv_conf with nameservers => $nameservers; the probe reads the nameserver lines (exactly the fixture's 10.0.2.3, 1.1.1.1) and resolves deb.debian.org through getent/NSS, which is the resolver doing its job; the mismatch varies only the name to the reserved p8test.invalid, which must fail the lookup. Rhel variant is not run on this platform (rhel9 unmapped on ubuntu2604), so judged on derivation only, not counted as a pass",
+  "on-redhat-resolv-conf-names-exactly-the-given-servers: dns_client.pp:8-12 passes the fixture's list to resolv_conf, which writes /etc/resolv.conf; the anchored expect requires exactly nameserver 10.0.2.3 then 1.1.1.1 and no other, as the code would produce; not run on this platform",
+  "the-next-agent-run-keeps-only-the-given-servers: dns_client.pp:8-12 declares resolv_conf, which manages the whole /etc/resolv.conf content; after the hand-added 9.9.9.9 (previous check) the node's agent run (rc 2, 3 changed) restored exactly the two given servers, which the read-only effect grep shows; the action is a no-op and declared so",
+  "purpose covered: Purpose (header: configures the client's DNS servers; manifest: resolv_conf with the given list when non-empty) is right. On 26.04 the checks test that /etc/resolv.conf names exactly the given servers in order, that a lookup through the system resolver is answered by the first given server (the clean node's systemd-resolved stub fails it), that a hand-added server is removed by the next agent run, and (empty variant) that nameservers [] declares no resolv_conf and leaves resolv.conf untouched. No OS branches in the class. Both parameter runs show their effect. The RedHat outcome (rhel variant on rhel9) is not run on this platform and is not counted as passing; the network-manager incompatibility comment is a note, not an outcome. Reviewer run ALL_PASS: base 4/4 clean ok and applied pass, empty variant pass"
+ ],
+ "review_s": 181.4,
+ "check_file_sha256": "d52c349a08539015721871a6f28eebd72b5de64a31c42e56bcfe5acc864a9cbc",
+ "content_sha256": "d52c349a08539015721871a6f28eebd72b5de64a31c42e56bcfe5acc864a9cbc",
+ "reviewer_result": "20261218T151425Z-reviewer",
+ "author_result": "20261218T134642Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "2044b600-c85f-49d1-8de3-851bf1d6036e",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "2044b600-c85f-49d1-8de3-851bf1d6036e",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "nameservers",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: resolv-conf-names-exactly-the-given-servers",
+    "effect: names-resolve-through-the-given-server",
+    "effect: a-nameserver-is-added-by-hand",
+    "effect: the-next-agent-run-keeps-only-the-given-servers"
+   ]
+  },
+  {
+   "param": "nameservers",
+   "run": "empty",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: an-empty-list-leaves-the-resolver-alone"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base nameservers",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "names-resolve-through-the-given-server",
+    "observes": "a lookup through the system resolver (dig without a server) is answered NOERROR by SERVER 10.0.2.3, the first of the fixture's nameservers, i.e. the list in effect (clean 26.04 node fails it: its resolver is the systemd-resolved stub)"
+   }
+  },
+  {
+   "item": "param empty nameservers",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "an-empty-list-leaves-the-resolver-alone",
+    "observes": "with nameservers [] the agent's cached catalog holds Class[Infra_populi::Dns_client] and no resolv_conf resource, and /etc/resolv.conf was last written before that catalog: the empty list leaves the resolver untouched"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

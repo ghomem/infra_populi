@@ -1,0 +1,121 @@
+{
+ "class": "sysmon_base",
+ "at": "20261221T094002Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-checks-are-installed / files/sysmon/check_bandwidth.sh (whole file): the baseline manifest installs it from the module source root:root 0755 under ${localdir}/bin; the probe compares its sha256 with the baseline file's 93923b2a... and its owner/mode; supported",
+  "the-checks-are-installed / files/sysmon/check_http_ssl_cert.sh (whole file): installed from the module source root:root 0755 (manifest lines 121-128); the probe's sha256 c1d17f8f... is the baseline file's; supported",
+  "on-redhat-the-checks-are-installed / files/sysmon/elastic_query_check.py (whole file): the file resource has no OS condition, so RedHat installs the same file root:root 0755; sha256 901a03a3... is the baseline file's; derivation supported (the rhel variant is not run on this platform)",
+  "purpose covered: Purpose (node-side Nagios checks, each printing a status line and exit code) matches the baseline header and manifest (13 files plus the local-change net-tools package; 'zimbra' in the header has no resource). The base run on 26.04 tests each plugin's effect, not just presence: the Puppet check OK then UNKNOWN under the run lock, CRITICAL when disabled and when a resource fails (local changes #4, #31 exercised); reboot OK and WARNING; file handles against /proc; netstat counts of real sockets (local change #3); package count OK/WARNING and stale-list CRITICAL; bandwidth OK, WARNING and CRITICAL with peer traffic; dd latency OK/CRITICAL; CPU OK and CRITICAL under load, memory OK/CRITICAL; OS release; TLS expiry OK/WARNING against a local server; Elasticsearch Unknown/OK/Critical and the request's query. Mutating checks declare their changes; for the plugin checks the plugin's own status line and exit code are the behaviour under test. OS branches: the Debian arm only sets an unused $packagename, its result shown by the-checks-are-installed on ubuntu2604; the RedHat arm (rhel variant) is not run on this platform; the default arm is recorded unreachable. No parameters set. Left out without a row, judged minor: the latency and memory WARNING bands and check_netstat_cip's threshold arguments (only echoed as perfdata)."
+ ],
+ "review_s": 348.7,
+ "check_file_sha256": "834c5afa030b783b063c720f35faf9fa547fce9dfdb04b7b43dd52382dabb9a6",
+ "content_sha256": "834c5afa030b783b063c720f35faf9fa547fce9dfdb04b7b43dd52382dabb9a6",
+ "reviewer_result": "20261221T093414Z-reviewer",
+ "author_result": "20261218T144702Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "6cdf0c34-1c28-4ac5-bd2b-e0de3b033fab",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "6cdf0c34-1c28-4ac5-bd2b-e0de3b033fab",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "0d5df9ba-5955-4b4b-836f-2828f3d5f6f2",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "0d5df9ba-5955-4b4b-836f-2828f3d5f6f2",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/sysmon_base.pp",
+   "lines": "7-10",
+   "arm": "case $os_family: 'Debian'",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "NOT COVERED",
+   "by": []
+  },
+  {
+   "path": "manifests/sysmon_base.pp",
+   "lines": "10-13",
+   "arm": "case $os_family: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/sysmon_base.pp",
+   "lines": "13-15",
+   "arm": "case $os_family: default",
+   "taken_on": [],
+   "status": "recorded unreachable (HQ 2026-12-09 (2) ruling 2; Phase 5 backlog row 18; rules/unreachable_arms.yml)",
+   "by": []
+  }
+ ],
+ "variant_params": [],
+ "coverage": [
+  {
+   "item": "branch manifests/sysmon_base.pp:7-10",
+   "tool_status": "NOT COVERED",
+   "entry": {
+    "check": "the-checks-are-installed",
+    "observes": "the Debian arm only sets $packagename (monitoring-plugins-standard), which no resource reads; on the 26.04 Ubuntu node (Debian family) the base run's check sees the class's whole Debian result: every check root:root 0755, the module's files byte for byte, check_cpu.py under the local mypython; nothing package-related follows from the arm"
+   }
+  },
+  {
+   "item": "branch manifests/sysmon_base.pp:10-13",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/sysmon_base.pp:13-15",
+   "tool_status": "recorded unreachable (HQ 2026-12-09 (2) ruling 2; Phase 5 backlog row 18; rules/unreachable_arms.yml)",
+   "entry": {
+    "unreachable": true
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

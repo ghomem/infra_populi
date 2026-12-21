@@ -1,0 +1,374 @@
+{
+ "class": "node_base",
+ "at": "20261219T141336Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "production-parameters-strict-keep-and-boot-run: node_base.pp:162-165 includes puppet_boot_run when run_puppet_on_boot, and that class (baseline puppet_boot_run.pp) declares the script root:root 0750 and the puppet_boot_run service enable => true; the prod run sets it, so the probe's 'enabled' and 'root:root 750' are what the lines produce (the strict INPUT DROP / no 110 rule comes from its line-101 reference)",
+  "the-base-components-are-all-applied: node_base.pp:104 includes firewall_ipv6_drop, whose baseline declares firewall '600 Drop ALL IPv6 - INPUT' on chain INPUT via ip6tables; the probe counts exactly that comment in ip6tables -S INPUT and expects 1",
+  "on-redhat-firewalld-masked-chrony-and-the-yum-scripts: node_base.pp:110-111 includes filesystem_yum on RedHat instead of filesystem_apt; baseline filesystem_yum installs yum-update-surface.sh and yum-update-dist.sh in ${localdir}/bin, so 'yum scripts present' and 0 apt-update scripts is what the arm produces; the rhel variant is not run on this platform (rhel9 unmapped) and was not judged as passing here",
+  "purpose covered: My 26.04 run (20261219T140133Z-reviewer) ALL_PASS: base run, all 10 checks valid on the clean node and passing after apply (ssh mismatch failed as required); prod run, 5 checks valid and passing, including the node agent run purge/keep and the real reboot boot-run. The purpose (header: basic properties of a generic Ubuntu node) matches the baseline code. On this platform the checks test the class doing its job: SSH negotiates only node_base's algorithms with keys only and no root; the firewall drops by default, an ACL source bypasses the SSH limits (20/20 vs 5/20) and in strict mode only the ACL gets in; ignore patterns survive an agent run's purge; the boot unit runs the agent after a reboot; ntpsec (local change #30's true arm, node_base.pp:157) keeps time from the Hiera server; tools restricted to sudo; unattended-upgrades absent; apt scripts in server mode; DNS left alone. Every OS arm taken on 26.04 kinds is exercised (112-120, 127-129, 148-161, 157); the RedHat arms (61-76, 110-112, 125-127, 135-148) and the selector's default arm (158) are not run on this platform, judged on their own platform, not counted as passing. All 5 production-set parameters show their effect in a check of the run that sets them. The accepted_gap row lists parameter variants no production node sets on node_base; nothing the lab tests hides behind it."
+ ],
+ "review_s": 723.6,
+ "check_file_sha256": "fcbe9a499a664c5b6ee2d35866d89d3a6d4522fabf54a55c8aa106014090d722",
+ "content_sha256": "fcbe9a499a664c5b6ee2d35866d89d3a6d4522fabf54a55c8aa106014090d722",
+ "reviewer_result": "20261219T140133Z-reviewer",
+ "author_result": "20261218T140414Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "a4423843-2e9a-4032-8238-0ad937e215eb",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "a4423843-2e9a-4032-8238-0ad937e215eb",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "61-76",
+   "arm": "if $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "110-112",
+   "arm": "if $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "112-120",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check the-base-components-are-all-applied (base run on ubuntu2604)",
+    "exercised: check the-apt-scripts-are-in-server-mode (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "125-127",
+   "arm": "if $os_family == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "127-129",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check the-tools-are-restricted-to-the-hiera-group (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "135-148",
+   "arm": "if $facts['os']['family'] == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "148-161",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check ntp-keeps-the-time (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "157-157",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? true",
+   "taken_on": [
+    "gnome2604",
+    "inst2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": [
+    "exercised: check ntp-keeps-the-time (base run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/node_base.pp",
+   "lines": "158-158",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "inst2404",
+    "kubuntu",
+    "puppetserver",
+    "rhel9",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204"
+   ],
+   "status": "not run on this platform (taken only on dc, gnome, inst2404, kubuntu, puppetserver, rhel9, ubuntu, ubuntu1804, ubuntu2, ubuntu2204, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "ssh_acl",
+   "run": "base",
+   "production": "41",
+   "status": "effect shown",
+   "by": [
+    "state: the-base-components-are-all-applied",
+    "state: the-firewall-is-firewall-secure-with-the-acl",
+    "effect: a-listed-source-bypasses-the-ssh-limits"
+   ]
+  },
+  {
+   "param": "ssh_strict",
+   "run": "prod",
+   "production": "41",
+   "status": "effect shown",
+   "by": [
+    "state: production-parameters-strict-keep-and-boot-run",
+    "effect: prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one",
+    "effect: prod-after-a-reboot-the-boot-ran-the-agent",
+    "effect: prod-two-unmanaged-rules-are-planted",
+    "effect: prod-the-agent-run-keeps-the-matching-rule"
+   ]
+  },
+  {
+   "param": "firewall_strict_purge",
+   "run": "prod",
+   "production": "13",
+   "status": "effect shown",
+   "by": [
+    "state: production-parameters-strict-keep-and-boot-run",
+    "effect: prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one",
+    "effect: prod-after-a-reboot-the-boot-ran-the-agent",
+    "effect: prod-two-unmanaged-rules-are-planted",
+    "effect: prod-the-agent-run-keeps-the-matching-rule"
+   ]
+  },
+  {
+   "param": "firewall_ignore_patterns",
+   "run": "prod",
+   "production": "13",
+   "status": "effect shown",
+   "by": [
+    "state: production-parameters-strict-keep-and-boot-run",
+    "effect: prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one",
+    "effect: prod-after-a-reboot-the-boot-ran-the-agent",
+    "effect: prod-two-unmanaged-rules-are-planted",
+    "effect: prod-the-agent-run-keeps-the-matching-rule"
+   ]
+  },
+  {
+   "param": "run_puppet_on_boot",
+   "run": "prod",
+   "production": "2",
+   "status": "effect shown",
+   "by": [
+    "state: production-parameters-strict-keep-and-boot-run",
+    "effect: prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one",
+    "effect: prod-after-a-reboot-the-boot-ran-the-agent",
+    "effect: prod-two-unmanaged-rules-are-planted",
+    "effect: prod-the-agent-run-keeps-the-matching-rule"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/node_base.pp:61-76",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:110-112",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:112-120",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-apt-scripts-are-in-server-mode",
+    "observes": "on the 26.04 base run, filesystem_apt with server_mode true: the surface script's SURFACE list holds nginx-core, postfix, rsyslog-gnutls and not firefox, and no desktop link exists (filesystem_lib64's /usr/lib64/nagios link is read by the-base-components-are-all-applied)"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:125-127",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:127-129",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-tools-are-restricted-to-the-hiera-group",
+    "observes": "on the 26.04 base run, wget, curl and ssh are root:sudo 750, sudo being the group the lab Hiera names under filesystem::restricted_group_ubuntu"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:135-148",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:148-161",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "ntp-keeps-the-time",
+    "observes": "on the 26.04 base run, the ntp module's service (ntpsec) is active with the Hiera server pt.pool.ntp.org in its config, and ntpq shows a selected source with an offset under 1 s"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:157-157",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "ntp-keeps-the-time",
+    "observes": "the local change's true arm on 26.04: the ntp class gets package ntpsec and config /etc/ntpsec/ntp.conf, and the probe finds ntpsec active, the Hiera server in /etc/ntpsec/ntp.conf and a selected time source"
+   }
+  },
+  {
+   "item": "branch manifests/node_base.pp:158-158",
+   "tool_status": "not run on this platform (taken only on dc, gnome, inst2404, kubuntu, puppetserver, rhel9, ubuntu, ubuntu1804, ubuntu2, ubuntu2204, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "param base ssh_acl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-listed-source-bypasses-the-ssh-limits",
+    "observes": "192.0.2.3 from ssh_acl gets 20 of 20 simultaneous new SSH connections through rule 100, while the unlisted 192.0.2.2 is cut to the overall limit's burst of 5"
+   }
+  },
+  {
+   "item": "param prod ssh_strict",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one",
+    "observes": "with ssh_strict true a TCP connect to port 22 from the listed 192.0.2.3 gets in and one from the unlisted 192.0.2.2 is dropped"
+   }
+  },
+  {
+   "item": "param prod firewall_strict_purge",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-the-agent-run-keeps-the-matching-rule",
+    "observes": "with firewall_strict_purge false and an ignore pattern, the node's agent run purges the unmanaged p8test-other rule and keeps the matching p8test-keep-me rule"
+   }
+  },
+  {
+   "item": "param prod firewall_ignore_patterns",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-the-agent-run-keeps-the-matching-rule",
+    "observes": "the unmanaged rule matching the ignore pattern p8test-keep survives the node's agent run while the non-matching one is purged"
+   }
+  },
+  {
+   "item": "param prod run_puppet_on_boot",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-after-a-reboot-the-boot-ran-the-agent",
+    "observes": "after a real reboot puppet_boot_run.service ran this boot and succeeded, its log shows one agent run that applied its catalog, and the agent's last run is from this boot"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

@@ -1,0 +1,44 @@
+{
+ "class": "puppet_boot_run",
+ "at": "20261220T225514Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-lock-wait-is-bounded @ files/etc/puppet_boot_run.sh:25-29: the baseline lines break out of the wait loop once now-start >= LOCK_WAIT_MAX (120, line 5) and log 'Apt/dpkg locks still present after 120s; continuing anyway.'; the action holds lock-frontend 150 s and the effect counts exactly that log line and requires the agent run to start >= 120 s after the unit's start and before the lock's release, which is what those lines produce",
+  "script-and-unit-installed @ files/etc/puppet_boot_run.sh:1-8: the cited lines are the script's head (LOG, LOCK_WAIT_MAX, PUPPET_TIMEOUT, start line); the probe digests the whole installed script, expecting root:root 750 (manifest:11-17) and sha256 99b6e01a..., which I measured as the sha256 of files/etc/puppet_boot_run.sh (baseline plus local change #13, the only difference from the baseline in my diff)",
+  "script-and-unit-installed @ templates/etc/puppet_boot_run.service.erb:5-7: [Service] Type=oneshot, ExecStart=<%= @boot_run_script %> where boot_run_script is lookup('filesystem::bindir')/puppet_boot_run.sh (manifest:9-10); the probe greps Type=oneshot and ExecStart={{LOCALDIR}}/bin/puppet_boot_run.sh (rendered /opt/infra-populi/bin), plus WantedBy=multi-user.target from lines 10-11 and the 0644 mode from manifest:19-25",
+  "purpose covered: Purpose (header comments: a oneshot service that makes a puppet run in the boot sequence; manifest, unit template and script read whole) is stated right; ensure=>running was dropped as the ruled upstream defect, so the outcome 'enabled, not kept running' matches the current class. My run on ubuntu2604 (node kind ubuntu2604, ALL_PASS, every negative failed clean) tests it end to end: install and enable (script digest, unit content, is-enabled + multi-user.target Wants), the script's three behaviours started as the boot does (skip with the agent's lockfile present: exit success, skip line, no agent run; wait while dpkg's frontend lock is held, then one agent run that applied its catalog and wrote the last-run summary; the 120 s bound with the lock held 150 s), and a real reboot: the unit ran this boot, succeeded, its log is this boot's, one agent run reached the master and applied the catalog. Left out, honestly as uncovered: the 900 s PUPPET_TIMEOUT cutoff; its evidence holds (I read phase3.py:789 / setfile.py:227: a mutating check's timeout is capped at 600 s, below the script's 900 s at line 6), lifted by a capability, not an active node kind. StandardOutput=journal is logging plumbing, not purpose. OS BRANCHES: none in the manifest or templates; PARAMETERS: the class has none and no run's fixture sets one; the coverage file has no items."
+ ],
+ "review_s": 370.7,
+ "check_file_sha256": "262042f58f2347820265bc3b8233c24dc6d1f3c8681b6b1a6c41245d05478eb0",
+ "content_sha256": "262042f58f2347820265bc3b8233c24dc6d1f3c8681b6b1a6c41245d05478eb0",
+ "reviewer_result": "20261220T224904Z-reviewer",
+ "author_result": "20261218T142710Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "cf0d59e6-ee48-4d1d-b981-8af4c8a430a5",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "efdb9e65-ebc8-4382-aca1-bafc4d18199c",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

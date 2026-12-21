@@ -1,0 +1,44 @@
+{
+ "class": "firewall_addon_hosting",
+ "at": "20261219T011614Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "new-outbound-tcp-to-the-internet-dropped: baseline :13-14 sets the IPv4 OUTPUT policy to drop; tcp/80 to archive.ubuntu.com matches none of the accept rules (149 replies, 150 udp/53, 151 udp/123, 152 tcp/8140 to the master), so a new connect is dropped and the probe prints blocked; on the clean node it connected (negative failed as required)",
+  "related-established-dns-ntp-accepted: baseline :15 declares rule 149 accepting RELATED,ESTABLISHED (with local change #43 adding proto all, which iptables -S shows as no -p), and :18-19 rules 150/151 udp dport 53/123 accept; the probe reads exactly those three rules with comments stripped and expects that rendering in order",
+  "an-agent-run-is-due: baseline :13-14 purge => true on OUTPUT:filter:IPv4; the action writes a time marker and inserts one unmanaged tcp/9 rule (both declared in mutates), the effect reads the marker file and counts the rule with iptables (state, not the action's output), setting up the-agent-run-through-the-firewall-succeeded which sees the rule purged (count 0) by an agent run newer than the marker with failed: 0 (the runner logged the agent run rc 2, 1 changed: the purge)",
+  "purpose covered: The purpose (IPv4 OUTPUT lockdown of a hosting server: policy DROP, accepts for replies, DNS, NTP and the master on 8140, unmanaged rules purged) matches the baseline manifest's header and its four resources plus the HQ-ruled rule 152 and local change #43. My reviewer run on ubuntu2604 was ALL_PASS: the policy and rules are read from iptables, new TCP is shown dropped both on loopback (127.0.0.1:22) and to the internet, DNS still resolves (through systemd-resolved's stub, the case #43 fixed) and NTP answers, an inserted unmanaged OUTPUT rule is purged by a real agent run that still reached the master through the DROP policy with no failed resources. The class has no OS branches and no parameters (fixture defaults); nothing of the purpose the lab can exercise is left untested; IPv6 is outside the class (it manages OUTPUT:filter:IPv4 only)."
+ ],
+ "review_s": 432.5,
+ "check_file_sha256": "c9033f8c00c01b441ce51011c7a7e2896dadc2c2e290a5c9bba0dd137d4d639e",
+ "content_sha256": "c9033f8c00c01b441ce51011c7a7e2896dadc2c2e290a5c9bba0dd137d4d639e",
+ "reviewer_result": "20261219T010902Z-reviewer",
+ "author_result": "20261218T135248Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "f2bb8110-b35f-4e74-b008-092de7719cdb",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "f2bb8110-b35f-4e74-b008-092de7719cdb",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

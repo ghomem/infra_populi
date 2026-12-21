@@ -4289,3 +4289,52 @@ node_base.pp:157) was no longer "not run on this platform", because inst2604 (th
 planned, added 2026-12-15) was mapped by no platform and so counted as a default-platform kind. A 26.04 kind belongs to
 the 26.04 platform: nodes.yml maps it there (no set runs on it), and a test keeps every kind of a non-default platform's
 release on that platform (3bfcafed). The review is dispatched again.
+
+## 2026-12-19 — HQ 2026-12-19: Salatiel's review of the second wiki drafts (parts A, B, C)
+- **Part A, applied (wiki 714a453, local):** values and commands never share a block: each terminal's values go in a
+  block of their own, edited and pasted first. Node page: no fingerprint step (signing is by name); step 1 refuses to
+  overwrite an existing node file; one line says the certificates are in /var/lib/puppet/ssl. Master page: the answers
+  file is the main path, a commented values block with the whitelist and ssh-rsa warnings beside their values; the
+  interactive run is one line under Options; follow-up 1 applies only over the installer's empty passwd_common; each
+  sed is followed by a command that prints the changed line; "common.yaml is written once" and "the master's agent
+  does not run on its own" stay. Left cut: the http2 note, the r10k deprecation warning, the Java heap sizing, the
+  rotation diagram, the Desktop link.
+- **Part B, decided, made after the stop when HQ orders it, in one batch:** script changes 1-4 accepted: (1) "bash" in
+  rsyslog-check.sh's hint; (2) the rsyslog classes install rsyslog-check.sh; (3) an installer option for hashman_web
+  and puppet_backup; (4) a --set-password mode. Then a paste-only rehearsal of the three pages.
+- **Part C, for the stop report:** the option names and the class change for 1-4; what declaring rsyslog_client on the
+  log server does (a compile after the pass; a page warning if it breaks or loops); that the four verdicts recorded
+  before 3bfcafed are unaffected and how that was checked; the rehearsal after the batch re-registers a node on a
+  machine that still has its old certificate under /var/lib/puppet/ssl.
+
+## 2026-12-19 — HQ 2026-12-19 (2), (3): the pass's order, the RHEL revert's timeout, commit batches
+- **(2)** Do not wait for a faster link. Order: the 26.04 reviews, then the 63 sets on 24.04 without RHEL runs, then the
+  22 with RHEL runs. At the RHEL sets, if the metadata refresh still does not fit in 600 s, raise revert_node.sh's dnf
+  timeout and record it; first report whether every revert downloads the same metadata again and, if it does, what
+  refreshing it once in the RHEL baseline would take. No baseline changes without HQ.
+- **(3)** FOR SALATIEL printed in full. Verdicts are committed in batches of about 20 for the rest of the pass (each
+  commit runs the pre-commit suite).
+
+## 2026-12-19 — HQ 2026-12-19 (4): Salatiel's answers on the installers
+1. The installer writes the first administrator into passwd_common when it writes that class (script change 5,
+   accepted); master follow-up 1 then leaves the page.
+2. Production pulls the node files over HTTPS (puppet-nodes on the site's GitLab) as the deployment user; git asks for
+   a user and token at every pull and nothing is stored. Such a credential is never read from a file and never stored.
+3. puppet_backup runs nightly in production; its archives are 0644 under 0755 directories: a real defect, fixed under
+   policy B with the directory and archives readable by root only.
+4. Hashman's test mode stays until --relay.
+5. Releases are branches named release-X.Y.Z, not tags; feature branches merge into the next release branch.
+6. Updates are --ref release-X.Y.Z; staging moves first, production later.
+For the stop report, as proposals (no change now): the installer's behaviour with an HTTPS repository that asks for
+credentials, in an --answers run and an interactive one, and a proposal; the default with no --ref and whether --ref
+with the same branch name updates an existing checkout; puppet_backup's before and after checks.
+
+## 2026-12-19 — HQ 2026-12-19 (5): compile answers; the standing rule on site-specific code
+1. The Splunk tokens are site keys (production's site Hiera; never infra_populi or its common.yaml template). The lab's
+   compile Hiera gets placeholder values for the key forms looked up. No value leaves production.
+4. m011, m069: the class named like a node statement is renamed by adding _config, never the node statement: a
+   conversion rule in the lab copy, and cutover row 26.
+5. recursive_file_permissions 0.6.2 is tested as it is: in the final compile pass, then one apply on a lab node after
+   the full pass; report before proposing a replacement.
+- **Standing rule (Salatiel):** opinionated and site-specific things stay out of infra_populi and go into the site
+  module (meaningful_puppet). infra_populi holds only what anyone needs to run the module.
