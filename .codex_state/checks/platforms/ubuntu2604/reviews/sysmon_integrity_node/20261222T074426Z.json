@@ -1,0 +1,63 @@
+{
+ "class": "sysmon_integrity_node",
+ "at": "20261222T074426Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "check-script-carries-the-checklist: nagios-integrity.sh.erb:35 renders @checklist verbatim into CHECKLIST and sysmon_integrity_node.pp:9-13 deploys it root 0755; the probe stats root 755, bash -n parses it and greps the params fixture's exact ':'-joined line once (I recomputed both md5s: f9d86128... for 'p8test integrity fixture', 9b8d3245... for 'p8test integrity second')",
+  "check-critical-when-a-listed-file-changed: erb:45-49 runs md5sum -c --status on each present item and handle_error (17-21) echoes 'CRITICAL: <action>' and exits 2; the action tampers only the second file, so the first passes and the second fails; the expected double newline is the last item's trailing newline from the template's closing '\"' line (34-36) inside the quoted echo, rc=2 matches RC_CRITICAL",
+  "check-ok-when-the-file-matches: erb:54 echoes 'OK: exit code 0' after the loop when no item failed; the action writes both files with the contents the checklist sums were computed from, so both md5sum -c pass and the effect expects exactly 'OK: exit code 0' and rc=0",
+  "purpose covered: Purpose (a Nagios plugin checking the master-generated checklist; header 'nagios plugin that can be used trigger and monitor integrity checks') matches the baseline manifest and template. The checks exercise the plugin itself on 26.04: deployed root 0755 with the checklist embedded, OK/exit 0 when both listed files match, CRITICAL/exit 2 naming the changed second item (so the loop reaches later items), and OK when a listed file is absent (erb:41-45 skip). No OS branches. The one parameter (checklist) is shown in effect by the CRITICAL check. The only uncovered row (the master's generated 97_integrity.pp feeding checklist via a node definition) is honest: baseline git grep shows integrity_checklist only in checklist-integrity.sh.erb:18, no class passes it, and a set cannot run Puppet in a probe; lifted by a capability, not an active node kind. My reviewer run on ubuntu2604: clean phase all four negatives failed, applied phase ALL_PASS."
+ ],
+ "review_s": 189.6,
+ "check_file_sha256": "c194a9dc45409351d3ded4b38b73ca1540c5552312892743dce781b819466454",
+ "content_sha256": "c194a9dc45409351d3ded4b38b73ca1540c5552312892743dce781b819466454",
+ "reviewer_result": "20261222T074117Z-reviewer",
+ "author_result": "20261211T191712Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "9fa69048-06d4-4871-802c-78d6a18bdee6",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "9fa69048-06d4-4871-802c-78d6a18bdee6",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "checklist",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-carries-the-checklist"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base checklist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "check-critical-when-a-listed-file-changed",
+    "observes": "the script verifies exactly the checklist parameter's lines: with the second listed file's content changed it reports CRITICAL naming that checklist line (9b8d... /var/tmp/p8test-integrity2.txt) and exits 2, so the parameter's md5sum lines drive the check's verdict (check-ok-when-the-file-matches shows the OK side)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

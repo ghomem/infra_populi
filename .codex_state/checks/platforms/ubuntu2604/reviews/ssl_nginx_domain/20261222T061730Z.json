@@ -1,0 +1,86 @@
+{
+ "class": "ssl_nginx_domain",
+ "at": "20261222T061730Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "letsencrypt-pair-served-by-nginx: ssl_base.pp:70-75 sets, in the letsencrypt arm, the key ${ssl_private_dir}/${myprefix}-key.pem and the bundle ${ssl_certs_dir}/${myprefix}.${myservice}.bundle.pem from <prefix>.pem then <prefix>-chain.pem; the action points an nginx TLS server at exactly /etc/ssl/certs/p8test.nginx.bundle.pem and /etc/ssl/private/p8test-key.pem and the effect (openssl s_client) expects 2 certificates, the leaf p8test.invalid first, verifying against the second: what those lines produce under the letsencrypt fixture (sslprefix p8test, letsencrypt_certificate true)",
+  "the-key-is-private-and-matches-the-certificate: ssl_base.pp:85-92 declares the key file mode 0600 with owner/group $owner/$group (defaults root, ssl_nginx_domain passes neither); the probe expects root:root 600 on /etc/ssl/private/p8test.key and that its public key equals the bundle's first certificate's; the mismatch compares the bundle's second (issuer) certificate instead, a change that must flip the verdict, and it failed as required",
+  "letsencrypt-pair-served-by-nginx: ssl_nginx_domain.pp:9-14 passes myservice 'nginx', myservicename 'nginx' and letsencrypt_certificate to ssl_base, which is why the bundle is named p8test.nginx.bundle.pem and why the letsencrypt arm's paths are the ones nginx is pointed at; the probe tests that pair being served by nginx, as the lines declare",
+  "purpose covered: Purpose (ssl_nginx_domain.pp header 'defined type to control ssl cert and key for nginx', ssl_base header: key in ssl_private_dir, bundle cert+intermediate, service restarted on change) is read right. The checks test it in effect, on 26.04: the key is root:root 0600 and is the certificate's key; the bundle is root:root 0644, leaf then issuer, verifying; nginx actually serves TLS on 127.0.0.1:8443 with that pair, sending both certificates; and after hand drift of the bundle alone and of the key alone the node's own agent run restores each (drift marker 0) and nginx gets a new main PID with exactly one 'Started nginx.service' in its journal since the change (the notify of ssl_base.pp:87 and :102). The letsencrypt variant (production 23) tests the .pem names, the chain and serving likewise. No OS branch in ssl_nginx_domain's own manifest; ssl_base's RedHat arm (row 'on RedHat ... /etc/pki/tls/private', check on-redhat-the-key-is-in-pki-tls-private) runs on rhel9, which ubuntu2604 does not map: not run on this platform, not counted as passing. Both parameters the runs set (sslprefix, letsencrypt_certificate) are shown in effect by nginx serving the files they name. The ssl_base warning notify (myservice not nginx/postfix) cannot fire for nginx and is no outcome of this class. My reviewer run: base ALL_PASS (clean phase: all 7 negatives failed; applied: all passed, both mismatches failed as required), letsencrypt ALL_PASS, rhel not run on this platform."
+ ],
+ "review_s": 315.8,
+ "check_file_sha256": "393496f625b3f85c96e6d39d9fe11cbc7e482ab47b6079b33421486c7d8377ae",
+ "content_sha256": "393496f625b3f85c96e6d39d9fe11cbc7e482ab47b6079b33421486c7d8377ae",
+ "reviewer_result": "20261222T061215Z-reviewer",
+ "author_result": "20261210T162823Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "406ba04f-ed44-4563-bbfd-5f1959bb626d",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "406ba04f-ed44-4563-bbfd-5f1959bb626d",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "sslprefix",
+   "run": "base",
+   "production": "22",
+   "status": "effect shown",
+   "by": [
+    "rendering: the-key-is-private-and-matches-the-certificate",
+    "effect: the-bundle-is-the-leaf-then-its-issuer",
+    "effect: nginx-serves-tls-with-the-pair"
+   ]
+  },
+  {
+   "param": "letsencrypt_certificate",
+   "run": "letsencrypt",
+   "production": "23",
+   "status": "effect shown",
+   "by": [
+    "rendering: letsencrypt-key-is-private-and-matches-the-certificate",
+    "effect: letsencrypt-bundle-is-the-leaf-then-its-chain",
+    "effect: letsencrypt-pair-served-by-nginx"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base sslprefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "nginx-serves-tls-with-the-pair",
+    "observes": "nginx configured with /etc/ssl/certs/p8test.nginx.bundle.crt and /etc/ssl/private/p8test.key (the paths sslprefix p8test names, from the p8test.* sources) serves the p8test.invalid certificate then its CA, and the chain verifies"
+   }
+  },
+  {
+   "item": "param letsencrypt letsencrypt_certificate",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "letsencrypt-pair-served-by-nginx",
+    "observes": "with letsencrypt_certificate true, nginx configured with the .pem names (p8test.nginx.bundle.pem, p8test-key.pem) that only the true arm deploys serves the p8test.invalid certificate then its chain, verifying"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

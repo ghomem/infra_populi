@@ -46,6 +46,7 @@ outcomes:
   from: manifests/user.pp:6-8
   checks:
   - the-wrapper-passes-a-locked-hash-home-shell-and-groups
+  - locked-the-passed-parameters-in-effect
   - the-wrapper-passes-an-empty-key
 node_agent:
   after:
@@ -241,6 +242,48 @@ checks:
   expect:
     rc: 0
     stdout: \A/srv/p8testhome:/bin/sh\nusers\n700\nL\nuserlocked\n\Z
+- id: locked-the-passed-parameters-in-effect
+  variant: locked
+  what: 'in effect, with the locked hash, mygrouplist [users], myhome /srv/p8testhome, myhomemode 0700 and user_shell /bin/sh
+    passed through the wrapper: su with the password the hash locks (the one the base run logs in with) is refused; a login
+    lands in /srv/p8testhome under /bin/sh; a file the user creates gets the primary group users; another member of users
+    is refused the 0700 home'
+  control: negative
+  timeout: 90
+  derived_from:
+  - path: manifests/user.pp
+    lines: 6-8
+    text: mygrouplist => $mygrouplist, myhome => $myhome, myhomemode => $myhomemode
+  - path: manifests/user_base.pp
+    lines: '30'
+    text: $myprimary = $mygrouplist[0]
+  - path: manifests/user_base.pp
+    lines: 63-72
+    text: password       => $myhash,
+  - path: manifests/user_base.pp
+    lines: 63-74
+    text: shell          => $user_shell,
+  - path: manifests/user_base.pp
+    lines: 81-91
+    text: mode    => $myhomemode,
+  mutates: creates the account p8testpeer (primary group users, no home); one su attempt as nobody with the test password; two
+    su logins as root into p8testuser, creating and removing a temporary file in its home; one listing of the home as
+    p8testpeer; the answers go to /run/p8test-user/locked.txt
+  probe: |
+    install -d -m 0700 /run/p8test-user; o=/run/p8test-user/locked.txt
+    id p8testpeer >/dev/null 2>&1 || useradd -M -N -g users -s /bin/sh p8testpeer
+    {
+      out=$( (sleep 2; printf '%s\n' 'p8test-user-not-a-secret'; sleep 3) | timeout 20 runuser -u nobody -- script -qec "su p8testuser -c 'echo logged-in-as-\$(id -un)'" /dev/null 2>&1 | tr -d '\r' | grep -o -e 'logged-in-as-[a-z0-9]*' -e 'Authentication failure' | head -1)
+      echo "the locked password: ${out:-no answer}"
+      su - p8testuser -c 'echo "a login lands in $(pwd) as $0"'
+      su - p8testuser -c 'f=$(mktemp -p "$HOME"); stat -c "a new file gets group %G" "$f"; rm -f "$f"'
+      runuser -u p8testpeer -- ls /srv/p8testhome >/dev/null 2>&1 && echo "another member of users: lists the home" || echo "another member of users: refused"
+    } > $o
+  effect: |
+    cat /run/p8test-user/locked.txt
+  expect:
+    rc: 0
+    stdout: '\Athe locked password: Authentication failure\na login lands in /srv/p8testhome as -sh\na new file gets group users\nanother member of users: refused\n\Z'
 - id: the-wrapper-passes-an-empty-key
   variant: emptykey
   what: through the wrapper, an empty key (with an unlocked hash) reaches user_base, and the pushed key is the unusable emptykey

@@ -25,4 +25,10 @@
 # Correction round 1 of the swept set, 2026-11-25 (review 20261125T065618Z FAIL, derived_from and purpose): the
 # planted key's mutates now names the key pair its action writes under /run; the variants row's keyless placeholder is
 # a check in the variant run `emptykey` (the set's fixture with mykey '').
+# 2026-12-22 the full pass (HQ 2026-12-17 ruling 6), correction round 1 (review FAIL on 26.04, 20261222T085010Z: coverage
+# gap, the locked run's myhash, mygrouplist, myhome, myhomemode and user_shell shown as state only): new check
+# locked-the-passed-parameters-in-effect (variant locked), as user_sudoer's forwarded check does: su with the password the
+# locked hash locks is refused (the base run logs in with it), a login lands in /srv/p8testhome under /bin/sh, a new file
+# gets group users, another member of users is refused the 0700 home. The set changed: author and reviewer runs on both
+# platforms.
 ```

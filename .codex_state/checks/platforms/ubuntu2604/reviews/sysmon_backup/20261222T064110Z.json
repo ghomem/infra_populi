@@ -1,0 +1,44 @@
+{
+ "class": "sysmon_backup",
+ "at": "20261222T064110Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "backup-runs-and-archives-basedir: templates/backup/backup.sh.erb:31 is tar -cv${COMPRESSION_FLAG}f $BACKDIR/$FILEPREFIX-<%Y-%b-%d-%Hh%Mm>.tar.gz $FILETARGETDIRS with compression defaulting to z; the action runs the installed script once as cron would and the effect reads its rc (0), the new archive's name normalised to sysmon.p8test.invalid-DATE.tar.gz (prefix = sysmon::address), gzip -t on it and a byte-for-byte restore of the fixture file from it: exactly what the line produces",
+  "backup-script-installed: manifests/backup.pp:15-16 (mode 0755, owner root; group root on :17) for ${bindir}/backup-${title}.sh with title sysmon; the probe stats /opt/infra-populi/bin/backup-sysmon.sh expecting root root 755",
+  "nightly-cron: manifests/backup.pp:22-23 (command ${bindir}/backup-${title}.sh, user $user = root) with the defaults hour 23, minute 0, monthday *; the probe reads root's crontab under the cron resource's Puppet Name cron_sysmon_backup and expects '0 23 * * * /opt/infra-populi/bin/backup-sysmon.sh', what the resource renders",
+  "purpose covered: Purpose (class header 'provides sysmon backups'; the backup define's tar script) is read right: a nightly dated gzip tar of sysmon::basedir in sysmon::backdir with retention of sysmon::backdays. The checks test the job itself, not just files: the script run as cron would writes a gzip archive from which the data restores byte for byte; retention deletes only the prefix's archive older than 9 full days (12-day-old gone; 5-day-old and another prefix's 30-day-old file kept); a run that cannot write (4 KiB tmpfs, full) exits non-zero with the ERROR line on stderr and in the journal and keeps old archives (local change #15); the backup directory is declared (local change #14); script values and the 23:00 root cron entry are read. Mutating checks: each declares what its action changes (planted files and fixture source; one script run and its /run/p8test-sysmon records; a tmpfs mount plus one planted file and one run), the actions are what the cited lines run (the cron's command), and the effects read results (find listing, archive name/gzip/restore, rc file, journal, file kept). Uncovered rows are honest: cron firing at 23:00 needs a clock-controlled trigger the runner lacks; compression off (sysmon::compression false) needs a second Hiera fixture, the class reads only Hiera so a params variant cannot set it. Local change #26 (several directories) is the shared define's and is exercised in backup's variant; sysmon's fixture is one directory. spot lists no OS branches and no run-set parameters (coverage file empty). Reviewer run on ubuntu2604: clean phase all negatives failed, applied phase ALL_PASS, no findings."
+ ],
+ "review_s": 112.5,
+ "check_file_sha256": "58cc6bc678aa7a9e3edcb29fd8f12b0172b322f86474e008db8f355cf0a6d96f",
+ "content_sha256": "58cc6bc678aa7a9e3edcb29fd8f12b0172b322f86474e008db8f355cf0a6d96f",
+ "reviewer_result": "20261222T063918Z-reviewer",
+ "author_result": "20261211T181018Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "a912c7de-5df9-435a-89b1-cf12cc330a62",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "a912c7de-5df9-435a-89b1-cf12cc330a62",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

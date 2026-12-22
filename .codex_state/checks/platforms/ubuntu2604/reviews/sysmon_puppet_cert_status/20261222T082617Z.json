@@ -1,0 +1,44 @@
+{
+ "class": "sysmon_puppet_cert_status",
+ "at": "20261222T082617Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "naemon-may-run-it-through-sudo: baseline manifest :21-24 declares sudo::conf priority 20 with content 'naemon ALL=NOPASSWD:${localdir}/bin/check_puppet_cert_health.py'; the probe greps that exact line from /etc/sudoers.d/20_check_puppet_cert_health (saz-sudo's priority_name file) with localdir rendered /opt/infra-populi, and visudo -c confirms sudoers stays valid; the effect is shown separately by naemon-runs-it-through-sudo-and-another-account-is-refused",
+  "critical-when-a-certificate-has-expired: baseline script :29-32 prints 'Critical: certificate of %s has expired on %s.' and exits 2 for an expired certificate; the action signs p8test-expired with enddate 2025-01-02 into the CA signed dir the local-change-#19 script reads (openssl x509 -enddate, printed as an aware UTC datetime, hence '2025-01-02 00:00:00+00:00'); the effect reads the script's output and rc=2, which the current code produces (expiration_date <= now branch) and which kept the upstream line and exit code",
+  "script-and-dependency-installed: baseline manifest :3-4 declares package python3-yaml, and :12-19 the file root:root 0755 from the module's sysmon/check_puppet_cert_health.py; the probe reads owner/mode/sha256 of /opt/infra-populi/bin/check_puppet_cert_health.py (digest of the module file carrying local change #19) and dpkg's install status of python3-yaml; the whole-file sha256 reference pins the baseline file, the expected digest the locally changed one, as the what states",
+  "purpose covered: Purpose (a Nagios check on the master reporting the CA-signed certificates' expiry through sudo for naemon: Critical expired/<10 d, Warning <30 d, OK otherwise, naming the earliest) matches the baseline manifest (package, script 0755, sudo rule) and script (root check, thresholds, three Nagios lines). The checks test it in effect on 26.04 (ubuntu2604): the script installed and python3-yaml; the sudo rule in effect (naemon runs it via sudo -n and gets OK rc 0, nobody is refused rc 1); the root refusal for an unprivileged account (mismatch with root must not print it, and failed as required); and the four verdicts on fixture certificates in /etc/puppetlabs/puppetserver/ca/signed: 400 d OK rc 0, 20 d Warning naming p8test-soon (the earliest among two) rc 1, 5 d Critical rc 2, expired Critical 'has expired' rc 2. The agent node stands in for the master by holding the CA's signed directory; the script reads only that directory, so nothing of the purpose is left out. No OS branches (Debian-only per HQ 2026-12-04 ruling 4) and no params set; the coverage file has no items. My run 20261222T082315Z-reviewer: clean phase all negative controls failed, applied phase ALL_PASS, no findings."
+ ],
+ "review_s": 182.1,
+ "check_file_sha256": "4eddc5c23d15cffcd949ab63c1e2a3fde04f9e02da87ebcbaca23c3643d8d321",
+ "content_sha256": "4eddc5c23d15cffcd949ab63c1e2a3fde04f9e02da87ebcbaca23c3643d8d321",
+ "reviewer_result": "20261222T082315Z-reviewer",
+ "author_result": "20261211T224555Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "693fe489-8e07-452b-8bc5-4d3269314e75",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "693fe489-8e07-452b-8bc5-4d3269314e75",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

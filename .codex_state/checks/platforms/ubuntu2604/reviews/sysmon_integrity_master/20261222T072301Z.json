@@ -1,0 +1,63 @@
+{
+ "class": "sysmon_integrity_master",
+ "at": "20261222T072301Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "checklist-written-as-puppet-variable: erb:9-18 loops md5sum over FILELIST, joins the lines with ':' and echoes $integrity_checklist='...' into OUTDIR/OUTFILE; the action runs the rendered script once (after creating the master manifests dir an agent node lacks, declared in mutates) and the read-only effect compares the file to md5sum of the two fixture files joined by ':', the script's result, not its output",
+  "checklist-script-rendered: erb:3-5 render OUTDIR/OUTFILE/FILELIST from @outdir/@outfile/@filelist; the probe greps those three lines (after bash -n) and expects the fixture filelist '/etc/hostname /etc/os-release' and 97_integrity.pp",
+  "checklist-script-rendered: manifest 6-8 set outdir = lookup('puppet::manifdir') and outfile = '97_integrity.pp'; the expect's OUTDIR is the production environment's manifests dir and OUTFILE 97_integrity.pp, and the file resource's root owner / 0755 mode (lines 10-15) is the stat line",
+  "purpose covered: Purpose matches the header ('a script that generates checksum lists for sysmon_integrity_node') and the baseline: one file resource rendering checklist-integrity.sh. The checks test the rendered script (owner, mode, the three variables) and the job itself: run once, it writes 97_integrity.pp holding $integrity_checklist = the listed files' md5sum lines joined by ':', verified against md5sum computed independently. No OS branches. Parameter filelist (production 0) shown in effect by checklist-written-as-puppet-variable. The one uncovered row (the variable reaching a node's catalog) is honest: git grep at cf477c6 finds integrity_checklist only in the template, the link is a site node definition, and probes may not run Puppet, so the lab lacks that capability. Reviewer run on ubuntu2604 ALL_PASS, both negative controls failed clean."
+ ],
+ "review_s": 166.5,
+ "check_file_sha256": "a42056d0c1287e6bba0e12063c94e2b992cf8ebe6cca13e14b832957e8db3b06",
+ "content_sha256": "a42056d0c1287e6bba0e12063c94e2b992cf8ebe6cca13e14b832957e8db3b06",
+ "reviewer_result": "20261222T072015Z-reviewer",
+ "author_result": "20261211T185941Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "f6e39c4b-bf6c-41ed-9c48-8cfcbdae9c2b",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "f6e39c4b-bf6c-41ed-9c48-8cfcbdae9c2b",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "filelist",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: checklist-script-rendered"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base filelist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "checklist-written-as-puppet-variable",
+    "observes": "the script, run once, writes 97_integrity.pp whose $integrity_checklist equals exactly the md5sum lines of the two fixture files /etc/hostname and /etc/os-release joined by ':', so the filelist drives which files are checksummed (checklist-script-rendered only shows the rendered FILELIST= line)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

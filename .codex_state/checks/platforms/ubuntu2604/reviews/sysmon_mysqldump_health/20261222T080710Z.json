@@ -1,0 +1,99 @@
+{
+ "class": "sysmon_mysqldump_health",
+ "at": "20261222T080710Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "an-incomplete-dump-of-an-existing-database-is-critical: baseline 42-46 is validate_dump's CREATE DATABASE $DBNAME, the point local change #20 (HQ 2026-11-22 ruling 1) guards: with p8testsrc existing the check validates instead of creating, and the dump cut by 3 lines (no '-- Dump completed') gives CRITICAL incomplete rc 2 with the live 2 rows kept; the expect is what the current template lines 61-67 produce",
+  "a-databases-dump-is-restored-and-removed: baseline 50-56 load the dump into $DBNAME and drop it (Drop database on failure); a --databases dump of the absent p8testmulti (2 CREATE DATABASE/USE lines) loads, is dropped, plain OK rc 0 and no p8test database left: exactly the load+drop path, with #20's CREATED list dropping what was created",
+  "a-failed-create-is-critical-and-drops-nothing: baseline 19-23 handle_error calls clear_database then echoes CRITICAL and exits 2; with CREATE revoked from p8test_check the create of p8testsrc fails, CRITICAL Create database p8testsrc rc 2, and the p8test databases (witness p8testkeep, 1 row) are unchanged, as #20's empty CREATED makes clear_database drop nothing",
+  "purpose covered: Purpose (a Nagios plugin proving MySQL dumps restorable; OK 0 / CRITICAL 2) matches the header comment and the baseline template. On 26.04 the checks exercise the script against a real MySQL server: the rendered user/password/dirs (root 0755, bash -n), a good dump restored and dropped OK rc 0, a load failure CRITICAL in a subdirectory of the second dir, empty and comment-less .sql files CRITICAL (local change #18), an existing database left intact with the file validated only and an incomplete one CRITICAL (#20), a --databases dump restored and removed, failed create and failed drop each CRITICAL rc 2. Not tested: the INV branch of handle_error and RC_UNKNOWN, which no caller uses (dead code, no outcome). No OS branches; all three params (production count 0) shown in effect. Reviewer run ALL_PASS 20261222T080216Z: clean phase every negative failed, applied phase all 9 pass."
+ ],
+ "review_s": 294.4,
+ "check_file_sha256": "49cfa87e9d98fb1212e75b9e07313a0158ce74581d5e0450e18b846333bf0ea3",
+ "content_sha256": "49cfa87e9d98fb1212e75b9e07313a0158ce74581d5e0450e18b846333bf0ea3",
+ "reviewer_result": "20261222T080216Z-reviewer",
+ "author_result": "20261211T193716Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "6285c222-868d-415f-a3c9-637a391b0add",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "6285c222-868d-415f-a3c9-637a391b0add",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "mysqluser",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-rendered"
+   ]
+  },
+  {
+   "param": "mysqlpassword",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-rendered"
+   ]
+  },
+  {
+   "param": "dirs",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-rendered",
+    "effect: a-mysql-server-with-a-dump",
+    "effect: restores-are-checked"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base mysqluser",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-failed-create-is-critical-and-drops-nothing",
+    "observes": "revoking CREATE from p8test_check (the rendered mysqluser) turns the check's verdict into CRITICAL Create database p8testsrc rc 2: the script logs into MySQL as the rendered user"
+   }
+  },
+  {
+   "item": "param base mysqlpassword",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "restores-are-checked",
+    "observes": "the good-dump run reports OK rc 0 after creating, loading and dropping p8testsrc as the password-authenticated p8test_check, which needs the rendered mysqlpassword"
+   }
+  },
+  {
+   "item": "param base dirs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "restores-are-checked",
+    "observes": "a broken dump in a dated subdirectory of the second configured directory (/var/tmp/p8test-dumps2/2026-11-21) is reported CRITICAL Load database dump rc 2, after the good dump of the first directory was restored OK"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
