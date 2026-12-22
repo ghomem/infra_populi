@@ -1,0 +1,176 @@
+{
+ "class": "letsencrypt_base",
+ "at": "20261221T191314Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "hetzner-renew-cron-runs-the-environments-certbot: baseline :63-72 declares the letsencrypt class's renew cron (hour 4, minute 0, monthday param, post hook 'service nginx reload'); with the hetzner fixture's monthday 1,15 the expected '0 4 1,15 * * <localdir>/certbot/bin/certbot renew -q --post-hook ...' is that cron, the venv certbot being local change #28's package_command, and no other certbot by manage_install false",
+  "deploy-script-rendered: baseline :78-79 set certificatesdir /etc/letsencrypt/live and ssldir /etc/puppetlabs/puppet/extra_files/ssl, which the template renders as CERT_DIR/SSL_DIR; the probe greps exactly those lines plus DOMAINS from the fixture's single domain, and stat root 700 matches :83-85",
+  "renew-cron-with-nginx-reload-hook: baseline :7-8 default renew hour 4 minute 0 (the fixture sets neither), so the cron line starts '0 4' with the default monthdays 5,10,15,20,25; the probe also reads the post-hook script for 'service nginx reload' (:71)",
+  "purpose covered: The purpose (certbot + the provider's DNS plugin with a root-only token file, a renew cron reloading nginx, a deploy script and cron copying maintained domains' certificates into extra_files/ssl owned by puppet) matches the baseline manifest and its two templates. On 26.04 (puppetserver2604) all three runs ALL_PASS: digitalocean via apt with certbot listing dns-digitalocean; hetzner-cloud and hetzner via local change #28's venv at pinned 3.0.0/2.0.0, the renew cron running that certbot and it listing dns-hetzner; the credentials file 0600 with the right property; both crons and the post hook; the deploy script actually run copying only the maintained domain's files byte for byte as puppet:puppet. Left uncovered honestly: the nginx reload's effect (the class neither installs nor needs nginx on its node), obtaining/renewing a certificate (no ACME endpoint or DNS provider API in the lab; this row also carries email, the ACME account contact, and dns_api_token's use, which only a registration/DNS challenge shows), and the accepted-gap params automate_deployment and the four cron times that no production node sets. No OS branches. Parameters: email and dns_api_token mapped to the ACME row (the renew-cron lead for email shows nothing of it); domains, provider (all three runs) and renew_cron_monthday shown in effect."
+ ],
+ "review_s": 480.2,
+ "check_file_sha256": "fa4b4990820ea98a1a8d0a4e4b7378a88cf3a1f8b1463342b1eb4d9ef98ad3a0",
+ "content_sha256": "fa4b4990820ea98a1a8d0a4e4b7378a88cf3a1f8b1463342b1eb4d9ef98ad3a0",
+ "reviewer_result": "20261221T190514Z-reviewer",
+ "author_result": "20261212T060503Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver2604",
+   "dest": "p8lab-puppetserver2604",
+   "boot_id": "488671e8-fe59-45a6-8a71-d3e18fa8cab5",
+   "snapshot": "P8LAB_PUPPETSERVER2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "puppetserver",
+   "boot_id_at_end": "488671e8-fe59-45a6-8a71-d3e18fa8cab5",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "email",
+   "run": "base",
+   "production": "1",
+   "status": "state read only",
+   "by": [
+    "state: renew-cron-with-nginx-reload-hook"
+   ]
+  },
+  {
+   "param": "dns_api_token",
+   "run": "base",
+   "production": "1",
+   "status": "rendering only",
+   "by": [
+    "rendering: dns-credentials-file-private"
+   ]
+  },
+  {
+   "param": "domains",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: deploy-script-rendered",
+    "state: deploy-cron"
+   ]
+  },
+  {
+   "param": "provider",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "state: dns-plugin-installed",
+    "effect: certbot-finds-the-dns-plugin",
+    "rendering: dns-credentials-file-private"
+   ]
+  },
+  {
+   "param": "provider",
+   "run": "hetzner",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "state: hetzner-certbot-and-plugin-in-their-environment",
+    "rendering: hetzner-credentials-file",
+    "state: hetzner-renew-and-deploy-on-the-fixtures-days",
+    "effect: hetzner-renew-cron-runs-the-environments-certbot",
+    "effect: hetzner-certbot-finds-the-plugin"
+   ]
+  },
+  {
+   "param": "renew_cron_monthday",
+   "run": "hetzner",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "state: hetzner-certbot-and-plugin-in-their-environment",
+    "rendering: hetzner-credentials-file",
+    "state: hetzner-renew-and-deploy-on-the-fixtures-days",
+    "effect: hetzner-renew-cron-runs-the-environments-certbot",
+    "effect: hetzner-certbot-finds-the-plugin"
+   ]
+  },
+  {
+   "param": "provider",
+   "run": "hetzner-dns",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "state: hetzner-dns-certbot-and-plugin-in-their-environment",
+    "effect: hetzner-dns-renew-cron-runs-the-environments-certbot",
+    "effect: hetzner-dns-certbot-finds-the-plugin"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base email",
+   "tool_status": "state read only",
+   "entry": {
+    "row": "obtaining and renewing a certificate through the DNS provider"
+   }
+  },
+  {
+   "item": "param base dns_api_token",
+   "tool_status": "rendering only",
+   "entry": {
+    "row": "obtaining and renewing a certificate through the DNS provider"
+   }
+  },
+  {
+   "item": "param base domains",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-deploy-script-copies-renewed-certificates",
+    "observes": "run as cron would, the deploy script built from domains=[p8test.example.com] copies that domain's renewed key, cert and chain into extra_files/ssl byte for byte as puppet:puppet and copies nothing of p8test-other.example.org"
+   }
+  },
+  {
+   "item": "param base provider",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "certbot-finds-the-dns-plugin",
+    "observes": "with provider digitalocean, certbot itself lists the dns-digitalocean authenticator from the apt plugin package"
+   }
+  },
+  {
+   "item": "param hetzner provider",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "hetzner-certbot-finds-the-plugin",
+    "observes": "with provider hetzner-cloud, the certbot the renew cron runs (the venv's) lists the dns-hetzner plugin; hetzner-certbot-and-plugin-in-their-environment shows the plugin at 3.0.0"
+   }
+  },
+  {
+   "item": "param hetzner renew_cron_monthday",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "hetzner-renew-and-deploy-on-the-fixtures-days",
+    "observes": "root's loaded crontab runs the renew (04:00) and the deploy (05:00) entries on days 1,15, the fixture's monthdays, instead of the default 5,10,15,20,25"
+   }
+  },
+  {
+   "item": "param hetzner-dns provider",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "hetzner-dns-certbot-finds-the-plugin",
+    "observes": "with provider hetzner, the venv certbot the renew cron runs lists the dns-hetzner plugin; hetzner-dns-certbot-and-plugin-in-their-environment shows it at 2.0.0"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

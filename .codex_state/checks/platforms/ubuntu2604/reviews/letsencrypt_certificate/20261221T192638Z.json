@@ -1,0 +1,27 @@
+{
+ "class": "letsencrypt_certificate",
+ "at": "20261221T192638Z",
+ "verdict": "PASS",
+ "deferral": true,
+ "checks": {
+  "deferral_valid": "ok",
+  "derived_from": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "manifests/letsencrypt_certificate.pp:32-34: the define's only resource is letsencrypt::certonly with custom_plugin => true, so its whole effect is a certbot certonly run that needs a reachable ACME CA; no lab node on 26.04 (nodes.yml capabilities: server/desktop/kde/gnome/second-node/ad-dc/puppet-server/rhel-subscription) offers a CA or DNS zone, so issuance cannot be observed",
+  "manifests/letsencrypt_certificate.pp:26: the digitalocean arm passes --dns-digitalocean with a credentials file, i.e. DNS-01 through the DigitalOcean API; it needs a real zone and token, which the lab lacks; a delegated sandbox zone + token against LE staging (the stated capability) would lift it",
+  "manifests/letsencrypt_certificate.pp:28: the hetzner arm passes --authenticator dns-hetzner with a credentials file, i.e. DNS-01 through the Hetzner DNS API; same outside-service dependency, same lift; a mock DNS API would test the mock, not the provider plugin, as stated",
+  "purpose covered: Stated purpose matches the baseline define (identical to the current manifest apart from the namespace and 2-line header): obtain a certificate for $domain (plus the parent domain when include_root) via certbot DNS-01 with DigitalOcean or Hetzner, stored under /etc/letsencrypt/live/<certificate_path or domain> (manifest comment line 31). Every outcome (issuance, the include_root domain list, the provider-specific authenticator args, the certificate_path naming) is only observable through a real certbot issuance, which needs an ACME CA and a DNS zone with API access that no lab node kind (26.04 platform included) supplies; lifted_by names that missing capability honestly. The deferral covers the whole purpose. No OS branches and no run parameters, so the coverage file has no items. The reviewer run printed DEFERRED (nothing to run)."
+ ],
+ "check_file_sha256": "6f896f5d3ad64e8198225a096182c3a0cc007558759b419bcd07dddede92ca46",
+ "content_sha256": "6f896f5d3ad64e8198225a096182c3a0cc007558759b419bcd07dddede92ca46",
+ "findings": [],
+ "review_s": null,
+ "platform": "ubuntu2604",
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

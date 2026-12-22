@@ -1,0 +1,46 @@
+{
+ "class": "hello_world_flask_common",
+ "at": "20261221T184703Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "gunicorn-serves-a-flask-app (templates/hello_world_flask/hello-world-flask.service.erb:10): the Debian arm of the app unit runs 'python3 -m gunicorn --bind <ip>:<port> wsgi:app'; the action starts the installed gunicorn the same way (python3 -m gunicorn --bind 127.0.0.1:18080) on a one-route Flask app, and the read-only effect is the served answer (200 + 'p8test hello') captured in out.txt, i.e. the result of gunicorn serving Flask, not the action's own output; mutates declares the /run/p8test-flask files and the transient unit it creates",
+  "gunicorn-serves-a-flask-app (manifests/hello_world_flask_common.pp:7-8): the comment says the packages are 'needed for the applications to run' and line 8 installs python3-gunicorn and python3-flask; serving a Flask app through gunicorn tests exactly that purpose; it failed on the clean 26.04 node (no packages) and passed after apply",
+  "flask-and-gunicorn-installed (manifests/hello_world_flask_common.pp:8): package { ['python3-gunicorn','python3-flask']: ensure => present } -> dpkg-query shows both 'install ok installed' and both import in the system python3; the expectation is what the line produces on Debian-family nodes",
+  "purpose covered: The class (baseline manifest read whole: $os_family is assigned but unused, no templates or OS/parameter branches; spot lists none) installs python3-gunicorn and python3-flask and creates ${localdir}/hello_world_flask root:root mode 0644 (Puppet makes it 0755 on a directory). The set's purpose matches the class's header comments. On ubuntu2604 my reviewer run (20261221T184415Z) shows: the directory root:root 755 (the-applications-directory), both packages installed and importable (flask-and-gunicorn-installed), and the working outcome itself, gunicorn serving a Flask app that answers 200 with its text (gunicorn-serves-a-flask-app); all three failed on the clean node and passed after apply. The RedHat outcome's check belongs to the rhel variant (node kind rhel9), which this platform does not map: not run on this platform, neither counted as passing nor a gap here. Nothing the lab can exercise on this platform is left untested."
+ ],
+ "review_s": 168.6,
+ "check_file_sha256": "22745a7e41d189a82f8042d5fd20ea77ab467c798e3ade7e71e171f09245e0a6",
+ "content_sha256": "22745a7e41d189a82f8042d5fd20ea77ab467c798e3ade7e71e171f09245e0a6",
+ "reviewer_result": "20261221T184415Z-reviewer",
+ "author_result": "20261210T154735Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "090f9890-760e-47ce-a14d-52859a0d6e96",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "090f9890-760e-47ce-a14d-52859a0d6e96",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

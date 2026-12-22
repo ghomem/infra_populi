@@ -1,0 +1,43 @@
+{
+ "class": "nginx_default_removal",
+ "at": "20261221T230652Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-nginx-package-enables-its-default-site: baseline nginx_default_removal.pp:2-5 (comment 'removes the default config file from the package' + file '/etc/nginx/sites-enabled/default') names the package-enabled site; the action installs nginx (declared in mutates) and the read-only effect shows the precondition the class acts on: the file exists and port 80 serves the welcome page; on the clean node it fails (no nginx), as a negative control must",
+  "the-next-agent-run-removes-the-default-site: baseline :3-5 'ensure => absent' on /etc/nginx/sites-enabled/default; after the node's agent run (rc 2, 1 changed) the effect shows nginx still installed, the file gone and nginx -T no longer loading that file (count 0), i.e. the absent file as nginx's next reload sees it; fails on the clean node (nginx not installed)",
+  "purpose covered: The class is one file resource ensuring /etc/nginx/sites-enabled/default absent (its header comment: removes the package's default config); its purpose is that nginx's configuration stops including the package-enabled default site. The two checks together install nginx (site present and serving), let the node's agent run, then show the site removed and absent from nginx -T, i.e. the configuration a reload would load. The class notifies no service, so a live reload is not its effect and is rightly not expected. No OS branches and no parameters (defaults fixture); both runs on ubuntu2604 ALL_PASS. Coverage file empty: spot lists no OS branch and no parameter."
+ ],
+ "review_s": 119.1,
+ "check_file_sha256": "9416ec3124c60ec7a4f68aa6ae29f504531e0666182a31e7b70ddca9e28cccf0",
+ "content_sha256": "9416ec3124c60ec7a4f68aa6ae29f504531e0666182a31e7b70ddca9e28cccf0",
+ "reviewer_result": "20261221T230453Z-reviewer",
+ "author_result": "20261210T125452Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "dcfbad43-01e6-4a84-8109-be1a02bb758d",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "dcfbad43-01e6-4a84-8109-be1a02bb758d",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

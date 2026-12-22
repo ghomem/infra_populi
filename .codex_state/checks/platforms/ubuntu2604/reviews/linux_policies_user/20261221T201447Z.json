@@ -1,0 +1,82 @@
+{
+ "class": "linux_policies_user",
+ "at": "20261221T201447Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "no-policy-runs-before-the-session: puppet_header.sh.erb:9-14 logs 'not loged in' and exits 0 when the user has no session; the probe counts p8testpolicy lines before logind's first p8testuser session (0, the harness's agent runs ran none) and after it (some), exactly the login gate those lines declare",
+  "user-policy-script-composed: puppet_header.sh.erb:4 renders '. <linux_policies_dir>/COMMON/common'; with localdir /opt/infra-populi the probe greps exactly that line once in USER/p8testuser.sh, beside the owner/mode 0700 of manifest lines 58-63 and the two fixture policy lines appended by file_line (46-51)",
+  "autostart-runs-the-policies-at-login: execute_linux_policies_user.sh.erb:9-12 sets tag linuxint-policies-${CALLER} and logs 'Executing <script>' before running it; the autostart entry passes caller 'autostart', so the probe's grep of tag linuxint-policies-autostart for the exact 'Executing .../USER/p8testuser.sh' line, plus the policy line logged between the session start and the first agent-run execution, tests that the login path ran the script",
+  "purpose covered: Purpose (compose USER/<user>.sh from header+policies, run it as the user on each agent run while logged in and at desktop login via the common autostart entry) matches the baseline define and header comments. Checks test the effect, not only files: the script's composition/owner/mode, a policy executing as p8testuser (id -un) on agent runs with a real Plasma session up, the autostart path executing it at login, and no policy running before the session (the login gate, local change #38's logind test and the exec's onlyif). No OS branches. Parameters username and policies are set by production nowhere (count 0; accepted_gap row honest) and their effect is still shown by policies-run-on-an-agent-run-while-logged-in. Reviewer run on ubuntu2604 (kubuntu2604): clean phase all negatives failed, applied phase ALL_PASS."
+ ],
+ "review_s": 393.0,
+ "check_file_sha256": "d7610b3f90321329af6ecb9fe5b40378808cedecab8ddadaa2c4fb6826672e6a",
+ "content_sha256": "d7610b3f90321329af6ecb9fe5b40378808cedecab8ddadaa2c4fb6826672e6a",
+ "reviewer_result": "20261221T200814Z-reviewer",
+ "author_result": "20261212T154400Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "kubuntu2604",
+   "dest": "p8lab-kubuntu2604",
+   "boot_id": "55bcdb42-274e-443f-adc5-d675b5f6205e",
+   "snapshot": "P8LAB_KUBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "kubuntu",
+   "boot_id_at_end": "55bcdb42-274e-443f-adc5-d675b5f6205e",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "username",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: user-policy-script-composed",
+    "effect: policies-run-on-an-agent-run-while-logged-in",
+    "effect: no-policy-runs-before-the-session"
+   ]
+  },
+  {
+   "param": "policies",
+   "run": "base",
+   "production": "0",
+   "status": "accepted gap",
+   "by": [
+    "rendering: user-policy-script-composed"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base username",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "policies-run-on-an-agent-run-while-logged-in",
+    "observes": "the exec (user => username) runs the runner as p8testuser, which logs 'Executing .../USER/p8testuser.sh' under linuxint-policies-puppet-agent, the header finds p8testuser logged in, and the policy line logs 'p8test policy 1 as p8testuser' (id -un), so the name drives the script path, the exec user and the login test"
+   }
+  },
+  {
+   "item": "param base policies",
+   "tool_status": "accepted gap",
+   "entry": {
+    "check": "policies-run-on-an-agent-run-while-logged-in",
+    "observes": "the first policy line of the fixture, appended to the script by file_line, executes on the agent run while logged in: the journal holds 'p8test policy 1 as p8testuser' under tag p8testpolicy after the first agent-run execution"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

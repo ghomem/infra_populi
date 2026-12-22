@@ -1,0 +1,217 @@
+{
+ "class": "network_vpn",
+ "at": "20261221T224555Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "vpn-server-on-the-vpn-network: network_vpn.pp:55-56 passes push_dns_server => $openvpn_client_dns (default $openvpn_static_ip, 198.51.100.1 in the fixture) to openvpn_server, whose openvpn::server push (openvpn_server.pp:172) is \"dhcp-option DNS ${push_dns_server}\" and server_bridge (173) is static_ip netmask pool_start pool_end; the probe greps exactly those two lines in the rendered server config with the fixture's values",
+  "nameserver-serves-the-vpn-network: network_vpn.pp:31-32 gives caching_nameserver allowed_networks [\"198.51.100.0/24\"]; the baseline template named.conf.options.erb puts it in listen-on (line 3, so named binds the bridge address 198.51.100.1:53) and allow-query (line 9, the exact line the probe greps)",
+  "after-a-reboot-a-client-connects-resolves-and-reaches-the-wan: network_vpn.pp:55-56 (push_dns_server => $openvpn_client_dns) supports the expected pushed 'dhcp-option DNS 198.51.100.1' and the nameserver answering at it; the masqueraded WAN address follows from the other cited lines 41-44 (wan_iface into firewall_addon_openvpn_server's 205 MASQUERADE out of p8test0); the action only starts a fresh client after the reboot and the effect reads the client's log, address, a dig and the WAN server's view, not the action's output",
+  "purpose covered: Purpose (header lines 1-4: OpenVPN server with user auth plus an internal caching nameserver; lines 29-60 compose caching_nameserver, its firewall addon on the bridge, firewall_addon_openvpn_server and openvpn_server) is tested end to end on 26.04: a peer client authenticates by PAM (p8vpnuser), gets a pool address, is pushed the VPN nameserver which answers it recursively through the tunnel over a stand-in default drop (rule 1301 counted), and reaches a WAN host that sees the gateway's WAN address (202/203/205 counted, masquerade); the class's default cipher connects; after a real reboot the server, bridge, nameserver, forwarding and NAT are back and a new client connects, resolves and reaches the WAN; the clientdns variant shows openvpn_client_dns 9.9.9.9 received by a client. No OS branches in the manifest. Parameters: wan_iface, static_ip, network, pool_start/end and client_dns shown in effect by client checks; openvpn_broadcast is set nowhere in production and only feeds the bridge's broadcast option. Uncovered rows are honest: client isolation, hairpin, compression and the composed classes' own behaviours belong to those classes' own sets (the composition passes them through unchanged at defaults); netmask, cipher variants, reneg_sec and client_isolation off are set by no production node (accepted_gap)."
+ ],
+ "review_s": 638.2,
+ "check_file_sha256": "8cb650dab8781d332eb6198d7694b5349d4dd6e67994a8011acefac0e7a4ca2b",
+ "content_sha256": "8cb650dab8781d332eb6198d7694b5349d4dd6e67994a8011acefac0e7a4ca2b",
+ "reviewer_result": "20261221T223517Z-reviewer",
+ "author_result": "20261210T115327Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "8629450a-ff33-4309-8353-c13eb9366314",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "636d9dad-7f29-4ee2-bb64-3311702cd7c0",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "593e8ca9-3894-4b30-82c2-60377deadc3a",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "593e8ca9-3894-4b30-82c2-60377deadc3a",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "wan_iface",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "state: forwarding-and-nat-to-the-wan",
+    "rendering: vpn-server-on-the-vpn-network",
+    "effect: vpn-account-on-the-server",
+    "effect: a-wan-host-and-default-drops",
+    "effect: client-connects-and-resolves-through-the-vpn-nameserver",
+    "effect: the-client-resolves-and-reaches-the-wan-through-the-server",
+    "effect: the-composed-rules-counted-the-flows",
+    "effect: the-stand-in-primary-interface-comes-back-at-boot",
+    "effect: after-a-reboot-the-gateway-is-back",
+    "effect: after-a-reboot-the-wan-host-is-there-again",
+    "effect: after-a-reboot-a-client-connects-resolves-and-reaches-the-wan"
+   ]
+  },
+  {
+   "param": "openvpn_static_ip",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: vpn-server-on-the-vpn-network",
+    "effect: vpn-account-on-the-server",
+    "effect: client-connects-and-resolves-through-the-vpn-nameserver",
+    "effect: the-stand-in-primary-interface-comes-back-at-boot",
+    "effect: after-a-reboot-the-gateway-is-back",
+    "effect: after-a-reboot-the-wan-host-is-there-again",
+    "effect: after-a-reboot-a-client-connects-resolves-and-reaches-the-wan"
+   ]
+  },
+  {
+   "param": "openvpn_network",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: nameserver-serves-the-vpn-network",
+    "state: firewall-accepts-dns-on-the-bridge",
+    "rendering: vpn-server-on-the-vpn-network",
+    "effect: vpn-account-on-the-server",
+    "effect: the-lab-nat-ipv6-route-is-removed",
+    "effect: client-connects-and-resolves-through-the-vpn-nameserver",
+    "effect: the-stand-in-primary-interface-comes-back-at-boot",
+    "effect: after-a-reboot-the-gateway-is-back",
+    "effect: after-a-reboot-the-wan-host-is-there-again",
+    "effect: after-a-reboot-a-client-connects-resolves-and-reaches-the-wan"
+   ]
+  },
+  {
+   "param": "openvpn_broadcast",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: vpn-server-on-the-vpn-network",
+    "effect: vpn-account-on-the-server",
+    "effect: client-connects-and-resolves-through-the-vpn-nameserver",
+    "effect: the-stand-in-primary-interface-comes-back-at-boot",
+    "effect: after-a-reboot-the-gateway-is-back",
+    "effect: after-a-reboot-the-wan-host-is-there-again",
+    "effect: after-a-reboot-a-client-connects-resolves-and-reaches-the-wan"
+   ]
+  },
+  {
+   "param": "openvpn_pool_start",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: vpn-server-on-the-vpn-network",
+    "effect: vpn-account-on-the-server",
+    "effect: client-connects-and-resolves-through-the-vpn-nameserver",
+    "effect: the-stand-in-primary-interface-comes-back-at-boot",
+    "effect: after-a-reboot-the-gateway-is-back",
+    "effect: after-a-reboot-the-wan-host-is-there-again",
+    "effect: after-a-reboot-a-client-connects-resolves-and-reaches-the-wan"
+   ]
+  },
+  {
+   "param": "openvpn_pool_end",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: vpn-server-on-the-vpn-network",
+    "effect: vpn-account-on-the-server",
+    "effect: client-connects-and-resolves-through-the-vpn-nameserver",
+    "effect: the-stand-in-primary-interface-comes-back-at-boot",
+    "effect: after-a-reboot-the-gateway-is-back",
+    "effect: after-a-reboot-the-wan-host-is-there-again",
+    "effect: after-a-reboot-a-client-connects-resolves-and-reaches-the-wan"
+   ]
+  },
+  {
+   "param": "openvpn_client_dns",
+   "run": "clientdns",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: another-client-dns-is-pushed",
+    "effect: clientdns-a-client-receives-the-given-dns-server"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base wan_iface",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-client-resolves-and-reaches-the-wan-through-the-server",
+    "observes": "the WAN-side server reached through the tunnel sees the gateway's address on wan_iface p8test0 (203.0.113.50): the client's flow is forwarded out of and masqueraded on wan_iface"
+   }
+  },
+  {
+   "item": "param base openvpn_static_ip",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "client-connects-and-resolves-through-the-vpn-nameserver",
+    "observes": "the client is pushed DNS 198.51.100.1 (openvpn_static_ip, the default client DNS) and the nameserver at that bridge address answers it through the tunnel"
+   }
+  },
+  {
+   "item": "param base openvpn_network",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "client-connects-and-resolves-through-the-vpn-nameserver",
+    "observes": "bind answers the tunnel client (pool address 198.51.100.101-200), so its address is inside the allow-query/listen-on network ${openvpn_network}/24 the class composes"
+   }
+  },
+  {
+   "item": "param base openvpn_broadcast",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base openvpn_pool_start",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "client-connects-and-resolves-through-the-vpn-nameserver",
+    "observes": "the client's tap gets an address in 198.51.100.101-200, the server-bridge pool starting at openvpn_pool_start"
+   }
+  },
+  {
+   "item": "param base openvpn_pool_end",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "client-connects-and-resolves-through-the-vpn-nameserver",
+    "observes": "the client's tap gets an address in 198.51.100.101-200, the server-bridge pool ending at openvpn_pool_end"
+   }
+  },
+  {
+   "item": "param clientdns openvpn_client_dns",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "clientdns-a-client-receives-the-given-dns-server",
+    "observes": "a client on the peer connects and its PUSH_REPLY carries dhcp-option DNS 9.9.9.9, the openvpn_client_dns value, in place of the VPN nameserver"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

@@ -1,0 +1,70 @@
+{
+ "class": "network_dhcp",
+ "at": "20261221T215732Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "ifupdown-and-the-networking-service: baseline :12 declares the stanza onboot => 'true', which only something read at boot can honour; the probe reads that ifupdown (the boot-time reader, local change #10) is installed and its networking service enabled, which the applied node shows and the clean 26.04 node lacks",
+  "after-a-reboot-the-primary-interface-keeps-working: baseline :4-7 warns that once Puppet manages one interface it has to manage all of them; the read-only effect shows, after a real reboot with p8test0 up through ifupdown, that the route to 1.1.1.1 still leaves via enp0s3 (netplan) and answers, i.e. the unmanaged primary interface is not lost; the action is 'true', nothing changed",
+  "the-interface-stanza-says-dhcp-at-boot: baseline :12 network_config for $iface (p8test0 from the params fixture) with family inet, onboot true, method dhcp renders 'auto p8test0' and 'iface p8test0 inet dhcp' in /etc/network/interfaces, and :11 installs ifupdown-extra; probe greps exactly those lines and dpkg's status",
+  "purpose covered: Purpose (header :1-7, code :11-12): bring $iface up at boot with a DHCP address, beside the node's other interfaces. The checks test it end to end on 26.04: a veth into a namespace running dnsmasq stands in for the LAN; the networking service's boot step gives p8test0 a 10.251.0.100-150 lease, a restart of networking keeps it, and an actual reboot (boot-time units recreating the test LAN before networking.service) brings p8test0 up again with a lease and the server answering through it, while the primary interface enp0s3 keeps the internet route both before and after the reboot. The stanza and the ifupdown-extra package are read directly. No OS branches; the one parameter (iface, production 1) is shown in effect. hotplug => 'false' (no allow-hotplug line) is not probed on its own: it only withholds hotplug bring-up and the class relies on the boot path, which is tested. Every run of the set ran on this platform (base run, ubuntu -> ubuntu2604), ALL_PASS, all negatives failing on the clean node; mutating checks declare what they change and are judged on read-only effects."
+ ],
+ "review_s": 258.4,
+ "check_file_sha256": "c2ac66864336084e21f1cf48a67bbaa45255837232a4e73eec4d405338af5500",
+ "content_sha256": "c2ac66864336084e21f1cf48a67bbaa45255837232a4e73eec4d405338af5500",
+ "reviewer_result": "20261221T215314Z-reviewer",
+ "author_result": "20261210T132225Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "9fa71fbb-5ce2-44cb-9a0d-86833e83b77f",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "f39da5e2-0f35-43fd-bc4a-87b4ca0952a3",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "iface",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "state: the-interface-stanza-says-dhcp-at-boot",
+    "state: ifupdown-and-the-networking-service",
+    "effect: a-lan-with-a-dhcp-server-on-the-interface",
+    "effect: the-boot-step-gives-the-interface-a-dhcp-address",
+    "effect: a-restart-of-networking-keeps-the-address",
+    "effect: the-test-lan-comes-back-at-boot",
+    "effect: after-a-reboot-the-interface-has-a-dhcp-address",
+    "effect: after-a-reboot-the-primary-interface-keeps-working"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base iface",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "after-a-reboot-the-interface-has-a-dhcp-address",
+    "observes": "after a real reboot the interface the class was given (p8test0) is up with a 10.251.0.100-150/24 lease from the test LAN's dnsmasq and the server answers a ping through it: the network_config stanza for $iface brought up at boot with DHCP"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

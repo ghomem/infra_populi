@@ -1,0 +1,44 @@
+{
+ "class": "linux_policies_common",
+ "at": "20261221T194953Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "runner-executes-the-users-policy (manifests/linux_policies_common.pp:33-37): the baseline deploys the runner root-owned 0755 from the template; the effect's stat expects 'root 755' on the deployed runner, matching",
+  "autostart-entry-runs-the-runner (templates/linux-policies/autostart.desktop.erb:4): the template renders Exec=<linux_policies_dir>/COMMON/execute_linux_policies_user.sh autostart; with localdir /opt/infra-populi the probe's grep expects exactly that line, plus root 0644 from manifest:27-31",
+  "runner-executes-the-users-policy (templates/linux-policies/execute_linux_policies_user.sh.erb:8-14): script is USER/$(whoami).sh; run as root with caller p8test, an executable USER/root.sh is run (effect: the file it writes, not the action's output) and 'Executing <script>' is logged under tag linuxint-policies-p8test, counted once in the journal; dash's builtin [ -x ] is used, so the 26.04 rust-coreutils test program is not involved",
+  "purpose covered: Purpose matches the baseline header and code (tree under localdir/linux-policies, the runner, the XDG autostart entry). Checks test: the tree copied (COMMON/common digest = baseline sha 96142acf..., TMP and USER placeholders, both present at the baseline); the autostart entry's mode and Exec line; the runner really executing the caller's USER/<user>.sh and logging it, and logging 'not found' when run as nobody with no USER/nobody.sh (both arms of the template's if). The only part left out, the autostart entry firing at a desktop log-in, is an honest uncovered row: this set's node kind ubuntu (ubuntu2604 here) is a server and sessions run only in a base run; the login side is exercised by linux_policies_user's autostart-runs-the-policies-at-login on kubuntu (read: it counts the 'Executing .../USER/p8testuser.sh' line under tag linuxint-policies-autostart after logind's session). No OS branches and no run parameters (coverage template empty). My reviewer run on ubuntu2604: clean phase all 4 negatives failed, applied phase ALL_PASS, no findings."
+ ],
+ "review_s": 159.9,
+ "check_file_sha256": "bd2f4929578a9715e951111b8180809cdd3d47e112cc7b355b74e196d7e5cce6",
+ "content_sha256": "bd2f4929578a9715e951111b8180809cdd3d47e112cc7b355b74e196d7e5cce6",
+ "reviewer_result": "20261221T194714Z-reviewer",
+ "author_result": "20261211T213106Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "8cdbb5ea-c783-4d39-b42c-ac33ba4e6988",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "8cdbb5ea-c783-4d39-b42c-ac33ba4e6988",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

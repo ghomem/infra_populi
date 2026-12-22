@@ -1,0 +1,114 @@
+{
+ "class": "gnome_lock_screen",
+ "at": "20261221T182243Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "another-timeout-and-grace-period-are-served (gnome_lock_screen.pp:1-9): the parameters' defaults and timeout_seconds = minutes*60 give idle-delay 600 for the timing fixture's 10 minutes and lock-delay 30 for its 30 s grace; the probe reads the three keys through the user profile, expect uint32 600/true/uint32 30; the mismatch swaps only the profile for an absent one, which has no system-db:local, so it must lose the values",
+  "another-timeout-and-grace-period-are-served (gnome_lock_screen.pp:94-98): the refreshonly exec /usr/bin/dconf update compiles local.d into the system db; reading the values back through dconf (not grepping the keyfile) proves the compile ran on apply",
+  "dconf-cli-installed (gnome_lock_screen.pp:11-13): package dconf-cli ensure installed; dpkg-query status 'install ok installed' tests exactly that, and it fails on the clean node",
+  "purpose covered: Purpose (header line 1-3 and code: dconf system-db lock policy, idle after the timeout, lock with the grace, keys locked against users) matches the baseline. Base run: package, profile, keyfile+locks rendering, the compiled db serving 300/true/0, and a desktop account in its own D-Bus session failing to write the three locked keys while an unlocked key lands. Timing variant: the compiled db serves 600/true/30. Gnome variant (gnome2604 on this platform): a real GDM auto-login session locks (LockedHint) while under 300 s old, so by the 1-minute timeout, and 20 s after the screensaver went active in my run, inside the 15-25 s window that the 30 s grace gives past GNOME's 10 s fade (lock-delay 0 would lock at the fade's end); GSettings serves 60/true/30, none writable. This lifts the previous review's gap (grace shown only as the served lock-delay). No OS branches; all four parameter items show effect. Nothing the lab can exercise is left out."
+ ],
+ "review_s": 358.8,
+ "check_file_sha256": "ce8d58a2fbe54197b989c1a6e0d3b8d9917e0c84df5029bd4f455aeb95449df6",
+ "content_sha256": "ce8d58a2fbe54197b989c1a6e0d3b8d9917e0c84df5029bd4f455aeb95449df6",
+ "reviewer_result": "20261221T181645Z-reviewer",
+ "author_result": "20261221T175918Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "81a82ed2-5dc8-48f2-81b4-2fafd35e4aba",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "81a82ed2-5dc8-48f2-81b4-2fafd35e4aba",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "screenlock_timeout_minutes",
+   "run": "timing",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: another-timeout-and-grace-period-are-served"
+   ]
+  },
+  {
+   "param": "screenlock_grace_seconds",
+   "run": "timing",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: another-timeout-and-grace-period-are-served"
+   ]
+  },
+  {
+   "param": "screenlock_timeout_minutes",
+   "run": "gnome",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: a-gnome-session-locks-after-the-idle-time"
+   ]
+  },
+  {
+   "param": "screenlock_grace_seconds",
+   "run": "gnome",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: a-gnome-session-locks-after-the-idle-time"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param timing screenlock_timeout_minutes",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "another-timeout-and-grace-period-are-served",
+    "observes": "the compiled system dconf database, read through the user profile, serves idle-delay uint32 600 for the 10-minute timeout (minutes*60, line 9); the mismatch with an absent profile fails, so the value comes from the compiled db that dconf update built"
+   }
+  },
+  {
+   "item": "param timing screenlock_grace_seconds",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "another-timeout-and-grace-period-are-served",
+    "observes": "the compiled system dconf database serves lock-delay uint32 30 for the 30 s grace (line 74), the value GNOME reads; the timing run's ubuntu server kind has no GNOME session, the lock itself is shown by the gnome run"
+   }
+  },
+  {
+   "item": "param gnome screenlock_timeout_minutes",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-gnome-session-locks-after-the-idle-time",
+    "observes": "a real GDM auto-login GNOME session left idle is locked (logind LockedHint yes) while under 300 s old, so by the 1-minute timeout, not stock GNOME's 5 minutes; GSettings in the session serves idle-delay uint32 60, not writable"
+   }
+  },
+  {
+   "item": "param gnome screenlock_grace_seconds",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-gnome-session-locks-after-the-idle-time",
+    "observes": "the lock comes 15-25 s after the screensaver goes active (measured 20 s in my 26.04 run), matching the 30 s grace past GNOME's 10 s fade, where lock-delay 0 would lock at the fade's end; GSettings serves lock-delay uint32 30, not writable"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

@@ -1,0 +1,96 @@
+{
+ "class": "nginx_frontend_mail",
+ "role": "reviewer",
+ "at": "20261222T000714Z",
+ "platform": "ubuntu2604",
+ "runner": "14da3779",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "check_file_sha256": "68c1b71ee438312efcc3ca87038fb7ec86387784443794cc359086c762a4e363",
+ "content_sha256": "68c1b71ee438312efcc3ca87038fb7ec86387784443794cc359086c762a4e363",
+ "valid": true,
+ "problems": [
+  "another lab run holds the lab lock: 1354226 2026-12-22T00:07:10Z lab_power.sh down"
+ ],
+ "clean": [],
+ "apply": null,
+ "applied": [],
+ "findings": [],
+ "not_run": [],
+ "outcome": "ENVIRONMENT_FAILED",
+ "outcomes": [
+  {
+   "outcome": "nginx runs a valid configuration listening on 993, 465 and 25, with an auth server and a stream per protocol (stream access log off)",
+   "checks": [
+    "nginx-config-valid-and-running",
+    "mail-ports-listen",
+    "auth-servers-point-each-protocol-at-its-stream",
+    "streams-listen-and-stream-access-log-off"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "HTTPS, SMTPS and IMAPS present the frontend's certificate",
+   "checks": [
+    "smtps-and-imaps-serve-the-frontend-certificate"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "SMTP on 25 delivers through the proxy to the backend, SMTPS relays the client's login to the backend, and IMAPS logs in there and sees the mail",
+   "checks": [
+    "the-peer-serves-the-mail-backend",
+    "smtp-25-delivers-through-the-proxy",
+    "smtps-465-relays-the-client-login-to-the-backend",
+    "imaps-993-logs-in-at-the-backend-and-sees-the-mail",
+    "the-backend-received-the-sessions-from-the-proxy"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "a wrong password on SMTPS or IMAPS is refused by the backend",
+   "checks": [
+    "smtps-465-wrong-password-is-refused-by-the-backend",
+    "imaps-993-wrong-password-is-refused-by-the-backend"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "HTTPS for the domain proxies to the backend's web interface",
+   "checks": [
+    "https-443-proxies-to-the-backend-web-interface"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "SMTP on 25 greets with the helo name, the domain by default (smtp_helo)",
+   "checks": [
+    "smtp-25-greets-with-the-helo-name"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the streams do not verify the backend's certificate (proxy_ssl_verify false, the default)",
+   "checks": [
+    "streams-leave-the-backend-certificate-unverified"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "other ports, a non-letsencrypt certificate, another helo name, or a verified backend certificate",
+   "uncovered": {
+    "why": "parameter variants no production node uses (the fixture: the default ports, a letsencrypt-style bundle)",
+    "accepted_gap": [
+     "https_port",
+     "imaps_port",
+     "smtps_port",
+     "smtp_port",
+     "letsencrypt_certificate",
+     "smtp_helo",
+     "proxy_ssl_verify"
+    ],
+    "evidence": "{SITE:fleet-usage} (2026-11-23): no production node statement sets https_port, imaps_port, smtps_port, smtp_port, letsencrypt_certificate, smtp_helo, proxy_ssl_verify, and no class of the repository sets them on nginx_frontend_mail"
+   }
+  }
+ ],
+ "duration_s": 0.0
+}
