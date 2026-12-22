@@ -1,0 +1,112 @@
+{
+ "class": "node_base_desktop",
+ "at": "20261222T010658Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-agent-daemon-runs-the-catalog: node_base_desktop.pp:104-108 declares service puppet running, enabled, systemd; the action restarts it and the read-only journal effect shows the real agent --no-daemonize main process applying a catalog with no events besides Exec[apt_update], the header's expected run-2 event from packages_base's apt update frequency 'always'",
+  "another-host-reaches-ssh-on-the-configured-port: :19/:46 pass ssh_port to ssh_secure and :54 declares firewall_secure, which with the ruled upstream-defect fix (HQ 2026-12-15 (3) ruling 3) also takes ssh_port (firewall_secure.pp dport => $ssh_port); under the sshport fixture (ssh_port 2222) the peer must get the banner on 2222 and nothing on 22, which is what these lines plus the fix produce",
+  "logs-forwarded-to-the-log-target: :21-24 make log_target required and log_port default 6514, passed to rsyslog_client at :80-86; with the fixture's log_target puppet8master.example.com the probe expects the *.* @@puppet8master.example.com:6514 forward line in 40-forward.conf, the value the code would render",
+  "purpose covered: Purpose matches the baseline header and code (packages without unattended upgrades, ssh_secure, filesystem_base_desktop, firewall_secure + desktop IPv6 drop policy, desktop filesystem_apt + 02:00 relevant-updates cron, rsyslog_client, KDE per-user and GNOME locks, puppet service). The checks test each composed effect on the gnome2604 node: sshd -T refuses password/root, packages present/absent, live iptables/ip6tables policies and SSH whitelist/limit chain, directories, desktop surface list and link, root crontab, dconf served lock policy, puppet service active and its daemon making a clean catalog run, and, in the sshport variant, a peer reaching SSH on 2222 and not 22. Log forwarding is checked as the rendered forward target here; delivery itself is rsyslog_client's set, and log_target/log_target_ip are set by no production node statement. OS BRANCHES: none. Parameters: manage_gnome_screenlock and ssh_port shown in effect; log_target and log_target_ip production_unset. The accepted_gap row honestly lists parameter variants production does not set (KDE screenlock_users, timings, syslog mode, surface list, purge, SSH/log options). Reviewer run on ubuntu2604: base and sshport variant valid on the clean node and ALL_PASS applied."
+ ],
+ "review_s": 679.1,
+ "check_file_sha256": "fac28633d8714d4bc79610a2cc031d0c2935a0eb2b9d94fc767414438388f6e1",
+ "content_sha256": "fac28633d8714d4bc79610a2cc031d0c2935a0eb2b9d94fc767414438388f6e1",
+ "reviewer_result": "20261222T005539Z-reviewer",
+ "author_result": "20261215T083141Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "gnome2604",
+   "dest": "p8lab-gnome2604",
+   "boot_id": "d3d8cd6d-1a4a-4811-a8bf-c3eb74db64fc",
+   "snapshot": "P8LAB_GNOME2604_BASELINE_v4",
+   "apt_mirror": "primary",
+   "set_kind": "gnome",
+   "boot_id_at_end": "d3d8cd6d-1a4a-4811-a8bf-c3eb74db64fc",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "log_target",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: logs-forwarded-to-the-log-target"
+   ]
+  },
+  {
+   "param": "log_target_ip",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: logs-forwarded-to-the-log-target"
+   ]
+  },
+  {
+   "param": "manage_gnome_screenlock",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: gnome-lock-policy-served"
+   ]
+  },
+  {
+   "param": "ssh_port",
+   "run": "sshport",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: another-host-reaches-ssh-on-the-configured-port"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base log_target",
+   "tool_status": "rendering only",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base log_target_ip",
+   "tool_status": "rendering only",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base manage_gnome_screenlock",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "gnome-lock-policy-served",
+    "observes": "with manage_gnome_screenlock true the compiled dconf system database answers idle-delay 300, lock-enabled true, lock-delay 0 through the user profile (the mismatch with an absent profile does not), so gnome_lock_screen was declared and its policy is in effect"
+   }
+  },
+  {
+   "item": "param sshport ssh_port",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "another-host-reaches-ssh-on-the-configured-port",
+    "observes": "from the peer, the gnome node (sshport run, ssh_port 2222) gives the SSH-2.0 banner on 2222 and nothing on 22: sshd moved and firewall_secure admits the new port"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

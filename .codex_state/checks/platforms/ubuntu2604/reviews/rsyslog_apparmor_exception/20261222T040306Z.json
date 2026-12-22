@@ -1,0 +1,66 @@
+{
+ "class": "rsyslog_apparmor_exception",
+ "at": "20261222T040306Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "confined-rsyslogd-writes-to-logs-dir: line 1 states the class's purpose (rsyslog writing to a custom log path); the action routes a tag into logs_dir (/srv/p8test-logs from the params fixture) and restarts rsyslog, and the effect greps the marker in the file rsyslogd itself wrote, the action's result not its output; on the clean node the effect fails (no file), after apply it shows 1",
+  "local-exception-file: lines 6-10 (file /etc/apparmor.d/local/usr.sbin.rsyslogd, root root 0644) with line 11's content \"${logs_dir}/ rw,\\n${logs_dir}/** rwk,\\n\"; the probe stats owner/group/mode and cats the file, expecting exactly root root 644 and the two lines rendered with /srv/p8test-logs, which is what the code produces under the fixture",
+  "a-directory-outside-the-exception-stays-denied: line 11 grants only logs_dir and below; the action routes a second tag into /srv/p8test-other (same owner, outside the grant), and the effect shows no file written plus a kernel apparmor DENIED record for profile rsyslogd on that path, proving the write in the sibling check depends on the exception and that the grant is no wider than line 11 says",
+  "purpose covered: Purpose (header line 1 and the baseline code: a local AppArmor exception for logs_dir, apparmor_parser -r of the rsyslogd profile, notify Service[rsyslog]) is read right. Every outcome is in the table and probed: the file (local-exception-file), the profile preprocessed with the include carrying the rules (profile-compiles-with-the-exception), rsyslogd still active and confined in enforce after the reload chain (rsyslogd-confined-and-running, invariant plausible: stock Ubuntu runs rsyslogd under its enforcing profile, passed clean), and the job itself: the confined rsyslogd writes into logs_dir (only possible once the exec reloaded the kernel profile, a restart alone does not reload it) while a directory outside stays denied with a kernel denial. No OS branches; the one parameter logs_dir (production 1) is shown in effect by the write check. Nothing left uncovered. My reviewer run on ubuntu2604: clean phase valid, applied ALL_PASS."
+ ],
+ "review_s": 171.3,
+ "check_file_sha256": "84446613d5a2ec075b0bddc3e4c4c76a98689b9fbeb1346fff9661d7b8fac06a",
+ "content_sha256": "84446613d5a2ec075b0bddc3e4c4c76a98689b9fbeb1346fff9661d7b8fac06a",
+ "reviewer_result": "20261222T040015Z-reviewer",
+ "author_result": "20261210T131302Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "eafe0879-dbfb-4536-beeb-473d9cc3acb6",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "eafe0879-dbfb-4536-beeb-473d9cc3acb6",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "logs_dir",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: local-exception-file",
+    "effect: profile-compiles-with-the-exception",
+    "effect: confined-rsyslogd-writes-to-logs-dir",
+    "effect: a-directory-outside-the-exception-stays-denied"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base logs_dir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "confined-rsyslogd-writes-to-logs-dir",
+    "observes": "after apply the confined rsyslogd (enforce) writes a routed message into logs_dir=/srv/p8test-logs/p8test.log, which the stock profile denies without the reloaded exception; a-directory-outside-the-exception-stays-denied shows a sibling /srv dir stays denied"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

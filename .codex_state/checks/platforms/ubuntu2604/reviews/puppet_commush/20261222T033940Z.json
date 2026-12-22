@@ -1,0 +1,44 @@
+{
+ "class": "puppet_commush",
+ "at": "20261222T033940Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-declined-run-and-a-missing-email-change-nothing (commush.sh:12-24): print_usage echoes 'usage: commush.sh FULL_NAME EMAIL [BRANCH]' and exits E_ERR=1 when MAIL ($2) is empty; the probe calls with a name only and expects rc 1 and exactly that usage line",
+  "a-declined-run-and-a-missing-email-change-nothing (commush.sh:51-56): an answer 'n' does not match ^([Yy](es)?)?$, so the script exits 0 before git commit/push; the effect expects rc 0, nodes.pp still modified and origin at its 1 seed commit",
+  "commush-installed (puppet_commush.pp:6-13): the file resource puts commush.sh in ${localdir}/bin mode 0755 root:root from the module's puppet/commush.sh; the probe stats owner/group/mode (root root 755) and compares the sha256 with the baseline file's (758912dd..., identical to the repo's files/puppet/commush.sh)",
+  "purpose covered: The class installs commush.sh (commush-installed: path, owner, mode, content). The checks exercise the script's whole job on a local bare origin: a confirmed run with no branch argument commits only tracked changes as the given name/email with the typed message and pushes to origin master (untracked file stays out); a declined run and a missing email change nothing (usage, rc 1); a branch mismatch prints the baseline's error and continues (commits on feature, origin master unchanged), matching the baseline's non-stopping guard. Left out, honestly: the https remote/token prompt (line 6 NOTE, line 39 echo), which concerns git and a server the lab does not have (lifted by capability: an https git server). No OS branches and no params-fixture parameters exist (coverage file has no items). Reviewer run on ubuntu2604 ALL_PASS: all 5 negatives failed clean, all 5 passed applied."
+ ],
+ "review_s": 108.1,
+ "check_file_sha256": "2eac644bfe0c3eee5e69a4072426718250e8cef95dfeac2d1d8c202c98c1736a",
+ "content_sha256": "2eac644bfe0c3eee5e69a4072426718250e8cef95dfeac2d1d8c202c98c1736a",
+ "reviewer_result": "20261222T033752Z-reviewer",
+ "author_result": "20261210T143557Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "b974b1a6-bba8-490e-af54-845d18bec5c4",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "b974b1a6-bba8-490e-af54-845d18bec5c4",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

@@ -1,0 +1,44 @@
+{
+ "class": "puppet_backup",
+ "at": "20261222T033721Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-backup-directory-exists: puppet_backup.pp:8 looks up puppet::backdir, the directory the tar at backup.sh.erb:31 writes into; the probe tests that path exists root root 755, which local change #14's ensure_resource in backup.pp declares (owner $user default root, group root, 0755); the applied node read 'present / root root 755', the clean node 'absent'",
+  "cron-runs-it-at-2300: backup.pp:21-28 declares cron_${title}_backup with command ${bindir}/backup-${title}.sh and the define's defaults user root, hour 23, minute 0, monthday *; the expected crontab lines '# Puppet Name: cron_puppet_backup' / '0 23 * * * /opt/infra-populi/bin/backup-puppet.sh' are exactly what that resource writes for title puppet",
+  "a-run-deletes-only-its-own-old-archives: backup.sh.erb:22-23 sets DAYS=INTERVAL*NC-1 = 1*10-1 = 9 with NC=10 (puppet::backdays, read back by script-carries-the-puppet-hiera-values), and :35-37 removes files named $FILEPREFIX* with -mtime +9; so the 12-day puppet.example.com-old is deleted, the 5-day one and the 30-day other-prefix file stay, and the new dated archive remains, as the expect states",
+  "purpose covered: Purpose (header 'provides puppet backups'; the define's tar + retention + cron) is tested as the class doing its job on p8lab-ubuntu2604 (snapshot P8LAB_UBUNTU2604_BASELINE_v3, node fresh): the rendered script carries the Hiera values (basedir /etc/puppetlabs/, prefix, backdir, NC=10, compression true) root 0755; root's crontab runs it at 23:00 daily; the backup directory exists (local change #14); a hand run exits 0 and writes a dated gzip tar that passes gzip -t and from which puppet.conf restores byte for byte; retention deletes only the prefix's archives older than 9 days; a run that cannot write (4 KiB tmpfs) exits non-zero, logs the ERROR line on stderr and in the journal and keeps the old archive (local change #15). All 7 negatives failed on the clean node and passed after apply (ALL_PASS). Left out: cron actually firing at 23:00, an honest uncovered row (the runner has no step that advances or waits for the node's cron clock). No OS branches and no run-set parameters (coverage file has no items). The template's COMPRESSION=false arm is unreachable through this class's default (lookup default true, the fixture's Hiera gives true); EXCLUDEDIRS and TARGETUSER are empty constants in the template, so their loops/chown never run."
+ ],
+ "review_s": 175.0,
+ "check_file_sha256": "ea4d6c5e2f76d2c955b7d82d428d6ac0c6ca937545fc07a2ff0b1cb1da16b3ef",
+ "content_sha256": "ea4d6c5e2f76d2c955b7d82d428d6ac0c6ca937545fc07a2ff0b1cb1da16b3ef",
+ "reviewer_result": "20261222T033426Z-reviewer",
+ "author_result": "20261211T174404Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "9bfc96f0-17fa-4846-b9a9-9013a60b607b",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "9bfc96f0-17fa-4846-b9a9-9013a60b607b",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

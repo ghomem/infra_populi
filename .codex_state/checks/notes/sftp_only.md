@@ -22,3 +22,10 @@
 # password over SFTP from ::1, which the base run's whitelist refuses: it lands in the jail and gets no shell.
 # Correction (run 20261204T160640Z): /run is mounted noexec, so ssh could not run the askpass helper there (exec
 # Permission denied, even as root); the helper is now /var/tmp/p8test-sftp-pass.
+# 2026-12-21/22 the full pass (HQ 2026-12-17 ruling 6), correction round 1 (review FAIL on 26.04, 20261222T045630Z:
+# coverage gap, param base directory): 'placed in the directory' (internal-sftp -d, sftp_only.pp:53-54) was shown only as
+# sshd -T's forcecommand string, while the lab can show it in a session. sftp-works-in-the-jail-and-nothing-else now, from 127.0.0.1,
+# puts a file to the SFTP home ~ (the directory curl resolves at login, which internal-sftp -d sets) and lists ~: the file
+# lands in /srv/p8test-jail/upload (0640 under the umask) and ~ lists the directory's files. (OpenSSH's sftp client is
+# refused by the validator's no-copy-to-another-host rule even on loopback; curl's sftp:// is the set's client.) The set changed, so it gets author and
+# reviewer runs on both platforms.

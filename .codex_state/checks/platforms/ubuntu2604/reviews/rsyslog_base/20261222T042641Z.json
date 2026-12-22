@@ -1,0 +1,83 @@
+{
+ "class": "rsyslog_base",
+ "at": "20261222T042641Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-catalog-copies-from-the-override: rsyslog_base.pp:32-35 'default => $ssldir_override' makes the three file sources (49-71) ${ssldir_override}/...; the probe reads those sources from the agent's cached catalog (all /var/tmp/p8test-ssldir) and confirms the deployed copies are byte-identical to the override copy, whose ca.pem carries the fixture's marker line, so the arm's effect is distinguishable from the agent ssldir",
+  "rsyslog-can-read-the-key-as-the-user-it-runs-as: rsyslog_base.pp:41-47 (dir syslog:syslog 0755) with 65-71 (key syslog 0600) means the syslog user rsyslog drops to (Ubuntu rsyslog.conf PrivDropToUser, read by the probe) can read the key; the probe parses the key as syslog via openssl; the mismatch varies only the user (nobody), whom 0600 syslog ownership must keep out, and it failed after apply as required",
+  "rsyslog-and-its-tls-driver-are-installed-and-running: rsyslog_base.pp:75-80 (ensure running, enable true) with 10-12 (rsyslog, rsyslog-gnutls installed); the probe checks both packages installed, the gtls driver present, and is-active/is-enabled = active/enabled",
+  "purpose covered: Purpose matches the header comments and code (packages; TLS material copied from the agent's ssldir or ssldir_override, readable by syslog; service running, subscribed to the TLS dir and, by local change #1, the files). On 26.04 the base run shows packages+driver installed and rsyslog active/enabled, the three copies byte-identical to the agent-reported ssldir (/var/lib/puppet/ssl on the installer-built node; local change #48) and verifying against the CA, the catalog sourcing from that ssldir, syslog able to read the key (nobody not), a stopped rsyslog restarted by the next agent run, a TLS dir mode drift restored with a rsyslog restart, and a CA-file change restored with exactly one restart; the override run shows the override arm in effect. Left out honestly: the fail arm for an agent without the infra_populi_agent fact (uncovered, capability: no lab kind with pluginsync off; evidence pluginsync=true on both platforms' ubuntu kinds). The RedHat arm (16-28) and its check on-redhat-a-syslog-account-with-ids-0-exists belong to the rhel variant, not run on this platform (rhel9 unmapped): not counted as passing here."
+ ],
+ "review_s": 326.7,
+ "check_file_sha256": "4812cec9add7d2480c162ce3aa151a08b1b5bae7270058927727f43fb7396d5f",
+ "content_sha256": "4812cec9add7d2480c162ce3aa151a08b1b5bae7270058927727f43fb7396d5f",
+ "reviewer_result": "20261222T042115Z-reviewer",
+ "author_result": "20261215T145042Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "bf062975-b4a1-4d39-af6a-1724078b8c5d",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "bf062975-b4a1-4d39-af6a-1724078b8c5d",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/rsyslog_base.pp",
+   "lines": "16-28",
+   "arm": "if $facts['os']['family'] == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "ssldir_override",
+   "run": "override",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: the-catalog-copies-from-the-override"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/rsyslog_base.pp:16-28",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "param override ssldir_override",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-catalog-copies-from-the-override",
+    "observes": "the override run's catalog takes all three TLS sources from /var/tmp/p8test-ssldir, and the deployed ca.pem ends with the fixture's marker line and all three copies are byte-identical to the override directory's files (not the agent's ssldir), so the override arm's effect on the node is shown"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

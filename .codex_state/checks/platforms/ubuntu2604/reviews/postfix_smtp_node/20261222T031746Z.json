@@ -1,0 +1,111 @@
+{
+ "class": "postfix_smtp_node",
+ "at": "20261222T031746Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-message-from-the-node-goes-to-the-relayhost: main.cf:53 'relayhost = <%= @relayhost %>:<%= @relayport %>' renders mailserver.mycompany.com:587; the effect counts one postfix/smtp 'relay=mailserver.mycompany.com[..]:587, ... status=sent' after the cursor and an empty queue, the relayhost name pinned to the peer and a fence rejecting mail ports elsewhere, so it tests that the node hands the message to the relayhost on the relay port",
+  "effective-relay-config: main.cf:34-40 render mydestination ($hostname default + ', localhost.localdomain, , localhost'), mynetworks 127.0.0.0/8 default, message_size_limit 10240000 default, inet_protocols ipv4; postconf -h reads postfix's effective values and the expect matches exactly those under the defaults fixture",
+  "postfix-config-sane: manifest 42-49 installs main.cf from the template; 'postfix check' on the installed configuration is postfix's own consistency check of that file and the expect requires it to pass silently",
+  "purpose covered: On ubuntu2604 the base run tests the purpose itself: postfix installed, running and enabled with the effective config from the template (postconf), the SASL map compiled for the relayhost (with a mismatch on a foreign host name), a message submitted on the node leaving the queue to mailserver.mycompany.com:587 (pinned to the peer) and arriving in the peer's mailbox via ESMTPSA with sasl_username=p8test-relay (TLS + auth), a >10240000-byte message refused 'too big', relay from the peer (outside mynetworks) denied with 454, and root's default alias rendered and compiled (aliases.db). The RedHat arm (pp:24-28) and the per-node Hiera override row are the rhel variant on rhel9, which this platform does not map: not run here, not counted as passing. The default arm is exercised by the base run (libsasl2-modules gives the PLAIN mechanism the relayed login used). No run sets a params fixture parameter; nothing the lab can exercise on this platform is left untested."
+ ],
+ "review_s": 270.3,
+ "check_file_sha256": "f99d12a3ada47521882de2abd8b438c11ee171727ca40129558e136c6d58e94b",
+ "content_sha256": "f99d12a3ada47521882de2abd8b438c11ee171727ca40129558e136c6d58e94b",
+ "reviewer_result": "20261222T031316Z-reviewer",
+ "author_result": "20261211T234714Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "87f0446c-0a25-4cd1-b9c7-2dca53588b67",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "87f0446c-0a25-4cd1-b9c7-2dca53588b67",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "5a873a4e-bf55-46a0-8d90-a661d76e3c90",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "5a873a4e-bf55-46a0-8d90-a661d76e3c90",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/postfix_smtp_node.pp",
+   "lines": "24-28",
+   "arm": "case $::osfamily: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/postfix_smtp_node.pp",
+   "lines": "28-32",
+   "arm": "case $::osfamily: default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check effective-relay-config (base run on ubuntu2604)",
+    "exercised: check postfix-config-sane (base run on ubuntu2604)",
+    "exercised: check postfix-running-and-enabled (base run on ubuntu2604)",
+    "exercised: check sasl-plain-module-installed (base run on ubuntu2604)"
+   ]
+  }
+ ],
+ "variant_params": [],
+ "coverage": [
+  {
+   "item": "branch manifests/postfix_smtp_node.pp:24-28",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/postfix_smtp_node.pp:28-32",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-relayhost-received-it-authenticated-over-tls",
+    "observes": "the default arm's libsasl2-modules provides the PLAIN mechanism the node's postfix uses: the relayhost logged sasl_method=PLAIN, sasl_username=p8test-relay and received the message with ESMTPSA (STARTTLS); effective-relay-config also reads postfix's effective smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

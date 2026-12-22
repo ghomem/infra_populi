@@ -1,0 +1,137 @@
+{
+ "class": "ssh_secure",
+ "at": "20261222T050104Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "unchanged-hardening-defaults: baseline line 78 'X11DisplayOffset' => '10' (with 62-74 and the port default 22) is what sshd -T reports as x11displayoffset 10 among the twelve values; the invariant held on the clean 26.04 node as on 24.04, so it guards the class's sshd_config keeps them",
+  "an-idle-session-is-ended-after-the-interval: baseline lines 75-76 set ClientAliveCountMax 0 and ClientAliveInterval from client_alive_interval (30 in the fixture); with local change #8's idle timeouts from the same interval (26.04's sshd is 9.2 or later) a 60 s idle loopback session was ended within the 29-45 s window, read from the detached session's own outcome file, not the action's output",
+  "ciphers-exact: baseline line 11's default cipher string (the fixture does not set ciphers), rendered at line 60, is exactly the effective 'ciphers' line of sshd -T in the same order; it failed on the clean node and passed after apply",
+  "purpose covered: Purpose (hardened sshd: restricted kex/ciphers/MACs, login rules, idle disconnect) matches the class header and baseline. On ubuntu2604 the checks test it in effect: negotiation with a curve25519 KEX, chacha20 cipher and umac MAC is refused while the class's own values negotiate (mismatch controls failed as required); key logins work for ssh_in and the Hiera group and are refused outside AllowGroups; password and root logins are refused (sshd logs ROOT LOGIN REFUSED); an idle session ends within the interval; the password variant logs in with a password and refuses a wrong one; moduli, host keys and the remaining options are read from sshd -T. The RedHat arm and the rhel variant are not run on this platform (rhel9 is unmapped) and are not counted as passing. Uncovered rows hold honestly: no lab sshd is older than 9.2 (26.04's is newer still) or older than 7.5 for Protocol/UsePrivilegeSeparation, and the accepted-gap parameter variants are set by no production node. Both list items judged: default arm by allow-groups, client_alive_interval by the idle check, password_authentication by the password-login check; no gap."
+ ],
+ "review_s": 244.4,
+ "check_file_sha256": "2320e0d530195211ef769f9b01756d18199b35083d5f8cf2a28b7c9578be331a",
+ "content_sha256": "2320e0d530195211ef769f9b01756d18199b35083d5f8cf2a28b7c9578be331a",
+ "reviewer_result": "20261222T045700Z-reviewer",
+ "author_result": "20261210T030251Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "bf1d4168-2dfa-4243-929c-34af60c691cf",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "bf1d4168-2dfa-4243-929c-34af60c691cf",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/ssh_secure.pp",
+   "lines": "15-19",
+   "arm": "case $::osfamily: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/ssh_secure.pp",
+   "lines": "19-23",
+   "arm": "case $::osfamily: default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check allow-groups (base run on ubuntu2604)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "client_alive_interval",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: client-alive",
+    "rendering: unchanged-hardening-defaults",
+    "effect: login-test-accounts-and-key",
+    "effect: an-idle-session-is-ended-after-the-interval"
+   ]
+  },
+  {
+   "param": "password_authentication",
+   "run": "password",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: with-password-authentication-a-password-logs-in"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/ssh_secure.pp:15-19",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/ssh_secure.pp:19-23",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "allow-groups",
+    "observes": "sshd's effective AllowGroups on ubuntu2604 begins with the default arm's admin group sudo (then naemon, p8testgroup, ssh_in); the login checks run against the arm's service ssh, which answers and enforces the list"
+   }
+  },
+  {
+   "item": "param base client_alive_interval",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "an-idle-session-is-ended-after-the-interval",
+    "observes": "with the fixture's 30 s interval, an idle loopback session as p8testin is ended by the server within the 29-45 s window, its remote command never printing"
+   }
+  },
+  {
+   "item": "param password password_authentication",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "with-password-authentication-a-password-logs-in",
+    "observes": "with password_authentication true, p8testpw logs in over loopback with its password alone and a wrong password is refused"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

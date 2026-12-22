@@ -1,0 +1,82 @@
+{
+ "class": "nginx_static",
+ "at": "20261222T003815Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "other-hosts-get-404: nginx_static_domain.pp:207-212 sets default_str '404' when redirect_default is false (nginx_static's default), and 236-245 makes static_default_${domain} the default_server returning it; the probe asks for an existing www_root file with a foreign Host and expects exactly 404; the mismatch varies only the Host to the domain's own server, which serves the file (200), so it must fail",
+  "http-serves-www-root-for-the-domain: nginx_static.pp:53 forwards www_root to the define, whose static_http_${domain} server (287-295, present when ssl is false, 141-143) has www_root as its root; the probe compares the sha256 of the body served for Host p8test.example.com with the file in /var/www/html (the fixture's www_root); the mismatch varies only the Host to a name with no server, so the default server's 404 must break the comparison",
+  "package-default-site-removed: nginx_default_removal.pp:3-4 declares /etc/nginx/sites-enabled/default absent (included at nginx_static.pp:49); the probe tests that path's absence; why_invariant holds (the clean node has no nginx, so no default site) and it passed clean and applied",
+  "purpose covered: The purpose (serve a domain's static content over plain HTTP with the defaults, 404 default server, no listing, package default site removed) matches the baseline manifest: with the fixture (domain, www_root only) the class requires nginx_base, includes nginx_default_removal and declares nginx_static_domain with ssl/manage_ssl false and server_default_create true. The checks test the behaviour itself: nginx -t passes, curl gets the www_root file byte for byte for the domain, any other Host gets 404 from the default server, a directory without index gets 403 (autoindex off) via a declared mutating action, and the default site is gone. The header's certificate bundling only happens with manage_ssl/ssl, which with every other parameter variant is the accepted_gap row: fleet_variant_usage.md lists no production statement setting any nginx_static parameter, and the row names exactly the 20 non-fixture parameters; nginx_static_domain's own set exercises HTTPS and redirects. No OS branches in the class's manifest; both fixture parameters (domain, www_root) are shown in effect by http-serves-www-root-for-the-domain. Reviewer run on ubuntu2604 ALL_PASS: every negative failed clean, the invariant passed clean, all five passed applied with both mismatches failing."
+ ],
+ "review_s": 198.2,
+ "check_file_sha256": "b28ff3a7ad2bba76d8ee3bc8d45c95d032fd42c73b619e81a675684e7ac5dad7",
+ "content_sha256": "b28ff3a7ad2bba76d8ee3bc8d45c95d032fd42c73b619e81a675684e7ac5dad7",
+ "reviewer_result": "20261222T003457Z-reviewer",
+ "author_result": "20261211T231950Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "d17cd23c-5b2d-4b30-975b-445bca53df5f",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "d17cd23c-5b2d-4b30-975b-445bca53df5f",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "domain",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: nginx-config-valid",
+    "effect: http-serves-www-root-for-the-domain"
+   ]
+  },
+  {
+   "param": "www_root",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: nginx-config-valid",
+    "effect: http-serves-www-root-for-the-domain"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base domain",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "http-serves-www-root-for-the-domain",
+    "observes": "a request with Host p8test.example.com (the fixture's domain) is answered by the domain's own server with the www_root file byte for byte, while the mismatch Host p8test-other.example.com is not: the domain names the server"
+   }
+  },
+  {
+   "item": "param base www_root",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "http-serves-www-root-for-the-domain",
+    "observes": "the body served for the domain equals the sha256 of the file read from /var/www/html (the fixture's www_root): the server's root is that directory"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
