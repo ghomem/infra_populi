@@ -1,0 +1,112 @@
+{
+ "class": "user_sysmon",
+ "at": "20261222T131942Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "naemon-contact-file (manifests/user_sysmon.pp:14-18): the file resource sets owner naemon, group naemon, mode 0664 at /etc/naemon/conf.d/contacts/${myusername}.cfg; the probe stats exactly that path for p8testuser and expects 'naemon naemon 664'",
+  "naemon-contact-file (templates/users/sysmon_contact.erb:1-7): the template renders define contact / use generic-contact / contact_name, alias, email, contactgroups from @myusername, @myname, @myemail, @mygrouplist; with the params fixture (Puppet 8 Test User, root@localhost, [admins]) the expected lines after whitespace normalisation are exactly those, the array rendered as Ruby's to_s [\"admins\"] as the code produces",
+  "thruk-htpasswd-entry (manifests/user_sysmon.pp:11-12): htpasswd { $myusername: cryptpasswd => $myhash, target => '/etc/thruk/htpasswd' } writes p8testuser:<hash>; the fixture hash begins $6$p8testsalt, and the probe's first three $-fields of the p8testuser line match that; the full hash is proven by the-thruk-entry-accepts-the-password (htpasswd -vb accepts the password rc 0, refuses a wrong one rc 3; mutates declares the apache2-utils install and the /run/p8test-sysmon output)",
+  "purpose covered: Purpose (Thruk htpasswd login hash + Naemon contact file) matches the baseline define (header 'Adagios sysmon user'; code writes /etc/thruk/htpasswd and the naemon contact). The checks show the hash works as a credential (htpasswd -v accepts the password, refuses a wrong one) and the contact file's owner/mode/content. Thruk serving the login and Naemon loading the contact (the effect of myname, myemail, mygrouplist) is the honest uncovered row: no Naemon or Thruk in the lab; on this platform I confirmed apt-cache on an Ubuntu 26.04 (resolute) host with universe lists has no naemon, naemon-core or thruk package (only monitoring-plugins*), so a monitoring-server capability is needed as lifted_by states. No OS branches. My reviewer run on 26.04 ALL_PASS: all three negatives failed clean, all passed applied. Node fixture sysmon_server only adds the naemon account and the four directories."
+ ],
+ "review_s": 385.3,
+ "check_file_sha256": "81c4a2057dccd48f5b1e9e177201b9732adf4c9ab504df1eaf0195fce76603ce",
+ "content_sha256": "81c4a2057dccd48f5b1e9e177201b9732adf4c9ab504df1eaf0195fce76603ce",
+ "reviewer_result": "20261222T131317Z-reviewer",
+ "author_result": "20261211T181953Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "61059bc6-fd35-4af7-9c28-b05471bcabd1",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "61059bc6-fd35-4af7-9c28-b05471bcabd1",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "myname",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "rendering only",
+   "by": [
+    "rendering: naemon-contact-file"
+   ]
+  },
+  {
+   "param": "myhash",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: thruk-htpasswd-entry",
+    "effect: the-thruk-entry-accepts-the-password"
+   ]
+  },
+  {
+   "param": "myemail",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "rendering only",
+   "by": [
+    "rendering: naemon-contact-file"
+   ]
+  },
+  {
+   "param": "mygrouplist",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "rendering only",
+   "by": [
+    "rendering: naemon-contact-file"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base myname",
+   "tool_status": "rendering only",
+   "entry": {
+    "row": "Thruk accepts the login and Naemon loads the contact (notifications reach the user)"
+   }
+  },
+  {
+   "item": "param base myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-thruk-entry-accepts-the-password",
+    "observes": "htpasswd -vb against /etc/thruk/htpasswd accepts the fixture's password for p8testuser (rc 0) and refuses a wrong one (rc 3): the written myhash works as the user's login credential"
+   }
+  },
+  {
+   "item": "param base myemail",
+   "tool_status": "rendering only",
+   "entry": {
+    "row": "Thruk accepts the login and Naemon loads the contact (notifications reach the user)"
+   }
+  },
+  {
+   "item": "param base mygrouplist",
+   "tool_status": "rendering only",
+   "entry": {
+    "row": "Thruk accepts the login and Naemon loads the contact (notifications reach the user)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

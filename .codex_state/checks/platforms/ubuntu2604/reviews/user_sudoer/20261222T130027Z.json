@@ -1,0 +1,349 @@
+{
+ "class": "user_sudoer",
+ "at": "20261222T130027Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root @ user_base.pp:81-91: the file resource sets the home's owner, group myprimary (users) and mode myhomemode 0700; the probe shows a new file gets group users and another member of users is refused a listing of the home, which is that mode's effect under the forwarded fixture",
+  "on-redhat-member-of-wheel-and-sudo-grants-all @ user_sudoer.pp:8-9: on RedHat the class appends wheel; the probe reads the user's groups (own + wheel) and sudo -l's (ALL) ALL from the distribution's %wheel rule; correct for the rhel variant, not run on ubuntu2604 (kind rhel9 unmapped)",
+  "forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root @ user_sudoer.pp:11: sudo is appended after the given list [users]; the probe shows sudo -S id -u with the test password still answers 0 while users is the primary group, which is what that line produces",
+  "purpose covered: Purpose (a sudoer account through user_base, admin group sudo on Debian / wheel on RedHat) matches the class header and baseline code. My run on ubuntu2604 is ALL_PASS (base, forwarded, ecryptfs; rhel not run on this platform, not counted). Checks test the purpose in effect: the given key logs in over ssh and another is refused, the user becomes root with sudo and its password while a wrong password and nobody are refused, sudo -l grants ALL (mismatch with nobody fails). Forwarded run: given list before sudo (users primary, file group users), home/shell shown by a su login, 0700 refuses another users member, sudo still root. Ecryptfs run: wrapped passphrase pushed, decoded, and unwraps with the login password to the mount passphrase (wrong password mismatch fails); ignorekey keeps the key out of the unmounted stub. OS branches: the Debian arm exercised; the RedHat arm not run on this platform (rhel9). Parameters: all 13 shown in effect; ignorekey/mykey with ignorekey true shown by the absence of any authorized_keys file, the resource's whole effect. Nothing the lab can exercise is left untested."
+ ],
+ "review_s": 497.2,
+ "check_file_sha256": "c22704c6f2d870596ecc60738dfb0935a7955d5b213b4ea6d5dc0334752fab9e",
+ "content_sha256": "c22704c6f2d870596ecc60738dfb0935a7955d5b213b4ea6d5dc0334752fab9e",
+ "reviewer_result": "20261222T125210Z-reviewer",
+ "author_result": "20261210T095153Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "f10c67f3-2604-4767-8421-7c94f1c37cf0",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "f10c67f3-2604-4767-8421-7c94f1c37cf0",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/user_sudoer.pp",
+   "lines": "8-10",
+   "arm": "if $facts['os']['family'] == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/user_sudoer.pp",
+   "lines": "10-12",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check member-of-sudo (base run on ubuntu2604)",
+    "exercised: check sudo-grants-all (base run on ubuntu2604)",
+    "exercised: check the-user-becomes-root-with-sudo (base run on ubuntu2604)",
+    "exercised: check forwarded-the-group-list-home-and-shell (forwarded run on ubuntu2604)",
+    "exercised: check forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root (forwarded run on ubuntu2604)",
+    "exercised: check forwarded-the-group-list-home-and-shell (forwarded run on ubuntu2604)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "myname",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: user-with-own-primary-group",
+    "rendering: the-given-key-is-pushed",
+    "effect: the-pushed-key-logs-in",
+    "effect: the-user-becomes-root-with-sudo"
+   ]
+  },
+  {
+   "param": "myhash",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: user-with-own-primary-group",
+    "rendering: the-given-key-is-pushed",
+    "effect: the-pushed-key-logs-in",
+    "effect: the-user-becomes-root-with-sudo"
+   ]
+  },
+  {
+   "param": "mykey",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: user-with-own-primary-group",
+    "rendering: the-given-key-is-pushed",
+    "effect: the-pushed-key-logs-in",
+    "effect: the-user-becomes-root-with-sudo"
+   ]
+  },
+  {
+   "param": "mykey",
+   "run": "forwarded",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: forwarded-the-group-list-home-and-shell",
+    "effect: forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root"
+   ]
+  },
+  {
+   "param": "mygrouplist",
+   "run": "forwarded",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: forwarded-the-group-list-home-and-shell",
+    "effect: forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root"
+   ]
+  },
+  {
+   "param": "ignorekey",
+   "run": "forwarded",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: forwarded-the-group-list-home-and-shell",
+    "effect: forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root"
+   ]
+  },
+  {
+   "param": "myhome",
+   "run": "forwarded",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: forwarded-the-group-list-home-and-shell",
+    "effect: forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root"
+   ]
+  },
+  {
+   "param": "myhomemode",
+   "run": "forwarded",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: forwarded-the-group-list-home-and-shell",
+    "effect: forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root"
+   ]
+  },
+  {
+   "param": "user_shell",
+   "run": "forwarded",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: forwarded-the-group-list-home-and-shell",
+    "effect: forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root"
+   ]
+  },
+  {
+   "param": "mykey",
+   "run": "ecryptfs",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: ecryptfs-the-forwarded-passphrase-is-pushed",
+    "state: ecryptfs-with-ignorekey-no-key-is-written-into-the-home",
+    "effect: ecryptfs-the-login-password-unwraps-the-mount-passphrase"
+   ]
+  },
+  {
+   "param": "ignorekey",
+   "run": "ecryptfs",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: ecryptfs-the-forwarded-passphrase-is-pushed",
+    "state: ecryptfs-with-ignorekey-no-key-is-written-into-the-home",
+    "effect: ecryptfs-the-login-password-unwraps-the-mount-passphrase"
+   ]
+  },
+  {
+   "param": "myppsigs",
+   "run": "ecryptfs",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: ecryptfs-the-forwarded-passphrase-is-pushed",
+    "state: ecryptfs-with-ignorekey-no-key-is-written-into-the-home",
+    "effect: ecryptfs-the-login-password-unwraps-the-mount-passphrase"
+   ]
+  },
+  {
+   "param": "myppwrapped",
+   "run": "ecryptfs",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: ecryptfs-the-forwarded-passphrase-is-pushed",
+    "state: ecryptfs-with-ignorekey-no-key-is-written-into-the-home",
+    "effect: ecryptfs-the-login-password-unwraps-the-mount-passphrase"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/user_sudoer.pp:8-10",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/user_sudoer.pp:10-12",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-user-becomes-root-with-sudo",
+    "observes": "on ubuntu2604 the Debian arm appends sudo: p8testuser runs sudo -S id -u with its password and gets 0, a wrong password and nobody are refused"
+   }
+  },
+  {
+   "item": "param base myname",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "user-with-own-primary-group",
+    "observes": "the passwd GECOS field reads P8 Test User, the given name as the account's comment"
+   }
+  },
+  {
+   "item": "param base myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-user-becomes-root-with-sudo",
+    "observes": "the password behind the given hash authenticates p8testuser to sudo (uid 0) while a wrong one is refused"
+   }
+  },
+  {
+   "item": "param base mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-pushed-key-logs-in",
+    "observes": "the private half of the given key logs p8testuser in over ssh to 127.0.0.1, a fresh key is refused"
+   }
+  },
+  {
+   "item": "param forwarded mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "forwarded-the-group-list-home-and-shell",
+    "observes": "with ignorekey true the given key is not installed: no authorized_keys file exists in /srv/p8testhome/.ssh, so sshd has no key for the user"
+   }
+  },
+  {
+   "item": "param forwarded mygrouplist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root",
+    "observes": "a file the user creates at login gets group users (the list's first group is primary) and sudo with the password still gives uid 0 (sudo appended after the list)"
+   }
+  },
+  {
+   "item": "param forwarded ignorekey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "forwarded-the-group-list-home-and-shell",
+    "observes": "no authorized_keys file is written into the home (no ssh_authorized_key resource), so no key can log the user in"
+   }
+  },
+  {
+   "item": "param forwarded myhome",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root",
+    "observes": "a su login lands in /srv/p8testhome"
+   }
+  },
+  {
+   "item": "param forwarded myhomemode",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root",
+    "observes": "another member of group users (the home's group) is refused a listing of the 0700 home"
+   }
+  },
+  {
+   "item": "param forwarded user_shell",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root",
+    "observes": "the su login runs as -sh, the given /bin/sh"
+   }
+  },
+  {
+   "item": "param ecryptfs mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "ecryptfs-with-ignorekey-no-key-is-written-into-the-home",
+    "observes": "with ignorekey true the given key is not written into the encrypted home's unmounted stub (no key file, 0 pushed keys) and the apply succeeds"
+   }
+  },
+  {
+   "item": "param ecryptfs ignorekey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "ecryptfs-with-ignorekey-no-key-is-written-into-the-home",
+    "observes": "no authorized_keys file in the encrypted home's unmounted stub after an apply that succeeded"
+   }
+  },
+  {
+   "item": "param ecryptfs myppsigs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "ecryptfs-the-forwarded-passphrase-is-pushed",
+    "observes": "myppsigs only gates the ecryptfs branch (with myppwrapped): the wrapped passphrase is written, 0600 owned by the user, and decoded beside it"
+   }
+  },
+  {
+   "item": "param ecryptfs myppwrapped",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "ecryptfs-the-login-password-unwraps-the-mount-passphrase",
+    "observes": "the pushed wrapped passphrase, decoded by the exec, opens with the login password and yields the mount passphrase p8test-mount-not-a-secret; a wrong password does not (mismatch)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

@@ -1,0 +1,44 @@
+{
+ "class": "user_kde_lock_screen_common",
+ "at": "20261222T112556Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-logged-out-user-runs-it: user_kde_lock_screen.pp:15-17 runs ${bindir}/configure_lock_screen.sh with timeout/grace as the user ($myusername); the probe runs it as the fixture account p8testkde with the define defaults 5 0 (pp:5-6), and the script's logged-out arm (baseline lines 14-21, its logger note and exit 0, unchanged in the installed copy beside local change #37's logind test) gives rc=0, exactly one 'User p8testkde not loged in, skipping screenlock settings update' journal line under tag linuxint-screenlocker, and no kscreenlockerrc; mutates declares the useradd, the run and the rc file, and the effect reads the journal, the rc file and the home, not the action's own output",
+  "the-script-is-the-modules-file (manifests/user_kde_lock_screen_common.pp:8-15): the file resource declares owner root, group root, mode 0755 and the module source; p8_digest checks root:root 755 and the sha256 48648f78..., which I confirmed equals the repo's files/user_kde_lock_screen/configure_lock_screen.sh (the baseline file plus local change #37, recorded in local_changes.md row 37)",
+  "the-script-is-the-modules-file (files/user_kde_lock_screen/configure_lock_screen.sh whole file, sha256 8bc3f286 at cf477c6): the reference is the file the source attribute serves; the expected digest is the installed module copy, which differs from the baseline digest only by local change #37 (logind user state instead of who, lines 14-21), so a byte compare against the module's current file is what the source declares",
+  "purpose covered: Purpose matches the baseline header ('provides the screen locker settings script') and its single file resource: the checks show the script installed in bindir as the module's exact file root:root 0755, and that an ordinary user can execute it and that the logged-out path behaves (rc 0, journal note, no settings written) on ubuntu2604. The logged-in path (kreadconfig/kwriteconfig, qdbus reload, script lines 58-106) needs a KDE session; the class's apply node is ubuntu (nodes.yml capabilities [server]), and the row states it honestly, lifted by capability 'a KDE session on the class's plan node'; that behaviour is the define's purpose and is checked in user_kde_lock_screen's set on kubuntu (outcomes 'with the user logged in, ... kscreenlockerrc gets Autolock and LockOnResume on ...'). No OS branches in manifest/templates and no params set by any run, so the coverage file has no items. Run: my reviewer run on ubuntu2604 20261222T112422Z ALL_PASS, both negatives failed clean, both pass applied."
+ ],
+ "review_s": 94.2,
+ "check_file_sha256": "0bb8416b0625cc24b196e7374cb5bdd3b9f4eb0fc93fce6b425d2a4bbadc75df",
+ "content_sha256": "0bb8416b0625cc24b196e7374cb5bdd3b9f4eb0fc93fce6b425d2a4bbadc75df",
+ "reviewer_result": "20261222T112422Z-reviewer",
+ "author_result": "20261212T081335Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "638980b6-1414-48de-87c9-4bbb9f9cbadf",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "638980b6-1414-48de-87c9-4bbb9f9cbadf",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

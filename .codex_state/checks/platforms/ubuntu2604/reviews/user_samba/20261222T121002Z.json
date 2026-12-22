@@ -1,0 +1,82 @@
+{
+ "class": "user_samba",
+ "at": "20261222T121002Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "user-created-with-split-name @ manifests/user_samba.pp:6-8: split($myname,' ') with [0] and [-1] gives 'P8' and 'Testuser' for the fixture's 'P8 Testuser'; the probe reads the stand-in store that create-user.pl appends '$1 $2 $3' to, expecting exactly 'p8testuser P8 Testuser' once",
+  "user-created-with-split-name @ manifests/user_samba.pp:11: the command passes $username $first_name $last_name $mysmbhash to create-user.pl; the stand-in records the first three args, and the single line (\\A..\\n\\Z) also shows the pdbedit unless guard held on run 2",
+  "samba-hash-set-for-the-user @ manifests/user_samba.pp:18: set-user-samba-hash.sh gets first, last and the hash; the stand-in resolves the user by first/last (so it needs create to have run first, the require order) and stores the hash, which the probe reads as exactly the fixture's mysmbhash",
+  "purpose covered: Purpose (whole manifest, lines 1-24: two execs, create-user.pl then set-user-samba-hash.sh, each guarded by unless) is stated right. The checks show both execs ran in order with the split name and the given hash, once each (users store holds one line; the hash is in the store the ldbsearch guard reads). The real Zentyal account and its password are honestly uncovered: the lab has no Zentyal (apt-cache policy evidence: no candidate for zentyal-*), lifted by capability: a Zentyal/Samba AD DC with Zentyal's scripts. No OS branches. Params myname and mysmbhash: each shown by the run's check of the exec's actual invocation (the tool's 'rendering' lead is the stand-in store of the args the command ran with, not a rendered file); their effect in Samba is the open row. Node fixture samba_dc_standin read: only stand-ins for pdbedit, ldbsearch, create-user.pl, set-user-samba-hash.sh and their store dir; it declares no resource of the class."
+ ],
+ "review_s": 223.4,
+ "check_file_sha256": "43fcd51f4f98a3dbc6ed12197db15cb4777ebccbb5d50c0233c9a381bba47593",
+ "content_sha256": "43fcd51f4f98a3dbc6ed12197db15cb4777ebccbb5d50c0233c9a381bba47593",
+ "reviewer_result": "20261222T120619Z-reviewer",
+ "author_result": "20261211T201024Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "30b2a255-3b6f-49d7-9e92-695e701c3013",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "30b2a255-3b6f-49d7-9e92-695e701c3013",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "myname",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "rendering only",
+   "by": [
+    "rendering: user-created-with-split-name",
+    "rendering: samba-hash-set-for-the-user"
+   ]
+  },
+  {
+   "param": "mysmbhash",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "rendering only",
+   "by": [
+    "rendering: user-created-with-split-name",
+    "rendering: samba-hash-set-for-the-user"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base myname",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "user-created-with-split-name",
+    "observes": "the stand-in's store holds exactly one line 'p8testuser P8 Testuser': the create exec actually ran (once) with myname split into first 'P8' and last 'Testuser'; the real Zentyal account it would create is the open row"
+   }
+  },
+  {
+   "item": "param base mysmbhash",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "samba-hash-set-for-the-user",
+    "observes": "after the create exec, set-user-samba-hash.sh actually ran with the names and mysmbhash, and the store the class's unless guard (ldbsearch | grep -w hash) reads holds that exact hash for p8testuser; the password it would set in Samba is the open row"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

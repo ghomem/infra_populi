@@ -1,0 +1,44 @@
+{
+ "class": "user_lock",
+ "at": "20261222T115149Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "user-entry-locked-by-hashman / manifests/user_lock.pp:11-14: the exec runs hashman's 'pp_auth.py lock <title> DUMMYARG'; lockpw (dbutils.py.erb 780-807) prepends LOCKPREFIX '!' (config.py.erb:58) to the entry and rewrites it via setpw, so the probe's grep of p8testuser's line in hashes.pp expecting a single '!$6$<salt>$<86-char hash>' entry is what those lines produce for a SHA-512 user with the expiry cleared by the fixture; a single '!' also shows the run-2 re-lock (already locked -> E_ERR, '; exit 0') did not double the prefix",
+  "exactly-one-entry / templates/hashman/libhashman/dbutils.py.erb:804-807: lockpw ends in 'return setpw(username, pwentry, True, ...)', which replaces the user's existing entry; the probe counts p8testuser's pwd_hash lines in hashes.pp and expects 1, i.e. the lock rewrote in place and appended no duplicate",
+  "exactly-one-entry / manifests/user_lock.pp:11-14: the cited exec is the command that performs the lock (pp_auth.py lock on the define's title); counting the title user's entries after apply (exec ran in both harness runs) tests that this command leaves exactly one entry; fails on the clean node (0 entries) as a negative control should",
+  "purpose covered: Purpose (header '# This class locks an existing user', one exec running hashman's pp_auth.py lock on the title, requiring hashman_base) is read right. The checks test the effect, not only files: the entry in hashman's database carries the lock prefix in place (user-entry-locked-by-hashman, exactly-one-entry), lockpw's mk_smb_lockness invalidates the Samba hash that the fixture recorded valid before the lock (the-samba-hash-is-locked-too), and hashman's own pp_auth auth refuses the user with the very password that matches the entry once the prefix is removed (the-locked-user-is-refused-by-hashman; auth's split on '$' leaves the '!' outside salttype, so crypt never equals the locked entry: the refusal is the lock). The user's creation is the hashman_user_via_hashman node fixture (hashman's own useradd/unlock/unexpire), a test asset, not part of the class. No OS branches and no parameters (template empty): nothing left uncovered. Reviewer run 20261222T114519Z on ubuntu2604: clean phase all four negatives failed, applied phase ALL_PASS."
+ ],
+ "review_s": 390.2,
+ "check_file_sha256": "734d9b994c44c9dc01d2192f3f43cb714b5960a8576d3dd3c2d1f465cea04361",
+ "content_sha256": "734d9b994c44c9dc01d2192f3f43cb714b5960a8576d3dd3c2d1f465cea04361",
+ "reviewer_result": "20261222T114519Z-reviewer",
+ "author_result": "20261212T054043Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver2604",
+   "dest": "p8lab-puppetserver2604",
+   "boot_id": "ea0d76e0-d904-4109-9bf8-8a3b7e0b6d04",
+   "snapshot": "P8LAB_PUPPETSERVER2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "set_kind": "puppetserver",
+   "boot_id_at_end": "ea0d76e0-d904-4109-9bf8-8a3b7e0b6d04",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

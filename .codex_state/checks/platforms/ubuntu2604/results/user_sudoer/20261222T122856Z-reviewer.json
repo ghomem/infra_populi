@@ -1,0 +1,277 @@
+{
+ "class": "user_sudoer",
+ "role": "reviewer",
+ "at": "20261222T122856Z",
+ "platform": "ubuntu2604",
+ "runner": "5618400f",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "check_file_sha256": "c22704c6f2d870596ecc60738dfb0935a7955d5b213b4ea6d5dc0334752fab9e",
+ "content_sha256": "c22704c6f2d870596ecc60738dfb0935a7955d5b213b4ea6d5dc0334752fab9e",
+ "valid": true,
+ "problems": [],
+ "clean": [
+  {
+   "id": "user-with-own-primary-group",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "|||\nprimary group: \n",
+   "stderr": "",
+   "ok": true
+  },
+  {
+   "id": "member-of-sudo",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "",
+   "stderr": "id: 'p8testuser': no such user\n",
+   "ok": true
+  },
+  {
+   "id": "sudo-grants-all",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "sudo: user 'p8testuser' not found\n",
+   "ok": true
+  },
+  {
+   "id": "the-given-key-is-pushed",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "grep: /home/p8testuser/.ssh/authorized_keys: No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "the-pushed-key-logs-in",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "given key: rc  \nanother key: refused\n",
+   "stderr": "cat: /run/p8test-keylogin/id.rc: No such file or directory\ncat: /run/p8test-keylogin/id.out: No such file or directory\ncat: /run/p8test-keylogin/other.rc: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-user-becomes-root-with-sudo",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "cat: /run/p8test-sudoer/sudo.txt: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  }
+ ],
+ "apply": {
+  "rc": 0,
+  "green": true,
+  "node_fresh": true,
+  "tail": "untu2604]/Infra_populi::User_sudoer[p8testuser]/Infra_populi::User_base[p8testuser]/Group[p8testuser]/ensure: created\u001b[0m\n\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::User_sudoer[p8testuser]/Infra_populi::User_base[p8testuser]/User[p8testuser]/ensure: created\u001b[0m\n\u001b[mNotice: /Stage[main]/Main/Node[p8lab-ubuntu2604]/Infra_populi::User_sudoer[p8testuser]/Infra_populi::User_base[p8testuser]/Ssh_authorized_key[p8testuser@puppet]/ensure: created\u001b[0m\n\u001b[mNotice: Applied catalog in 0.31 seconds\u001b[0m\nRUN1_EVENTS: 3 catalog, 1 pluginsync (rc 2; node NOT reverted first)\n\u001b[0;32mInfo: Using environment 'production'\u001b[0m\n\u001b[0;32mInfo: Retrieving pluginfacts\u001b[0m\n\u001b[0;32mInfo: Retrieving plugin\u001b[0m\n\u001b[0;32mInfo: Loading facts\u001b[0m\n\u001b[mNotice: Requesting catalog from puppet8master.example.com:8140 (192.168.56.10)\u001b[0m\n\u001b[mNotice: Catalog compiled by puppet8master\u001b[0m\n\u001b[0;32mInfo: Caching catalog for p8lab-ubuntu2604\u001b[0m\n\u001b[0;32mInfo: Applying configuration version '1797942765'\u001b[0m\n\u001b[mNotice: Applied catalog in 0.05 seconds\u001b[0m\nCOVERAGE infra_populi::user_sudoer: 3 concrete resources (+2 defined-type instances)\n  Infra_populi::User_sudoer[p8testuser]\n  Infra_populi::User_base[p8testuser]\n  Group[p8testuser]\n  User[p8testuser]\n  Ssh_authorized_key[p8testuser@puppet]\nGREEN: run 2 exited 0 with no change events (gate v2).\nGREEN_STAMP user_sudoer 6df9fd4e6679\n\nNODE_FRESH: yes (boot 4627ed0c of the latest revert, no agent run since)\nGREEN: run 2 exited 0 with no change events (gate v2).\n\n"
+ },
+ "applied": [
+  {
+   "id": "user-with-own-primary-group",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "p8testuser|P8 Test User|/home/p8testuser|/bin/bash\nprimary group: p8testuser\n",
+   "stderr": ""
+  },
+  {
+   "id": "member-of-sudo",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "p8testuser sudo ",
+   "stderr": ""
+  },
+  {
+   "id": "sudo-grants-all",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "    (ALL : ALL) ALL\n",
+   "stderr": "",
+   "mismatch": {
+    "varies": "the user: `nobody` is in no admin group, so sudo must not list the ALL rule for it",
+    "rc": 1,
+    "passed": false,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "the-given-key-is-pushed",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCyDecZt8m32Do7m3keGTcGQD8NvJYTU9Y5UoJSWEx/JHlYaBtAJjTfts0fk2vHw6Xqsyj5WXCAMB+j8w3g7sK7vSYpRHec3pneG5SrRtbOXsDtiFcAHIY3tVjVKZUN+EvIBo7S/3HmnQwIddjRsVJh0JV/+xJW6stNiOi8Qq3RZpGTCmNTS+HG0pfosVlh6efdIaycMX7e7PRNhc3I7kyaxADVVmL/3gxjEGXTp7jWkkcbYHknHlGubfsNkrhyECWln41klpGulTlghd4TWtWwxhAYcIOJxov9GmrqfEECoVXtgm/MvxuubZbASJ9McMOHXR3S4DX9WX8WWgJrKC9pWYm6849rSxkdKQp++JTFKhhbcVr+nKKLbKvlVLcd+v7jUTX+Jb2pGY/fDIIBIsSz1jRk2OM08epqwqccbGt18Xsu13wNJllyuWM0xQGe+GWqyHUlILdVrnNp770MGXT/Xw6Rsksd2EffP7dVyFNulJeAV24pRBsiAruj5t3QKNU= p8testuser@puppet\n",
+   "stderr": ""
+  },
+  {
+   "id": "the-pushed-key-logs-in",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "given key: rc 0 p8testuser\nanother key: refused\n",
+   "stderr": "",
+   "mutating": true,
+   "action": {
+    "mutates": "writes the throwaway private key and a fresh key to /run/p8test-keylogin and logs in to 127.0.0.1 as p8testuser with each",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "the-user-becomes-root-with-sudo",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "user, test password: 0\nuser, wrong password: refused\nnobody, test password: refused\n",
+   "stderr": "",
+   "mutating": true,
+   "action": {
+    "mutates": "three sudo attempts (p8testuser with the test password and with a wrong one, nobody with the test password); sudo logs them to the journal and /var/log/auth.log, and the successful one creates Ubuntu's marker /home/p8testuser/.sudo_as_admin_successful (-k keeps no credential timestamp); the answers go to /run/p8test-sudoer/sudo.txt",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  }
+ ],
+ "findings": [],
+ "not_run": [],
+ "outcome": "ENVIRONMENT_FAILED",
+ "node": "ubuntu2604",
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "4627ed0c-770d-4bcd-8ed1-46b5556528f4",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "4627ed0c-770d-4bcd-8ed1-46b5556528f4",
+   "fresh": true
+  }
+ },
+ "laptop_memory": {
+  "min_available_mb": 20914,
+  "min_swap_free_mb": 100,
+  "samples": 500,
+  "every_s": 2.0,
+  "floor_mb": 3072
+ },
+ "variants": {
+  "rhel": {
+   "name": "rhel",
+   "node": "rhel9",
+   "params": null,
+   "clean": [],
+   "apply": null,
+   "applied": [],
+   "findings": [],
+   "not_run": [],
+   "problems": [],
+   "valid": true,
+   "outcome": "NOT_RUN",
+   "not_run_reason": "not run on this platform (ubuntu2604): node kind rhel9"
+  },
+  "forwarded": {
+   "name": "forwarded",
+   "node": "ubuntu",
+   "params": "forwarded",
+   "clean": [],
+   "apply": null,
+   "applied": [],
+   "findings": [],
+   "not_run": [],
+   "problems": [
+    "the provider gave no fresh ubuntu2604 node: node revert failed: ERROR: The primary archive failed (apt-get update failed on node 'p8lab-ubuntu2604' (mirror unreachable?).), and so did the fallback mirror http://mirrors.edge.kernel.org/ubuntu/ (apt-get update failed on node 'p8lab-ubuntu2604' (mirror unreachable?).)."
+   ],
+   "valid": true,
+   "outcome": "ENVIRONMENT_FAILED"
+  },
+  "ecryptfs": {
+   "name": "ecryptfs",
+   "node": "ubuntu",
+   "params": "ecryptfs",
+   "clean": [],
+   "apply": null,
+   "applied": [],
+   "findings": [],
+   "not_run": [],
+   "problems": [
+    "the provider gave no fresh ubuntu2604 node: node revert failed: ERROR: The primary archive failed (apt-get update failed on node 'p8lab-ubuntu2604' (mirror unreachable?).), and so did the fallback mirror http://mirrors.edge.kernel.org/ubuntu/ (apt-get update failed on node 'p8lab-ubuntu2604' (mirror unreachable?).)."
+   ],
+   "valid": true,
+   "outcome": "ENVIRONMENT_FAILED"
+  }
+ },
+ "manifest_sha256": "09b31437e9708d445f768fcfd486b32c3473b4497444053d355decfa3d578627",
+ "outcomes": [
+  {
+   "outcome": "the account exists with its name, home, shell and own primary group, and its SSH key is pushed",
+   "checks": [
+    "user-with-own-primary-group",
+    "the-given-key-is-pushed",
+    "the-pushed-key-logs-in"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "on Debian the user is in sudo (and only its own group besides), and sudo grants it every command",
+   "checks": [
+    "member-of-sudo",
+    "sudo-grants-all"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "the user becomes root with sudo and its password; a wrong password and an account outside the admin group are refused",
+   "checks": [
+    "the-user-becomes-root-with-sudo"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "on RedHat the admin group is wheel",
+   "checks": [
+    "on-redhat-member-of-wheel-and-sudo-grants-all"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "a given group list comes before sudo: its first group becomes the primary group and its groups memberships, with sudo",
+   "checks": [
+    "forwarded-the-group-list-home-and-shell",
+    "forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the forwarded home, home mode, shell and ignorekey reach user_base",
+   "checks": [
+    "forwarded-the-group-list-home-and-shell"
+   ],
+   "passed": false
+  },
+  {
+   "outcome": "the forwarded ecryptfs values (myppsigs, myppwrapped) reach user_base",
+   "checks": [
+    "ecryptfs-the-forwarded-passphrase-is-pushed",
+    "ecryptfs-with-ignorekey-no-key-is-written-into-the-home",
+    "ecryptfs-the-login-password-unwraps-the-mount-passphrase"
+   ],
+   "passed": false
+  }
+ ],
+ "duration_s": 1011.4
+}
