@@ -1,0 +1,43 @@
+{
+ "class": "backup_rsnapshot_pre",
+ "at": "20261222T162557Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-config-in-the-directory-drives-rsnapshot: pp:7 installs rsnapshot; the action writes rsnapshot-<title>.conf into /etc/rsnapshot.d and runs '/usr/bin/rsnapshot -c <file> daily', exactly the name and cron command of baseline backup_rsnapshot.pp:5,14 (the consumer of this directory); the effect cmp's /etc/hostname against daily.0's copy, the snapshot's result, not the action's output",
+  "config-directory: pp:9-14 declare /etc/rsnapshot.d ensure directory root:root mode 0644; Puppet adds search bits where read is set on directories, so stat 'directory root root 755' is what the declaration produces",
+  "rsnapshot-installed-and-runs: pp:7 package rsnapshot ensure present; dpkg-query shows 'install ok installed' and rsnapshot -V answers with its version line, the package installed and its command runnable",
+  "purpose covered: Baseline class (pp:1-21) has three resources and no OS branch or parameter (spot lists none; coverage template empty): rsnapshot package (tested installed and running, and driving a real snapshot from a config in /etc/rsnapshot.d named and invoked as backup_rsnapshot.pp:5,14 does), /etc/rsnapshot.d (owner/mode in effect, and used by rsnapshot), rdiff.sh (byte-identical root:root 0755, and run for real: on planted daily.0/1/2 it reports, in sort -V pair order, Only-in and Files-differ lines with the ' and ' removed and nothing for same.txt, matching rdiff.sh:34-42,60-115 as I traced; interactive mode via a second argument prompts twice and ends Done!, rdiff.sh:55-58,111-118). The header names a backup_base_rsync type that does not exist at cf477c6; the only consumer is backup_rsnapshot (git grep), so the set's purpose reading is right. Left out: rdiff.sh's usage-error path (handle_error on a missing/non-directory argument), an error path, not the class's purpose. My reviewer run 20261222T162329Z: clean phase every negative failed, applied phase ALL_PASS, no findings."
+ ],
+ "review_s": 148.4,
+ "check_file_sha256": "8c3b5ff8f6ecdf31140f4f11b52b6a82f1115b7c057020f2c1b41873a10be9d7",
+ "content_sha256": "8c3b5ff8f6ecdf31140f4f11b52b6a82f1115b7c057020f2c1b41873a10be9d7",
+ "reviewer_result": "20261222T162329Z-reviewer",
+ "author_result": "20261128T030820Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "e92cfda4-0c9f-432d-8bcf-f66a713a9b71",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "e92cfda4-0c9f-432d-8bcf-f66a713a9b71",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

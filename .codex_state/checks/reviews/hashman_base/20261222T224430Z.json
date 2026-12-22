@@ -1,0 +1,76 @@
+{
+ "class": "hashman_base",
+ "at": "20261222T224430Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-stored-passphrase-opens-the-client-home: interface.py.erb:369 (ignorekey => true) is one line of printinfo's user_desktop role line (363-372) the check's shared derived_from cites with :371 (myppwrapped) and user_base.pp:119/129 (the b64 file and its decode); the probe unwraps that decoded wrapped-passphrase with the login passphrase and mounts the encrypted home read-only, which is what the delivered user_desktop data is for; ignorekey's own effect (no authorized_keys) is observed by the sibling a-client-gets-the-encrypted-home-data, which cites the same list",
+  "admin-adds-a-user-with-a-password: interface.py.erb:343-350 builds '  <ns>::user        { '<user>': myname => $::<u>_cname, myhash => $::<u>_pwd_hash, mykey  => $::<u>_ssh_key,  }'; the expect matches exactly that line (namespace renamed) for p8hashuser, plus auth rc 0 for the setpw password and non-zero for a wrong one (pp_auth.py.erb:111-148) and a $6$ hash in hashes.pp (SALTTYPE 6)",
+  "empty-database-files: hashman_base.pp:163-167 declares the seven $dbfiles present, content '' and mode 0644 (replace no); the probe stats the seven files in the Hiera dbdir and expects size 0 and 644 each; negative on the clean node (absent), passed after apply",
+  "purpose covered: Purpose (the class's header: pp_auth CLI and an empty usable user database after the first run) matches manifests/hashman_base.pp at the baseline. The checks test the class doing its job end to end: config.py rendered from Hiera (DBDIR, company, sender, team, URL, testenv, debug, minpasswordlen, relaxpassword), the five python3 packages, the wrapper starting the CLI, the seven empty 0644 database files, the administrator adding/unlocking/setpw/auth through the CLI, setpubkey/lock/expire/userdel/setecryptfs, replace=>no shown by the server's own agent run keeping the database, and a second machine (kubuntu peer) applying the users from the master's catalog: PAM accepts the CLI-set password and refuses a wrong one, the key lands in authorized_keys, locked/expired users are refused and the locked key replaced by the userlocked placeholder, the deleted user absent, the encrypted-home data delivered and its passphrase opening the home; the support-team notifications from the Hiera sender for every NOTIFCMDS command runnable without hashman_web, and the hashman_web refusal of useradd-with-mail and inform. Uncovered rows are honest: user mails need hashman_web's EMAIL_TEMPLATE (config.py.erb:65-66, not declared by this class); debug_mode an accepted gap (no production setter); minpasswordlen/relaxpassword are lookup() Hiera keys a variant's params fixture cannot vary (hashman_base.pp:26-27). Not separately tested: auxiliary CLI commands (export/import, setemail/setcompany/setcname, listusers, plugins), which are not the directory's core purpose. OS branches: the one arm, hashman_base.pp:177-179 (local change #36, python3-crypt-r on Ubuntu >= 26.04), is taken only on 2604 kinds, not run on this platform; judged on the ubuntu2604 platform. Parameters: no run's params fixture sets one. My run 20261222T223816Z-reviewer: every negative control failed on the clean node, all 13 checks passed after apply, node agent run 0 changed, peer agent run rc 2 (175 changed); no findings."
+ ],
+ "review_s": 374.2,
+ "check_file_sha256": "ee437299615ebc9bf2c5b02c90b337f75f7061f351a4059e796f674c0d597e4b",
+ "content_sha256": "ee437299615ebc9bf2c5b02c90b337f75f7061f351a4059e796f674c0d597e4b",
+ "reviewer_result": "20261222T223816Z-reviewer",
+ "author_result": "20261214T052340Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver",
+   "dest": "p8lab-puppetserver",
+   "boot_id": "7b824a0d-eb42-4363-8543-ec75790803a2",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "7b824a0d-eb42-4363-8543-ec75790803a2",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "341cdcef-154a-4e85-ab56-2d9526b3c16d",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "341cdcef-154a-4e85-ab56-2d9526b3c16d",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/hashman_base.pp",
+   "lines": "177-179",
+   "arm": "if $facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '26.04') >= 0",
+   "taken_on": [
+    "gnome2604",
+    "inst2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "not run on this platform (taken only on gnome2604, inst2604, kubuntu2604, puppetserver2604, ubuntu2604, ubuntu2604s, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "by": []
+  }
+ ],
+ "variant_params": [],
+ "coverage": [
+  {
+   "item": "branch manifests/hashman_base.pp:177-179",
+   "tool_status": "not run on this platform (taken only on gnome2604, inst2604, kubuntu2604, puppetserver2604, ubuntu2604, ubuntu2604s, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "entry": {
+    "not_on_platform": true
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

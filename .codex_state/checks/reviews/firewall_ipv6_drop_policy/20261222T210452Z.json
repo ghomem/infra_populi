@@ -1,0 +1,52 @@
+{
+ "class": "firewall_ipv6_drop_policy",
+ "at": "20261222T210452Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-node-publishes-its-link-local-address: setup for the peer checks citing line 9 (INPUT:filter:IPv6 policy drop); its action writes the link-local address/MAC and enables forwarding plus an on-link route (all declared in mutates), and its effect reads the written file and '-P INPUT DROP' from ip6tables -S, the state line 9 declares, not the action's own output",
+  "an-unmanaged-ipv6-rule-is-added: setup for the purge check citing line 9 (purge => true); the action appends a p8test-rogue6 ACCEPT rule to INPUT and FORWARD (declared in mutates), the effect reads the chains with ip6tables -S and counts the rule once each; the following check, after the node agent run, sees both gone and both policies DROP, which is what purge => true on lines 8-9 produces",
+  "ip6tables-policies-drop-input-and-forward: lines 8-9 declare FORWARD and INPUT filter IPv6 chains with policy drop and purge => true; the probe expects '-P INPUT DROP', '-P FORWARD DROP', zero -A rules in either chain (purge), and OUTPUT left at ACCEPT (the class does not manage it); exactly what the lines produce under the defaults fixture (the class has no parameters)",
+  "purpose covered: Purpose (header line 2: an add-on to firewall_secure setting the IPv6 policies to DROP; lines 8-9: INPUT and FORWARD policy drop, purge) is tested by effect: the policies and empty chains (ip6tables-policies-drop-input-and-forward); a peer on the link gets no IPv6 ping or SSH through to the node's link-local address while IPv4 SSH still connects (another-host-cannot-reach-the-node-over-ipv6-but-can-over-ipv4); packets the peer routes via the node hit the FORWARD DROP policy counter (>=5) and get no reply (another-host-routes-ipv6-through-the-node, the-forward-policy-counted-the-routed-packets); the node's own ::1 to port 22 is not open while 127.0.0.1 is (ipv6-loopback-is-dropped-too); hand-added INPUT/FORWARD rules are purged by the next agent run with the policies still DROP. The class has no parameters and no OS branches (spot: none), so the coverage file has no items; no uncovered rows are needed. My reviewer run 20261222T210129Z: all 8 negatives failed on the clean node and all 8 checks passed after apply, no findings."
+ ],
+ "review_s": 203.4,
+ "check_file_sha256": "d88b882cbbc1e80c1e7d6e0a50b2e3b081124ef12546286560ce84b48f3fbb07",
+ "content_sha256": "d88b882cbbc1e80c1e7d6e0a50b2e3b081124ef12546286560ce84b48f3fbb07",
+ "reviewer_result": "20261222T210129Z-reviewer",
+ "author_result": "20261128T050833Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "46730f4d-b354-45e7-b271-1bb897c3da8d",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "46730f4d-b354-45e7-b271-1bb897c3da8d",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "7890c4e6-a9c2-4db8-b28d-417e40eff5b2",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "7890c4e6-a9c2-4db8-b28d-417e40eff5b2",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

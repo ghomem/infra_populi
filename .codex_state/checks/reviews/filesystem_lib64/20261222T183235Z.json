@@ -1,0 +1,43 @@
+{
+ "class": "filesystem_lib64",
+ "at": "20261222T183235Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "lib64-nagios-is-a-link-to-lib-nagios @ manifests/filesystem_lib64.pp:5-9: the baseline declares /usr/lib64/ a directory owned root:root; the probe's stat -c '%F %U:%G' expecting 'directory root:root' tests exactly that",
+  "a-plugin-runs-by-its-redhat-path @ manifests/filesystem_lib64.pp:1-2: the header says the class is an Ubuntu filesystem compatibility measure for nagios plugin invocation; the action installs Ubuntu's monitoring-plugins-basic (declared in mutates), and the read-only effect runs check_disk by its /usr/lib64/nagios/plugins path expecting 'DISK OK', the plugin's own result through the link, not the action's output; on the clean node the effect alone failed (no link)",
+  "lib64-nagios-is-a-link-to-lib-nagios @ manifests/filesystem_lib64.pp:11-15: the baseline declares /usr/lib64/nagios/ ensure link target /usr/lib/nagios; readlink expecting /usr/lib/nagios tests that target; it failed on the clean node (no link) and passed after apply",
+  "purpose covered: The class's whole manifest is two file resources (/usr/lib64 root:root directory, /usr/lib64/nagios link to /usr/lib/nagios) and a header naming its purpose: nagios plugin invocation by the RedHat path on Ubuntu. Both outcomes are tested: the link and directory state (stat/readlink), and the purpose itself, a real Ubuntu plugin (check_disk) run by its /usr/lib64/nagios/plugins path returning DISK OK. No OS branches and no parameters (spot lists none; coverage file has no items). No mismatch control is required (no tool verdict on a name/user/key/cipher/vhost). My reviewer run 20261222T183104Z: both negatives failed clean, both checks passed applied, ALL_PASS. Nothing the lab can exercise is left out."
+ ],
+ "review_s": 91.5,
+ "check_file_sha256": "7091c10acdb79ab4f7e91f6c95cc1109ab9ccbac22caab2c4c19539c5e2801e2",
+ "content_sha256": "7091c10acdb79ab4f7e91f6c95cc1109ab9ccbac22caab2c4c19539c5e2801e2",
+ "reviewer_result": "20261222T183104Z-reviewer",
+ "author_result": "20261128T042251Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "77f928d0-aecb-4a0d-b6c6-ffbc6941a095",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "77f928d0-aecb-4a0d-b6c6-ffbc6941a095",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

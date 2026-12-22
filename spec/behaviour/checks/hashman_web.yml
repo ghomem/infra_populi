@@ -66,6 +66,20 @@ outcomes:
   from: templates/hashman/httpserver/httpserver.py.erb:242-282 (/sign, /verify; PRIV_KEY and PUB_KEY at lines 73-74); files/hashman/common/hashman_utils.py:60-85
   checks:
   - signing-and-verifying-through-nginx-with-a-lab-key-pair
+- outcome: with a Let's Encrypt certificate (letsencrypt_certificate true, passed to nginx_frontend) nginx serves the portal
+    with the <prefix>.nginx.bundle.pem chain and the <prefix>-key.pem key
+  from: manifests/hashman_web.pp:21,194; manifests/nginx_frontend.pp:140-142; manifests/ssl_base.pp:70-73
+  checks:
+  - letsencrypt-portal-served-with-the-pem-pair
+- outcome: with the logo Hiera keys unset, the class installs hashman's bundled logos
+  from: manifests/hashman_web.pp:32-33,107-115,128-136
+  uncovered:
+    why: the lab Hiera sets hashman::companylogo and hashman::companylogomail (the else arms, logos-copied-from-hiera-sources);
+      the bundled-logo arms need the keys unset, which a variant run does not vary
+    lifted_by: 'capability: a Hiera variant per run ({{SITE:engine-runner}} variants vary the node kind and the class''s params
+      fixture)'
+    evidence: 'manifests/hashman_web.pp:32-33 read both keys with lookup() and a default_value; the lab common.yaml sets both
+      (lines 21-22); {{SITE:engine-runner}} variant_problems (2026-11-23): a variant takes node and/or params only'
 - outcome: with server-side session expiry on, an idle session is ended after the timeout
   from: templates/hashman/httpserver/httpserver.py.erb:196-209; manifests/hashman_web.pp (hashman::active_session_expiration,
     default False)
@@ -76,6 +90,11 @@ outcomes:
       fixture)'
     evidence: 'manifests/hashman_web.pp:36 reads it with lookup(); {{SITE:engine-runner}} variant_problems (2026-11-23): a
       variant takes node and/or params only'
+variants:
+- name: letsencrypt
+  why: letsencrypt_certificate true, the class's only parameter, which production sets for its one hashman portal (correction
+    round 1, 2026-12-22)
+  params: letsencrypt
 checks:
 - id: hashman-service-on-8080
   what: the hashman unit (gunicorn) is enabled and running, listening on 127.0.0.1:8080 only (nginx is its only client)
@@ -165,6 +184,45 @@ checks:
   expect:
     rc: 0
     stdout: \Atitle>Hashman @ My Company\n\Z
+- id: letsencrypt-portal-served-with-the-pem-pair
+  variant: letsencrypt
+  what: with letsencrypt_certificate true nginx's server for the hashman address names star.example.com.nginx.bundle.pem and
+    star.example.com-key.pem, the .crt/.key pair is not installed, and over HTTPS it serves a chain of two certificates that
+    verifies (the leaf against the second) and the portal's title (fetched without a name check, since the lab certificate's
+    names do not include the hashman address, as in frontend-proxies-the-domain-over-tls)
+  control: negative
+  derived_from:
+  - path: manifests/hashman_web.pp
+    lines: '194'
+    text: letsencrypt_certificate    => $letsencrypt_certificate,
+  - path: manifests/nginx_frontend.pp
+    lines: 140-142
+    text: $ssl_key_path = "${ssl_private_dir}/${frontend_sslprefix}-key.pem"
+  - path: manifests/ssl_base.pp
+    lines: 70-73
+    text: $bundle_file              = "${ssl_certs_dir}/${myprefix}.${myservice}.bundle.pem"
+  probe: |
+    nginx -T 2>/dev/null | grep -E '^\s*ssl_certificate(_key)?\s' | grep -c 'star\.example\.com\(\.nginx\.bundle\.pem\|-key\.pem\);' | sed 's/^/pem directives: /'
+    for f in /etc/ssl/private/star.example.com.key /etc/ssl/certs/star.example.com.nginx.bundle.crt; do [ -e "$f" ] && echo "present: $f"; done
+    chain=$(openssl s_client -connect 127.0.0.1:443 -servername puppet.example.com -showcerts </dev/null 2>/dev/null)
+    cert() { echo "$chain" | awk -v n="$1" '/BEGIN CERT/{i++} i==n && /BEGIN CERT/,/END CERT/'; }
+    echo "certificates served: $(echo "$chain" | grep -c 'BEGIN CERTIFICATE')"
+    openssl verify -CAfile <(cert 2) <(cert 1) 2>&1 | sed 's/^.*: /chain: /'
+    curl -sSk --max-time 10 --resolve puppet.example.com:443:127.0.0.1 https://puppet.example.com/ | grep -o 'title.[^<]*' | head -1
+  mismatch:
+    varies: 'the trust anchor (the system CA bundle instead of the served chain''s second certificate): the chain must fail,
+      so OK comes from the served pair, not from any certificate'
+    probe: |
+      nginx -T 2>/dev/null | grep -E '^\s*ssl_certificate(_key)?\s' | grep -c 'star\.example\.com\(\.nginx\.bundle\.pem\|-key\.pem\);' | sed 's/^/pem directives: /'
+      for f in /etc/ssl/private/star.example.com.key /etc/ssl/certs/star.example.com.nginx.bundle.crt; do [ -e "$f" ] && echo "present: $f"; done
+      chain=$(openssl s_client -connect 127.0.0.1:443 -servername puppet.example.com -showcerts </dev/null 2>/dev/null)
+      cert() { echo "$chain" | awk -v n="$1" '/BEGIN CERT/{i++} i==n && /BEGIN CERT/,/END CERT/'; }
+      echo "certificates served: $(echo "$chain" | grep -c 'BEGIN CERTIFICATE')"
+      openssl verify -CAfile /etc/ssl/certs/ca-certificates.crt <(cert 1) 2>&1 | tail -1 | sed 's/^.*: /chain: /'
+      curl -sSk --max-time 10 --resolve puppet.example.com:443:127.0.0.1 https://puppet.example.com/ | grep -o 'title.[^<]*' | head -1
+  expect:
+    rc: 0
+    stdout: '\Apem directives: [1-9][0-9]*\ncertificates served: 2\nchain: OK\ntitle>Hashman @ My Company\n\Z'
 - id: logos-copied-from-hiera-sources
   what: with non-default hashman::companylogo(mail) the class copies the configured files (else branches)
   control: negative
@@ -514,9 +572,12 @@ checks:
   - path: templates/hashman/libhashman/mailutils.py.erb
     lines: 70-80
     text: rcpts = [ email ] + SUPPORT_TEAM
-  mutates: none beyond reading the mailbox and the journal (declared mutating so it runs after the node's mail)
+  mutates: none beyond reading postfix's queue, the mailbox and the journal (declared mutating so it runs after the node's
+    mail); waits up to 60 s for the peer's own queue to empty, since the node's queue empties once the peer has accepted
+    the mail, before the peer's local delivery (correction round 1, 2026-12-22)
   probe: |
-    true
+    for i in $(seq 1 60); do postqueue -p | grep -q '^Mail queue is empty' && break; sleep 1; done
+    postqueue -p | head -1
   effect: |
     [ "$(grep -c '^Subject: Help request from p8test-helper$' /var/mail/p8testuser)" -ge 1 ] && echo help-request-received
     [ "$(grep -c '^To: .*p8hashmail@example\.invalid' /var/mail/p8testuser)" -ge 1 ] && echo password-mail-received

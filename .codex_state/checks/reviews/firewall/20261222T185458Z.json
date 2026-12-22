@@ -1,0 +1,52 @@
+{
+ "class": "firewall",
+ "at": "20261222T185458Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "default-policies-drop-input-and-forward: firewall.pp:30-31 declare FORWARD and INPUT policy drop and no OUTPUT chain, so iptables -S showing -P INPUT DROP, -P FORWARD DROP and the untouched -P OUTPUT ACCEPT is exactly what those lines produce under the defaults fixture",
+  "the-next-agent-run-purges-the-unmanaged-rule: firewall.pp:27 resources { 'firewall': purge => true } removes any unmanaged rule at the next agent run; the effect counts the hand-added p8test-rogue rule (0 after the agent run, which changed 1 resource) and the INPUT DROP policy still standing",
+  "the-next-agent-run-rebuilds-the-firewall: firewall.pp:30-31 (policies drop) and :56 ('100 accept ssh') with :34 ('000 accept all icmp'); after the flush script and the node's agent run (7 changed) the effect shows both policies DROP and the SSH and ICMP rules back, which is what those declarations restore",
+  "purpose covered: Purpose matches the baseline header (DROP INPUT and FORWARD, OUTPUT allowed, SSH and ICMP in) and code. Tested in effect: from the peer ICMP and SSH get in while a listening port 8888 is dropped (INPUT policy); loopback reaches 8888 (rule 001); the node's outbound connection to the peer works and rule 003's counter rises (related/established); an unmanaged rule is purged at the next agent run; the flush script (root 755, module digest) clears every IPv4 rule in filter/mangle/nat and sets policies ACCEPT, and the next agent run rebuilds; the saved rules.v4 the enabled netfilter-persistent loads equals the running set. FORWARD drop is shown as the policy only: the node does not forward (no routing role), so no lab path shows a forwarded packet without changing the node beyond the class; accepted. The flush script's ip6tables half has no observable effect here because the class sets no IPv6 rule or policy. Rule 002 (127.0.0.0/8 on a non-lo interface rejected) is uncovered honestly with measured evidence (frames to 127.0.0.1 through the NIC never reached INPUT, route_localnet 0 and 1) and a capability lifted_by. No OS branches and no parameters set by any run; coverage file has no items. Reviewer run 20261222T185116Z ALL_PASS, clean phase all negatives failed as required."
+ ],
+ "review_s": 222.2,
+ "check_file_sha256": "8e50153fb2d38ddc8ac89c299a3343623dcdaff4ce4294a37d653b5c1d653955",
+ "content_sha256": "8e50153fb2d38ddc8ac89c299a3343623dcdaff4ce4294a37d653b5c1d653955",
+ "reviewer_result": "20261222T185116Z-reviewer",
+ "author_result": "20261128T045330Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "4e059e1a-72fd-469e-b279-06c7478f0438",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "4e059e1a-72fd-469e-b279-06c7478f0438",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "0dde48d6-c904-4b01-94a6-34bc622d232c",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "0dde48d6-c904-4b01-94a6-34bc622d232c",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

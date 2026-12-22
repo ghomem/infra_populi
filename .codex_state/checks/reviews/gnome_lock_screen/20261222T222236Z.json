@@ -1,0 +1,113 @@
+{
+ "class": "gnome_lock_screen",
+ "at": "20261222T222236Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "profile-uses-system-db-local: baseline lines 38-45 declare /etc/dconf/profile/user root:root 0644 with content 'user-db:user\\nsystem-db:local\\n'; the probe stats mode/owner/group and cats the file, and the anchored expect is exactly 644 root root plus those two lines",
+  "a-gnome-session-locks-after-the-idle-time: line 9 computes idle-delay as minutes*60 (gnome params: 1 min -> 60, grace 30); the action autologins p8testuser via GDM (original custom.conf restored, all declared in mutates) and polls logind/ScreenSaver; the read-only effect shows LockedHint yes in a session under 300 s old (so not stock 5 min), GSettings idle-delay uint32 60 / lock-enabled true / lock-delay uint32 30 all writable false, and the lock 20 s after the screensaver (15-25 s window of the 30 s grace); clean node failed, applied passed in my run",
+  "a-user-cannot-override-the-locked-keys: lines 1-3 state the purpose (enforce the lock policy via system dconf), which the locks file (80-92) implements; the action writes the three locked keys and an unlocked one in a dbus session (declared in mutates), and the effect reads the account's own user database through a user-db-only profile (not the action's output): the three locked keys are empty, text-scaling-factor 1.25 landed, and the served values stay 300/true/0 as the class's defaults produce",
+  "purpose covered: Purpose (enforce GNOME idle lock through system dconf: timeout, no grace by default, user cannot change) matches the baseline header (lines 1-3) and code. The checks test dconf-cli, the profile stacking user over system db local, the rendered keyfile and locks, the compiled db serving 300/true/0 via dconf (mismatch with an absent profile fails), a real user's writes to the locked keys not landing while an unlocked key does, the timing variant's 600/30 served, and on the gnome node a real GNOME session locking after the 1-minute idle with the 30 s grace measured (20 s after the screensaver) and the keys not writable. The /etc/dconf directories are prerequisites shown through the files and the compiled db. No OS branches; all four parameter items show effect in their own runs. Nothing the lab can exercise is left out; no uncovered rows."
+ ],
+ "review_s": 323.4,
+ "check_file_sha256": "ce8d58a2fbe54197b989c1a6e0d3b8d9917e0c84df5029bd4f455aeb95449df6",
+ "content_sha256": "ce8d58a2fbe54197b989c1a6e0d3b8d9917e0c84df5029bd4f455aeb95449df6",
+ "reviewer_result": "20261222T221713Z-reviewer",
+ "author_result": "20261221T180458Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "da7f433c-77b1-4263-b7e8-f2d90eb68e1e",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "da7f433c-77b1-4263-b7e8-f2d90eb68e1e",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "screenlock_timeout_minutes",
+   "run": "timing",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: another-timeout-and-grace-period-are-served"
+   ]
+  },
+  {
+   "param": "screenlock_grace_seconds",
+   "run": "timing",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: another-timeout-and-grace-period-are-served"
+   ]
+  },
+  {
+   "param": "screenlock_timeout_minutes",
+   "run": "gnome",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: a-gnome-session-locks-after-the-idle-time"
+   ]
+  },
+  {
+   "param": "screenlock_grace_seconds",
+   "run": "gnome",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: a-gnome-session-locks-after-the-idle-time"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param timing screenlock_timeout_minutes",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "another-timeout-and-grace-period-are-served",
+    "observes": "the compiled system database, read through the user profile as a dconf client is served it, answers idle-delay uint32 600 for 10 minutes (the *60 of line 9), not the default 300; the mismatch profile without system-db:local fails"
+   }
+  },
+  {
+   "item": "param timing screenlock_grace_seconds",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "another-timeout-and-grace-period-are-served",
+    "observes": "the served lock-delay is uint32 30 from the compiled system database after dconf update, not the default 0"
+   }
+  },
+  {
+   "item": "param gnome screenlock_timeout_minutes",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-gnome-session-locks-after-the-idle-time",
+    "observes": "a real GDM-autologin GNOME session left idle is locked (logind LockedHint yes) while under 300 s old, so by the 1-minute timeout, and GSettings in the session serves idle-delay uint32 60, not writable"
+   }
+  },
+  {
+   "item": "param gnome screenlock_grace_seconds",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-gnome-session-locks-after-the-idle-time",
+    "observes": "the lock came 20 s after the screensaver went active (inside the 15-25 s window the 30 s grace gives, where lock-delay 0 locks within the same second), and the session serves lock-delay uint32 30, not writable"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

@@ -1,0 +1,65 @@
+{
+ "class": "firewall_addon_caching_nameserver",
+ "at": "20261222T191442Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-lan-client-reaches-port-53-only: baseline line 11 declares a firewall rule accepting proto udp, iniface $lan_iface (fixture p8test0), dport $port (default 53); the probe sends UDP from a namespace client on p8test0 to 53 and 5353 over a stand-in drop appended after rule 1301 and expects an answer on 53 only, which is exactly what that rule produces",
+  "a-lan-client-a-responder-and-a-default-drop: lines 1-2 state the class's purpose (firewall configuration for caching nameservers); the setup builds the LAN client on p8test0, responders on 53/5353 and a stand-in for the base firewall's default drop; mutates declares every change (netns, veth, two transient units, one appended DROP rule), and the read-only effect reads the peer address, the units' state and the drop rule's count, not the action's output",
+  "rule-1301-accepted-the-lan-client: line 11 declares rule '1301 accept nameserver'; the effect reads INPUT counters and expects rule 1301 counted the client's datagram to 53 and the stand-in drop the one to 5353, attributing the acceptance to this class's rule rather than to an accepting policy",
+  "purpose covered: The purpose (UDP DNS to the nameserver port on the LAN interface accepted over the base firewall's default drop) matches the baseline header and its single firewall resource. the-nameserver-rule reads the loaded rule (iface p8test0, udp, 53, ACCEPT); the reach checks show a LAN client's UDP datagram to 53 answered over a stand-in default drop while 5353 stays dropped, and the counters show rule 1301 accepted it. No OS branches. Parameter lan_iface (the only one the run sets) is shown in effect by the reach check. The port parameter's variant is honestly an accepted_gap (production sets it nowhere). Not tested by traffic: a client on another interface being refused, which the loaded rule's -i p8test0 match shows as state; reviewer run ALL_PASS, clean-phase negatives all failed as required."
+ ],
+ "review_s": 145.7,
+ "check_file_sha256": "56aa23bdc8dafdf84f527ad9fdb89baafa1e03d19d7e13f56cb8dd9611d6100a",
+ "content_sha256": "56aa23bdc8dafdf84f527ad9fdb89baafa1e03d19d7e13f56cb8dd9611d6100a",
+ "reviewer_result": "20261222T191217Z-reviewer",
+ "author_result": "20261128T045531Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "7ea8c821-bbda-44c5-a0e6-5f8eb09000a5",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "7ea8c821-bbda-44c5-a0e6-5f8eb09000a5",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "lan_iface",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: the-nameserver-rule",
+    "effect: a-lan-client-a-responder-and-a-default-drop",
+    "effect: the-lan-client-reaches-port-53-only",
+    "effect: rule-1301-accepted-the-lan-client"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base lan_iface",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-lan-client-reaches-port-53-only",
+    "observes": "a client in a namespace behind the interface the fixture passes (p8test0) gets an answer from a UDP responder on port 53 over a stand-in drop appended after rule 1301, while its datagram to 5353 is dropped: the rule accepts traffic arriving on lan_iface"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

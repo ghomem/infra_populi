@@ -1,0 +1,143 @@
+{
+ "class": "firewall_secure",
+ "at": "20261222T215545Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "keep-the-agent-run-keeps-the-matching-rule: lines 39-44 build ignore regexes from ignore_patterns and set them on the INPUT/FORWARD firewallchains with purge true (and line 37 purge false when strict_purge is false); the keep fixture's pattern p8test-keep matches the rule commented p8test-keep-me and not p8test-other, so after the agent run the first stays and the second is purged, as the expect says",
+  "the-next-agent-run-purges-the-unmanaged-rule: lines 49-50 declare INPUT with purge true and policy drop (plus line 37 resources purge true by default); the probe counts the hand-added p8test-rogue rule (0) and reads the INPUT policy (DROP) after the node's agent run, exactly what those lines produce",
+  "new-connections-stop-at-fifteen-a-minute: lines 97-98 set recent (113) then drop on recent update rseconds 60 rhitcount 15 (114); with set before update the 15th new SYN within 60 s reaches hitcount 15 and is dropped, and dropped retransmissions keep the count up, so 18 connects 3.5 s apart (slower than the overall 20/min refill of rule 116, after a 61 s sleep clearing the earlier window) give in 14, dropped 4",
+  "purpose covered: Purpose (header lines 1-3: drop INPUT/FORWARD, OUTPUT open, ICMP and SSH in, brute-force mitigation) matches the baseline code. Tested from a real peer: policies (state), ICMP and SSH in and port 8888 dropped for a non-listed host, loopback reaching 8888, whitelist = lab Hiera + acl with the acl address unlimited (20/20), the unlisted host cut by the overall limit (5 of 20), the per-host connlimit (8 held, counters show only 112 dropped) and recent limit (14 then dropped); purge of an unmanaged rule at the next agent run; the flush script's digest, its run clearing every IPv4 rule with ACCEPT policies and the next agent run rebuilding; saved rules equal running and restored after a real reboot; strict variant (no rate-limit chain, listed source in, unlisted dropped, from a netns) and keep variant (pattern-matching rule kept, other purged). Rule 003 (related/established) is shown in effect by the held established connections and the node's agent runs to the master. Left out: rule 002 (uncovered row, evidence measured that the kernel drops 127/8 from another interface before INPUT, lifted by a capability: honest); the flush script's ip6tables half is covered only by the file digest, but the class installs no IPv6 rules, so it is not part of what the class's firewall does. No OS branches; all 5 parameters the runs set are shown in effect. Note: held-connections-stop-at-eight's action exited 124 (its 150 s timeout falls in the final 50 s hold sleep), after held.txt was written; the effect is valid."
+ ],
+ "review_s": 749.7,
+ "check_file_sha256": "39a5ba0b7241cbb9acd8dfeedc262e8571e87a2c61dd369c8dd92f7c7d8698b5",
+ "content_sha256": "39a5ba0b7241cbb9acd8dfeedc262e8571e87a2c61dd369c8dd92f7c7d8698b5",
+ "reviewer_result": "20261222T214316Z-reviewer",
+ "author_result": "20261129T075052Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "878bcf96-3c50-4930-8eee-5b3747625281",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "a7913ed0-3bb8-4875-b38c-02cb065ac566",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "36643615-f724-4a7c-a308-1152d6f3e968",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "36643615-f724-4a7c-a308-1152d6f3e968",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "acl",
+   "run": "base",
+   "production": "41",
+   "status": "effect shown",
+   "by": [
+    "state: whitelist-is-the-hiera-list-plus-the-acl",
+    "effect: a-whitelisted-host-is-not-limited"
+   ]
+  },
+  {
+   "param": "acl",
+   "run": "strict",
+   "production": "41",
+   "status": "effect shown",
+   "by": [
+    "effect: strict-mode-admits-a-listed-source-and-drops-an-unlisted-one"
+   ]
+  },
+  {
+   "param": "strict",
+   "run": "strict",
+   "production": "41",
+   "status": "effect shown",
+   "by": [
+    "state: strict-mode-has-no-rate-limit-only-the-whitelist",
+    "effect: strict-mode-admits-a-listed-source-and-drops-an-unlisted-one"
+   ]
+  },
+  {
+   "param": "strict_purge",
+   "run": "keep",
+   "production": "14",
+   "status": "effect shown",
+   "by": [
+    "effect: keep-two-unmanaged-rules-are-planted",
+    "effect: keep-the-agent-run-keeps-the-matching-rule"
+   ]
+  },
+  {
+   "param": "ignore_patterns",
+   "run": "keep",
+   "production": "14",
+   "status": "effect shown",
+   "by": [
+    "effect: keep-two-unmanaged-rules-are-planted",
+    "effect: keep-the-agent-run-keeps-the-matching-rule"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base acl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-whitelisted-host-is-not-limited",
+    "observes": "the peer's second address, which only the acl lists, gets all 20 simultaneous new SSH connections through, where the unlisted primary address gets 5 (rule 100 accepts the acl's address before the limits)"
+   }
+  },
+  {
+   "item": "param strict acl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "strict-mode-admits-a-listed-source-and-drops-an-unlisted-one",
+    "observes": "in the strict run a TCP connection to port 22 from 192.0.2.3, listed only in that run's acl, gets in, while 192.0.2.2 from the same namespace is dropped"
+   }
+  },
+  {
+   "item": "param strict strict",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "strict-mode-admits-a-listed-source-and-drops-an-unlisted-one",
+    "observes": "with strict true an unlisted source (192.0.2.2) gets no SSH at all (dropped by the INPUT policy, no rate-limit path), where in the base run an unlisted host's SSH gets in"
+   }
+  },
+  {
+   "item": "param keep strict_purge",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "keep-the-agent-run-keeps-the-matching-rule",
+    "observes": "with strict_purge false (and ignore_patterns), after the node's agent run the hand-added rule matching the pattern stays in INPUT while the other unmanaged rule is purged; in the base run (strict_purge true) the-next-agent-run-purges-the-unmanaged-rule shows a hand-added rule removed"
+   }
+  },
+  {
+   "item": "param keep ignore_patterns",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "keep-the-agent-run-keeps-the-matching-rule",
+    "observes": "the rule commented p8test-keep-me (matching the pattern p8test-keep) survives the agent run, the one commented p8test-other is purged"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

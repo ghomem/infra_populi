@@ -36,3 +36,27 @@
   # only a public key no manifest installs); a site provides it, so the check places a lab-generated pair where the code
   # reads it, a test asset like the logo placeholders.
 ```
+
+## 2026-12-22 — full pass, correction round 1 (review FAIL on 24.04, 20261222T230731Z; run 20261222T225915Z-reviewer)
+- **The mail check read the peer's mailbox too early.** The node's queue empties once the peer has accepted the mail,
+  but the peer's postfix still has to deliver it locally. In the failed run the help request (peer queue id ADCDA84D8E)
+  was accepted at 23:05:51 and delivered at 23:05:52 (delays 0.01/1/0/0.01), after the check had read
+  /var/mail/p8testuser. The node's journal shows the /reqhelp POST (302) and its mail sent to the relay, and the peer's
+  mailbox held "Subject: Help request from p8test-helper" afterwards. The class behaved as the baseline makes it. The
+  peer check now waits up to 60 s for the peer's own queue to empty before it reads the mailbox.
+- **Gap: the class's only parameter, letsencrypt_certificate.** It is set by the fleet's one hashman_web node statement
+  (names and counts, fleet_variant_usage.md). New variant `letsencrypt` with params {letsencrypt_certificate: true}, and
+  the check letsencrypt-portal-served-with-the-pem-pair:
+  - nginx names the .nginx.bundle.pem chain and the -key.pem key;
+  - the .crt and .key pair is absent;
+  - it serves two certificates that verify;
+  - the portal's title comes back over HTTPS, trusting only the served chain.
+  The mismatch control swaps in the system CA bundle as the trust anchor.
+- **New uncovered row: the bundled-logo arms (hashman_web.pp:107-115, 128-136).** These run only with the logo Hiera
+  keys unset, and the lab's common.yaml sets both. Lifting it needs a Hiera variant per run (capability), the same as
+  the session-expiry row.
+- Authoring correction (run 20261222T231155Z-author): the title fetch trusted only the served chain with curl's name
+  check. The lab certificate's names do not include puppet.example.com (master_fixtures.sh SANs), so curl refused it
+  (60). The rest passed in that run: nginx named the .pem pair 4 times, served 2 certificates, and the chain verified.
+  The title is now fetched with -k, as frontend-proxies-the-domain-over-tls does, and trust is shown by openssl verify,
+  which the mismatch breaks.
