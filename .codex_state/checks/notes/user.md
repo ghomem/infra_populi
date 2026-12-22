@@ -31,4 +31,9 @@
 # locked hash locks is refused (the base run logs in with it), a login lands in /srv/p8testhome under /bin/sh, a new file
 # gets group users, another member of users is refused the 0700 home. The set changed: author and reviewer runs on both
 # platforms.
+# 2026-12-22 correction round 2 (review FAIL on 26.04, 20261222T093724Z: coverage gap, mykey of the locked and emptykey
+# runs shown only as the authorized_keys field): the locked fixture's mykey is now the suite's throwaway key (the base
+# run's), so locked-the-given-key-does-not-log-in shows its private half refused (rc 255) with the userlocked placeholder
+# pushed; emptykey-no-key-logs-in-and-the-password-does shows the throwaway key refused and the unlocked password still
+# logging in. Fixture change: spec/behaviour/fixtures/params/variants/locked/user.json and the local params file, mykey only.
 ```

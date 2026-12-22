@@ -1,0 +1,256 @@
+{
+ "class": "user",
+ "at": "20261222T093724Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail",
+  "coverage": "fail"
+ },
+ "evidence": [
+  "key-file-owned-and-private: user_base.pp:96-99 declares ssh_authorized_key with user => $myusername; the native type's provider writes ~/.ssh (0700) and authorized_keys (0600) owned by that user, which the stat probe expects",
+  "the-wrapper-passes-an-empty-key: user_base.pp:51-55 sets $sshkey to 'emptykey' + a random string when mykey is ''; the emptykey fixture passes mykey '' through user.pp:8 and the probe expects the key field to start with emptykey",
+  "another-key-is-refused: user_base.pp:58 pushes the given mykey only, so a fresh RSA key made on the spot must be refused (ssh rc 255), which makes the-pushed-key-logs-in specific to the pushed key",
+  "purpose gap: The purpose (user_base's account behind the wrapper: own primary group, comment, home, shell, given hash and key always pushed, no ecryptfs) matches user.pp's header and its one user_base call. The base run tests it in effect: the password logs in and a wrong one is refused, the pushed key logs in and another is refused, an out-of-band key is purged by the agent run, no ecryptfs files; the empty-hash fail() is honestly uncovered (a compile refusal). The locked run now shows hash, group list, home, home mode and shell in effect (locked-the-passed-parameters-in-effect). Gaps: the key side of both placeholder variants is shown only as authorized_keys file content. locked run mykey: no key login is attempted (the fixture key has no private half in the suite), so the locked hash keeping the given key from logging in is untested. emptykey run mykey: only the key field 'emptykey' is read; the effect (no usable key, the unlocked password still logging in) is exercisable on the ubuntu kind and untested, with no uncovered row. No OS branches."
+ ],
+ "review_s": 423.7,
+ "check_file_sha256": "ea4da5072f9eee20a675f6d43e0393ab3f79ef1e87026333e50cde564937f476",
+ "content_sha256": "ea4da5072f9eee20a675f6d43e0393ab3f79ef1e87026333e50cde564937f476",
+ "reviewer_result": "20261222T093021Z-reviewer",
+ "author_result": "20261222T091113Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "de2ab413-8a13-44d2-b11b-d7d848d2071f",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "de2ab413-8a13-44d2-b11b-d7d848d2071f",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "myname",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: user-and-own-primary-group",
+    "state: no-supplementary-groups",
+    "rendering: home-created-and-owned",
+    "state: password-hash-set",
+    "rendering: the-given-key-is-pushed",
+    "rendering: key-file-owned-and-private",
+    "effect: the-password-logs-in-and-a-wrong-one-is-refused",
+    "state: no-ecryptfs-passphrase-files",
+    "effect: an-out-of-band-key-is-planted",
+    "effect: the-agent-run-purges-the-out-of-band-key",
+    "effect: the-pushed-key-logs-in",
+    "effect: another-key-is-refused"
+   ]
+  },
+  {
+   "param": "myhash",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: user-and-own-primary-group",
+    "state: no-supplementary-groups",
+    "rendering: home-created-and-owned",
+    "state: password-hash-set",
+    "rendering: the-given-key-is-pushed",
+    "rendering: key-file-owned-and-private",
+    "effect: the-password-logs-in-and-a-wrong-one-is-refused",
+    "state: no-ecryptfs-passphrase-files",
+    "effect: an-out-of-band-key-is-planted",
+    "effect: the-agent-run-purges-the-out-of-band-key",
+    "effect: the-pushed-key-logs-in",
+    "effect: another-key-is-refused"
+   ]
+  },
+  {
+   "param": "mykey",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: user-and-own-primary-group",
+    "state: no-supplementary-groups",
+    "rendering: home-created-and-owned",
+    "state: password-hash-set",
+    "rendering: the-given-key-is-pushed",
+    "rendering: key-file-owned-and-private",
+    "effect: the-password-logs-in-and-a-wrong-one-is-refused",
+    "state: no-ecryptfs-passphrase-files",
+    "effect: an-out-of-band-key-is-planted",
+    "effect: the-agent-run-purges-the-out-of-band-key",
+    "effect: the-pushed-key-logs-in",
+    "effect: another-key-is-refused"
+   ]
+  },
+  {
+   "param": "myhash",
+   "run": "locked",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "effect: locked-the-passed-parameters-in-effect"
+   ]
+  },
+  {
+   "param": "mykey",
+   "run": "locked",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "effect: locked-the-passed-parameters-in-effect"
+   ]
+  },
+  {
+   "param": "mygrouplist",
+   "run": "locked",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "effect: locked-the-passed-parameters-in-effect"
+   ]
+  },
+  {
+   "param": "myhome",
+   "run": "locked",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "effect: locked-the-passed-parameters-in-effect"
+   ]
+  },
+  {
+   "param": "myhomemode",
+   "run": "locked",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "effect: locked-the-passed-parameters-in-effect"
+   ]
+  },
+  {
+   "param": "user_shell",
+   "run": "locked",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: the-wrapper-passes-a-locked-hash-home-shell-and-groups",
+    "effect: locked-the-passed-parameters-in-effect"
+   ]
+  },
+  {
+   "param": "mykey",
+   "run": "emptykey",
+   "production": "undeterminable",
+   "status": "rendering only",
+   "by": [
+    "rendering: the-wrapper-passes-an-empty-key"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base myname",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "user-and-own-primary-group",
+    "observes": "the account database (getent passwd) gives p8testuser the comment 'P8 Test User', the myname value; the GECOS field is the comment's only consumer"
+   }
+  },
+  {
+   "item": "param base myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-password-logs-in-and-a-wrong-one-is-refused",
+    "observes": "su as nobody with the password the fixture hash encodes logs in as p8testuser and a wrong password gets Authentication failure"
+   }
+  },
+  {
+   "item": "param base mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-pushed-key-logs-in",
+    "observes": "the private half of the fixture key logs in over SSH to 127.0.0.1 as p8testuser (id -un), while another-key-is-refused shows a fresh key gets rc 255"
+   }
+  },
+  {
+   "item": "param locked myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "locked-the-passed-parameters-in-effect",
+    "observes": "su with the password the '!'-prefixed hash locks is refused (Authentication failure), the base run's password logging in otherwise"
+   }
+  },
+  {
+   "item": "param locked mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "in the locked run the given key is shown only as the authorized_keys file's content (the-wrapper-passes-a-locked-hash-home-shell-and-groups prints the first 10 characters of the key field, 'userlocked', a file read = rendering); locked-the-passed-parameters-in-effect makes no key login at all, so the tool's 'effect' lead is wrong. The lab can show it: with a key whose private half the suite holds (the throwaway key) as the locked fixture's mykey, a key login refused would show the locked hash keeping the given key from logging in; the fixture's key has no private half in the suite and no uncovered row names it"
+   }
+  },
+  {
+   "item": "param locked mygrouplist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "locked-the-passed-parameters-in-effect",
+    "observes": "a file p8testuser creates in its home gets group users (the list's first group as primary), and id -gn reports users"
+   }
+  },
+  {
+   "item": "param locked myhome",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "locked-the-passed-parameters-in-effect",
+    "observes": "su - p8testuser lands in /srv/p8testhome (pwd)"
+   }
+  },
+  {
+   "item": "param locked myhomemode",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "locked-the-passed-parameters-in-effect",
+    "observes": "p8testpeer, another member of users, is refused listing /srv/p8testhome (mode 0700)"
+   }
+  },
+  {
+   "item": "param locked user_shell",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "locked-the-passed-parameters-in-effect",
+    "observes": "the login shell runs as -sh ($0 of su - p8testuser), i.e. /bin/sh"
+   }
+  },
+  {
+   "item": "param emptykey mykey",
+   "tool_status": "rendering only",
+   "entry": {
+    "gap": "the empty key is shown only as the authorized_keys file's content (the-wrapper-passes-an-empty-key prints the key field's first 8 characters, 'emptykey': a file read = rendering, as the tool reports). Its effect, the account left with no usable key while the unlocked password still logs in, is exercisable on the lab's ubuntu kind (e.g. the throwaway key the base run proves logs in when pushed, refused in this run, and su with the password succeeding); no check of the emptykey run does it and no uncovered row names it"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "param locked mykey",
+  "param emptykey mykey"
+ ]
+}

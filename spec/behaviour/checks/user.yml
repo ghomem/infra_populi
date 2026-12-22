@@ -47,7 +47,9 @@ outcomes:
   checks:
   - the-wrapper-passes-a-locked-hash-home-shell-and-groups
   - locked-the-passed-parameters-in-effect
+  - locked-the-given-key-does-not-log-in
   - the-wrapper-passes-an-empty-key
+  - emptykey-no-key-logs-in-and-the-password-does
 node_agent:
   after:
   - an-out-of-band-key-is-planted
@@ -284,6 +286,28 @@ checks:
   expect:
     rc: 0
     stdout: '\Athe locked password: Authentication failure\na login lands in /srv/p8testhome as -sh\na new file gets group users\nanother member of users: refused\n\Z'
+- id: locked-the-given-key-does-not-log-in
+  variant: locked
+  what: with the locked hash the given key (the locked fixture passes the suite's throwaway key, whose private half logs in
+    under the base run) is not pushed (user_base puts a userlocked placeholder in its place), so that private half is refused
+  control: negative
+  timeout: 60
+  derived_from:
+  - path: manifests/user_base.pp
+    lines: 47-49
+    text: $sshkey = join ( [ 'userlocked', $random_string ] )
+  mutates: writes the throwaway private key to /run/p8test-keylogin and tries to log in to 127.0.0.1 as p8testuser with it
+  probe: |
+    install -d -m 0700 /run/p8test-keylogin
+    printf '%s' '{{FIXTURE_B64:p8test-throwaway-rsa}}' | base64 -d > /run/p8test-keylogin/id
+    chmod 600 /run/p8test-keylogin/id
+    ssh -i /run/p8test-keylogin/id -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 p8testuser@127.0.0.1 'id -un' > /dev/null 2>&1; echo $? > /run/p8test-keylogin/rc
+  effect: |
+    echo "rc $(cat /run/p8test-keylogin/rc)"
+    awk '!/^(#|$)/ {print "pushed: " substr($2, 1, 10)}' /srv/p8testhome/.ssh/authorized_keys
+  expect:
+    rc: 0
+    stdout: '\Arc 255\npushed: userlocked\n\Z'
 - id: the-wrapper-passes-an-empty-key
   variant: emptykey
   what: through the wrapper, an empty key (with an unlocked hash) reaches user_base, and the pushed key is the unusable emptykey
@@ -301,6 +325,36 @@ checks:
   expect:
     rc: 0
     stdout: \Aemptykey\n\Z
+- id: emptykey-no-key-logs-in-and-the-password-does
+  variant: emptykey
+  what: with mykey '' the account gets the emptykey placeholder, which no private key matches, so the suite's throwaway key
+    (the one the base run logs in with) is refused, while the unlocked hash still logs in with the password (su as nobody
+    in a pty)
+  control: negative
+  timeout: 90
+  derived_from:
+  - path: manifests/user_base.pp
+    lines: 51-54
+    text: $sshkey = join ( [ 'emptykey', $random_string ] )
+  - path: manifests/user_base.pp
+    lines: 63-72
+    text: password       => $myhash,
+  mutates: writes the throwaway private key to /run/p8test-keylogin and tries a key login to 127.0.0.1 as p8testuser; one su
+    attempt as nobody with the test password; the outcomes go to /run/p8test-keylogin/rc and /run/p8test-user/emptykey.txt
+  probe: |
+    install -d -m 0700 /run/p8test-keylogin
+    printf '%s' '{{FIXTURE_B64:p8test-throwaway-rsa}}' | base64 -d > /run/p8test-keylogin/id
+    chmod 600 /run/p8test-keylogin/id
+    ssh -i /run/p8test-keylogin/id -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 p8testuser@127.0.0.1 'id -un' > /dev/null 2>&1; echo $? > /run/p8test-keylogin/rc
+    install -d -m 0700 /run/p8test-user
+    out=$( (sleep 2; printf '%s\n' 'p8test-user-not-a-secret'; sleep 3) | timeout 20 runuser -u nobody -- script -qec "su p8testuser -c 'echo logged-in-as-\$(id -un)'" /dev/null 2>&1 | tr -d '\r' | grep -o -e 'logged-in-as-[a-z0-9]*' -e 'Authentication failure' | head -1)
+    echo "the password: ${out:-no answer}" > /run/p8test-user/emptykey.txt
+  effect: |
+    echo "key login rc $(cat /run/p8test-keylogin/rc)"
+    cat /run/p8test-user/emptykey.txt
+  expect:
+    rc: 0
+    stdout: '\Akey login rc 255\nthe password: logged-in-as-p8testuser\n\Z'
 - id: the-pushed-key-logs-in
   control: negative
   timeout: 60
