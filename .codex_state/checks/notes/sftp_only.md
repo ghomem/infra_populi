@@ -29,3 +29,9 @@
 # lands in /srv/p8test-jail/upload (0640 under the umask) and ~ lists the directory's files. (OpenSSH's sftp client is
 # refused by the validator's no-copy-to-another-host rule even on loopback; curl's sftp:// is the set's client.) The set changed, so it gets author and
 # reviewer runs on both platforms.
+# 2026-12-22 correction round 2 (review FAIL on 26.04, 20261222T053352Z: purpose gap): 'no forwarding' (sftp_only.pp:56-57)
+# was shown only as sshd -T's rendering, while sshd's global defaults allow TCP and X11 forwarding and ForceCommand governs
+# only session channels. sftp-works-in-the-jail-and-nothing-else now asks, from 127.0.0.1 with the key, for a TCP forward
+# (ssh -W 127.0.0.1:22: expected 'administratively prohibited'; a stream from sshd would show SSH-2.0-) and an X11
+# forward (ssh -X with DISPLAY set, -v: expected 'X11 forwarding request failed'). Author and reviewer runs on both
+# platforms follow.

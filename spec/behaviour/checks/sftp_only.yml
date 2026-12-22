@@ -16,8 +16,9 @@ outcomes:
   checks:
   - an-sftp-user-and-its-jail
   - sftp-works-in-the-jail-and-nothing-else
-- outcome: the user gets no shell (a command is refused) and cannot log in from an address not whitelisted
-  from: manifests/sftp_only.pp:54, 61-72
+- outcome: the user gets no shell (a command is refused), no TCP or X11 forwarding (both requests refused), and cannot log in
+    from an address not whitelisted
+  from: manifests/sftp_only.pp:54, 56-57, 61-72
   checks:
   - an-sftp-user-and-its-jail
   - sftp-works-in-the-jail-and-nothing-else
@@ -92,8 +93,9 @@ checks:
   what: 'from 127.0.0.1 the user uploads a file with sftp (it lands in the directory, mode 0640: curl requests 0644 and umask
     007 removes the others'' read bit) and the jail''s root lists only the directory; the session starts in the directory
     (internal-sftp -d: the SFTP home ~ curl resolves at login lists the directory''s files, and a file put to ~ lands
-    there); an ssh command is refused
-    (internal-sftp forced); from ::1 the login is refused'
+    there); an ssh command is refused (internal-sftp forced); a TCP forwarding request (ssh -W to the node''s own port 22) is
+    refused as administratively prohibited and an X11 forwarding request fails (sshd''s global defaults allow both, so the
+    jail''s AllowTcpForwarding/X11Forwarding no are what refuse them); from ::1 the login is refused'
   control: negative
   timeout: 120
   derived_from:
@@ -104,11 +106,14 @@ checks:
     lines: 53-54
     text: '''ForceCommand''           => "internal-sftp -d ${subdirectory} -u ${umask}",'
   - path: manifests/sftp_only.pp
+    lines: 56-57
+    text: '''AllowTcpForwarding''     => ''no'','
+  - path: manifests/sftp_only.pp
     lines: 66-71
     text: '''DenyUsers'' => $user_name,'
-  mutates: 'five SSH sessions to the node''s own sshd as p8testuser with the throwaway key (from 127.0.0.1: curl''s SFTP uploading
+  mutates: 'seven SSH sessions to the node''s own sshd as p8testuser with the throwaway key (from 127.0.0.1: curl''s SFTP uploading
     /run/p8test-jail/p8test.txt and listing the jail''s root, curl''s SFTP putting /run/p8test-jail/p8test-rel.txt to the
-    session''s home ~ and listing ~, then a command; a login from ::1); sshd logs them; the uploaded
+    session''s home ~ and listing ~, then a command, a TCP forwarding request and an X11 forwarding request; a login from ::1); sshd logs them; the uploaded
     files stay in /srv/p8test-jail/upload; the outcomes go to /run/p8test-jail/out.txt'
   probe: |
     O='-i /run/p8test-jail/key -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5'
@@ -123,6 +128,8 @@ checks:
       echo "start directory lists: $(curl -s $K --list-only 'sftp://p8testuser@127.0.0.1/~/' | grep -v -E '^\.{1,2}$' | sort | tr '\n' ' ')"
       stat -c 'put to the start directory: %U %a %n' /srv/p8test-jail/upload/p8test-rel.txt 2>&1
       ssh -n $O p8testuser@127.0.0.1 'echo shell-for-$(id -un)' 2>&1 | grep -o -e 'shell-for-[a-z0-9]*' -e 'allows .ftp connections only' | head -1 | sed 's/^/command: /'
+      timeout 20 ssh $O -W 127.0.0.1:22 p8testuser@127.0.0.1 </dev/null 2>&1 | grep -o -e 'administratively prohibited' -e 'SSH-2\.0-' | head -1 | sed 's/^/tcp forwarding: /'
+      DISPLAY=:0 timeout 20 ssh -n -v -X $O p8testuser@127.0.0.1 true 2>&1 | grep -o -e 'X11 forwarding request failed' -e 'X11 forwarding request accepted' | head -1 | sed 's/^/x11 forwarding: /'
       ssh -n $O p8testuser@::1 'echo logged-in' >/dev/null 2>&1 && echo "from ::1: logged in" || echo "from ::1: refused"
     } > /run/p8test-jail/out.txt
   effect: |
@@ -130,8 +137,8 @@ checks:
   expect:
     rc: 0
     stdout: '\Aupload: done\nlisting: /upload\nuploaded: p8testuser 640 /srv/p8test-jail/upload/p8test\.txt\nput to the start
-      directory: done\nstart directory lists: p8test-rel\.txt p8test\.txt \nput to the start directory: p8testuser 640 /srv/p8test-jail/upload/p8test-rel\.txt\ncommand: allows sftp connections only\nfrom
-      ::1: refused\n\Z'
+      directory: done\nstart directory lists: p8test-rel\.txt p8test\.txt \nput to the start directory: p8testuser 640 /srv/p8test-jail/upload/p8test-rel\.txt\ncommand: allows sftp connections only\ntcp
+      forwarding: administratively prohibited\nx11 forwarding: X11 forwarding request failed\nfrom ::1: refused\n\Z'
 - id: open-the-jail-from-any-address-with-passwords-and-no-deny-block
   control: negative
   what: with an empty whitelist sshd applies the jail to the user from any address (here ::1 and 203.0.113.9, which the base
