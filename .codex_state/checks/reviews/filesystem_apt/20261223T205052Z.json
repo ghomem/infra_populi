@@ -1,0 +1,252 @@
+{
+ "class": "filesystem_apt",
+ "at": "20261223T205052Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-no-kernel-job-lists-no-kernel-package: get-relevant-updates-list:236-238 skips a package when --no-kernel is set and is_kernel_package (lines 10-13: name starts with 'linux' or is intel/amd64-microcode); the probe's fixture xccdf (tst:1 -> obj:1 via the ':tst:'->':obj:' rewrite, High severity, three dpkginfo names) makes the tool list all three without the flag and only p8test-tool with it, which is what those lines produce; the sh -x trace shows the job (template :103-110) appending --no-kernel",
+  "helper-scripts-installed: manifests/filesystem_apt.pp:120-128 install openscap-scanner when the release is 24.04 (current code: versioncmp >= 24.04, local change #29, same package on 24.04); the probe's dpkg-query expects 'openscap-scanner install ok installed' on the 24.04 node, alongside the root 0755 scripts whose static sources match the baseline sha256 sums",
+  "no-kernel-and-a-custom-surface-list: manifests/filesystem_apt.pp:59-61 take a custom apt_surface_list as the surface list; the expected SURFACE=\"vim less\" is the current code's rendering after local change #24 (join with spaces, recorded in rules/local_changes.md row 24; the baseline assigned the array and rendered its text), and NO_KERNEL=\"1\" follows manifest :139-144 and template :24 for relevant_updates_no_kernel true",
+  "purpose covered: Purpose (header: helper scripts for apt based system updates) is stated right and tested in effect on 24.04: the wrapper refuses a missing package (cowsay stays uninstalled) and upgrades a downgraded installed one; the surface script upgrades a downgraded surface package; the kernel script leaves the metapackage at its candidate; the dist script leaves nothing to upgrade beyond phasing/holds; the OVAL job at High leaves Medium-rated wget/libexpat1 out, at Medium lists them, and apt-update-relevant.sh installs the job's own list and a listed package; cron 0 0 * * * High is read from root's crontab; the desktop variant's link script acts on the desktop list only (rsyslog left behind); the nokernel variant shows --no-kernel in effect. Left out, honestly: the pre-24.04 libopenscap8 arm (no Ubuntu before 24.04 in the lab, ubuntu2204/1804 are planned and unbuilt; RHEL 9 is ruled out of scope for this Debian-only class and node_base declares it only outside its RedHat branch), the accepted-gap variants relevant_updates_method 0, a custom surface list and no_kernel in the custom run (production sets none: rendering/state checks only), and the Hiera keys prio_threshold/checkhour/checkmin (a variant cannot vary the lab Hiera). OS branches: 4 arms, 0 NOT COVERED (24.04 arms exercised by helper-scripts-installed; both else arms named by the open pre-24.04 row). Parameters: server_mode (desktop) and relevant_updates_no_kernel (nokernel) shown in effect; the three accepted-gap parameters are unset in production. My run: PHASE3 ALL_PASS, every negative control failed on the clean node, every check passed after apply in all five runs."
+ ],
+ "review_s": 1123.4,
+ "check_file_sha256": "d53b5feeedd8e151298ce55a0468dd7a54bc56fd64e39cdc2457875fbde32025",
+ "content_sha256": "d53b5feeedd8e151298ce55a0468dd7a54bc56fd64e39cdc2457875fbde32025",
+ "reviewer_result": "20261223T203209Z-reviewer",
+ "author_result": "20261223T181913Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "fe1c7482-4dbe-4f4f-ac10-211d71d83de1",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "fe1c7482-4dbe-4f4f-ac10-211d71d83de1",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/filesystem_apt.pp",
+   "lines": "120-122",
+   "arm": "if $major_release == '24.04'",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "inst2404",
+    "kubuntu",
+    "puppetserver",
+    "ubuntu",
+    "ubuntu2"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check helper-scripts-installed (base run on ubuntu)",
+    "exercised: check surface-list-and-daily-job (base run on ubuntu)",
+    "exercised: check the-high-job-leaves-medium-updates-out (base run on ubuntu)",
+    "exercised: check the-daily-job-lists-relevant-updates (base run on ubuntu)",
+    "exercised: check the-job-s-list-is-installed-by-the-relevant-updates-script (base run on ubuntu)",
+    "exercised: check the-relevant-updates-on-the-list-get-installed (base run on ubuntu)",
+    "exercised: check method-0-installs-no-relevant-updates-script (method0 run on ubuntu)",
+    "exercised: check no-kernel-and-a-custom-surface-list (custom run on ubuntu)",
+    "exercised: check the-no-kernel-job-lists-no-kernel-package (nokernel run on ubuntu)"
+   ]
+  },
+  {
+   "path": "manifests/filesystem_apt.pp",
+   "lines": "123-126",
+   "arm": "else",
+   "taken_on": [
+    "gnome2604",
+    "inst2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "rhel9",
+    "ubuntu1804",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "named by an open row",
+   "by": [
+    "open row: on Ubuntu before 24.04 the openscap package is libopenscap8 (the else arm of local change "
+   ]
+  },
+  {
+   "path": "manifests/filesystem_apt.pp",
+   "lines": "124-126",
+   "arm": "if versioncmp($major_release, '24.04') >= 0",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": [
+    "exercised: check helper-scripts-installed (base run on ubuntu)",
+    "exercised: check surface-list-and-daily-job (base run on ubuntu)",
+    "exercised: check the-high-job-leaves-medium-updates-out (base run on ubuntu)",
+    "exercised: check the-daily-job-lists-relevant-updates (base run on ubuntu)",
+    "exercised: check the-job-s-list-is-installed-by-the-relevant-updates-script (base run on ubuntu)",
+    "exercised: check the-relevant-updates-on-the-list-get-installed (base run on ubuntu)",
+    "exercised: check method-0-installs-no-relevant-updates-script (method0 run on ubuntu)",
+    "exercised: check no-kernel-and-a-custom-surface-list (custom run on ubuntu)",
+    "exercised: check the-no-kernel-job-lists-no-kernel-package (nokernel run on ubuntu)",
+    "open row: on Ubuntu before 24.04 the openscap package is libopenscap8 (the else arm of local change "
+   ]
+  },
+  {
+   "path": "manifests/filesystem_apt.pp",
+   "lines": "127-130",
+   "arm": "else",
+   "taken_on": [
+    "rhel9",
+    "ubuntu1804",
+    "ubuntu2204"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": [
+    "open row: on Ubuntu before 24.04 the openscap package is libopenscap8 (the else arm of local change "
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "server_mode",
+   "run": "desktop",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: the-desktop-surface-list-and-link",
+    "effect: the-desktop-surface-script-updates-the-desktop-list-only"
+   ]
+  },
+  {
+   "param": "relevant_updates_method",
+   "run": "method0",
+   "production": "0",
+   "status": "accepted gap",
+   "by": [
+    "rendering: method-0-installs-no-relevant-updates-script"
+   ]
+  },
+  {
+   "param": "relevant_updates_no_kernel",
+   "run": "custom",
+   "production": "0",
+   "status": "accepted gap",
+   "by": [
+    "rendering: no-kernel-and-a-custom-surface-list"
+   ]
+  },
+  {
+   "param": "apt_surface_list",
+   "run": "custom",
+   "production": "0",
+   "status": "accepted gap",
+   "by": [
+    "rendering: no-kernel-and-a-custom-surface-list"
+   ]
+  },
+  {
+   "param": "relevant_updates_no_kernel",
+   "run": "nokernel",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-no-kernel-job-lists-no-kernel-package"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/filesystem_apt.pp:120-122",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "helper-scripts-installed",
+    "observes": "on the 24.04 base run, openscap-scanner is 'install ok installed' (the 24.04 arm's package), and the OVAL job that needs it runs (the-daily-job-lists-relevant-updates)"
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_apt.pp:123-126",
+   "tool_status": "named by an open row",
+   "entry": {
+    "row": "on Ubuntu before 24.04 the openscap package is libopenscap8 (the else arm of local change 29; at the baseline the else arm of the 24.04 test)"
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_apt.pp:124-126",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "helper-scripts-installed",
+    "observes": "on 24.04 (versioncmp >= 0) the arm installs openscap-scanner: dpkg-query reports it installed after apply, absent on the clean node"
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_apt.pp:127-130",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "row": "on Ubuntu before 24.04 the openscap package is libopenscap8 (the else arm of local change 29; at the baseline the else arm of the 24.04 test)"
+   }
+  },
+  {
+   "item": "param desktop server_mode",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-desktop-surface-script-updates-the-desktop-list-only",
+    "observes": "with server_mode false the desktop link script upgrades a downgraded desktop-list package to its candidate and leaves rsyslog (server list only) behind"
+   }
+  },
+  {
+   "item": "param method0 relevant_updates_method",
+   "tool_status": "accepted gap",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param custom relevant_updates_no_kernel",
+   "tool_status": "accepted gap",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param custom apt_surface_list",
+   "tool_status": "accepted gap",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param nokernel relevant_updates_no_kernel",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-no-kernel-job-lists-no-kernel-package",
+    "observes": "the installed job, run under sh -x, passes --no-kernel to get-relevant-updates-list, and that tool drops linux-image-p8test and intel-microcode from a High issue's list with it, keeping p8test-tool"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
