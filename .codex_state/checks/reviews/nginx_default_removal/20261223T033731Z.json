@@ -1,0 +1,42 @@
+{
+ "class": "nginx_default_removal",
+ "at": "20261223T033731Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-nginx-package-enables-its-default-site: baseline lines 2-5 (comment 'removes the default config file from the package' + file /etc/nginx/sites-enabled/default) presuppose the package's default site; the action installs nginx and the effect shows sites-enabled/default present and the welcome page served on :80, i.e. the state the class acts on; it fails on the clean node (no nginx) as a negative control must",
+  "the-next-agent-run-removes-the-default-site: baseline lines 3-5 declare ensure => absent on /etc/nginx/sites-enabled/default; after the node agent run (rc 2, 1 changed in my run) the effect sees nginx still installed, the file absent and nginx -T including no 'configuration file /etc/nginx/sites-enabled/default' section, exactly what ensure => absent produces; it fails on the clean node (no nginx-installed line)",
+  "purpose covered: Purpose (remove the package-enabled default site from nginx's configuration) matches the baseline's own comment and its single file resource with ensure => absent; the class has no parameters, templates or OS branches (spot: none). The set produces the real precondition (apt installs nginx, default site enabled and serving the welcome page), runs the node's agent and shows the site removed from disk and from nginx's parsed configuration (nginx -T) while nginx stays installed. Not tested: a running nginx dropping the site, which the class does not cause (it notifies nothing, as the purpose states), so it is not part of the class's behaviour. My reviewer run 20261223T033512Z: clean phase both negatives failed, applied phase ALL_PASS."
+ ],
+ "review_s": 139.6,
+ "check_file_sha256": "9416ec3124c60ec7a4f68aa6ae29f504531e0666182a31e7b70ddca9e28cccf0",
+ "content_sha256": "9416ec3124c60ec7a4f68aa6ae29f504531e0666182a31e7b70ddca9e28cccf0",
+ "reviewer_result": "20261223T033512Z-reviewer",
+ "author_result": "20261128T070509Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "69171314-341c-4892-84c1-b6e7c2afaa6d",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "69171314-341c-4892-84c1-b6e7c2afaa6d",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

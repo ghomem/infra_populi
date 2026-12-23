@@ -1,0 +1,71 @@
+{
+ "class": "hashman_web",
+ "at": "20261222T235642Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-password-strength-api-answers-through-nginx: httpserver.py.erb:230-239 returns TECH_OK ('OK') when checkstr_pwd and checkpw accept the password, else TECH_ERR ('NOK'); the probe POSTs the strong p8T#qv7!Kw2 to /checkpwd through nginx from the peer and expects exactly OK, and the mismatch (abcdef, weak) must not answer OK, so the verdict comes from the strength check",
+  "the-user-changes-the-password-in-a-browser: httpserver.py.erb:52 STR_OK_PWD_CHANGED, rendered after STR_OK 'Success: ' (lines 35, 147) when /changepw's pp_auth setpw succeeds after a /login extauth that redirects to /next (lines 161-182); the headless browser on the peer logs in through nginx with the initial password, lands on next, sets p8T#qv7!Kw2 and must read 'Success: you can now close this window and proceed to your application.' - what the baseline produces",
+  "admin-adds-the-user-and-assigns-its-role: interface.py.erb:343 str_base '  puppet_infrastructure::user        { ' is the role line printinfo prints (namespace infra_populi:: in this repo); the action adds p8hashuser SILENT, unlocks it, writes the printed line as node p8test-hashman-client, and the effect reads the expired $!6$ hash, the 7 other database variables and that role line with myname/myhash/mykey from the database variables - what the lines declare",
+  "purpose covered: Purpose (portal on the master: users log in through nginx over HTTPS and change their own password, which Hashman writes to the user database the master's catalogs give every node; backend local only) matches the baseline manifest (gunicorn unit, Flask code tree, nginx_frontend to 127.0.0.1:8080) and the local change #2 (127.0.0.1 bind). The checks test it end to end in my run (20261222T234742Z-reviewer, ALL_PASS, base and letsencrypt variant): unit enabled/active on 127.0.0.1:8080 only, 8080 refused from the peer while the page loads through nginx over TLS, an old 0.0.0.0 unit rebound by the next agent run, logos copied from the Hiera sources, CLI useradd/unlock/printinfo, a real browser login and password change on the peer, the new $6$ hash verifying and the initial not, the peer's agent run against the master giving a PAM-accepted user with the new password and refusing the initial, /checkpwd OK/NOK, /sign and /verify with openssl confirming the signature, help-request and password mail leaving through a relay and landing in the peer's mailbox, and the letsencrypt parameter's pem pair served. OS branches: none. Parameter letsencrypt_certificate (production 1): effect shown by letsencrypt-portal-served-with-the-pem-pair (TLS chain served and verified, not only the directive). Uncovered rows are honest: the bundled-logo arms (hashman_web.pp:107-115,128-136) need hashman::companylogo(mail) unset, but the lab Hiera sets both and a variant varies node/params only; server-side session expiry is the Hiera key hashman::active_session_expiration (default False, kept by the lab), not variable per run; both lifted by the stated capability."
+ ],
+ "review_s": 540.1,
+ "check_file_sha256": "c7089dc9e83a3e50c4bc70436537da945162ad868c4ccc6d9c81ee941daa5af7",
+ "content_sha256": "c7089dc9e83a3e50c4bc70436537da945162ad868c4ccc6d9c81ee941daa5af7",
+ "reviewer_result": "20261222T234742Z-reviewer",
+ "author_result": "20261222T232217Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver",
+   "dest": "p8lab-puppetserver",
+   "boot_id": "3dc6f587-8625-4921-b42f-a2676b6ac5a4",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "3dc6f587-8625-4921-b42f-a2676b6ac5a4",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "d59a8c6a-74ad-472b-ab95-f390de678e7e",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "d59a8c6a-74ad-472b-ab95-f390de678e7e",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "letsencrypt_certificate",
+   "run": "letsencrypt",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: letsencrypt-portal-served-with-the-pem-pair"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param letsencrypt letsencrypt_certificate",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "letsencrypt-portal-served-with-the-pem-pair",
+    "observes": "in the letsencrypt run nginx's TLS handshake on 443 serves a two-certificate chain that verifies leaf against its second certificate, from the <prefix>.nginx.bundle.pem / <prefix>-key.pem directives (nginx_frontend.pp:140-142's letsencrypt arm) with the .crt/.key pair absent, and the portal title comes through it"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

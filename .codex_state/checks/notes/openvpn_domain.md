@@ -32,3 +32,12 @@
 # back). The probe now lists the DC's computer accounts and the expectation names the node's own machine account,
 # {{NODE_NAME}} followed by $, case-insensitively (samba-tool lists it in upper case). A first form put {{NODE_NAME}}
 # in the probe, which the validator refuses (a probe naming a lab host); it was committed with validate's INVALID.
+
+## 2026-12-23: full pass, correction round 1 (review FAIL on 24.04, 20261223T052634Z, purpose)
+The WINS check called `getent -s wins`, which loads libnss_wins directly and ignores /etc/nsswitch.conf. It would have
+passed even with the class's hosts line lacking wins. The check now:
+- resolves the DC's bare NetBIOS name through the configured chain (`getent hosts`), with the resolver's search list
+  replaced by an .invalid domain (LOCALDOMAIN);
+- shows that neither files nor dns alone knows the bare name, so the answer can come only from the wins source the
+  hosts line lists.
+The mismatch (p8nohost) must not resolve. The class has no production node (fleet_class_usage: 0): cap 2 rounds.

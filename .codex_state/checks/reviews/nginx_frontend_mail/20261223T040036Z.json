@@ -1,0 +1,149 @@
+{
+ "class": "nginx_frontend_mail",
+ "at": "20261223T040036Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "smtp-25-delivers-through-the-proxy: lines 150-160 make the 4244 auth server answer Auth-Status OK with Auth-Port 9925, the smtp_auth_stream (116-124) that carries the session to mail_backend:25; with smtp_auth none (83-94) an unauthenticated message sent to the node's 25 must reach the backend and be queued (250 2.0.0 Ok: queued), which the probe's effect shows",
+  "imaps-993-wrong-password-is-refused-by-the-backend: lines 54-65 declare the IMAPS mailhost with imap_auth 'login plain' and auth_http on 4242, whose server (126-136) answers OK for any login, so a wrong password can only be refused by the backend's IMAP server reached through the stream; the probe expects REFUSED, the discrimination control of the IMAPS login check, and the peer check sees dovecot's auth failed from the node's address",
+  "smtps-465-wrong-password-is-refused-by-the-backend: lines 67-81 declare the SMTPS mailhost with smtp_auth 'login plain' and proxy_smtp_auth on, so nginx passes the client's login on to the backend (auth_http 4243 accepts all); a wrong password must be refused by the backend's SASL, which the probe expects (SMTPAuthenticationError or disconnect) and the peer check confirms with postfix's 'SASL authentication failed' from the node",
+  "purpose covered: Purpose matches the header (lines 1-11) and code: three mailhosts (993 imap ssl, 465 smtp ssl with proxy_smtp_auth on, 25 smtp none), three always-OK auth_http servers on 4242-4244 pointing at local streams 9993/9465/9925 that proxy to mail_backend (ssl on/on/off, verify off by default), and nginx_frontend_domain proxying HTTPS to the backend web interface, with ssl_nginx_domain's certificate. The checks test the class doing its job end to end against a real backend peer: nginx -t and running, ports 993/465/25 and streams listening, auth servers' headers, stream access_log off, the 25 greeting with the helo name, the frontend certificate on 443/465/993 (with a mismatch control), mail delivered through 25, SMTPS login relayed and queued, IMAPS login seeing the port-25 message, wrong passwords refused by the backend on 465 and 993, HTTPS 443 returning the backend's page, and the backend's logs showing the sessions from the node. My run: clean phase all negatives failed, applied phase all 15 passed (ALL_PASS, 20261223T035612Z). No OS branches in the manifest; RedHat is ruled out of scope (HQ 2026-12-04 ruling 4). The uncovered row (other ports, non-letsencrypt certificate, another smtp_helo, proxy_ssl_verify true) is an accepted_gap of parameter variants no production node sets; nothing the lab tests hides behind it. All four parameters the fixture sets are shown in effect."
+ ],
+ "review_s": 264.9,
+ "check_file_sha256": "68c1b71ee438312efcc3ca87038fb7ec86387784443794cc359086c762a4e363",
+ "content_sha256": "68c1b71ee438312efcc3ca87038fb7ec86387784443794cc359086c762a4e363",
+ "reviewer_result": "20261223T035612Z-reviewer",
+ "author_result": "20261212T020530Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "0a896048-cd19-48d6-8275-67cbc2f8fe8a",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "0a896048-cd19-48d6-8275-67cbc2f8fe8a",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "220c090e-f7a0-4a0f-bf37-3765be494af0",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "220c090e-f7a0-4a0f-bf37-3765be494af0",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "domain",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: nginx-config-valid-and-running",
+    "effect: mail-ports-listen",
+    "effect: auth-servers-point-each-protocol-at-its-stream",
+    "effect: streams-listen-and-stream-access-log-off",
+    "effect: smtp-25-greets-with-the-helo-name",
+    "effect: smtps-and-imaps-serve-the-frontend-certificate",
+    "effect: the-peer-serves-the-mail-backend",
+    "effect: smtp-25-delivers-through-the-proxy",
+    "effect: smtps-465-relays-the-client-login-to-the-backend",
+    "effect: imaps-993-logs-in-at-the-backend-and-sees-the-mail",
+    "effect: smtps-465-wrong-password-is-refused-by-the-backend",
+    "effect: imaps-993-wrong-password-is-refused-by-the-backend",
+    "effect: https-443-proxies-to-the-backend-web-interface",
+    "effect: the-backend-received-the-sessions-from-the-proxy"
+   ]
+  },
+  {
+   "param": "mail_backend",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: nginx-config-valid-and-running",
+    "effect: mail-ports-listen",
+    "effect: auth-servers-point-each-protocol-at-its-stream",
+    "effect: streams-listen-and-stream-access-log-off",
+    "rendering: streams-leave-the-backend-certificate-unverified",
+    "effect: smtps-and-imaps-serve-the-frontend-certificate",
+    "effect: the-peer-serves-the-mail-backend",
+    "effect: smtp-25-delivers-through-the-proxy",
+    "effect: smtps-465-relays-the-client-login-to-the-backend",
+    "effect: imaps-993-logs-in-at-the-backend-and-sees-the-mail",
+    "effect: smtps-465-wrong-password-is-refused-by-the-backend",
+    "effect: imaps-993-wrong-password-is-refused-by-the-backend",
+    "effect: https-443-proxies-to-the-backend-web-interface",
+    "effect: the-backend-received-the-sessions-from-the-proxy"
+   ]
+  },
+  {
+   "param": "frontend_sslprefix",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: smtps-and-imaps-serve-the-frontend-certificate",
+    "effect: https-443-proxies-to-the-backend-web-interface"
+   ]
+  },
+  {
+   "param": "letsencrypt_certificate",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: smtps-and-imaps-serve-the-frontend-certificate"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base domain",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "smtp-25-greets-with-the-helo-name",
+    "observes": "the SMTP proxy on 25 greets with '220 p8test.example.com ESMTP ready': the domain, through smtp_helo's default, is the mailhost's server_name nginx greets with"
+   }
+  },
+  {
+   "item": "param base mail_backend",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-backend-received-the-sessions-from-the-proxy",
+    "observes": "on the peer at the fixture's backend address, both messages sent through the node's 25 and 465 land in p8testuser's mailbox and postfix/dovecot log the SASL login and failed logins from the node's address: the streams proxy to mail_backend"
+   }
+  },
+  {
+   "item": "param base frontend_sslprefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "smtps-and-imaps-serve-the-frontend-certificate",
+    "observes": "443, 465 and 993 present a certificate whose SHA-256 fingerprint equals /etc/ssl/certs/p8test.nginx.bundle.pem, the file named by the prefix p8test"
+   }
+  },
+  {
+   "item": "param base letsencrypt_certificate",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "smtps-and-imaps-serve-the-frontend-certificate",
+    "observes": "with letsencrypt_certificate true the mailhosts on 465 and 993 serve the .nginx.bundle.pem bundle (the true arm's path, lines 31-33): the handshake fingerprint equals that file's"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

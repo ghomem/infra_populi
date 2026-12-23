@@ -1,0 +1,115 @@
+{
+ "class": "mount_shares_desktop",
+ "at": "20261223T014955Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "scripts-render-the-share-and-options @ templates/shares/shares.sh.erb:12: EXPLORER=\"<%= @explorer %>\" with the class default explorer='True' (pp:5, fixture does not set it) renders EXPLORER=\"True\"; the probe greps exactly that line",
+  "scripts-render-the-share-and-options @ templates/shares/shares.sh.erb:153-157: the fixture's one share (p8share, cifs_version 3.0) renders SHARENAME=p8share, CIFSVERSION=\"3.0\" and the literal mountshare line; the probe greps each with -x",
+  "scripts-render-the-share-and-options @ templates/shares/unmount-shares.sh.erb:10-12: the shares loop renders '$SUDO umount $MDIR/p8share' for the fixture's share; the probe greps that exact line in the unmount script",
+  "run note: my first reviewer run 20261223T014115Z (same check file sha 1f8546d9) failed the-server-serves-the-test-share because its peer action (apt-get install samba on ubuntu2) timed out at 120 s (rc 124, smbd inactive), and the-mount-script-mounts-the-share then failed for want of a server (rc 1, no cifs mount); an environment timeout of a setup action, not the class; the unchanged set passed on 14 Dec, and my rerun 20261223T014655Z is ALL_PASS in both phases",
+  "purpose covered: Purpose (header: share mount configuration for a desktop user; the define writes two root:root 0755 scripts to /home/<user>/Desktop from shares.sh.erb and unmount-shares.sh.erb) is stated correctly. Tested in effect: the scripts' placement/ownership/mode; the rendered share/options; with a real Samba peer serving p8share, the mount script run as p8testuser asks for the password via kdialog (stand-in records the call, exact MSGPASSWORD text), mounts cifs under /tmp/p8testuser/mnt-manual (0700, user-owned), the user reads the server's file and nobody is refused, dolphin (explorer default True) is started on MDIR, no error box; a wrong password mounts nothing, shows the exact MSGERROR box, prints 'Problem mounting', exits 1; the unmount script unmounts the share and shows 'Shares unmounted'. Left out honestly: the already-mounted path (HQ 2026-12-13 ruling 5 accepted gap, class unused in production), domain and default CIFS 1.0 share variants, symlinks/cache/delay variants (accepted_gap, production sets none: fleet-usage). No OS branches in manifest or templates. Parameters: username shown by the Desktop path of the scripts the checks run, shares by the real mount, symlinks set to 'False' (its default) and set by no production node statement."
+ ],
+ "review_s": 180.1,
+ "check_file_sha256": "1f8546d9a46cddb798dc675db0ef09bbe04bc5176305c3387ed1e523d46c0168",
+ "content_sha256": "1f8546d9a46cddb798dc675db0ef09bbe04bc5176305c3387ed1e523d46c0168",
+ "reviewer_result": "20261223T014655Z-reviewer",
+ "author_result": "20261214T001934Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "gnome",
+   "dest": "p8lab-gnome",
+   "boot_id": "0465bf0a-81bf-4aad-91a3-678bf34d8701",
+   "snapshot": "P8LAB_GNOME_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "0465bf0a-81bf-4aad-91a3-678bf34d8701",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "7ff2ef58-abe3-4fda-9079-93535f64f254",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "7ff2ef58-abe3-4fda-9079-93535f64f254",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "username",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: scripts-on-the-desktop-root-owned-executable",
+    "rendering: scripts-render-the-share-and-options"
+   ]
+  },
+  {
+   "param": "shares",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: scripts-on-the-desktop-root-owned-executable",
+    "rendering: scripts-render-the-share-and-options",
+    "effect: the-server-serves-the-test-share",
+    "effect: a-wrong-password-does-not-mount",
+    "effect: the-mount-script-mounts-the-share",
+    "effect: the-unmount-script-unmounts-it"
+   ]
+  },
+  {
+   "param": "symlinks",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: scripts-on-the-desktop-root-owned-executable",
+    "rendering: scripts-render-the-share-and-options",
+    "effect: the-server-serves-the-test-share",
+    "effect: a-wrong-password-does-not-mount",
+    "effect: the-mount-script-mounts-the-share"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base username",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "scripts-on-the-desktop-root-owned-executable",
+    "observes": "the two scripts exist at /home/p8testuser/Desktop (the username's Desktop, pp:7-8), root:root 0755; the mount checks then run them from that path as p8testuser"
+   }
+  },
+  {
+   "item": "param base shares",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-mount-script-mounts-the-share",
+    "observes": "the fixture's share //192.168.56.24/p8share is mounted as cifs at /tmp/p8testuser/mnt-manual/p8share and its server file is read through it, after running the rendered script"
+   }
+  },
+  {
+   "item": "param base symlinks",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

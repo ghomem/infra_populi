@@ -1,0 +1,81 @@
+{
+ "class": "nginx_static",
+ "at": "20261223T041948Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "other-hosts-get-404 (nginx_static_domain.pp:207-212): with redirect_default false (class default) default_str is '404', so a non-domain Host must get 404; the probe asks for an existing www_root file with Host p8test-other.example.com and expects exactly 404, and the mismatch (the domain's own Host, served 200) fails as required",
+  "package-default-site-removed (nginx_default_removal.pp:3-4): file /etc/nginx/sites-enabled/default ensure absent; the probe tests that path is absent; the invariant holds on the clean node because nginx is not installed there, and after apply it shows the package's default site removed",
+  "other-hosts-get-404 (nginx_static_domain.pp:236-245): the static_default server listens on http_port with listen_options default_server and server_name \"\" and returns default_str; the probe hits port 80 with an unknown Host, which only the default server catches, and expects its 404",
+  "purpose covered: Purpose (plain-HTTP static serving with the class defaults, default server 404, no listing, package default site removed) matches the baseline manifest: nginx_static wraps nginx_static_domain with ssl false and server_default_create true; the header's certificate bundling happens only with manage_ssl, a non-default listed in the uncovered row. The checks test the class doing its job: nginx -t accepts the config, the domain's Host is served the www_root file byte for byte (mismatch host refused), any other Host gets 404 from the default server, a directory without an index answers 403 (mutating check: declared creation of /var/www/html/p8test-dir, effect read over HTTP), and sites-enabled/default is absent. No OS branches in the class's manifest (the define's RedHat/default case only picks SSL dirs, used only with ssl). Parameters domain and www_root are shown in effect by http-serves-www-root-for-the-domain. Left out honestly: the TLS, redirect, listing-on, whitelist, servers_create/server_default_create off, adhoc and port variants, an accepted_gap row backed by the fleet-usage count (0 production statements) and covered for the same define by nginx_static_domain's set. Reviewer run 20261223T041717Z: clean phase valid, ALL_PASS after apply, no findings."
+ ],
+ "review_s": 151.6,
+ "check_file_sha256": "b28ff3a7ad2bba76d8ee3bc8d45c95d032fd42c73b619e81a675684e7ac5dad7",
+ "content_sha256": "b28ff3a7ad2bba76d8ee3bc8d45c95d032fd42c73b619e81a675684e7ac5dad7",
+ "reviewer_result": "20261223T041717Z-reviewer",
+ "author_result": "20261128T185448Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "93392ec6-4420-4665-aa58-d73e0f8ff6b0",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "93392ec6-4420-4665-aa58-d73e0f8ff6b0",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "domain",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: nginx-config-valid",
+    "effect: http-serves-www-root-for-the-domain"
+   ]
+  },
+  {
+   "param": "www_root",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: nginx-config-valid",
+    "effect: http-serves-www-root-for-the-domain"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base domain",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "http-serves-www-root-for-the-domain",
+    "observes": "a request with Host p8test.example.com (the fixture's domain) gets the web root's file byte for byte from the domain's own server, while the mismatch Host p8test-other.example.com does not"
+   }
+  },
+  {
+   "item": "param base www_root",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "http-serves-www-root-for-the-domain",
+    "observes": "the bytes served over HTTP for the domain equal the sha256 of the file read from /var/www/html, the fixture's www_root"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

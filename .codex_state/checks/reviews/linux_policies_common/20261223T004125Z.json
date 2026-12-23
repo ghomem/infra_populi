@@ -1,0 +1,43 @@
+{
+ "class": "linux_policies_common",
+ "at": "20261223T004125Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "policies-tree-deployed (manifests/linux_policies_common.pp:22-23): recurse => true with source puppet:///modules/.../linux-policies/ copies the module tree (COMMON/common, TMP/.placeholder, USER/.placeholder at cf477c6) to ${localdir}/linux-policies; the probe checks COMMON/common's sha256 and that both placeholders exist under /opt/infra-populi/linux-policies",
+  "policies-tree-deployed (files/linux-policies/COMMON/common, whole file): the expected digest 96142acf... is the baseline file's sha256, so the probe tests a byte-for-byte copy of exactly that file",
+  "runner-executes-the-users-policy (templates/linux-policies/execute_linux_policies_user.sh.erb:8-14): the script resolves USER/$(whoami).sh, and if it is executable logs 'Executing <script>' under tag linuxint-policies-<arg> and runs it; the action installs an executable USER/root.sh and runs the runner as root with arg p8test; the effect reads the runner's 0755 root mode (manifest 33-37), the file the policy script itself wrote (not the action's output) and exactly one 'Executing .../USER/root.sh' line under tag linuxint-policies-p8test; mutates declares root.sh, the /var/tmp file and the syslog line",
+  "purpose covered: Purpose (header lines 1-8, manifest 13-38, both templates): deploy the linux-policies tree, the runner and an XDG autostart entry. Checked: the tree copied byte for byte (policies-tree-deployed), the autostart entry root 0644 with Exec=<localdir>/linux-policies/COMMON/execute_linux_policies_user.sh autostart (autostart-entry-runs-the-runner), the runner actually executing the caller's USER/<user>.sh and logging it (runner-executes-the-users-policy) and its not-found branch for a user without a script, run as nobody (the-runner-reports-a-missing-script): both arms of the template's only conditional. Left out, honestly as uncovered: the entry actually firing at a desktop log-in; the class's node kind is ubuntu (server, no desktop session), and linux_policies_user's set on kubuntu (which composes this class) exercises it in autostart-runs-the-policies-at-login, which I read. No OS branches and no run parameters (the coverage template is empty). My reviewer run: clean phase all 4 negative controls failed, applied phase ALL_PASS (20261223T003912Z)."
+ ],
+ "review_s": 133.4,
+ "check_file_sha256": "bd2f4929578a9715e951111b8180809cdd3d47e112cc7b355b74e196d7e5cce6",
+ "content_sha256": "bd2f4929578a9715e951111b8180809cdd3d47e112cc7b355b74e196d7e5cce6",
+ "reviewer_result": "20261223T003912Z-reviewer",
+ "author_result": "20261128T062819Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "1a175737-f5a4-4c6f-8d5d-a4dc938290e8",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "1a175737-f5a4-4c6f-8d5d-a4dc938290e8",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

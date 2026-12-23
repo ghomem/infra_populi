@@ -1,0 +1,243 @@
+{
+ "class": "openvpn_domain",
+ "at": "20261223T052634Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-dc-name-resolves-through-wins: files/openvpn/nsswitch.conf:13-14 names wins as the last hosts source and smb.conf.erb:8 the WINS server; the probe resolves the smb.conf WINS server's NetBIOS name with getent -s wins and compares it to its DNS address, with p8nohost as mismatch: it tests the wins source and smb.conf's wins server the lines declare, but -s wins bypasses the hosts line itself (see purpose evidence)",
+  "pam-winbind-requires-the-group-and-openvpn-pam-installed: openvpn_domain.pp:14-15 map groups [p8testgroup] with P8TEST and + into the comma list, rendered by pam_winbind.conf.erb:30 as require_membership_of = P8TEST+p8testgroup, which grep -x matches; e664b2eb... is the sha256 of files/openvpn/openvpn_pam (verified), the source of /etc/pam.d/openvpn",
+  "pam-logins-through-winbind: openvpn_domain.pp:31-38 install pam_winbind.conf with require_membership_of; openvpn_server.pp:169 pam => true (the plugin's login service); the action runs pamtester login auth+acct_mgmt: member accepted, wrong password and the non-member refused while wbinfo -a shows the DC accepts the non-member's password (so the refusal is the membership rule), bare names work per smb.conf.erb:19; mutates declares pamtester, the logins and /run/p8test-pam, the effect is the recorded file",
+  "purpose gap: Tested on the 24.04 base run (reviewer run 20261223T052013Z ALL_PASS, every negative failed clean, all three mismatches failed applied): smb.conf as a domain member, the join (net rpc testjoin) and the DC holding the machine account, domain users/groups resolving through winbind, require_membership_of enforced through real PAM logins (member in, wrong password and non-member out, prefixed and bare), Kerberos default realm with kinit against the DC. Arm 16 (ntpsec-ntpdate, 26.04 only) is not run on this platform; arm 17 (ntpdate) is applied on the base run. All 7 params shown in effect. GAP: the outcome 'host names also resolve through NetBIOS/WINS (nsswitch's hosts line ends in wins ...)' is mapped to the-dc-name-resolves-through-wins, but that probe calls getent -s wins, which loads the wins NSS module directly and ignores /etc/nsswitch.conf; libnss_wins comes with the libnss-winbind package, so the check would pass with the class's hosts line lacking wins, and no other probe reads or exercises the hosts line (nsswitch.conf is cited only by sha256). The lab can exercise it: resolve the DC's NetBIOS name through the configured chain (getent hosts) with a getent -s dns/files cross-check showing only wins answers. Not purpose-relevant but uncovered and not stated: cifs-utils, idmap rid ranges, template homedir/shell; I judge these outside the VPN-login purpose."
+ ],
+ "review_s": 381.8,
+ "check_file_sha256": "55edf940d15c51f0c5a97bdecfe6362b0a59bd75772fcb5ca719e48183672e4d",
+ "content_sha256": "55edf940d15c51f0c5a97bdecfe6362b0a59bd75772fcb5ca719e48183672e4d",
+ "reviewer_result": "20261223T052013Z-reviewer",
+ "author_result": "20261214T101454Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "fce28abc-0f0a-4c7b-9cac-6ad2cd9b618a",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "fce28abc-0f0a-4c7b-9cac-6ad2cd9b618a",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "dc",
+   "dest": "p8lab-dc",
+   "boot_id": "9cc1d0ea-ed44-4746-9acd-4ce5f41bafcb",
+   "snapshot": "P8LAB_DC_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "9cc1d0ea-ed44-4746-9acd-4ce5f41bafcb",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/openvpn_domain.pp",
+   "lines": "16-16",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? true",
+   "taken_on": [
+    "gnome2604",
+    "inst2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "not run on this platform (taken only on gnome2604, inst2604, kubuntu2604, puppetserver2604, ubuntu2604, ubuntu2604s, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "by": []
+  },
+  {
+   "path": "manifests/openvpn_domain.pp",
+   "lines": "17-17",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "inst2404",
+    "kubuntu",
+    "puppetserver",
+    "rhel9",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "join_user",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: smb-conf-joins-as-a-domain-member",
+    "effect: the-node-is-joined-to-the-domain",
+    "state: domain-users-and-groups-resolve-through-winbind",
+    "effect: the-dc-holds-the-node-machine-account"
+   ]
+  },
+  {
+   "param": "join_password",
+   "run": "base",
+   "production": "0",
+   "status": "whole-file citation only",
+   "by": []
+  },
+  {
+   "param": "domain_hostname",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: smb-conf-joins-as-a-domain-member",
+    "effect: kerberos-realms-against-the-dc",
+    "effect: the-dc-name-resolves-through-wins"
+   ]
+  },
+  {
+   "param": "domain_netbios_name",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: smb-conf-joins-as-a-domain-member",
+    "effect: the-node-is-joined-to-the-domain",
+    "state: domain-users-and-groups-resolve-through-winbind",
+    "rendering: pam-winbind-requires-the-group-and-openvpn-pam-installed",
+    "effect: the-dc-holds-the-node-machine-account",
+    "effect: domain-users-for-the-login-checks",
+    "effect: pam-logins-through-winbind",
+    "effect: kerberos-realms-against-the-dc",
+    "effect: the-dc-name-resolves-through-wins"
+   ]
+  },
+  {
+   "param": "domain_tld",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: smb-conf-joins-as-a-domain-member",
+    "effect: the-node-is-joined-to-the-domain",
+    "state: domain-users-and-groups-resolve-through-winbind",
+    "effect: the-dc-holds-the-node-machine-account",
+    "effect: kerberos-realms-against-the-dc",
+    "effect: the-dc-name-resolves-through-wins"
+   ]
+  },
+  {
+   "param": "winbind_separator",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: pam-winbind-requires-the-group-and-openvpn-pam-installed",
+    "effect: domain-users-for-the-login-checks",
+    "effect: pam-logins-through-winbind"
+   ]
+  },
+  {
+   "param": "groups",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: pam-winbind-requires-the-group-and-openvpn-pam-installed",
+    "effect: domain-users-for-the-login-checks",
+    "effect: pam-logins-through-winbind"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/openvpn_domain.pp:16-16",
+   "tool_status": "not run on this platform (taken only on gnome2604, inst2604, kubuntu2604, puppetserver2604, ubuntu2604, ubuntu2604s, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/openvpn_domain.pp:17-17",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "the-node-is-joined-to-the-domain",
+    "observes": "on the ubuntu (24.04) base run the default arm puts ntpdate in $dependencies, which every file and the join exec require; the join passing (net rpc testjoin OK) shows the package list including ntpdate applied"
+   }
+  },
+  {
+   "item": "param base join_user",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-node-is-joined-to-the-domain",
+    "observes": "join-domain.sh's net join -Up8testuser%... succeeded: net rpc testjoin reports Join to 'P8TEST' is OK"
+   }
+  },
+  {
+   "item": "param base join_password",
+   "tool_status": "whole-file citation only",
+   "entry": {
+    "check": "the-node-is-joined-to-the-domain",
+    "observes": "the join script authenticates with join_user%join_password; the join only succeeds with the right password, and testjoin reports it OK"
+   }
+  },
+  {
+   "item": "param base domain_hostname",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-dc-name-resolves-through-wins",
+    "observes": "reads the wins server smb.conf renders from domain_hostname (p8lab-dc.P8TEST.example) and resolves its NetBIOS name through wins to the DC's DNS address"
+   }
+  },
+  {
+   "item": "param base domain_netbios_name",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-node-is-joined-to-the-domain",
+    "observes": "the workgroup rendered from domain_netbios_name is the domain joined: Join to 'P8TEST' is OK, while the mismatch workgroup P8NOPE fails"
+   }
+  },
+  {
+   "item": "param base domain_tld",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "kerberos-realms-against-the-dc",
+    "observes": "the default realm built from domain_tld 'example' (upper-cased, local change #17) is P8TEST.EXAMPLE and kinit without a realm gets a ticket for p8testvpnin@P8TEST.EXAMPLE from the DC"
+   }
+  },
+  {
+   "item": "param base winbind_separator",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "pam-logins-through-winbind",
+    "observes": "logins as P8TEST+p8testvpnin (the + separator) are accepted, and require_membership_of P8TEST+p8testgroup is enforced: the outsider P8TEST+p8testvpnout is refused though the DC accepts its password"
+   }
+  },
+  {
+   "item": "param base groups",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "pam-logins-through-winbind",
+    "observes": "the member of p8testgroup logs in through login PAM, the domain user outside it is refused with its right password (wbinfo -a succeeds at the DC), prefixed and bare"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

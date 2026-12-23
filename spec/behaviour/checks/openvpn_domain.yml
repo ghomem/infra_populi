@@ -40,8 +40,8 @@ outcomes:
   checks:
   - kerberos-realms-against-the-dc
 - outcome: 'host names also resolve through NetBIOS/WINS (nsswitch''s hosts line ends in wins; smb.conf names the DC as the
-    WINS server): the DC''s NetBIOS name resolves through the wins source to the address DNS gives its FQDN, and an unknown
-    name does not'
+    WINS server): the DC''s bare NetBIOS name, which files and dns do not know, resolves through the node''s hosts chain
+    to the address DNS gives its FQDN, and an unknown name does not'
   from: files/openvpn/nsswitch.conf:13-14; templates/openvpn/smb.conf.erb:8
   checks:
   - the-dc-name-resolves-through-wins
@@ -223,9 +223,11 @@ checks:
     stdout: '\Adefault_realm = P8TEST\.EXAMPLE\ndefault realm rc=0\nDefault principal: p8testvpnin@P8TEST\.EXAMPLE\ndc realm
       rc=0\n\Z'
 - id: the-dc-name-resolves-through-wins
-  what: through nsswitch's wins source (libnss_wins, smb.conf's WINS server and broadcast) the NetBIOS name of the WINS server
-    smb.conf names (the DC, {{NODE:dc}}) resolves, to the same address DNS gives its FQDN (read from smb.conf, so the probe
-    reaches the DC only through what the class configures)
+  what: through the node's own hosts line (nsswitch.conf, ending in wins; smb.conf's WINS server) the bare NetBIOS name of
+    the WINS server smb.conf names (the DC, {{NODE:dc}}) resolves to the address DNS gives its FQDN, while files and dns
+    alone do not know the bare name (the resolver's search list replaced by an .invalid domain), so the answer comes from
+    the wins source the hosts line lists (correction round 1 of the full pass, 2026-12-23; before it the probe called
+    getent -s wins, which bypasses nsswitch.conf)
   control: negative
   derived_from:
   - path: files/openvpn/nsswitch.conf
@@ -235,20 +237,24 @@ checks:
     lines: '8'
     text: wins server = <%= @domain_hostname %>.<%= @domain_netbios_name %>.<%= @domain_tld %>
   probe: |
-    fqdn=$(sed -n 's/^[[:space:]]*wins server = //p' /etc/samba/smb.conf)
-    w=$(timeout 60 getent -s wins hosts "${fqdn%%.*}" | awk '{print $1}')
+    fqdn=$(sed -n 's/^[[:space:]]*wins server = //p' /etc/samba/smb.conf); n=${fqdn%%.*}
+    export LOCALDOMAIN=p8test-nosearch.invalid
+    [ -n "$n" ] && [ -z "$(getent -s files hosts "$n")" ] && [ -z "$(timeout 20 getent -s dns hosts "$n")" ] && echo "files and dns do not know the bare name"
+    c=$(timeout 60 getent hosts "$n" | awk '{print $1}')
     d=$(getent -s dns hosts "$fqdn" | awk '{print $1}')
-    [ -n "$fqdn" ] && [ -n "$w" ] && [ "$w" = "$d" ] && echo "the WINS server's name resolves through wins to its DNS address"
+    [ -n "$c" ] && [ "$c" = "$d" ] && echo "the configured hosts chain resolves the WINS server's name to its DNS address"
   mismatch:
-    varies: the name (p8nohost, which no machine holds), so WINS must not resolve it
+    varies: the name (p8nohost, which no machine holds), so the configured chain must not resolve it
     probe: |
-      fqdn=$(sed -n 's/^[[:space:]]*wins server = //p' /etc/samba/smb.conf)
-      w=$(timeout 60 getent -s wins hosts p8nohost | awk '{print $1}')
+      fqdn=$(sed -n 's/^[[:space:]]*wins server = //p' /etc/samba/smb.conf); n=p8nohost
+      export LOCALDOMAIN=p8test-nosearch.invalid
+      [ -n "$n" ] && [ -z "$(getent -s files hosts "$n")" ] && [ -z "$(timeout 20 getent -s dns hosts "$n")" ] && echo "files and dns do not know the bare name"
+      c=$(timeout 60 getent hosts "$n" | awk '{print $1}')
       d=$(getent -s dns hosts "$fqdn" | awk '{print $1}')
-      [ -n "$fqdn" ] && [ -n "$w" ] && [ "$w" = "$d" ] && echo "the WINS server's name resolves through wins to its DNS address"
+      [ -n "$c" ] && [ "$c" = "$d" ] && echo "the configured hosts chain resolves the WINS server's name to its DNS address"
   expect:
     rc: 0
-    stdout: \Athe WINS server's name resolves through wins to its DNS address\n\Z
+    stdout: \Afiles and dns do not know the bare name\nthe configured hosts chain resolves the WINS server's name to its DNS address\n\Z
 apply:
   resource_type: class
   node: ubuntu

@@ -1,0 +1,94 @@
+{
+ "class": "node_base_domain_desktop",
+ "at": "20261223T050501Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "unattended-upgrades-kept: node_base_domain_desktop.pp:9 passes unattended_upgrades => true and packages_base.pp:53-55 then declares package unattended-upgrades ensure installed on Debian; dpkg-query status 'install ok installed' tests exactly that; invariant is plausible (the clean node has it, false would remove it)",
+  "apt-helpers-in-desktop-mode: filesystem_apt.pp:72-81 declares, under ! $server_mode (the profile passes false), the link apt-update-surface-desktop.sh -> ${localdir}/bin/apt-update-surface.sh; readlink expects that target; with the empty default list :53-58 joins $apt_surface_desktop (firefox, no nginx-core/postfix) into the template's SURFACE= line, which the probe reads",
+  "ntp-daemon-running: node_base_domain_desktop.pp:22 include ::ntp (current code: the selector's default arm on 24.04 keeps include ::ntp); puppetlabs-ntp manages and runs its Debian-family service ntp, so systemctl is-active ntp = active tests the declared daemon; it failed on the clean node and passed after apply",
+  "purpose covered: The profile's own contribution is tested in effect on the ubuntu node: sshd -T shows ssh_secure's KEX and password auth yes (the profile's password_authentication => true), unattended-upgrades kept, firewall_secure's IPv4 policy/whitelist/limit chain and firewall_ipv6_drop's rules 600/601 loaded, filesystem_apt's desktop-mode surface list and link, the local directories (0644 dirs get 0755), ntp active, and the puppet service enabled and running as the real agent daemon whose restarted run applies the catalog with no events beyond Exec[apt_update] (packages_base's apt update frequency 'always', baseline packages_base.pp, upstream design). The common packages of packages_base and the other sub-classes' full behaviour are their own sets' outcomes; customize_syslog_mode defaults false so the profile declares no syslog resource (nothing to observe beyond absence). No run sets a parameter, and fleet_class_usage shows the class is declared by no production statement. OS branches: line 30 (default arm, local change #34 keeps include ::ntp) shown by ntp-daemon-running on ubuntu; line 29 (Ubuntu > 24.04 arm) is not run on this platform, judged on ubuntu2604. My run ALL_PASS, clean-phase controls all as required."
+ ],
+ "review_s": 347.5,
+ "check_file_sha256": "5df8253bd712522d5ecdda88894e82e55c119d9ec965a7d34b4d5e4c02f90c33",
+ "content_sha256": "5df8253bd712522d5ecdda88894e82e55c119d9ec965a7d34b4d5e4c02f90c33",
+ "reviewer_result": "20261223T045914Z-reviewer",
+ "author_result": "20261212T003601Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "c2728346-f7e5-47a8-b0c3-cbda7af13a04",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "c2728346-f7e5-47a8-b0c3-cbda7af13a04",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/node_base_domain_desktop.pp",
+   "lines": "29-29",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? true",
+   "taken_on": [
+    "gnome2604",
+    "inst2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "not run on this platform (taken only on gnome2604, inst2604, kubuntu2604, puppetserver2604, ubuntu2604, ubuntu2604s, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "by": []
+  },
+  {
+   "path": "manifests/node_base_domain_desktop.pp",
+   "lines": "30-30",
+   "arm": "($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "inst2404",
+    "kubuntu",
+    "puppetserver",
+    "rhel9",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": []
+  }
+ ],
+ "variant_params": [],
+ "coverage": [
+  {
+   "item": "branch manifests/node_base_domain_desktop.pp:29-29",
+   "tool_status": "not run on this platform (taken only on gnome2604, inst2604, kubuntu2604, puppetserver2604, ubuntu2604, ubuntu2604s, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/node_base_domain_desktop.pp:30-30",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "ntp-daemon-running",
+    "observes": "on the ubuntu (24.04) node the selector takes default, so the declaration is the baseline's include ::ntp with the module's Ubuntu-24.04 data; the probe sees the ntp unit (ntpsec) active after apply, inactive/absent on the clean node"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

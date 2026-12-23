@@ -1,0 +1,81 @@
+{
+ "class": "linux_policies_user",
+ "at": "20261223T010820Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "autostart-runs-the-policies-at-login @ manifests/linux_policies_common.pp:27-31: the common class installs /etc/xdg/autostart/linux-policies-user.desktop; the probe shows its effect at the Plasma login: the runner logged with tag linuxint-policies-autostart 'Executing .../USER/p8testuser.sh' and the policy ran as p8testuser between logind's session start (01:02:05 on my run) and the first agent-run runner line (01:02:34), i.e. from the login, not from an agent run",
+  "autostart-runs-the-policies-at-login @ templates/linux-policies/execute_linux_policies_user.sh.erb:9-12: SYSLOG_TAG=linuxint-policies-${CALLER} and, when the user's script is executable, logger 'Executing ${LINUX_POLICIES_SCRIPT}' then runs it; the probe matches exactly that tag with CALLER=autostart and that message for /opt/infra-populi/linux-policies/USER/p8testuser.sh, then the script's policy output",
+  "autostart-runs-the-policies-at-login @ templates/linux-policies/autostart.desktop.erb:1-7: Exec=<dir>/COMMON/execute_linux_policies_user.sh autostart; the probe's tag linuxint-policies-autostart is exactly what that Exec line's argument produces, observed after a real Plasma login of p8testuser (the empty OnlyShownIn= did not stop Plasma from running it, measured)",
+  "purpose covered: Purpose (header: compose USER/<user>.sh with the user's policies; the exec runs them on agent runs while the user is logged in; linux_policies_common's autostart runs them at login) is tested end to end on kubuntu with a real Plasma session: user-policy-script-composed (owner/group p8testuser, 0700, header sourcing COMMON/common, then the two policy lines); policies-run-on-an-agent-run-while-logged-in (runner tag puppet-agent, 'User p8testuser loged in', policy executed as p8testuser); autostart-runs-the-policies-at-login (autostart tag, policy run between session start and the first agent run); no-policy-runs-before-the-session (0 policy lines before the session although the harness made two agent runs at 01:01:35/01:01:53 with the class applied; I read the node journal: those runs did not execute the exec (onlyif of the ruled defect fix / #38 loginctl test), and no policy line appeared). No OS branches. Left out: other usernames/policy lists, the accepted_gap row (production sets neither, fleet-usage count 0), honest. The tidy of TMP is not an outcome (tidy skips the catalog-managed file)."
+ ],
+ "review_s": 511.0,
+ "check_file_sha256": "d7610b3f90321329af6ecb9fe5b40378808cedecab8ddadaa2c4fb6826672e6a",
+ "content_sha256": "d7610b3f90321329af6ecb9fe5b40378808cedecab8ddadaa2c4fb6826672e6a",
+ "reviewer_result": "20261223T005950Z-reviewer",
+ "author_result": "20261212T155227Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "faf047dc-079b-40b5-a305-7c2d4f029faa",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "faf047dc-079b-40b5-a305-7c2d4f029faa",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "username",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: user-policy-script-composed",
+    "effect: policies-run-on-an-agent-run-while-logged-in",
+    "effect: no-policy-runs-before-the-session"
+   ]
+  },
+  {
+   "param": "policies",
+   "run": "base",
+   "production": "0",
+   "status": "accepted gap",
+   "by": [
+    "rendering: user-policy-script-composed"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base username",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "policies-run-on-an-agent-run-while-logged-in",
+    "observes": "the agent-run exec ran the runner for USER/p8testuser.sh (tag linuxint-policies-puppet-agent), the composed script found p8testuser logged in, and the policy line ran as p8testuser (id -un), so the username selects the script path, the exec's user and the login test"
+   }
+  },
+  {
+   "item": "param base policies",
+   "tool_status": "accepted gap",
+   "entry": {
+    "check": "policies-run-on-an-agent-run-while-logged-in",
+    "observes": "the fixture's first policy line itself executed on the agent run as the user (journal tag p8testpolicy, 'p8test policy 1 as p8testuser'): the given policies are what runs; user-policy-script-composed shows both lines appended after the header"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

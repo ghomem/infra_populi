@@ -1,0 +1,69 @@
+{
+ "class": "network_dhcp",
+ "at": "20261223T023546Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-test-lan-comes-back-at-boot: manifests/network_dhcp.pp:1-2 (the class configures an interface with DHCP) supports this setup, which supplies the DHCP LAN that premise needs at boot; mutates declares everything the action does (two unit files written, daemon-reload, enable; the running LAN left as is) and the effect reads the units' enabled state and their ordering before networking.service, not the action's own output",
+  "ifupdown-and-the-networking-service: manifests/network_dhcp.pp:4-7 (puppet managing interfaces, i.e. through ifupdown's /etc/network/interfaces) with :12 onboot => 'true' supports checking that ifupdown is installed and its networking service, which reads the stanza at boot, is enabled; this is local change #10 (ensure_packages ifupdown in the current manifest), and the probe's dpkg-query/systemctl is-enabled outputs are what that change produces",
+  "the-primary-interface-keeps-working: manifests/network_dhcp.pp:4-7 (once puppet manages one interface it has to manage all of them) supports checking that with p8test0 up through ifupdown the primary netplan interface still carries the route to the internet (route get 1.1.1.1 dev enp0s3) and answers; the action is 'true', declared mutating only so it runs after the restart, and the effect is read-only (route lookup, two pings)",
+  "purpose covered: Purpose (DHCP on the given interface, up at boot) matches the baseline header and line 12. The checks test it in effect: the stanza 'auto p8test0 / iface p8test0 inet dhcp' and ifupdown-extra (line 11-12), ifupdown with networking enabled (local change #10), and against a dnsmasq DHCP server in a namespace on a veth p8test0 the networking boot step gives p8test0 a 10.251.0.N lease, kept through a networking restart, and after a real reboot p8test0 comes up with a lease and the server answers through it, while the primary enp0s3 keeps the internet route both before and after the reboot. My reviewer run 20261223T023212Z: every negative control failed on the clean node, all 9 checks passed after apply and reboot, no findings. No OS branches in the manifest; the one parameter, iface (production 1), is shown in effect by after-a-reboot-the-interface-has-a-dhcp-address. Left untested: hotplug => 'false' (no allow-hotplug line) is not probed (the stanza grep matches only auto/iface lines); it is an absence that only restricts udev-driven bring-up and does not change the at-boot DHCP outcome the purpose states, so I do not count it as a gap. No uncovered rows; none needed."
+ ],
+ "review_s": 214.4,
+ "check_file_sha256": "c2ac66864336084e21f1cf48a67bbaa45255837232a4e73eec4d405338af5500",
+ "content_sha256": "c2ac66864336084e21f1cf48a67bbaa45255837232a4e73eec4d405338af5500",
+ "reviewer_result": "20261223T023212Z-reviewer",
+ "author_result": "20261129T212106Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "345286f7-4a69-4685-a807-a56f18f89727",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "dffbf1cb-0b48-4186-a038-72cf17819baa",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "iface",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "state: the-interface-stanza-says-dhcp-at-boot",
+    "state: ifupdown-and-the-networking-service",
+    "effect: a-lan-with-a-dhcp-server-on-the-interface",
+    "effect: the-boot-step-gives-the-interface-a-dhcp-address",
+    "effect: a-restart-of-networking-keeps-the-address",
+    "effect: the-test-lan-comes-back-at-boot",
+    "effect: after-a-reboot-the-interface-has-a-dhcp-address",
+    "effect: after-a-reboot-the-primary-interface-keeps-working"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base iface",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "after-a-reboot-the-interface-has-a-dhcp-address",
+    "observes": "the interface the iface parameter names (p8test0) comes up after a real reboot with a lease 10.251.0.N/24 from the namespace DHCP server, and the server answers a ping through it"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

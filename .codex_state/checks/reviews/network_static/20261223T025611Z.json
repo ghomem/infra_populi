@@ -1,0 +1,116 @@
+{
+ "class": "network_static",
+ "at": "20261223T025611Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-interface-stanza-says-static-at-boot: baseline :13 declares network_route 'default' with gateway $gateway and netmask 0.0.0.0; the probe reads /etc/network/routes for 'default 0.0.0.0 192.0.2.1 p8test0' (interface p8test0 per local change #12, which replaces eth0) beside the static stanza and ifupdown-extra from :11-12 under the params fixture (p8test0, 192.0.2.10, 192.0.2.1): the expectation is what the code renders",
+  "the-test-lan-comes-back-at-boot: :1-2 states the class configures a network interface; the action is setup only (a boot-time oneshot re-creating the veth test LAN before networking.service, standing in for a real NIC present at boot), its mutates declares the unit file, enable and daemon-reload, and the effect reads is-enabled and Before= rather than the action's output; it is a fixture for the after-reboot checks, not a claim about the class",
+  "the-boot-step-brings-the-interface-up: :12 declares onboot true, method static, ipaddress $ipaddress for $iface; the action starts networking.service (the boot step that reads auto stanzas) and the read-only effect shows p8test0 holding 192.0.2.10/24 and the gateway answering through it, the result of the stanza, not the action's output; my run passed it after apply and the negative failed on the clean node",
+  "purpose covered: Purpose (static address on the interface, up at boot, default route via the gateway) matches the baseline header and :11-13. The checks test it in effect: ifupdown installed and networking enabled (local change #11), the networking service bringing p8test0 up with 192.0.2.10/24 and the gateway answering, the address kept through a restart, the default route via 192.0.2.1 on p8test0 (local change #12), the NAT and host-only routes kept, and after a real reboot the interface, address, route and gateway reachability all back. No OS branches; all three params (production 0) shown in effect by checks of the base run. Left out: hotplug => false (no allow-hotplug line) is not probed separately beyond the stanza's exact auto/iface lines; minor, no behaviour the lab misses. My reviewer run 20261223T025312Z: ALL_PASS, every negative failed clean."
+ ],
+ "review_s": 179.7,
+ "check_file_sha256": "b8fb03655ce5c084431223d98fe14feb39d7c9fae9bcce65ec08a869b50d3cdc",
+ "content_sha256": "b8fb03655ce5c084431223d98fe14feb39d7c9fae9bcce65ec08a869b50d3cdc",
+ "reviewer_result": "20261223T025312Z-reviewer",
+ "author_result": "20261129T211937Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "d4cd1e9e-7f48-4a05-93c3-4d93a220dc89",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "58f576bb-6769-418a-8e4f-c9d97d55c0f4",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "iface",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: the-interface-stanza-says-static-at-boot",
+    "state: ifupdown-and-the-networking-service",
+    "effect: a-lan-on-the-interface",
+    "effect: the-boot-step-brings-the-interface-up",
+    "effect: a-restart-of-networking-keeps-the-address",
+    "effect: the-default-route-goes-through-the-gateway",
+    "effect: the-test-lan-comes-back-at-boot",
+    "effect: after-a-reboot-the-interface-is-up-with-its-address-and-route",
+    "effect: after-a-reboot-the-gateway-answers-and-the-other-routes-stay"
+   ]
+  },
+  {
+   "param": "ipaddress",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: the-interface-stanza-says-static-at-boot",
+    "state: ifupdown-and-the-networking-service",
+    "effect: a-lan-on-the-interface",
+    "effect: the-boot-step-brings-the-interface-up",
+    "effect: a-restart-of-networking-keeps-the-address",
+    "effect: the-default-route-goes-through-the-gateway",
+    "effect: the-test-lan-comes-back-at-boot",
+    "effect: after-a-reboot-the-interface-is-up-with-its-address-and-route",
+    "effect: after-a-reboot-the-gateway-answers-and-the-other-routes-stay"
+   ]
+  },
+  {
+   "param": "gateway",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: the-interface-stanza-says-static-at-boot",
+    "effect: the-default-route-goes-through-the-gateway",
+    "effect: the-test-lan-comes-back-at-boot",
+    "effect: after-a-reboot-the-interface-is-up-with-its-address-and-route",
+    "effect: after-a-reboot-the-gateway-answers-and-the-other-routes-stay"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base iface",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "after-a-reboot-the-interface-is-up-with-its-address-and-route",
+    "observes": "after a real reboot the networking service brought the named interface p8test0 up with 192.0.2.10/24 and the default route on it"
+   }
+  },
+  {
+   "item": "param base ipaddress",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-boot-step-brings-the-interface-up",
+    "observes": "after the networking service starts, p8test0 holds the given address 192.0.2.10/24 and the gateway answers a ping through it"
+   }
+  },
+  {
+   "item": "param base gateway",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-default-route-goes-through-the-gateway",
+    "observes": "with p8test0 up, exactly one default route via the given gateway 192.0.2.1 dev p8test0 is installed from /etc/network/routes"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

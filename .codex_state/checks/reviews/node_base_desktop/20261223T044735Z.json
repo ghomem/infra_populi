@@ -1,0 +1,111 @@
+{
+ "class": "node_base_desktop",
+ "at": "20261223T044735Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-common-packages: packages_base.pp:27 (Debian arm, :24-26 sets $nagios_package_name = monitoring-plugins-standard) installs iptables-persistent, monitoring-plugins-standard, ecryptfs-utils, vim, wget, aptitude, acl, and :51 ensures supervisor and cloud-init absent; node_base_desktop.pp:39 declares packages_base, so the probe's dpkg status for those nine names matches the expect exactly",
+  "another-host-reaches-ssh-on-the-configured-port: node_base_desktop.pp:19 types ssh_port (the sshport fixture sets 2222), :46 passes it to ssh_secure's port and :54 declares firewall_secure, which with the ruled upstream-defect fix (upstream_defects.md, HQ 2026-12-15 (3) ruling 3) also gets ssh_port; firewall_secure.pp:49-50, 94-100 drop INPUT by default and admit non-whitelisted hosts on $ssh_port through the limit chains, so the peer gets the SSH-2.0 banner on 2222 and nothing on 22 (sshd moved, no rule for 22); the clean node failed it, the applied node passed",
+  "the-local-directories-are-in-place: node_base_desktop.pp:49-52 declares filesystem_base_desktop, whose :10-22 make localdir, bindir and etcdir directories owned by root with mode 0644, which Puppet turns into 0755 on a directory (search bit added where read is set); the probe stats {{LOCALDIR}}, bin and etc and expects root 755, which is what that code produces",
+  "purpose covered: The purpose matches the class's header (package/update helpers, firewall, rsyslog client, optional KDE and GNOME locks) and its code (packages_base without unattended upgrades, ssh_secure, filesystem_base_desktop, firewall_secure, the IPv6 desktop drop policy, filesystem_apt in desktop mode, the 02:00 cron, rsyslog_client, the puppet service). Tested in effect: sshd -T refuses passwords and root; dpkg shows the package set and unattended-upgrades removed; iptables/ip6tables show INPUT/FORWARD DROP, the SSH whitelist and LIMIT_OVERALL; a peer reaches SSH on the configured port 2222 and not 22 (sshport run, the ruled defect fix); dconf answers the GNOME lock policy (with a mismatch control); the puppet daemon is the real agent and makes a clean catalog run of its own after a restart (events only Exec[apt_update], packages_base's apt update frequency 'always' at packages_base.pp:19). Rendering/state only: the rsyslog forwarding rule (target and port 6514 grepped) and root's crontab entry; delivery to a TLS log server and the relevant-updates script are inherited from rsyslog_client and filesystem_apt and stay with their own sets (HQ 2026-11-19 batch-14 ruling 4: what the composite only inherits stays with the component's set), and log_target/log_target_ip are set by no production statement. No OS branches in the manifest or templates. Left out honestly as accepted_gap: KDE per-user lock, other lock timings, GNOME lock off, syslog mode, surface list, firewall purge options, password/root login, log port and check_names, none set by production (fleet usage 2026-11-23). My reviewer run 20261223T043818Z: base and sshport runs ALL_PASS, every negative control failed clean."
+ ],
+ "review_s": 557.6,
+ "check_file_sha256": "fac28633d8714d4bc79610a2cc031d0c2935a0eb2b9d94fc767414438388f6e1",
+ "content_sha256": "fac28633d8714d4bc79610a2cc031d0c2935a0eb2b9d94fc767414438388f6e1",
+ "reviewer_result": "20261223T043818Z-reviewer",
+ "author_result": "20261215T081842Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "gnome",
+   "dest": "p8lab-gnome",
+   "boot_id": "82ccbff2-87c0-43dc-acc0-ebf287db9352",
+   "snapshot": "P8LAB_GNOME_BASELINE_v3",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "82ccbff2-87c0-43dc-acc0-ebf287db9352",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "log_target",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: logs-forwarded-to-the-log-target"
+   ]
+  },
+  {
+   "param": "log_target_ip",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: logs-forwarded-to-the-log-target"
+   ]
+  },
+  {
+   "param": "manage_gnome_screenlock",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: gnome-lock-policy-served"
+   ]
+  },
+  {
+   "param": "ssh_port",
+   "run": "sshport",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: another-host-reaches-ssh-on-the-configured-port"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base log_target",
+   "tool_status": "rendering only",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base log_target_ip",
+   "tool_status": "rendering only",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base manage_gnome_screenlock",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "gnome-lock-policy-served",
+    "observes": "with manage_gnome_screenlock true, dconf (DCONF_PROFILE=user, the profile a GNOME session reads) answers the lock policy from the compiled system database: idle-delay uint32 300, lock-enabled true, lock-delay uint32 0; the mismatch profile without system-db:local must not return them"
+   }
+  },
+  {
+   "item": "param sshport ssh_port",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "another-host-reaches-ssh-on-the-configured-port",
+    "observes": "in the sshport run (ssh_port 2222) the peer gets the SSH-2.0 banner on 2222 through the firewall's INPUT drop policy, and nothing on 22: sshd moved and the firewall admits the configured port"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
