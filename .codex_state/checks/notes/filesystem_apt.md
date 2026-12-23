@@ -70,3 +70,15 @@ made pending. The observation went to escalations/filesystem_apt.behaviour.md fo
 # - the pre-24.04 libopenscap8 arm is not changed here: its open row waits on HQ 2026-12-09 (2) ruling 3 (the 18.04/22.04
 #   entries, decided from production's OS counts).
 # 2026-12-13, HQ 2026-12-12 ruling 5: an open row for the pre-24.04 openscap arm (baseline :123-126, local change 29's :127-130), lifted by the planned, not built kind ubuntu2204; it says that by version number RHEL 9 would take the arm too, while no composite declares the class on RedHat. os_branches: 4 arms, 0 NOT COVERED.
+
+## 2026-12-23: full pass, correction round 1 (review FAIL on 24.04, 20261223T181732Z)
+Authoring correction. After apt-update-dist.sh, "not upgraded other than deferred for phasing" was 1, because the node
+baseline (v7, installer-built) holds openvox-agent:
+- status hi, at 8.24.2-1+ubuntu24.04, with 8.34.0-1 the candidate;
+- measured on a reverted node, `apt-mark showhold`.
+dist-upgrade never upgrades a held package, so the class behaved as its script says. The effect now subtracts kept-back
+packages that are on hold, as it subtracts phased ones.
+
+The previous review (20261223T173853Z) failed on uplink timeouts. The kernel script hit the 600 s probe limit while
+downloading. Before the rerun, the cache was warmed with the reverted node's `apt-get -d dist-upgrade`: 122 packages,
+259 MiB, 1159 s.

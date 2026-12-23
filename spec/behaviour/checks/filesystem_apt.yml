@@ -386,7 +386,8 @@ checks:
     stdout: \Arc=0\nmetapackage at the candidate\n\Z
 - id: the-full-update-script-leaves-nothing-to-upgrade
   what: 'apt-update-dist.sh runs a non-interactive dist-upgrade, after which nothing is left to upgrade except upgrades apt
-    itself defers for phasing (Ubuntu''s phased updates, which any dist-upgrade leaves)'
+    itself defers for phasing (Ubuntu''s phased updates, which any dist-upgrade leaves) and packages on hold, which
+    dist-upgrade never touches (the node baseline holds openvox-agent; correction round 1 of the full pass, 2026-12-23)'
   control: negative
   timeout: 600
   derived_from:
@@ -406,10 +407,12 @@ checks:
     printf '%s\n' "$out" | grep -oE '^[0-9]+ upgraded, [0-9]+ newly installed, [0-9]+ to remove'
     n=$(printf '%s\n' "$out" | grep -oE '[0-9]+ not upgraded' | cut -d' ' -f1)
     ph=$(printf '%s\n' "$out" | sed -n '/deferred due to phasing:/,/^[^ ]/{/^ /p}' | wc -w)
-    echo "not upgraded other than deferred for phasing: $((n - ph))"
+    kb=$(printf '%s\n' "$out" | sed -n '/kept back:/,/^[^ ]/{/^ /p}' | tr -s ' ' '\n' | grep -v '^$')
+    hk=$(printf '%s\n' "$kb" | grep -cxF -f <(apt-mark showhold; echo p8test-none) || true)
+    echo "not upgraded other than deferred for phasing or on hold: $((n - ph - hk))"
   expect:
     rc: 0
-    stdout: '\Arc=0\n0 upgraded, 0 newly installed, 0 to remove\nnot upgraded other than deferred for phasing: 0\n\Z'
+    stdout: '\Arc=0\n0 upgraded, 0 newly installed, 0 to remove\nnot upgraded other than deferred for phasing or on hold: 0\n\Z'
 - id: the-desktop-surface-list-and-link
   variant: desktop
   what: with server_mode false the surface script lists the desktop packages (firefox, not nginx-core or postfix), and apt-update-surface-desktop.sh

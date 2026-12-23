@@ -1,0 +1,111 @@
+{
+ "class": "user_sysmon",
+ "at": "20261223T164942Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "thruk-htpasswd-entry: user_sysmon.pp:11-12 set target /etc/thruk/htpasswd and cryptpasswd => $myhash for title p8testuser; the probe greps the p8testuser line there and expects the fixture hash's $6$p8testsalt prefix, which is what the htpasswd type writes",
+  "naemon-contact-file: user_sysmon.pp:14-18 declare /etc/naemon/conf.d/contacts/<title>.cfg naemon:naemon 0664 from sysmon_contact.erb; the probe reads owner/group/mode and the whitespace-normalised body, expecting the template's 7 lines with the fixture values (myname, myemail, and mygrouplist rendered by ERB as the array's to_s [\"admins\"]), which is what the template produces",
+  "the-thruk-entry-accepts-the-password: user_sysmon.pp:12 writes the crypt hash as a Thruk (Apache basic-auth) credential; the action runs htpasswd -vb with the fixture's password and a wrong one, declares its only changes (apache2-utils install, /run/p8test-sysmon/verify.txt), and the read-only effect shows htpasswd's verdicts (correct/rc 0, failed/rc 3), so the right-vs-wrong password pair acts as the mismatch; it fails on the clean node and passed after apply",
+  "purpose covered: Purpose (Thruk login hash + Naemon contact) matches the baseline define and its template; no OS branches. The checks show the hash written to Thruk's htpasswd and that it actually verifies the password and refuses a wrong one (myhash in effect), and the contact file's ownership/mode and full rendered content (myname, myemail, mygrouplist). Left out: Thruk accepting the login and Naemon loading the contact, honestly listed uncovered: the node has neither (node fixture sysmon_server supplies only the naemon account and dirs; Thruk/Naemon come from the monitoring repository, not Ubuntu's archive or OpenVox); myname/myemail/mygrouplist are mapped to that row since only Naemon could show their effect. My run: ALL_PASS, every negative control failed on the clean node."
+ ],
+ "review_s": 210.5,
+ "check_file_sha256": "81c4a2057dccd48f5b1e9e177201b9732adf4c9ab504df1eaf0195fce76603ce",
+ "content_sha256": "81c4a2057dccd48f5b1e9e177201b9732adf4c9ab504df1eaf0195fce76603ce",
+ "reviewer_result": "20261223T164612Z-reviewer",
+ "author_result": "20261128T113333Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "8eb78050-d283-4be0-ada7-48e37af67bea",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "8eb78050-d283-4be0-ada7-48e37af67bea",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "myname",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "rendering only",
+   "by": [
+    "rendering: naemon-contact-file"
+   ]
+  },
+  {
+   "param": "myhash",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: thruk-htpasswd-entry",
+    "effect: the-thruk-entry-accepts-the-password"
+   ]
+  },
+  {
+   "param": "myemail",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "rendering only",
+   "by": [
+    "rendering: naemon-contact-file"
+   ]
+  },
+  {
+   "param": "mygrouplist",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "rendering only",
+   "by": [
+    "rendering: naemon-contact-file"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base myname",
+   "tool_status": "rendering only",
+   "entry": {
+    "row": "Thruk accepts the login and Naemon loads the contact (notifications reach the user)"
+   }
+  },
+  {
+   "item": "param base myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-thruk-entry-accepts-the-password",
+    "observes": "htpasswd -vb on /etc/thruk/htpasswd accepts the password the fixture hash encodes (rc 0) and refuses a wrong one (rc 3): the hash written works as a login credential"
+   }
+  },
+  {
+   "item": "param base myemail",
+   "tool_status": "rendering only",
+   "entry": {
+    "row": "Thruk accepts the login and Naemon loads the contact (notifications reach the user)"
+   }
+  },
+  {
+   "item": "param base mygrouplist",
+   "tool_status": "rendering only",
+   "entry": {
+    "row": "Thruk accepts the login and Naemon loads the contact (notifications reach the user)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

@@ -1,0 +1,43 @@
+{
+ "class": "user_lock",
+ "at": "20261223T160746Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "user-entry-locked-by-hashman @ manifests/user_lock.pp:11-14: the baseline exec runs 'pp_auth.py lock <user>', whose lockpw (dbutils.py.erb 780-807) prepends LOCKPREFIX to the entry and writes it with setpw; the probe greps the user's line in hashes.pp and expects '!' before a $6$ salt$86-char SHA-512 entry, which is what lock produces from the fixture's unlocked, unexpired hashman entry",
+  "the-samba-hash-is-locked-too @ templates/hashman/libhashman/dbutils.py.erb:804-807: lockpw sets pwentry = LOCKPREFIX + pwentry and smbhashentry = mk_smb_lockness(...), which (miscutils.py.erb 129-148) returns LOCKPREFIX + the Samba hash when the Unix entry is locked; the probe shows the fixture's pre-lock record 'valid' and then the hashes_smb.pp line '!'+22 base64 chars+'==' (a 16-byte NT hash), so the change is the lock's",
+  "user-entry-locked-by-hashman @ templates/hashman/libhashman/config.py.erb:58: LOCKPREFIX = '!' is exactly the prefix the expect requires at the start of the quoted entry value",
+  "purpose covered: The define's whole manifest is one exec running hashman's 'pp_auth.py lock <title> DUMMYARG; exit 0' after hashman_base; its header says it locks an existing user. The set tests the lock where it matters: the Unix entry carries '!' rewritten in place (one line), the Samba hash is invalidated with '!' (valid before the lock per the fixture's record), and hashman's own 'pp_auth.sh auth' refuses the user (rc 1) although the initial password matches the entry once the lock prefix is removed (auth's crypt compare, dbutils.py.erb 168-206: '!$6$..' never equals crypt's '$6$..'), so the refusal is the lock's. The user is created by hashman itself (useradd SILENT, unlock, unexpire) on the master-role node kind, a test asset. No OS branches and no parameters (the define has none). The trailing '; exit 0' only suppresses E_ERR for an already locked user, error handling rather than an outcome. Reviewer run 20261223T160413Z: every negative failed on the clean node, all four checks passed after apply; the mutating auth check's effect is the recorded auth rc plus the entry analysis, the refusal being the auth attempt's result."
+ ],
+ "review_s": 213.6,
+ "check_file_sha256": "734d9b994c44c9dc01d2192f3f43cb714b5960a8576d3dd3c2d1f465cea04361",
+ "content_sha256": "734d9b994c44c9dc01d2192f3f43cb714b5960a8576d3dd3c2d1f465cea04361",
+ "reviewer_result": "20261223T160413Z-reviewer",
+ "author_result": "20261212T055219Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver",
+   "dest": "p8lab-puppetserver",
+   "boot_id": "94a95275-fea3-46a5-98f7-934d07ba3f83",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "94a95275-fea3-46a5-98f7-934d07ba3f83",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

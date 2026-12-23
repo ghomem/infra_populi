@@ -1,0 +1,87 @@
+{
+ "class": "users_sudoers",
+ "at": "20261223T170955Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-managed-user-becomes-root-with-sudo (users_sudoers.pp:18): create_resources(user_sudoer, $configs_filtered) turns the managed entry p8testuser into a user_sudoer; the probe makes it sudo with the fixture password (uid 0) and shows a wrong password and nobody refused, which is what that delegation must produce",
+  "the-agent-run-leaves-the-unmanaged-account-alone (users_sudoers.pp:15-18): the filter drops p8testuser2 (in unmanaged_users) before create_resources, so the catalog declares nothing for it; the effect compares its passwd/shadow digest/groups before and after the node agent run (run applied the class's catalog: rc 0, 0 changed, same 0.04 s run as the harness's run 2 whose catalog lists only User/Group/Ssh_authorized_key of p8testuser) and finds it unchanged, not in sudo, no key",
+  "the-managed-user-becomes-root-with-sudo (user_sudoer.pp:10-11): the non-RedHat arm appends sudo to the group list; on the ubuntu node the sudo success with the correct password, against the refusal of nobody (not in sudo) with the same password, tests that membership's effect",
+  "purpose covered: Purpose (filter configs by unmanaged_users, create_resources user_sudoer for the rest) matches the baseline define's header and its two lines of logic. Managed entry: managed-user-is-a-sudoer reads name and groups (own group + sudo), the-managed-user-becomes-root-with-sudo shows sudo to root with the password, wrong password and non-member refused. Excluded entry: unmanaged-user-is-left-alone shows no account is created; an-unmanaged-account-made-by-hand + node_agent run + the-agent-run-leaves-the-unmanaged-account-alone show an existing account of that name untouched (passwd, shadow, groups, no key). No OS branches in the class's manifest (the RedHat/wheel arm is user_sudoer's, covered by its own set); both run parameters (configs, unmanaged_users) shown in effect. The managed user's key push is user_base's outcome, present in the catalog (Ssh_authorized_key[p8testuser@puppet]) and tested end to end in user_sudoer's set; nothing of this define's own logic is left untested. My reviewer run: valid, ALL_PASS, no findings."
+ ],
+ "review_s": 163.1,
+ "check_file_sha256": "6ad72369194bd38095e346c8ec2a05b2cc23c574c09ca86160a7dfe8bb52ef0e",
+ "content_sha256": "6ad72369194bd38095e346c8ec2a05b2cc23c574c09ca86160a7dfe8bb52ef0e",
+ "reviewer_result": "20261223T170712Z-reviewer",
+ "author_result": "20261128T112309Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "cea4791f-aa94-4b8d-a6ca-e5f6b637ac13",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "cea4791f-aa94-4b8d-a6ca-e5f6b637ac13",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "configs",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: managed-user-is-a-sudoer",
+    "state: unmanaged-user-is-left-alone",
+    "effect: the-managed-user-becomes-root-with-sudo",
+    "effect: an-unmanaged-account-made-by-hand",
+    "effect: the-agent-run-leaves-the-unmanaged-account-alone"
+   ]
+  },
+  {
+   "param": "unmanaged_users",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: managed-user-is-a-sudoer",
+    "state: unmanaged-user-is-left-alone",
+    "effect: the-managed-user-becomes-root-with-sudo",
+    "effect: an-unmanaged-account-made-by-hand",
+    "effect: the-agent-run-leaves-the-unmanaged-account-alone"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base configs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-managed-user-becomes-root-with-sudo",
+    "observes": "the configs entry p8testuser (not excluded) is created as a sudoer: runuser as p8testuser, sudo -S with the fixture password answers uid 0, a wrong password and the account nobody are refused (its hash, name and sudo membership reached the account)"
+   }
+  },
+  {
+   "item": "param base unmanaged_users",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-agent-run-leaves-the-unmanaged-account-alone",
+    "observes": "p8testuser2, in configs but named in unmanaged_users, made by hand before an agent run of the class's catalog (rc 0, 0 changed): its passwd line, shadow hash digest and groups are unchanged, it is not in sudo and has no authorized_keys"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

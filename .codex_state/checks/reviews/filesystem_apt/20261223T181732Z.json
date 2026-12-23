@@ -1,0 +1,256 @@
+{
+ "class": "filesystem_apt",
+ "at": "20261223T181732Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "fail",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-no-kernel-job-lists-no-kernel-package: apt-check-updates-v2.sh.erb:103-104 sets NO_KERNEL_OPT='--no-kernel' when NO_KERNEL=1 and line 110 appends it last to the get-relevant-updates-list command; the nokernel run (relevant_updates_no_kernel true -> NO_KERNEL 1, manifest 139-144) traces the installed job with sh -x and expects that command ending in --no-kernel, and the fixture part matches get-relevant-updates-list:10-13/236-238 (linux* and intel-microcode skipped with --no-kernel, p8test-tool kept)",
+  "no-kernel-and-a-custom-surface-list: manifest 139-144 maps relevant_updates_no_kernel true to $apt_check_updates_no_kernel = 1, which template line 24 renders as NO_KERNEL=\"1\"; the custom fixture sets it, and the probe greps exactly that line (plus the custom surface list joined by local change #24 to \"vim less\"); rendering only, as the row says, the effect is shown in the nokernel run",
+  "the-desktop-surface-script-updates-the-desktop-list-only: manifest 52-58 selects the desktop list when apt_surface_list is empty and server_mode false (desktop fixture); the probe downgrades a desktop-list package (gzip/less/vim/ca-certificates, all on both lists) and rsyslog (server list only), runs apt-update-surface-desktop.sh (the link of 72-82) and expects the first at its candidate and rsyslog still behind: the effect of the desktop list being the one used",
+  "finding the-full-update-script-leaves-nothing-to-upgrade: after apt-update-dist.sh (rc=0) apt-get -s dist-upgrade shows 0 upgraded/0 newly installed/0 to remove as expected, but 'not upgraded other than deferred for phasing: 1' vs expected 0; the clean node already showed that 1 (and 115 upgradable, so the dist-upgrade did real work); one package apt keeps back for a reason other than phasing, present at the node baseline; the node was powered off after the run, so I could not name it",
+  "purpose covered: Purpose (apt update helper scripts + daily OVAL relevant-updates job) matches the manifest header and baseline code. Each script is run and judged on its effect: wrapper refuses a missing package and upgrades a downgraded one; surface script upgrades a downgraded surface package (server list; desktop variant acts on the desktop list only, link present); daily job at High leaves Medium-rated wget/libexpat1 out and at Medium lists them; relevant script installs the job's list and a planted list entry; kernel script rc 0 with the metapackage at its candidate (end state only, the node was already at it); dist script leaves nothing to upgrade (finding: 1 non-phased package kept back, present on the clean node). Cron schedule and threshold are read. OS arms: 24.04/versioncmp>=0 arm exercised (openscap-scanner installed and used by oscap); the pre-24.04 libopenscap8 arm (baseline 123-126, current 127-130) is taken only by ubuntu1804/ubuntu2204 (planned, not built, nodes.yml) and rhel9 (platform scope: never declared on RedHat); its open row states that honestly; on 26.04 kinds the current code takes the >= arm. Params: server_mode and nokernel relevant_updates_no_kernel shown in effect; method0 shown (scripts absent, class applies); custom-run relevant_updates_no_kernel and apt_surface_list are rendering only, production sets neither (0), accepted gap HQ 2026-12-09 ruling 5. Hiera prio_threshold/checkhour/checkmin variants uncovered honestly (variants cannot vary the master Hiera)."
+ ],
+ "review_s": 1069.0,
+ "check_file_sha256": "648d3bbe73db0669a081d17694587226dfe4177d61e2b2091f06063fd8b3961e",
+ "content_sha256": "648d3bbe73db0669a081d17694587226dfe4177d61e2b2091f06063fd8b3961e",
+ "reviewer_result": "20261223T175943Z-reviewer",
+ "author_result": "20261213T051045Z-author",
+ "findings": [
+  "the-full-update-script-leaves-nothing-to-upgrade"
+ ],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "4dae763c-4a6f-4fa6-89bf-66d943fbf35b",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "4dae763c-4a6f-4fa6-89bf-66d943fbf35b",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/filesystem_apt.pp",
+   "lines": "120-122",
+   "arm": "if $major_release == '24.04'",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "inst2404",
+    "kubuntu",
+    "puppetserver",
+    "ubuntu",
+    "ubuntu2"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check helper-scripts-installed (base run on ubuntu)",
+    "exercised: check surface-list-and-daily-job (base run on ubuntu)",
+    "exercised: check the-high-job-leaves-medium-updates-out (base run on ubuntu)",
+    "exercised: check the-daily-job-lists-relevant-updates (base run on ubuntu)",
+    "exercised: check the-job-s-list-is-installed-by-the-relevant-updates-script (base run on ubuntu)",
+    "exercised: check the-relevant-updates-on-the-list-get-installed (base run on ubuntu)",
+    "exercised: check method-0-installs-no-relevant-updates-script (method0 run on ubuntu)",
+    "exercised: check no-kernel-and-a-custom-surface-list (custom run on ubuntu)",
+    "exercised: check the-no-kernel-job-lists-no-kernel-package (nokernel run on ubuntu)"
+   ]
+  },
+  {
+   "path": "manifests/filesystem_apt.pp",
+   "lines": "123-126",
+   "arm": "else",
+   "taken_on": [
+    "gnome2604",
+    "inst2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "rhel9",
+    "ubuntu1804",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "named by an open row",
+   "by": [
+    "open row: on Ubuntu before 24.04 the openscap package is libopenscap8 (the else arm of local change "
+   ]
+  },
+  {
+   "path": "manifests/filesystem_apt.pp",
+   "lines": "124-126",
+   "arm": "if versioncmp($major_release, '24.04') >= 0",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": [
+    "exercised: check helper-scripts-installed (base run on ubuntu)",
+    "exercised: check surface-list-and-daily-job (base run on ubuntu)",
+    "exercised: check the-high-job-leaves-medium-updates-out (base run on ubuntu)",
+    "exercised: check the-daily-job-lists-relevant-updates (base run on ubuntu)",
+    "exercised: check the-job-s-list-is-installed-by-the-relevant-updates-script (base run on ubuntu)",
+    "exercised: check the-relevant-updates-on-the-list-get-installed (base run on ubuntu)",
+    "exercised: check method-0-installs-no-relevant-updates-script (method0 run on ubuntu)",
+    "exercised: check no-kernel-and-a-custom-surface-list (custom run on ubuntu)",
+    "exercised: check the-no-kernel-job-lists-no-kernel-package (nokernel run on ubuntu)",
+    "open row: on Ubuntu before 24.04 the openscap package is libopenscap8 (the else arm of local change "
+   ]
+  },
+  {
+   "path": "manifests/filesystem_apt.pp",
+   "lines": "127-130",
+   "arm": "else",
+   "taken_on": [
+    "rhel9",
+    "ubuntu1804",
+    "ubuntu2204"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": [
+    "open row: on Ubuntu before 24.04 the openscap package is libopenscap8 (the else arm of local change "
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "server_mode",
+   "run": "desktop",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: the-desktop-surface-list-and-link",
+    "effect: the-desktop-surface-script-updates-the-desktop-list-only"
+   ]
+  },
+  {
+   "param": "relevant_updates_method",
+   "run": "method0",
+   "production": "0",
+   "status": "accepted gap",
+   "by": [
+    "rendering: method-0-installs-no-relevant-updates-script"
+   ]
+  },
+  {
+   "param": "relevant_updates_no_kernel",
+   "run": "custom",
+   "production": "0",
+   "status": "accepted gap",
+   "by": [
+    "rendering: no-kernel-and-a-custom-surface-list"
+   ]
+  },
+  {
+   "param": "apt_surface_list",
+   "run": "custom",
+   "production": "0",
+   "status": "accepted gap",
+   "by": [
+    "rendering: no-kernel-and-a-custom-surface-list"
+   ]
+  },
+  {
+   "param": "relevant_updates_no_kernel",
+   "run": "nokernel",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-no-kernel-job-lists-no-kernel-package"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/filesystem_apt.pp:120-122",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "helper-scripts-installed",
+    "observes": "on the ubuntu (24.04) base run dpkg-query shows openscap-scanner 'install ok installed', the package this 24.04 arm selects (the arm the current code's versioncmp >= 0 test keeps for 24.04)"
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_apt.pp:123-126",
+   "tool_status": "named by an open row",
+   "entry": {
+    "row": "on Ubuntu before 24.04 the openscap package is libopenscap8 (the else arm of local change 29; at the baseline the else arm of the 24.04 test)"
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_apt.pp:124-126",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "helper-scripts-installed",
+    "observes": "on the ubuntu (24.04) base run openscap-scanner is installed, the package this arm selects; the-daily-job-lists-relevant-updates then shows oscap evaluating the OVAL data with it"
+   }
+  },
+  {
+   "item": "branch manifests/filesystem_apt.pp:127-130",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "row": "on Ubuntu before 24.04 the openscap package is libopenscap8 (the else arm of local change 29; at the baseline the else arm of the 24.04 test)"
+   }
+  },
+  {
+   "item": "param desktop server_mode",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-desktop-surface-script-updates-the-desktop-list-only",
+    "observes": "with server_mode false, apt-update-surface-desktop.sh brings a downgraded desktop-list package to its candidate while rsyslog (server list only) stays behind: the desktop list is the one acted on"
+   }
+  },
+  {
+   "item": "param method0 relevant_updates_method",
+   "tool_status": "accepted gap",
+   "entry": {
+    "check": "method-0-installs-no-relevant-updates-script",
+    "observes": "with method 0 the class applies (surface script installed) and neither get-relevant-updates-list nor apt-check-updates.sh exists on the node: the absence of relevant-updates support is the whole effect of method 0"
+   }
+  },
+  {
+   "item": "param custom relevant_updates_no_kernel",
+   "tool_status": "accepted gap",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param custom apt_surface_list",
+   "tool_status": "accepted gap",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param nokernel relevant_updates_no_kernel",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-no-kernel-job-lists-no-kernel-package",
+    "observes": "the installed daily job, traced, passes --no-kernel to get-relevant-updates-list, and that tool drops linux-image-p8test and intel-microcode from a fixture result with --no-kernel"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

@@ -1,0 +1,43 @@
+{
+ "class": "user_kde_lock_screen_common",
+ "at": "20261223T154439Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-script-is-the-modules-file @ manifests/user_kde_lock_screen_common.pp:8-15: the baseline file resource is ${bindir}/configure_lock_screen.sh owner root, group root, mode 0755, source the module's user_kde_lock_screen/configure_lock_screen.sh; the probe reads owner:group, mode and sha256 of {{LOCALDIR}}/bin/configure_lock_screen.sh (bindir = LOCALDIR/bin) and expects root:root 755 and 48648f78..., which I confirmed is the sha256 of the repo's current files/user_kde_lock_screen/configure_lock_screen.sh (local change #37, the who->loginctl logged-in test); the whole-file citation 8bc3f286... is the baseline's sha256, as I computed it",
+  "a-logged-out-user-runs-it @ files/user_kde_lock_screen/configure_lock_screen.sh:14-21: a user that is not logged in gets the logger -t linuxint-screenlocker 'User <name> not loged in, skipping screenlock settings update' note and exit 0 before any kwriteconfig, so the effect's rc=0, a journal count of 1 for that exact message and no ~/.config/kscreenlockerrc are what the lines produce for the never-logged-in p8testkde; mutates declares the useradd, the /run/p8test-kde dir and the single syslog note, and the effect reads the journal and the home dir, not only the action's own output",
+  "a-logged-out-user-runs-it @ manifests/user_kde_lock_screen.pp:15-17: the define runs the script as the user (user => $myusername) with the timeout and grace, whose defaults (lines 5-6) are 5 and 0; the action runs it via runuser -u p8testkde with arguments 5 0, so as the define would",
+  "purpose covered: Purpose (baseline header 'This class provides the screen locker settings script') is right: the class has one file resource. Its checks test that the script is installed root:root 0755 with the module's content at bindir, and that an ordinary user can run it, which in the not-logged-in case exits 0, logs the skip note and writes no settings (my run: CLEAN both negatives failed, APPLIED both pass, ALL_PASS 20261223T154310Z-reviewer). The logged-in arm (script lines 58-106) is uncovered honestly: the class's node kind ubuntu is a server without a KDE session; the set is unchanged since its 2026-12-12 approval, and the same behaviour is tested through the define in user_kde_lock_screen's set on kubuntu (lock-settings-in-the-users-kscreenlockerrc, applied-in-the-session-and-reloaded-live), which I read. No OS branch in the manifest (the script's lsb_release 16.04 arm is outside manifest/templates, and 16.04 is not a lab kind), no parameters, so the coverage file has no items."
+ ],
+ "review_s": 90.0,
+ "check_file_sha256": "0bb8416b0625cc24b196e7374cb5bdd3b9f4eb0fc93fce6b425d2a4bbadc75df",
+ "content_sha256": "0bb8416b0625cc24b196e7374cb5bdd3b9f4eb0fc93fce6b425d2a4bbadc75df",
+ "reviewer_result": "20261223T154310Z-reviewer",
+ "author_result": "20261212T081758Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "c9fdcb31-1d1a-4875-a681-3d3643e0f539",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "c9fdcb31-1d1a-4875-a681-3d3643e0f539",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

@@ -1,0 +1,81 @@
+{
+ "class": "user_samba",
+ "at": "20261223T162723Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "user-created-with-split-name (manifests/user_samba.pp:6-8): split($myname,' ') with [0] and [-1] turns the fixture myname 'P8 Testuser' into first 'P8' and last 'Testuser'; the probe reads the stand-in's record of create-user.pl's first three arguments and expects exactly 'p8testuser P8 Testuser', which is what these lines produce",
+  "samba-hash-set-for-the-user (manifests/user_samba.pp:18): the command passes first, last and mysmbhash to set-user-samba-hash.sh; the stand-in stores its third argument for the user matching first/last, and the probe expects exactly the fixture hash IgBQ...AA== under hash.p8testuser, so it shows the line ran with the right names and hash (after the create exec, which the stand-in needs to find the user)",
+  "user-created-with-split-name (manifests/user_samba.pp:11): the command is create-user.pl $username $first_name $last_name $mysmbhash with username = title p8testuser; the expected record 'p8testuser P8 Testuser' matches its first three arguments in that order (the stand-in ignores the fourth, the hash, which the other check covers)",
+  "purpose covered: Purpose (Zentyal domain user created with the split name, then its Samba hash set, each guarded by pdbedit/ldbsearch unless) matches the baseline define, which has no header comments, no templates/files and no OS branches. The two negative checks (fail on the clean node, pass after apply in my run 20261223T162511Z) show both execs ran in order with the title, the split myname and the hash, through the samba_dc_standin fixture; I read the fixture: four stand-ins (pdbedit, ldbsearch, create-user.pl, set-user-samba-hash.sh) plus their store directory, none touching a resource the define declares. What they leave out, a real domain account that authenticates with the password behind the hash, is the open uncovered row, lifted by capability (a Zentyal DC with Zentyal's scripts); its evidence (no zentyal packages in the lab's sources; the planned dc kind is plain Samba without Zentyal's create-user.pl) backs that the lab cannot run it. Parameters myname and mysmbhash: each observed through its check (split arguments recorded; hash stored and found by the guard)."
+ ],
+ "review_s": 132.2,
+ "check_file_sha256": "43fcd51f4f98a3dbc6ed12197db15cb4777ebccbb5d50c0233c9a381bba47593",
+ "content_sha256": "43fcd51f4f98a3dbc6ed12197db15cb4777ebccbb5d50c0233c9a381bba47593",
+ "reviewer_result": "20261223T162511Z-reviewer",
+ "author_result": "20261128T112214Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "26284d07-4b19-47cc-841d-decf7b7b7b64",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "26284d07-4b19-47cc-841d-decf7b7b7b64",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "myname",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "rendering only",
+   "by": [
+    "rendering: user-created-with-split-name",
+    "rendering: samba-hash-set-for-the-user"
+   ]
+  },
+  {
+   "param": "mysmbhash",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "rendering only",
+   "by": [
+    "rendering: user-created-with-split-name",
+    "rendering: samba-hash-set-for-the-user"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base myname",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "user-created-with-split-name",
+    "observes": "the stand-in create-user.pl, run by the applied exec, recorded 'p8testuser P8 Testuser': myname 'P8 Testuser' split on ' ' into first [0] and last [-1] and passed as the command's arguments (the real Samba account it would create is the open row's part)"
+   }
+  },
+  {
+   "item": "param base mysmbhash",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "samba-hash-set-for-the-user",
+    "observes": "the stand-in set-user-samba-hash.sh, run by the second exec, stored exactly the fixture hash for p8testuser, which the class's ldbsearch unless-guard then finds (run 2 quiet); the real unicodePwd in sam.ldb is the open row's part"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
