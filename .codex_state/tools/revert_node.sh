@@ -69,7 +69,10 @@ readonly NAT_ADDRESS="10.0.2.15/24"
 readonly HOME_LAN_PREFIX="192.168.77."
 # 600 s (was 300 s; 2026-11-24): a restore discards dnf's cache, and on a slow uplink BaseOS's metadata alone (173 MB)
 # took 4 min 02 s by hand at 849 kB/s, and over 300 s in three reverts the same day.
-readonly DNF_TIMEOUT_SECONDS=600
+# 5400 s (HQ 2026-12-19 (2); 2026-12-23): the restored baseline's metadata is always past its one-day expiry and Red Hat
+# publishes new metadata most days, so every revert fetches it all again: measured on P8LAB_RHEL9_BASELINE_v6, 330 MiB
+# in 3281 s (about 105 KB/s). The margin covers this uplink's swings.
+readonly DNF_TIMEOUT_SECONDS=5400
 readonly FALLBACK_MIRROR="${P8_FALLBACK_MIRROR:-http://mirrors.edge.kernel.org/ubuntu/}"
 # HQ 2026-11-10 ruling 2: ssh through the ControlMaster shim (see sshmux/ssh).
 TOOLS_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"

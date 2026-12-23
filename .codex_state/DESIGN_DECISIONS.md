@@ -4338,3 +4338,17 @@ with the same branch name updates an existing checkout; puppet_backup's before a
    the full pass; report before proposing a replacement.
 - **Standing rule (Salatiel):** opinionated and site-specific things stay out of infra_populi and go into the site
   module (meaningful_puppet). infra_populi holds only what anyone needs to run the module.
+
+## 2026-12-23 — The RHEL revert's dnf timeout raised to 5400 s (HQ 2026-12-19 (2))
+- HQ asked for a report before raising the timeout. The answer, measured on P8LAB_RHEL9_BASELINE_v6: every revert
+  downloads the same metadata again.
+  - The snapshot's cache, 315 MB refreshed 2026-12-15, is always past its expiry. metadata_expire is 86,400 s on the
+    Red Hat repositories.
+  - Red Hat publishes new metadata most days: BaseOS and AppStream were both new on 2026-12-23.
+- One refresh with the revert's own steps took 3281 s and 330 MiB (about 105 KB/s on this uplink), well past the
+  600 s of 2026-11-24.
+- revert_node.sh's DNF_TIMEOUT_SECONDS is now 5400 s, with its test updated. On this link a RHEL revert costs about
+  55 minutes.
+- A one-time refresh in the baseline would take about 55 minutes plus an offline snapshot. It would not end the
+  per-revert download unless the expiry also changes (a baseline change). That option and a revert that keeps the
+  snapshot's cache are in the stop report for HQ. No baseline was changed.
