@@ -28,6 +28,7 @@ outcomes:
   from: manifests/user_base.pp:24-27
   checks:
   - sudogroup-a-list-beginning-with-sudo-keeps-the-own-group
+  - sudogroup-a-session-uses-the-listed-groups
 - outcome: an empty password hash is refused, so no account is created without one
   from: manifests/user_base.pp:19-22
   uncovered:
@@ -56,6 +57,7 @@ outcomes:
   - a-locked-hash-with-other-home-shell-and-groups
   - an-empty-key-pushes-an-unusable-key
   - locked-the-password-and-the-given-key-are-refused
+  - locked-the-passed-home-shell-and-groups-in-effect
   - emptykey-no-key-logs-in-and-the-password-does
 - outcome: with ignorekey true (for encrypted homes) no key is pushed, so the account has no authorized key
   from: manifests/user_base.pp:72, 93-102
@@ -257,6 +259,42 @@ checks:
   expect:
     rc: 0
     stdout: \A/srv/p8testhome:/bin/sh\nusers\np8testuser users 700\nL\nuserlocked\n\Z
+- id: locked-the-passed-home-shell-and-groups-in-effect
+  variant: locked
+  what: 'in effect, with mygrouplist [users], myhome /srv/p8testhome, myhomemode 0700 and user_shell /bin/sh: a login (su from
+    root, the account being locked) lands in /srv/p8testhome under /bin/sh; a file the user creates gets the primary group
+    users; another member of users is refused the 0700 home (correction round 3 of the full pass, 2026-12-23)'
+  control: negative
+  timeout: 90
+  derived_from:
+  - path: manifests/user_base.pp
+    lines: 24-31
+    text: $myprimary = $mygrouplist[0]
+  - path: manifests/user_base.pp
+    lines: 63-74
+    text: shell          => $user_shell,
+  - path: manifests/user_base.pp
+    lines: 63-72
+    text: home           => $myhomedir,
+  - path: manifests/user_base.pp
+    lines: 81-91
+    text: mode    => $myhomemode,
+  mutates: creates the account p8testpeer (primary group users, no home); two su logins as root into p8testuser, creating and
+    removing a temporary file in its home; one listing of the home as p8testpeer; the answers go to
+    /run/p8test-user/locked-attrs.txt
+  probe: |
+    install -d -m 0700 /run/p8test-user; o=/run/p8test-user/locked-attrs.txt
+    id p8testpeer >/dev/null 2>&1 || useradd -M -N -g users -s /bin/sh p8testpeer
+    {
+      su - p8testuser -c 'echo "a login lands in $(pwd) as $0"'
+      su - p8testuser -c 'f=$(mktemp -p "$HOME"); stat -c "a new file gets group %G" "$f"; rm -f "$f"'
+      runuser -u p8testpeer -- ls /srv/p8testhome >/dev/null 2>&1 && echo "another member of users: lists the home" || echo "another member of users: refused"
+    } > $o
+  effect: |
+    cat /run/p8test-user/locked-attrs.txt
+  expect:
+    rc: 0
+    stdout: '\Aa login lands in /srv/p8testhome as -sh\na new file gets group users\nanother member of users: refused\n\Z'
 - id: an-empty-key-pushes-an-unusable-key
   variant: emptykey
   what: with an empty key (and an unlocked hash) the pushed key is the unusable emptykey one
@@ -563,6 +601,35 @@ checks:
     rc: 0
     stdout: \Ap8testuser\np8testuser\nsudo\nusers\n\Z
   variant: sudogroup
+- id: sudogroup-a-session-uses-the-listed-groups
+  variant: sudogroup
+  what: in effect, with mygrouplist [sudo, users], a login session of the user creates files in its own group p8testuser
+    (the primary stays the user's own) and reads a root-owned 0640 file of group sudo and one of group users, while one of
+    group adm, a group not listed, is refused (correction round 3 of the full pass, 2026-12-23)
+  control: negative
+  timeout: 60
+  derived_from:
+  - path: manifests/user_base.pp
+    lines: 24-27
+    text: if ( $mygrouplist == [] or $mygrouplist[0] == 'sudo' or $mygrouplist[0] == 'wheel' ){
+  - path: manifests/user_base.pp
+    lines: 63-72
+    text: groups         => $mygrouplist ,
+  - path: manifests/user_base.pp
+    lines: 63-72
+    text: gid            => $myprimary,
+  mutates: creates /run/p8test-grp with three root-owned 0640 files of groups sudo, users and adm; one su login as root into
+    p8testuser, creating and removing a temporary file in its home and reading the three files; the answers go to
+    /run/p8test-user/sudogroup.txt
+  probe: |
+    install -d -m 0700 /run/p8test-user; d=/run/p8test-grp; install -d -m 0755 "$d"
+    for g in sudo users adm; do printf 'readable by %s\n' "$g" > "$d/$g.txt"; chown root:"$g" "$d/$g.txt"; chmod 0640 "$d/$g.txt"; done
+    su - p8testuser -c 'f=$(mktemp -p "$HOME"); stat -c "a new file gets group %G" "$f"; rm -f "$f"; for g in sudo users adm; do cat /run/p8test-grp/$g.txt 2>/dev/null || echo "refused for $g"; done' > /run/p8test-user/sudogroup.txt
+  effect: |
+    cat /run/p8test-user/sudogroup.txt
+  expect:
+    rc: 0
+    stdout: '\Aa new file gets group p8testuser\nreadable by sudo\nreadable by users\nrefused for adm\n\Z'
 apply:
   resource_type: define
   node: ubuntu

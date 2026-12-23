@@ -58,3 +58,16 @@ The ignorekey run showed the parameter only as an authorized_keys line count. Th
 run's mykey and hash, so its effect is testable. New check ignorekey-the-given-key-does-not-log-in-and-the-password-does:
 - the throwaway private key, which logs in under the base run, is refused (rc 255);
 - the password still logs in.
+
+## 2026-12-23: full pass, correction round 3, the last under the cap of 3 (review FAIL on 24.04, 20261223T134932Z, coverage)
+The locked run's mygrouplist, myhome, myhomemode and user_shell, and the sudogroup run's mygrouplist, were shown only as
+state. New checks:
+- locked-the-passed-home-shell-and-groups-in-effect, the probes of user.yml's round 1:
+  - a login lands in /srv/p8testhome as -sh;
+  - a new file gets group users;
+  - another member of users is refused the 0700 home.
+- sudogroup-a-session-uses-the-listed-groups:
+  - a login session creates files in its own group;
+  - it reads root-owned 0640 files of groups sudo and users;
+  - it is refused one of group adm.
+A further FAIL is past the cap and escalates.
