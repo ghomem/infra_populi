@@ -1,0 +1,340 @@
+{
+ "class": "user_base",
+ "at": "20261223T132203Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail",
+  "coverage": "fail"
+ },
+ "evidence": [
+  "a-locked-hash-with-other-home-shell-and-groups: user_base.pp:41-49 put the userlocked+random placeholder in place of the key when the hash contains '!'; the locked fixture's hash is '!$6$...', so the authorized key's first 10 chars 'userlocked' and passwd -S 'L' follow; home /srv/p8testhome, shell /bin/sh, primary group users and mode 700 follow from the fixture through lines 24-31, 8-15, 63-74 and 81-91, which the check also cites",
+  "ecryptfs-the-wrapped-passphrase-is-damaged-out-of-band: line 129 is the exec that decodes wrapped-passphrase.b64 into wrapped-passphrase; the action overwrites the decoded file only and the read-only effect shows it no longer matches the decoded .b64 ('differs'), the setup the repair check needs",
+  "ecryptfs-the-agent-run-repairs-it: line 129's command decodes the .b64 again; unguarded at the baseline it runs every agent run, and the current HQ-ruled unless guard runs it exactly when the decoded file differs, so after the node agent run the file matches the .b64 ('same') and unwraps with the login password to the mount passphrase; the effect reads the result, not the action's output (the action is true)",
+  "purpose gap: The checks test the class doing its job on 26.04 for the base, locked, emptykey, ecryptfs (kubuntu2604) and sudogroup runs: password login and refusal by su, key login with the pushed key and refusal of another key, out-of-band key purged by the agent run, locked and empty-key placeholders refused over SSH, the encrypted home opened by the pushed wrapped passphrase and repaired after damage, and the group arms. The empty-hash refusal is an honest uncovered row (a compile refusal, evidenced by a compile-only run). Gap: the ignorekey run's parameter ignorekey (manifests/user_base.pp:94) is shown only by with-ignorekey-no-key-is-pushed, which counts lines of authorized_keys (a file read); the effect, that the same mykey the base run logs in with no longer logs in over SSH, is lab-exercisable exactly as emptykey-no-key-logs-in-and-the-password-does does for the emptykey run, and is not tried. I accepted the ecryptfs run's ignorekey (the absence of a write into the locked home's stub is the effect the line-93 comment states) and the sudogroup/locked group arms (id resolves the groups a login gets). The class has no OS branches."
+ ],
+ "review_s": 588.0,
+ "check_file_sha256": "51e1dc3eee9116addffe5868c258ef3a3eeea5b00c0ea87ec03b2f73a0b97777",
+ "content_sha256": "51e1dc3eee9116addffe5868c258ef3a3eeea5b00c0ea87ec03b2f73a0b97777",
+ "reviewer_result": "20261223T131215Z-reviewer",
+ "author_result": "20261223T123751Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "29f1f48e-84de-4327-9fae-e255de943f41",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "29f1f48e-84de-4327-9fae-e255de943f41",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "myname",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: user-and-own-primary-group",
+    "state: no-supplementary-groups",
+    "rendering: home-created-and-owned",
+    "state: password-hash-set",
+    "effect: the-pushed-key-is-the-only-authorized-key",
+    "effect: the-password-logs-in-and-a-wrong-one-is-refused",
+    "effect: an-out-of-band-key-is-planted",
+    "effect: the-agent-run-purges-the-out-of-band-key",
+    "effect: the-pushed-key-logs-in",
+    "effect: another-key-is-refused"
+   ]
+  },
+  {
+   "param": "myhash",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "state: user-and-own-primary-group",
+    "state: no-supplementary-groups",
+    "rendering: home-created-and-owned",
+    "state: password-hash-set",
+    "effect: the-pushed-key-is-the-only-authorized-key",
+    "effect: the-password-logs-in-and-a-wrong-one-is-refused",
+    "effect: an-out-of-band-key-is-planted",
+    "effect: the-agent-run-purges-the-out-of-band-key"
+   ]
+  },
+  {
+   "param": "ignorekey",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: the-pushed-key-is-the-only-authorized-key",
+    "effect: an-out-of-band-key-is-planted",
+    "effect: the-agent-run-purges-the-out-of-band-key",
+    "effect: the-pushed-key-logs-in",
+    "effect: another-key-is-refused"
+   ]
+  },
+  {
+   "param": "mykey",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: the-pushed-key-is-the-only-authorized-key",
+    "effect: an-out-of-band-key-is-planted",
+    "effect: the-agent-run-purges-the-out-of-band-key",
+    "effect: the-pushed-key-logs-in",
+    "effect: another-key-is-refused"
+   ]
+  },
+  {
+   "param": "myhash",
+   "run": "locked",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: a-locked-hash-with-other-home-shell-and-groups",
+    "effect: locked-the-password-and-the-given-key-are-refused"
+   ]
+  },
+  {
+   "param": "mygrouplist",
+   "run": "locked",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: a-locked-hash-with-other-home-shell-and-groups",
+    "effect: locked-the-password-and-the-given-key-are-refused"
+   ]
+  },
+  {
+   "param": "myhome",
+   "run": "locked",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: a-locked-hash-with-other-home-shell-and-groups",
+    "effect: locked-the-password-and-the-given-key-are-refused"
+   ]
+  },
+  {
+   "param": "myhomemode",
+   "run": "locked",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: a-locked-hash-with-other-home-shell-and-groups",
+    "effect: locked-the-password-and-the-given-key-are-refused"
+   ]
+  },
+  {
+   "param": "user_shell",
+   "run": "locked",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "effect: a-locked-hash-with-other-home-shell-and-groups",
+    "effect: locked-the-password-and-the-given-key-are-refused"
+   ]
+  },
+  {
+   "param": "mykey",
+   "run": "emptykey",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: an-empty-key-pushes-an-unusable-key",
+    "effect: emptykey-no-key-logs-in-and-the-password-does"
+   ]
+  },
+  {
+   "param": "ignorekey",
+   "run": "ignorekey",
+   "production": "undeterminable",
+   "status": "state read only",
+   "by": [
+    "state: with-ignorekey-no-key-is-pushed"
+   ]
+  },
+  {
+   "param": "ignorekey",
+   "run": "ecryptfs",
+   "production": "undeterminable",
+   "status": "state read only",
+   "by": [
+    "state: ecryptfs-with-ignorekey-no-key-is-written-into-the-home"
+   ]
+  },
+  {
+   "param": "myppsigs",
+   "run": "ecryptfs",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: ecryptfs-the-wrapped-passphrase-is-pushed",
+    "effect: ecryptfs-the-login-password-unwraps-the-mount-passphrase",
+    "effect: ecryptfs-the-pushed-passphrase-opens-the-home",
+    "effect: ecryptfs-the-wrapped-passphrase-is-damaged-out-of-band",
+    "effect: ecryptfs-the-agent-run-repairs-it"
+   ]
+  },
+  {
+   "param": "myppwrapped",
+   "run": "ecryptfs",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: ecryptfs-the-wrapped-passphrase-is-pushed",
+    "effect: ecryptfs-the-login-password-unwraps-the-mount-passphrase",
+    "effect: ecryptfs-the-pushed-passphrase-opens-the-home",
+    "effect: ecryptfs-the-wrapped-passphrase-is-damaged-out-of-band",
+    "effect: ecryptfs-the-agent-run-repairs-it"
+   ]
+  },
+  {
+   "param": "mygrouplist",
+   "run": "sudogroup",
+   "production": "undeterminable",
+   "status": "state read only",
+   "by": [
+    "state: sudogroup-a-list-beginning-with-sudo-keeps-the-own-group"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base myname",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "user-and-own-primary-group",
+    "observes": "the account's GECOS field as NSS returns it (getent passwd): 'P8 Test User'; the comment has no effect beyond that account field"
+   }
+  },
+  {
+   "item": "param base myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-password-logs-in-and-a-wrong-one-is-refused",
+    "observes": "su as nobody in a pty logs in with the fixture's password and is refused with a wrong one"
+   }
+  },
+  {
+   "item": "param base ignorekey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-pushed-key-logs-in",
+    "observes": "with ignorekey false the key is pushed: its private half logs in over SSH to 127.0.0.1 as p8testuser"
+   }
+  },
+  {
+   "item": "param base mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-pushed-key-logs-in",
+    "observes": "the private half of the given key logs in over SSH (and another-key-is-refused shows a key not given is refused)"
+   }
+  },
+  {
+   "item": "param locked myhash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "locked-the-password-and-the-given-key-are-refused",
+    "observes": "with '!' prefixed, su with the base run's password is refused and the given key (replaced by the userlocked placeholder) is refused over SSH"
+   }
+  },
+  {
+   "item": "param locked mygrouplist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-locked-hash-with-other-home-shell-and-groups",
+    "observes": "the primary group the system resolves for the user (id -gn) is users, and the home dir is group users"
+   }
+  },
+  {
+   "item": "param locked myhome",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-locked-hash-with-other-home-shell-and-groups",
+    "observes": "the account's home is /srv/p8testhome, created and owned by the user, and the placeholder key lands in /srv/p8testhome/.ssh"
+   }
+  },
+  {
+   "item": "param locked myhomemode",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-locked-hash-with-other-home-shell-and-groups",
+    "observes": "the home directory's mode on disk is 700 (the permission itself)"
+   }
+  },
+  {
+   "item": "param locked user_shell",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-locked-hash-with-other-home-shell-and-groups",
+    "observes": "the login shell field NSS returns is /bin/sh, the field login and su exec; the locked account cannot log in by design"
+   }
+  },
+  {
+   "item": "param emptykey mykey",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "emptykey-no-key-logs-in-and-the-password-does",
+    "observes": "with mykey '' the throwaway key that logs in under the base run is refused over SSH (rc 255) while the password still logs in"
+   }
+  },
+  {
+   "item": "param ignorekey ignorekey",
+   "tool_status": "state read only",
+   "entry": {
+    "gap": "the only check of the ignorekey run (with-ignorekey-no-key-is-pushed) counts lines of authorized_keys, a file read; the effect, that the given key (the same mykey the base run logs in with) no longer logs in over SSH, is not tried, though the lab can do it exactly as emptykey-no-key-logs-in-and-the-password-does does for the emptykey run"
+   }
+  },
+  {
+   "item": "param ecryptfs ignorekey",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "ecryptfs-with-ignorekey-no-key-is-written-into-the-home",
+    "observes": "no .ssh/authorized_keys is written into the encrypted home's unmounted stub: the absence of the write is the effect ignorekey exists for (line 93 comment), after a green apply"
+   }
+  },
+  {
+   "item": "param ecryptfs myppsigs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "ecryptfs-the-login-password-unwraps-the-mount-passphrase",
+    "observes": "myppsigs only gates the branch (line 108, besides a notice); with it set the branch runs and the pushed wrapped passphrase unwraps with the login password to the mount passphrase"
+   }
+  },
+  {
+   "item": "param ecryptfs myppwrapped",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "ecryptfs-the-pushed-passphrase-opens-the-home",
+    "observes": "the passphrase unwrapped from the pushed file mounts the encrypted home and its files are readable"
+   }
+  },
+  {
+   "item": "param sudogroup mygrouplist",
+   "tool_status": "state read only",
+   "entry": {
+    "check": "sudogroup-a-list-beginning-with-sudo-keeps-the-own-group",
+    "observes": "the groups the system resolves for the user (id -gn / id -Gn, as initgroups gives a login): primary p8testuser, members of sudo and users"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "param ignorekey ignorekey"
+ ]
+}

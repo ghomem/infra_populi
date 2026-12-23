@@ -61,6 +61,7 @@ outcomes:
   from: manifests/user_base.pp:72, 93-102
   checks:
   - with-ignorekey-no-key-is-pushed
+  - ignorekey-the-given-key-does-not-log-in-and-the-password-does
   - ecryptfs-with-ignorekey-no-key-is-written-into-the-home
 - outcome: the ecryptfs branch (wrapped passphrase written from the .b64 file, with the HQ-ruled exec guard)
   from: manifests/user_base.pp:104-135
@@ -347,6 +348,35 @@ checks:
   expect:
     rc: 0
     stdout: \Ap8testuser\n0\n\Z
+- id: ignorekey-the-given-key-does-not-log-in-and-the-password-does
+  variant: ignorekey
+  what: in effect, with ignorekey true and the same mykey and hash as the base run (whose private half logs in there), no key
+    is pushed, so that private half is refused over SSH, while the password still logs in (su as nobody in a pty)
+    (correction round 2 of the full pass, 2026-12-23)
+  control: negative
+  timeout: 90
+  derived_from:
+  - path: manifests/user_base.pp
+    lines: 93-94
+    text: if ( $ignorekey == false ) {
+  - path: manifests/user_base.pp
+    lines: 63-72
+    text: password       => $myhash,
+  mutates: writes the throwaway private key to /run/p8test-keylogin and tries a key login to 127.0.0.1 as p8testuser; one su
+    attempt as nobody with the test password; the outcomes go to /run/p8test-keylogin/rc and /run/p8test-user/ignorekey.txt
+  probe: |
+    install -d -m 0700 /run/p8test-keylogin /run/p8test-user
+    printf '%s' '{{FIXTURE_B64:p8test-throwaway-rsa}}' | base64 -d > /run/p8test-keylogin/id
+    chmod 600 /run/p8test-keylogin/id
+    ssh -i /run/p8test-keylogin/id -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 p8testuser@127.0.0.1 'id -un' > /dev/null 2>&1; echo $? > /run/p8test-keylogin/rc
+    out=$( (sleep 2; printf '%s\n' 'p8test-user-not-a-secret'; sleep 3) | timeout 20 runuser -u nobody -- script -qec "su p8testuser -c 'echo logged-in-as-\$(id -un)'" /dev/null 2>&1 | tr -d '\r' | grep -o -e 'logged-in-as-[a-z0-9]*' -e 'Authentication failure' | head -1)
+    echo "the password: ${out:-no answer}" > /run/p8test-user/ignorekey.txt
+  effect: |
+    echo "the given key: rc $(cat /run/p8test-keylogin/rc)"
+    cat /run/p8test-user/ignorekey.txt
+  expect:
+    rc: 0
+    stdout: '\Athe given key: rc 255\nthe password: logged-in-as-p8testuser\n\Z'
 - id: the-pushed-key-logs-in
   control: negative
   timeout: 60

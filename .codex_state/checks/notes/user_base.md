@@ -52,3 +52,9 @@ New checks:
   in.
 These are the same probes the wrapper set user.yml gained in its round 2 (5618400f). user_base is used in production
 (cap 3).
+
+## 2026-12-23: full pass, correction round 2 (review FAIL on 26.04, 20261223T132203Z, coverage)
+The ignorekey run showed the parameter only as an authorized_keys line count. The ignorekey fixture passes the base
+run's mykey and hash, so its effect is testable. New check ignorekey-the-given-key-does-not-log-in-and-the-password-does:
+- the throwaway private key, which logs in under the base run, is refused (rc 255);
+- the password still logs in.
