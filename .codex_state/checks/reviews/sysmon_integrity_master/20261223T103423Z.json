@@ -1,0 +1,62 @@
+{
+ "class": "sysmon_integrity_master",
+ "at": "20261223T103423Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "checklist-script-rendered (manifests/sysmon_integrity_master.pp:6-8): the baseline sets $outdir = lookup('puppet::manifdir') and $outfile = '97_integrity.pp'; the expect's OUTDIR is the lab Hiera's manifdir (/etc/puppetlabs/code/environments/production/manifests, /+ tolerating a doubled slash) and OUTFILE=\"97_integrity.pp\", with the file resource's owner root / mode 0755 (lines 10-13) as the stat line (group root not probed, minor)",
+  "checklist-written-as-puppet-variable (templates/sysmon/checklist-integrity.sh.erb:9-18): the loop md5sums each FILELIST entry, joins the lines with ':' and echoes $integrity_checklist='<list>' into OUTDIR/OUTFILE; the action runs the rendered script once (after creating the master-only manifests dir, declared in mutates) and the read-only effect compares 97_integrity.pp to the md5sum lines of the fixture's /etc/hostname and /etc/os-release joined by ':' \u2014 the script's result, not its output",
+  "checklist-script-rendered (templates/sysmon/checklist-integrity.sh.erb:3-5): OUTDIR/OUTFILE/FILELIST are rendered from @outdir, @outfile, @filelist; under the params fixture filelist '/etc/hostname /etc/os-release' the probe greps exactly those three lines after bash -n",
+  "purpose covered: Purpose (a script on the master writing the listed files' md5sum checklist as $integrity_checklist into puppet::manifdir/97_integrity.pp for sysmon_integrity_node) matches the baseline header (line 2) and code: one file resource rendering checklist-integrity.sh.erb, no OS branches. The checks test the rendered script (owner, mode, the three variables, bash -n) and exercise it end to end: run once, the generated 97_integrity.pp holds the exact md5sum lines of the fixture's files joined by ':'. The one parameter, filelist (production 0), is shown in effect by checklist-written-as-puppet-variable. Left out, honestly under uncovered: the variable reaching a node's catalog; git grep integrity_checklist at cf477c6 finds only the template's line 18 (the consumer is a site node definition no class declares), and the probe rules (FORBIDDEN[:3], 'runs Puppet', also applied to actions) forbid compiling it in a probe, so the capability named in lifted_by is what would lift it. Minor: group root (line 13) not probed."
+ ],
+ "review_s": 129.8,
+ "check_file_sha256": "a42056d0c1287e6bba0e12063c94e2b992cf8ebe6cca13e14b832957e8db3b06",
+ "content_sha256": "a42056d0c1287e6bba0e12063c94e2b992cf8ebe6cca13e14b832957e8db3b06",
+ "reviewer_result": "20261223T103214Z-reviewer",
+ "author_result": "20261128T103729Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "06b69b1a-761b-4c57-85f3-9abbb6028093",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "06b69b1a-761b-4c57-85f3-9abbb6028093",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "filelist",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: checklist-script-rendered"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base filelist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "checklist-written-as-puppet-variable",
+    "observes": "the script, run once, md5sums exactly the fixture's listed files /etc/hostname and /etc/os-release and writes their md5sum lines joined by ':' as $integrity_checklist into 97_integrity.pp (the effect compares the file against md5sum of those two files)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

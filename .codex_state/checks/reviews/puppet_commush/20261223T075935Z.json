@@ -1,0 +1,43 @@
+{
+ "class": "puppet_commush",
+ "at": "20261223T075935Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-confirmed-run-commits-and-pushes: commush.sh:42-43 set the global user.name/user.email from NAME/MAIL and :58-60 commit -a then push origin BRANCH (master when no 3rd arg, :26-27); the effect reads origin master's last commit author 'P8 Test p8test@example.invalid', the typed message, the change in nodes.pp, and the untracked file still untracked and absent from origin (commit -a takes tracked files only) - exactly what the lines produce",
+  "a-declined-run-and-a-missing-email-change-nothing: commush.sh:51-56 exits 0 unless the answer matches ^([Yy](es)?)?$, so 'n' gives rc 0 with the change uncommitted and origin at 1 commit; :12-24 print the usage and exit E_ERR=1 when MAIL is empty; the effect reads rc, porcelain state, origin's commit count and the usage text",
+  "a-run-on-another-branch-warns-and-goes-on: commush.sh:32-37 only echo the error (no exit), so with set -e the run goes on, commits on feature (commit -a) and pushes origin master, which equals origin's master already, leaving it unchanged; the effect reads rc 0, the error line once, feature's last subject and origin master's unchanged rev",
+  "purpose covered: Purpose (header: helpers for pushing node declarations from the deployment user directories) matches the one-resource manifest (commush.sh in localdir/bin, root:root 0755, module source) and the script. commush-installed checks owner, group, mode and sha256 against the baseline file. The script's behaviour is exercised against a local bare origin: confirmed run with default branch and default-yes (identity, message, tracked-only commit, push), declined run and missing email (rc and usage), and the non-stopping branch guard. Left out: the https remote and git's token prompt (row 'an https remote with a token prompt'), honest since the lab has no https git server and the script's git commands are identical against any remote; the script's own notice echo at line 39 is not asserted, a minor omission inside that row. No OS branches and no run-set parameters (template empty). My reviewer run 20261223T075715Z: CLEAN all negatives failed, APPLIED all 5 pass."
+ ],
+ "review_s": 140.4,
+ "check_file_sha256": "2eac644bfe0c3eee5e69a4072426718250e8cef95dfeac2d1d8c202c98c1736a",
+ "content_sha256": "2eac644bfe0c3eee5e69a4072426718250e8cef95dfeac2d1d8c202c98c1736a",
+ "reviewer_result": "20261223T075715Z-reviewer",
+ "author_result": "20261128T085948Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "909a8209-fdd6-4ef5-983f-50db35ba5adb",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "909a8209-fdd6-4ef5-983f-50db35ba5adb",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

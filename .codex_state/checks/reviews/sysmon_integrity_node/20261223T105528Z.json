@@ -1,0 +1,62 @@
+{
+ "class": "sysmon_integrity_node",
+ "at": "20261223T105528Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "check-script-carries-the-checklist: manifests/sysmon_integrity_node.pp:9-13 declares the file root:root 0755 with content from nagios-integrity.sh.erb, whose line 35 embeds @checklist; the probe reads owner/mode (root 755), bash -n parses it, and greps the fixture's two md5sum lines joined by ':' as one line, which is what the template renders for the params fixture",
+  "check-critical-when-a-listed-file-changed: nagios-integrity.sh.erb:45-49 runs md5sum -c on each present listed item and calls handle_error, which (17-21) echoes 'CRITICAL: $ACTION' and exits 2; with file 1 intact (md5 f9d8... verified locally) and file 2 rewritten (md5 6e98..., not 9b8d...), the loop passes item 1 and fails item 2; the expected trailing blank line is the last item's newline kept because IFS is ':' only (CHECKLIST ends with the template's newline), and rc=2",
+  "check-ok-when-the-file-matches: line 46 'echo $ITEM | md5sum -c --status -' passes for both files, whose contents ('p8test integrity fixture\\n', 'p8test integrity second\\n') I hashed to f9d861282c581aefc93a5475254cec31 and 9b8d32458025f609b05711678efbb7c0, the fixture's checklist; the script then prints 'OK: exit code 0' and exits 0 (lines 54-55), as expected",
+  "purpose covered: Purpose matches the baseline header ('a nagios plugin ... to trigger and monitor integrity checks') and the template: the checks run the installed plugin itself through all three behaviours of its loop: both listed files intact -> OK exit 0, the second listed file tampered -> CRITICAL naming that line, exit 2, the tampered file removed -> skipped, OK exit 0, plus the script's root 0755 install and the embedded checklist. No OS branches; the one parameter (checklist, production 0) is shown in effect by the CRITICAL/OK checks. The unused INV arm of handle_error and RC_UNKNOWN/OUTLIM are never reached by the baseline loop. The one uncovered row (the checklist passed from the master's generated 97_integrity.pp through a node definition) is honest: no baseline class passes $integrity_checklist (only checklist-integrity.sh.erb writes it), so a one-class apply with a params fixture cannot exercise that link; the generation side is sysmon_integrity_master's set. My reviewer run 20261223T105316Z: ALL_PASS, every negative control failed on the clean node."
+ ],
+ "review_s": 132.3,
+ "check_file_sha256": "c194a9dc45409351d3ded4b38b73ca1540c5552312892743dce781b819466454",
+ "content_sha256": "c194a9dc45409351d3ded4b38b73ca1540c5552312892743dce781b819466454",
+ "reviewer_result": "20261223T105316Z-reviewer",
+ "author_result": "20261211T192138Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "cbd19064-9a39-45c2-b54c-03a45eac1db6",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "cbd19064-9a39-45c2-b54c-03a45eac1db6",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "checklist",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-carries-the-checklist"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base checklist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "check-critical-when-a-listed-file-changed",
+    "observes": "the script run after the second listed file's content changed reports CRITICAL naming exactly the fixture's second checklist line (9b8d... /var/tmp/p8test-integrity2.txt) and exits 2, after the first line's file passed: the checklist parameter's md5sum lines are what the check verifies (check-ok-when-the-file-matches shows the same lines passing OK when the files match)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

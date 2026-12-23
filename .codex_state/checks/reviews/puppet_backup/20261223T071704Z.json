@@ -1,0 +1,43 @@
+{
+ "class": "puppet_backup",
+ "at": "20261223T071704Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "script-carries-the-puppet-hiera-values: backup.sh.erb:4-7 render basedir, prefix, backdir and ndays into FILETARGETDIRS/FILEPREFIX/BACKDIR/NC; the probe greps exactly those assignments (plus COMPRESSION, :15) and the root:root 0755 of backup.pp:14-19; FILETARGETDIRS quoted per local change #26 of the shared define; NC=10 and COMPRESSION=true (lookup default, puppet_backup.pp:10) match the defaults fixture",
+  "a-run-writes-a-restorable-gzip-tar (backup.sh.erb:14-20): COMPRESSION=true leaves COMPRESSION_FLAG=z, so the archive must be gzip; the effect runs gzip -t on it and extracts with tar -xz, which tests exactly the z flag those lines set",
+  "a-run-writes-a-restorable-gzip-tar (backup.sh.erb:31): tar -cv[z]f $BACKDIR/$FILEPREFIX-<%Y-%b-%d-%Hh%Mm>.tar.gz $FILETARGETDIRS; the effect normalises exactly that date pattern to puppet.example.com-DATE.tar.gz and restores etc/puppetlabs/puppet/puppet.conf (tar strips the leading /) byte for byte against the live file, i.e. the archive holds basedir /etc/puppetlabs/",
+  "purpose covered: Purpose (header: 'provides puppet backups'; baseline puppet_backup.pp:5-13 instantiates the backup define for /etc/puppetlabs from the puppet::* Hiera keys) is stated right. My reviewer run 20261223T071538Z is ALL_PASS: every negative control failed clean and passed applied. The checks test the job itself: the rendered script and root's 23:00 cron entry (backup.pp:21-28), the backup directory declared by local change #14, a hand run as cron would that writes a gzip tar restoring puppet.conf byte for byte, retention deleting only the prefix's archive older than DAYS=NC*1-1=9 (find -mtime +9: the 12-day file goes, the 5-day one and another prefix's 30-day file stay), and local change #15's loud failure on a full tmpfs (non-zero exit, ERROR line on stderr and in the journal, old archive kept). Left out honestly: cron firing at 23:00 (no clock-controlled trigger in the runner; evidence and capability lifted_by stated). No OS branches and no params-fixture parameters (coverage template empty); the compression=false arm of :18-20 is not taken under puppet_backup's Hiera (lookup default true) and is exercised by the backup set's plain variant, and EXCLUDEDIRS/TARGETUSER are constants empty in the template."
+ ],
+ "review_s": 86.1,
+ "check_file_sha256": "ea4d6c5e2f76d2c955b7d82d428d6ac0c6ca937545fc07a2ff0b1cb1da16b3ef",
+ "content_sha256": "ea4d6c5e2f76d2c955b7d82d428d6ac0c6ca937545fc07a2ff0b1cb1da16b3ef",
+ "reviewer_result": "20261223T071538Z-reviewer",
+ "author_result": "20261128T115920Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "8a30ce43-d854-4365-aaca-36f718b30b4e",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "8a30ce43-d854-4365-aaca-36f718b30b4e",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

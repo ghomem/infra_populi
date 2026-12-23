@@ -1,0 +1,94 @@
+{
+ "class": "openvpn_set_vpn_passwd_file",
+ "at": "20261223T065402Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "script-installed-with-the-list: manifests/openvpn_set_vpn_passwd_file.pp:29-34 declares the file at $file_path mode 0755, owner and group $file_owner (default root), content from set_vpn_passwd.sh.erb, whose line 16 renders VPN_LIST with a space before each name; with the fixture (file_path /usr/local/bin/set_vpn_passwd.sh, vpn_list VPN1 VPN2 VPN4) that is root:root 755 and VPN_LIST=\" VPN1 VPN2 VPN4\", exactly the expect",
+  "matching-answers-set-the-listed-connection: erb 18-23 loops over the listed names and, for each present connection, runs nmcli connection modify ... vpn.secrets password=<answer> (presence tested by keyfile at the baseline, by nmcli under local change #21; VPN1 is a keyfile at that path, so both agree); the probe answers p8test-pass-a twice through the kdialog stub and expects 2 prompts, the finished msgbox (erb 58/59), VPN1's secret p8test-pass-a, unlisted VPN3 empty, and VPN1 connecting to the peer's server that accepts only that password: what the lines produce",
+  "a-mismatch-is-asked-again: erb 44-45 shows BLANK_PASSWD when either answer is empty and loops (GUARD stays true), and 51-52 UNMATCHING_PASSWD on differing answers; the stub answers two blanks, x/y, then p8test-pass-b twice: 6 password prompts, the blank, mismatch and finished msgboxes in that order (the literal \\n cut by sed), and VPN2 (listed, now present) set to p8test-pass-b: what the code does",
+  "purpose covered: Purpose (script asks twice via kdialog, sets the secret of every listed NetworkManager connection present, refuses blank/mismatch and asks again, cancel changes nothing) matches the manifest header and the template. Checks exercise the script end to end through a kdialog stub: listed vs unlisted vs absent connections (VPN1 set and connecting to a real OpenVPN server on the peer that accepts only that password, VPN3 untouched, VPN2 skipped), cancel at either dialog keeps VPN1's password, blank and mismatch messages with re-prompting then a set, and a second run changing VPN1's password (local change #21's case: after NetworkManager moved the profile into netplan) proven by the server now accepting only p8test-pass-c. The one uncovered row (openvpn_nm_connection's agent-owned VPN4 profile) is honest: such a secret is stored only through the user's session secret agent (plasma-nm/wallet), the runner's session block only logs a p8test* user in and runs agent runs, it cannot run a command inside that session, and this define has no fixture user; the evidence (root update accepted, no secret on VPN4) backs it. No OS branches; parameters file_path and vpn_list (production count 0 each) are both shown in effect by matching-answers-set-the-listed-connection; file_owner is left at its default root, shown by script-installed-with-the-list."
+ ],
+ "review_s": 225.6,
+ "check_file_sha256": "81646f6b022249a960ac128d5fde378c1a42d7f199a350f26878d0bd05e9a61d",
+ "content_sha256": "81646f6b022249a960ac128d5fde378c1a42d7f199a350f26878d0bd05e9a61d",
+ "reviewer_result": "20261223T065017Z-reviewer",
+ "author_result": "20261128T081206Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "19ddfc5e-bd92-40ca-aa07-7d5da0bbeed3",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "19ddfc5e-bd92-40ca-aa07-7d5da0bbeed3",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "ae82f6c2-a606-42c3-8b73-7901d236920d",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "ae82f6c2-a606-42c3-8b73-7901d236920d",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "file_path",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: script-installed-with-the-list"
+   ]
+  },
+  {
+   "param": "vpn_list",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: script-installed-with-the-list",
+    "effect: a-test-vpn-pki-and-route",
+    "effect: vpn-profiles-and-a-dialog-stub",
+    "effect: the-peer-serves-openvpn-accepting-pass-a",
+    "effect: matching-answers-set-the-listed-connection",
+    "effect: the-peer-now-accepts-pass-c",
+    "effect: a-second-run-changes-the-password"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base file_path",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "matching-answers-set-the-listed-connection",
+    "observes": "the script is run from the fixture's file_path /usr/local/bin/set_vpn_passwd.sh and does its job there (VPN1 gets p8test-pass-a and connects to the peer); production sets file_path nowhere (count 0)"
+   }
+  },
+  {
+   "item": "param base vpn_list",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "matching-answers-set-the-listed-connection",
+    "observes": "the list's effect: VPN1 (listed) gets p8test-pass-a and connects with it, VPN3 (present, not listed) keeps an empty secret, VPN2 (listed, absent) is skipped and the script still finishes"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

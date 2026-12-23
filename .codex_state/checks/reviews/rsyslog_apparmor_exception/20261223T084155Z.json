@@ -1,0 +1,65 @@
+{
+ "class": "rsyslog_apparmor_exception",
+ "at": "20261223T084155Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "rsyslogd-confined-and-running: pp:15-19 is the refreshonly apparmor_parser -r exec notifying Service['rsyslog']; the probe reads systemctl is-active and the MainPID's /proc attr/current, expecting 'active' and 'rsyslogd (enforce)': the reload chain must leave rsyslogd running and confined. The invariant is plausible: the stock 24.04 node runs rsyslogd under its enforcing profile (passed on the clean node)",
+  "confined-rsyslogd-writes-to-logs-dir: pp:11 grants '${logs_dir}/ rw' and '${logs_dir}/** rwk' (pp:1: the purpose is letting rsyslog write a custom log path); with logs_dir=/srv/p8test-logs (params fixture) the action routes the p8test tag into that dir, restarts rsyslog and logs one marker; the read-only effect greps the written log file (count 1), i.e. the result of the confined daemon's write, not the action's output. mutates declares the dir, the rsyslog.d drop-in, the restart and the logger message; a restart does not reload AppArmor profiles, so the write proves the class's exec loaded the exception",
+  "profile-compiles-with-the-exception: pp:16 runs apparmor_parser -r on /etc/apparmor.d/usr.sbin.rsyslogd; the probe preprocesses that same profile with apparmor_parser -p (read-only) and expects exactly the two rules of pp:11 with logs_dir=/srv/p8test-logs, which the stock profile's local include pulls in; failed on the clean node, passed after apply",
+  "purpose covered: Purpose (pp:1 header: an AppArmor local exception so rsyslog can write a custom log path) matches the 3-resource baseline manifest: the local include file (pp:6-13, checked by local-exception-file for owner/group/mode and exact content), the refreshonly reload exec (pp:15-19, its effect shown by the confined write succeeding and by rsyslogd-confined-and-running staying active in enforce) and the notify of rsyslog_base's Service['rsyslog']. The job itself is exercised: the confined rsyslogd writes into logs_dir, and the control a-directory-outside-the-exception-stays-denied shows a syslog-owned dir outside the exception still gets nothing plus a kernel apparmor DENIED for profile rsyslogd, so the exception (not unconfinement) is what grants the write. No OS branches in the manifest; the one parameter logs_dir (production 1) is shown in effect by confined-rsyslogd-writes-to-logs-dir. No uncovered rows, none needed. Reviewer run 20261223T083919Z ALL_PASS, clean phase valid"
+ ],
+ "review_s": 156.3,
+ "check_file_sha256": "84446613d5a2ec075b0bddc3e4c4c76a98689b9fbeb1346fff9661d7b8fac06a",
+ "content_sha256": "84446613d5a2ec075b0bddc3e4c4c76a98689b9fbeb1346fff9661d7b8fac06a",
+ "reviewer_result": "20261223T083919Z-reviewer",
+ "author_result": "20261128T090140Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "df3ac3d3-7d25-410e-ae9c-705adc2721ce",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "df3ac3d3-7d25-410e-ae9c-705adc2721ce",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "logs_dir",
+   "run": "base",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: local-exception-file",
+    "effect: profile-compiles-with-the-exception",
+    "effect: confined-rsyslogd-writes-to-logs-dir",
+    "effect: a-directory-outside-the-exception-stays-denied"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base logs_dir",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "confined-rsyslogd-writes-to-logs-dir",
+    "observes": "with logs_dir=/srv/p8test-logs granted by the exception and the profile reloaded by the class's exec, the AppArmor-confined rsyslogd routed into that directory actually writes the marker line there (count 1), while a-directory-outside-the-exception-stays-denied shows the same rsyslogd denied in /srv/p8test-other"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

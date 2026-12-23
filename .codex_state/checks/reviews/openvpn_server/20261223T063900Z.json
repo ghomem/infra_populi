@@ -1,0 +1,348 @@
+{
+ "class": "openvpn_server",
+ "at": "20261223T063900Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "nocomp-the-server-carries-no-compression: baseline :166 passes $compression to openvpn::server and :30 documents 'none' as disabling compression; under the nocomp fixture (compression none, mapped to undef by local change #25) the probe expects no comp-lzo/compress line in /etc/openvpn/server/infra_populi.conf and the unit active, which is what those lines intend",
+  "networking-brings-up-the-bridge-at-boot: baseline :100-115 declare network_config br0 onboot, static, ipaddress lan_static_ip, bridge_ports lan_iface; the probe reads ifupdown installed and networking enabled (:35-41) and the auto br0 / iface br0 inet static / address 192.0.2.1 / bridge_ports lo:0 lines of /etc/network/interfaces, the fixture's values",
+  "after-a-reboot-the-bridge-and-the-server-are-back: baseline :174 runs openvpn-up.sh br0 lo:0 tap0 (brctl addif br0 tap0) as the server's up script; after a real reboot the probe sees br0 192.0.2.1/24, the unit active enabled, UDP 203.0.113.50:1194 and tap0 a port of br0, exactly that line's effect plus :100-121",
+  "finding the-data-channel-is-compressed-both-ways: expected both directions compressed under comp-lzo; saw 'server sends: uncompressed (1237 bytes per packet)', 'server receives: compressed (138 bytes per packet)' with 0% loss: the server compresses nothing it sends (the known compression finding, reproduced)",
+  "purpose covered: Purpose matches the header (Ubuntu OpenVPN server after the gateway) and the baseline code (bridge br0 via ifupdown, openvpn::server tap0 server-bridge, PAM, sysctl isolation). The checks test the class doing its job: a real client on the peer authenticates with a local PAM account without a client cert, gets a pool address and the pushed redirect-gateway/DNS, reaches 192.0.2.1; a wrong password gets AUTH_FAILED; a second client reaches the server side but not the first (isolation); a client offering only AES-256-CBC connects with it; LZO traffic is measured by byte counters (finding: server-to-client uncompressed); after a real reboot the bridge, unit, socket and tap0 port return and a client connects again; resolved gets the br0 dns server. Variants: other (push DNS 9.9.9.9 in PUSH_REPLY and resolvectl, isolation off as proxy_arp_pvlan 1, cipher AES-128-CBC only as the rendered directive: the other-run client offers AES-256-GCM first, so the other cipher is not shown negotiated; cipher and client_isolation are set by no production node, so production_unset, not a gap) and nocomp (no directive, a no-compression client connects, data uncompressed both ways). No OS branches. force_ifupdown is honestly uncovered (accepted_gap, no production use). Left out, not purpose outcomes: user nobody privilege drop, persist_key/tun, and reneg-sec 3600 only rendered (an hour-long wait); lan_network/lan_broadcast/local_interface have no observable effect in the default arm and production sets none of them."
+ ],
+ "review_s": 587.3,
+ "check_file_sha256": "2e00dc3b7884d379a5214ac9c928be697077907390fb616265ab550d50489060",
+ "content_sha256": "2e00dc3b7884d379a5214ac9c928be697077907390fb616265ab550d50489060",
+ "reviewer_result": "20261223T062913Z-reviewer",
+ "author_result": "20261210T110526Z-author",
+ "findings": [
+  "the-data-channel-is-compressed-both-ways"
+ ],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "2031010f-fd86-4178-ac2d-074cfba02bdb",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "d6de380f-87ef-4d64-aff1-106c3ff7a276",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "95085c14-7472-4d0c-a2aa-f01709732940",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "95085c14-7472-4d0c-a2aa-f01709732940",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "lan_static_ip",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: server-listens-on-the-bound-address",
+    "rendering: server-config-rendered",
+    "effect: bridge-holds-the-lan-address-and-tap0",
+    "state: networking-brings-up-the-bridge-at-boot",
+    "effect: vpn-account-on-the-server",
+    "effect: client-connects-gets-a-pool-address-and-reaches-the-server-side",
+    "effect: the-stand-in-primary-interface-comes-back-at-boot",
+    "effect: after-a-reboot-the-bridge-and-the-server-are-back",
+    "effect: after-a-reboot-a-client-connects-again"
+   ]
+  },
+  {
+   "param": "lan_netmask",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: server-listens-on-the-bound-address",
+    "rendering: server-config-rendered",
+    "effect: bridge-holds-the-lan-address-and-tap0",
+    "state: networking-brings-up-the-bridge-at-boot",
+    "effect: vpn-account-on-the-server",
+    "effect: client-connects-gets-a-pool-address-and-reaches-the-server-side",
+    "effect: the-stand-in-primary-interface-comes-back-at-boot",
+    "effect: after-a-reboot-the-bridge-and-the-server-are-back",
+    "effect: after-a-reboot-a-client-connects-again"
+   ]
+  },
+  {
+   "param": "lan_network",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: bridge-holds-the-lan-address-and-tap0",
+    "state: networking-brings-up-the-bridge-at-boot",
+    "effect: the-stand-in-primary-interface-comes-back-at-boot",
+    "effect: after-a-reboot-the-bridge-and-the-server-are-back",
+    "effect: after-a-reboot-a-client-connects-again"
+   ]
+  },
+  {
+   "param": "lan_broadcast",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: bridge-holds-the-lan-address-and-tap0",
+    "state: networking-brings-up-the-bridge-at-boot",
+    "effect: the-stand-in-primary-interface-comes-back-at-boot",
+    "effect: after-a-reboot-the-bridge-and-the-server-are-back",
+    "effect: after-a-reboot-a-client-connects-again"
+   ]
+  },
+  {
+   "param": "vpn_pool_start",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: server-listens-on-the-bound-address",
+    "rendering: server-config-rendered",
+    "effect: vpn-account-on-the-server",
+    "effect: client-connects-gets-a-pool-address-and-reaches-the-server-side",
+    "effect: after-a-reboot-a-client-connects-again"
+   ]
+  },
+  {
+   "param": "vpn_pool_end",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: server-listens-on-the-bound-address",
+    "rendering: server-config-rendered",
+    "effect: vpn-account-on-the-server",
+    "effect: client-connects-gets-a-pool-address-and-reaches-the-server-side",
+    "effect: after-a-reboot-a-client-connects-again"
+   ]
+  },
+  {
+   "param": "lan_iface",
+   "run": "base",
+   "production": "0",
+   "status": "the class default",
+   "by": [
+    "effect: server-listens-on-the-bound-address",
+    "rendering: server-config-rendered",
+    "effect: bridge-holds-the-lan-address-and-tap0",
+    "state: networking-brings-up-the-bridge-at-boot",
+    "effect: vpn-account-on-the-server",
+    "effect: client-connects-gets-a-pool-address-and-reaches-the-server-side",
+    "effect: the-stand-in-primary-interface-comes-back-at-boot",
+    "effect: after-a-reboot-the-bridge-and-the-server-are-back",
+    "effect: after-a-reboot-a-client-connects-again"
+   ]
+  },
+  {
+   "param": "lan_bridge_iface",
+   "run": "base",
+   "production": "0",
+   "status": "the class default",
+   "by": [
+    "effect: server-listens-on-the-bound-address",
+    "rendering: server-config-rendered",
+    "effect: bridge-holds-the-lan-address-and-tap0",
+    "state: networking-brings-up-the-bridge-at-boot",
+    "effect: vpn-account-on-the-server",
+    "effect: client-connects-gets-a-pool-address-and-reaches-the-server-side",
+    "effect: the-stand-in-primary-interface-comes-back-at-boot",
+    "effect: after-a-reboot-the-bridge-and-the-server-are-back",
+    "effect: after-a-reboot-a-client-connects-again"
+   ]
+  },
+  {
+   "param": "local",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: server-listens-on-the-bound-address",
+    "rendering: server-config-rendered",
+    "effect: vpn-account-on-the-server",
+    "effect: client-connects-gets-a-pool-address-and-reaches-the-server-side",
+    "effect: the-stand-in-primary-interface-comes-back-at-boot"
+   ]
+  },
+  {
+   "param": "local_interface",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: bridge-holds-the-lan-address-and-tap0",
+    "state: networking-brings-up-the-bridge-at-boot"
+   ]
+  },
+  {
+   "param": "push_dns_server",
+   "run": "other",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: other-the-bridge-hands-its-dns-server-to-resolved",
+    "state: another-dns-cipher-and-isolation-off",
+    "effect: other-a-client-receives-the-pushed-dns-server"
+   ]
+  },
+  {
+   "param": "cipher",
+   "run": "other",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: another-dns-cipher-and-isolation-off",
+    "effect: other-a-client-receives-the-pushed-dns-server"
+   ]
+  },
+  {
+   "param": "client_isolation",
+   "run": "other",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "state: another-dns-cipher-and-isolation-off",
+    "effect: other-a-client-receives-the-pushed-dns-server"
+   ]
+  },
+  {
+   "param": "compression",
+   "run": "nocomp",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: nocomp-the-server-carries-no-compression",
+    "effect: nocomp-vpn-account-on-the-server",
+    "effect: nocomp-a-client-without-compression-connects",
+    "effect: nocomp-the-data-channel-is-uncompressed-both-ways"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base lan_static_ip",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "bridge-holds-the-lan-address-and-tap0",
+    "observes": "br0 carries 192.0.2.1/24 after apply (ip addr), and the client pings 192.0.2.1 through the tunnel in client-connects-..."
+   }
+  },
+  {
+   "item": "param base lan_netmask",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "bridge-holds-the-lan-address-and-tap0",
+    "observes": "the /24 prefix of br0's address (255.255.255.0) read with ip addr"
+   }
+  },
+  {
+   "item": "param base lan_network",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base lan_broadcast",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param base vpn_pool_start",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "client-connects-gets-a-pool-address-and-reaches-the-server-side",
+    "observes": "the client's tap address is 192.0.2.100-150, from the server-bridge pool"
+   }
+  },
+  {
+   "item": "param base vpn_pool_end",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "client-connects-gets-a-pool-address-and-reaches-the-server-side",
+    "observes": "the client's tap address lies inside the pool's upper bound 192.0.2.150"
+   }
+  },
+  {
+   "item": "param base lan_iface",
+   "tool_status": "the class default",
+   "entry": {
+    "class_default": true
+   }
+  },
+  {
+   "item": "param base lan_bridge_iface",
+   "tool_status": "the class default",
+   "entry": {
+    "class_default": true
+   }
+  },
+  {
+   "item": "param base local",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "server-listens-on-the-bound-address",
+    "observes": "ss shows the server's UDP socket bound to 203.0.113.50:1194 only"
+   }
+  },
+  {
+   "item": "param base local_interface",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param other push_dns_server",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "other-a-client-receives-the-pushed-dns-server",
+    "observes": "the client's PUSH_REPLY carries dhcp-option DNS 9.9.9.9 (and resolvectl shows 9.9.9.9 on br0 in other-the-bridge-hands-its-dns-server-to-resolved)"
+   }
+  },
+  {
+   "item": "param other cipher",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param other client_isolation",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  },
+  {
+   "item": "param nocomp compression",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "nocomp-the-data-channel-is-uncompressed-both-ways",
+    "observes": "node iptables byte counters on UDP 1194 show 1228-byte pings crossing uncompressed both ways"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

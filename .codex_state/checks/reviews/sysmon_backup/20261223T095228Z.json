@@ -1,0 +1,43 @@
+{
+ "class": "sysmon_backup",
+ "at": "20261223T095228Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "nightly-cron @ manifests/backup.pp:5-8: the define's defaults user root, hour 23, minute 0, monthday * (sysmon_backup passes none of them) give the root crontab line '0 23 * * *' under the cron type's '# Puppet Name: cron_sysmon_backup' header; the probe reads root's crontab and expects exactly that schedule",
+  "nightly-cron @ manifests/backup.pp:22-23: command ${bindir}/backup-${title}.sh with title sysmon and filesystem::bindir {{LOCALDIR}}/bin, user root; the expected crontab line names {{LOCALDIR}}/bin/backup-sysmon.sh in root's crontab, which is what these lines produce",
+  "a-failed-run-is-loud @ templates/backup/backup.sh.erb:31 (with manifests/backup.pp:21-28): line 31 is the tar writing $BACKDIR/$FILEPREFIX-<date>.tar.gz; the action fills the backup directory (4 KiB tmpfs holding one planted 12-day-old prefix archive) so that tar cannot write, runs the script as the cron command, and the effect reads the exit code, the ERROR line on stderr and in the journal under tag backup-sysmon.p8test.invalid, and that the archive retention (template :35-37, DAYS=9) would delete is kept. The loud-failure behaviour is local change #15 (local_changes.md row 15, present in the current template after the tar line: rc=$?, logger -t backup-$FILEPREFIX, exit before retention); the citation of line 31 anchors it at the baseline line it amends, and the expected message text matches the current template exactly. mutates declares the tmpfs mount, the planted file, the script run and the /run files",
+  "purpose covered: Purpose (nightly dated gzip tar of sysmon::basedir into sysmon::backdir, keeping sysmon::backdays days) matches the baseline header ('This class provides sysmon backups') and code (sysmon_backup.pp:5-13 forwarding five Hiera keys and filesystem::bindir to the backup define; backup.pp file+cron; backup.sh.erb). The checks test the job itself, not just files: the 0755 root script and its rendered key assignments (FILETARGETDIRS quoted per local change #26, NC=10, COMPRESSION=true default), root's 23:00 crontab entry, the backup directory (local change #14), a run as cron would that exits 0 and writes a gzip archive named sysmon.p8test.invalid-<date>.tar.gz from which p8test.txt restores byte for byte, retention (NC=10 -> DAYS=9) deleting only the prefix's 12-day-old file and keeping its 5-day-old one and another prefix's 30-day-old file, and a failed run that is loud and keeps old archives (local change #15). Left out, honestly: cron firing at 23:00 (the runner has no clock-controlled trigger; the entry is read and the script it names is run) and sysmon::compression false (a Hiera key of a parameterless class: variants carry params fixtures only and the lab applies against the master's one Hiera, so no run can set it; the template's uncompressed arm is the backup define's own concern). spot lists no OS branches and no run parameters, so the coverage file has no items. My reviewer run 20261223T095012Z: CLEAN phase all 8 negatives failed, APPLIED phase all 8 pass, no findings."
+ ],
+ "review_s": 136.6,
+ "check_file_sha256": "58cc6bc678aa7a9e3edcb29fd8f12b0172b322f86474e008db8f355cf0a6d96f",
+ "content_sha256": "58cc6bc678aa7a9e3edcb29fd8f12b0172b322f86474e008db8f355cf0a6d96f",
+ "reviewer_result": "20261223T095012Z-reviewer",
+ "author_result": "20261128T120020Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "f798f8be-573b-42bf-bbd5-bfa5f31c58c0",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "f798f8be-573b-42bf-bbd5-bfa5f31c58c0",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

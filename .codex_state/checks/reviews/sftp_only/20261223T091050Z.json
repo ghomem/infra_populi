@@ -1,0 +1,138 @@
+{
+ "class": "sftp_only",
+ "at": "20261223T091050Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "deny-block-from-other-addresses: lines 66-71 declare Match User p8testuser Address *,!127.0.0.1 with DenyUsers; sshd -T from ::1 shows denyusers p8testuser and no chroot/forcecommand; the mismatch varies only the address to the whitelisted 127.0.0.1, where the deny block must not apply, and fails as required",
+  "an-sftp-user-and-its-jail: line 6 says the class manages neither the user nor the directory nor the root jail parent, so the check creates them as setup (root 0755 parent per the Dependencies comment, the user in the Hiera SSH group per warning 2); mutates declares every change of the action and the effect is a stat/id read",
+  "open-the-jail-from-any-address-with-passwords-and-no-deny-block: lines 40-42 make the address '*' for an empty whitelist and 61-62 skip the deny block, 55 passes password_authentication; under the open fixture (ip_whitelist [], password_authentication yes) sshd -T from ::1 and 203.0.113.9 shows the jail with passwordauthentication yes and no denyusers, as the code produces",
+  "purpose covered: Purpose (restrict a user to SFTP in the directory, only from the whitelist) matches the header and lines 38-73. Base run: sshd's effective settings show the allow block from 127.0.0.1 and the deny block from ::1 (with mismatch controls), and a real exercise shows key-based SFTP from 127.0.0.1 chrooted to the parent with only /upload visible, starting in upload, files 0640 from umask 007, a command refused, TCP and X11 forwarding refused, and the login from ::1 refused. Open variant: empty whitelist and password auth, a password SFTP login from ::1 reaches the jail and gets no shell. No OS branches; all five run-set parameters shown in effect (directory by sftp-works-in-the-jail-and-nothing-else despite the tool's NOT SHOWN lead); umask is the class default, shown via the 0640 mode. Nothing left uncovered that the lab can exercise. Reviewer run 20261223T090813Z ALL_PASS, base and open variant."
+ ],
+ "review_s": 157.5,
+ "check_file_sha256": "de41f5b643f37005c9e5ead254faf1e3297e7927467b1462fdf1b85181094ba0",
+ "content_sha256": "de41f5b643f37005c9e5ead254faf1e3297e7927467b1462fdf1b85181094ba0",
+ "reviewer_result": "20261223T090813Z-reviewer",
+ "author_result": "20261222T053757Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "b43eb340-9879-4402-a285-3453f81aa717",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "b43eb340-9879-4402-a285-3453f81aa717",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "user_name",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: allow-block-from-the-whitelist",
+    "rendering: deny-block-from-other-addresses",
+    "effect: an-sftp-user-and-its-jail",
+    "effect: sftp-works-in-the-jail-and-nothing-else"
+   ]
+  },
+  {
+   "param": "ip_whitelist",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: allow-block-from-the-whitelist",
+    "rendering: deny-block-from-other-addresses",
+    "effect: an-sftp-user-and-its-jail",
+    "effect: sftp-works-in-the-jail-and-nothing-else"
+   ]
+  },
+  {
+   "param": "directory",
+   "run": "base",
+   "production": "undeterminable",
+   "status": "NOT SHOWN",
+   "by": []
+  },
+  {
+   "param": "ip_whitelist",
+   "run": "open",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: open-the-jail-from-any-address-with-passwords-and-no-deny-block",
+    "effect: open-an-sftp-user-with-a-password",
+    "effect: open-a-password-login-from-an-unlisted-address-reaches-the-jail"
+   ]
+  },
+  {
+   "param": "password_authentication",
+   "run": "open",
+   "production": "undeterminable",
+   "status": "effect shown",
+   "by": [
+    "rendering: open-the-jail-from-any-address-with-passwords-and-no-deny-block",
+    "effect: open-an-sftp-user-with-a-password",
+    "effect: open-a-password-login-from-an-unlisted-address-reaches-the-jail"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base user_name",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "sftp-works-in-the-jail-and-nothing-else",
+    "observes": "p8testuser (the user_name) logging in with its key from 127.0.0.1 is jailed: SFTP only, the jail root lists only /upload, a command refused with 'allows sftp connections only', forwarding refused"
+   }
+  },
+  {
+   "item": "param base ip_whitelist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "sftp-works-in-the-jail-and-nothing-else",
+    "observes": "from the whitelisted 127.0.0.1 the user's SFTP upload works, from ::1 (outside ['127.0.0.1']) the login is refused by the deny block"
+   }
+  },
+  {
+   "item": "param base directory",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "sftp-works-in-the-jail-and-nothing-else",
+    "observes": "directory /srv/p8test-jail/upload: the session is chrooted to its parent /srv/p8test-jail (listing / shows only /upload) and starts in its leaf upload (a file put to ~ lands in /srv/p8test-jail/upload, listing ~ shows the uploaded files); the tool's NOT SHOWN only reflects that lines 26,34,36 are not cited, the cited 49-58 use $parent/$subdirectory derived from it"
+   }
+  },
+  {
+   "item": "param open ip_whitelist",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "open-a-password-login-from-an-unlisted-address-reaches-the-jail",
+    "observes": "with ip_whitelist [] a login from ::1 (refused in the base run) gets in and lands in the jail (listing shows only /upload), no deny block refuses it"
+   }
+  },
+  {
+   "item": "param open password_authentication",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "open-a-password-login-from-an-unlisted-address-reaches-the-jail",
+    "observes": "with password_authentication yes an SFTP login with the password (curl -u, and ssh with PreferredAuthentications=password, PubkeyAuthentication=no) succeeds into the jail"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
