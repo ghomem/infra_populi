@@ -41,3 +41,14 @@ keyring after the umount, the effect shows none is left, and the mutates names w
 
 # 2026-12-04, HQ 2026-12-03 ruling 4 (static review 20261204T044105Z: the ecryptfs run's ignorekey, the case it exists for,
 # shown by no check of that run): ecryptfs-with-ignorekey-no-key-is-written-into-the-home reads the home's unmounted stub.
+## 2026-12-23: full pass, correction round 1 (review FAIL on 24.04, 20261223T123002Z, coverage)
+Two gaps, both state reads where the effect is testable:
+- The locked run showed the hash and the key only as passwd -S and the authorized_keys field.
+- The emptykey run showed mykey only as the field's first 8 characters.
+New checks:
+- locked-the-password-and-the-given-key-are-refused: su with the base password is refused; the throwaway private key the
+  locked fixture passes is refused over SSH (rc 255).
+- emptykey-no-key-logs-in-and-the-password-does: the throwaway key is refused (rc 255); the unlocked password still logs
+  in.
+These are the same probes the wrapper set user.yml gained in its round 2 (5618400f). user_base is used in production
+(cap 3).

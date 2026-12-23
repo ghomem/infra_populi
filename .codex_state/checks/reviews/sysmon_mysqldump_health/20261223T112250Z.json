@@ -1,0 +1,98 @@
+{
+ "class": "sysmon_mysqldump_health",
+ "at": "20261223T112250Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-file-that-is-not-a-dump-is-critical: baseline 64-69 send a .sql file without the 'MySQL dump' header to handle_error 'SQL File $f is not a MySQLDump'; the probe writes an empty file and a --skip-comments dump and expects that CRITICAL with rc 2, which is the intent of those lines as made effective by local change #18 (handle_error 1 instead of the stale $RC); passed in my run",
+  "check-script-rendered: baseline 5-6 render MYSQLUSER/MYSQLPWD from @mysqluser/@mysqlpassword; the expected lines carry the params fixture's values (p8test_check, p8test-not-a-secret) and DIRS its dirs, plus the manifest's root root 0755 and a bash -n parse",
+  "a-failed-drop-is-critical: baseline 54-56 report a failed clear_database as CRITICAL 'Drop database $DBNAME'; the probe makes the drop fail (DROP revoked from the check user, a dump without DROP TABLE so the load itself succeeds) and expects exactly 'CRITICAL: Drop database p8testsrc' rc 2; passed in my run",
+  "purpose covered: Purpose (header: a nagios plugin that triggers and monitors MySQL test restores) is read correctly. The checks exercise the plugin against a real MySQL 8.0 server: a good dump restored and dropped gives OK exit 0 with nothing left; a load failure in a dated subdirectory of the second dir is CRITICAL exit 2 with the scratch DB dropped; an empty file and a header-less dump are CRITICAL (local change #18); a failed CREATE and a failed DROP are each CRITICAL exit 2 with nothing else dropped; local change #20's existing-database path (validated only, live rows kept; incomplete dump CRITICAL) and the --databases restore are tested. Not tested: the handle_error INV branch and RC_UNKNOWN, which no code path uses (dead code, no outcome). No OS branches; the three parameters (production count 0) are shown in effect by the restore/create checks. My reviewer run 20261223T111949Z: ALL_PASS, every negative control failed clean."
+ ],
+ "review_s": 181.1,
+ "check_file_sha256": "49cfa87e9d98fb1212e75b9e07313a0158ce74581d5e0450e18b846333bf0ea3",
+ "content_sha256": "49cfa87e9d98fb1212e75b9e07313a0158ce74581d5e0450e18b846333bf0ea3",
+ "reviewer_result": "20261223T111949Z-reviewer",
+ "author_result": "20261129T212437Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "0807c5be-595c-4461-9738-6317a93577b0",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "0807c5be-595c-4461-9738-6317a93577b0",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "mysqluser",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-rendered"
+   ]
+  },
+  {
+   "param": "mysqlpassword",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-rendered"
+   ]
+  },
+  {
+   "param": "dirs",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: check-script-rendered",
+    "effect: a-mysql-server-with-a-dump",
+    "effect: restores-are-checked"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base mysqluser",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-failed-create-is-critical-and-drops-nothing",
+    "observes": "revoking CREATE from the fixture user p8test_check makes the script report CRITICAL Create database p8testsrc: the script connects as the rendered mysqluser"
+   }
+  },
+  {
+   "item": "param base mysqlpassword",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "restores-are-checked",
+    "observes": "the script, run as root, creates, loads and drops the scratch databases as p8test_check, which authenticates only with the rendered password; the good dump gives OK exit 0"
+   }
+  },
+  {
+   "item": "param base dirs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "restores-are-checked",
+    "observes": "a broken dump placed in a dated subdirectory of the second configured directory (/var/tmp/p8test-dumps2) is reported CRITICAL Load database dump, after the good dump of the first directory passed"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

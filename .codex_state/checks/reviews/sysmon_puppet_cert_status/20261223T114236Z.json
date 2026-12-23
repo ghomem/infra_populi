@@ -1,0 +1,43 @@
+{
+ "class": "sysmon_puppet_cert_status",
+ "at": "20261223T114236Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "ok-when-every-certificate-is-far-from-expiry: baseline check_puppet_cert_health.py:46-48 prints 'OK: The next certificate expiration will be from <name>, in <time>' and exits 0 when the earliest expiry is 30 days or more away; with only a 400-day fixture certificate, the probe runs the installed script as root and expects that OK line naming p8test-long, 398/399 days (the '%d days' of local change #19), rc=0; the effect reads the captured output, not the action's own rc",
+  "warns-under-30-days: baseline :43-45 prints 'Warning: Certificate of <name> will expire in <time>' and exits 1 when the earliest expiry is under 30 days (and not under 10); a 20-day certificate added beside the 400-day one is the earliest, abs((now-earliest).days)=20 < 30, so the expected Warning naming p8test-soon in 19|20 days with rc=1 is what the code produces",
+  "naemon-may-run-it-through-sudo: baseline manifest :21-24 declares sudo::conf priority 20 with content 'naemon ALL=NOPASSWD:<localdir>/bin/check_puppet_cert_health.py'; the probe greps exactly that line in /etc/sudoers.d/20_check_puppet_cert_health (saz-sudo's <priority>_<name> file) and runs visudo -c; the companion check naemon-runs-it-through-sudo-and-another-account-is-refused shows the rule's effect (naemon gets the OK line rc 0 through sudo -n, nobody refused rc 1)",
+  "purpose covered: Purpose matches the baseline manifest (python3-yaml, the script root 0755 from the module, the naemon NOPASSWD sudo rule) and script (root-only Nagios check of every signed certificate's expiry: Critical expired or <10 d, Warning <30 d, OK otherwise, naming the earliest), with local change #19 (expiry read by openssl from the CA's signed directory instead of the removed puppet certregen). The checks test the job itself, not just files: the installed script's content digest equals the current module file (sha256 67a4d350...), python3-yaml installed, the sudo rule in effect for naemon and refused for another account, the root check refusing nobody (mismatch: root gets past it), and all four verdicts with exit codes on fixture certificates (400 d OK rc 0, 20 d Warning rc 1, 5 d Critical rc 2, expired 2025-01-02 Critical 'has expired' rc 2). My reviewer run 20261223T114016Z: clean phase every negative failed, applied phase ALL_PASS. Not tested, and not a purpose gap: the Puppet <= 6 fallback directory /etc/puppetlabs/puppet/ssl/ca/signed of the local change (never taken on the OpenVox 8 target), and the error lines for no certificates / unreadable certificates. OS BRANCHES: none in the manifest or templates; PARAMETERS: none set by any run (coverage file has no items). Platform scope: Debian-only (HQ 2026-12-04 ruling 4)."
+ ],
+ "review_s": 140.2,
+ "check_file_sha256": "4eddc5c23d15cffcd949ab63c1e2a3fde04f9e02da87ebcbaca23c3643d8d321",
+ "content_sha256": "4eddc5c23d15cffcd949ab63c1e2a3fde04f9e02da87ebcbaca23c3643d8d321",
+ "reviewer_result": "20261223T114016Z-reviewer",
+ "author_result": "20261211T225645Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "af645ef0-9a32-4d42-afae-5dd4f3859d29",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "af645ef0-9a32-4d42-afae-5dd4f3859d29",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
