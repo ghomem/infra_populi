@@ -142,6 +142,29 @@ for m in re.finditer(r"^[ \t]*\$(\w+)[ \t]*=[ \t]*", common, re.M):
 out.append(common[pos:])
 (env / "manifests" / "common.pp").write_text("".join(out))
 
+# HQ 2026-12-19 (5) item 1: the key forms of the site's Splunk keys the copied code looks up, for the placeholder
+# level built on the master (fleet_compile_filter.py placeholders); the count only is printed
+sys.path.insert(0, str(repo / ".codex_state" / "tools"))
+import fleet_compile_filter  # noqa: E402
+_all = [p.read_text(errors="replace") for p in (env / "manifests").rglob("*.pp")]
+_all += [p.read_text(errors="replace") for p in (env / "modules" / "meaningful_puppet").rglob("*.pp")]
+splunk = fleet_compile_filter.splunk_forms(_all)
+import json as _json  # noqa: E402
+(env / "p8fleet_splunk_forms.json").write_text(_json.dumps(splunk) + "\n")
+print(f"Splunk keys: {len(splunk)} lookup form(s) get placeholder values on the master (site keys; names not printed)")
+
+# HQ 2026-12-19 (5) item 4 (cutover row 26): a top-level class named like a node statement is renamed by adding
+# `_config` (convert_consumers.py's node-class rule), never the node statement; done before the stand-ins, so the
+# renamed class gets one like any site class defined outside the copied files
+sys.path.insert(0, str(repo / ".codex_state" / "tools"))
+import convert_consumers  # noqa: E402
+convert_consumers.QUIET = True
+_root = env / "manifests"
+_texts = [t for _, t in convert_consumers.pp_texts(_root)]
+renamed = sum(1 for n in convert_consumers.node_names(_root)
+              if any(p.search(t) for p in convert_consumers.node_class_patterns(n) for t in _texts))
+convert_consumers.node_class_convert(_root, False)
+
 texts = [p.read_text(errors="replace") for p in nodes]
 company = [p.read_text(errors="replace") for p in (env / "modules" / "meaningful_puppet").rglob("*.pp")]
 module = [p.read_text(errors="replace") for p in (env / "modules" / "infra_populi" / "manifests").rglob("*.pp")]
@@ -205,6 +228,7 @@ for p in list((env / "modules" / "infra_populi" / "templates").rglob("*")) + lis
 print(f"node files: {len(nodes)}; common.pp: {scrubbed} secret-looking value(s) replaced; "
       f"stand-ins: {len(passwd)} passwd-layer class(es) ({sum(1 for n in passwd if not n.startswith('passwd'))} not named passwd*), {len(hashman)} Hashman variable(s), "
       f"{generated} meaningful_puppet file(s) its repository lacks (empty); "
+      f"{renamed} class(es) named like a node statement renamed with _config (cutover row 26); "
       f"{len(clashing)} class(es) named like a node statement left without a stand-in")
 PY
 
@@ -309,6 +333,9 @@ P8_USERS_EOF
     lv.delete("lookup_key"); lv.delete("options"); lv["data_hash"] = "yaml_data"; n += 1
   end
   fix.call(h["defaults"]); Array(h["hierarchy"]).each { |lv| fix.call(lv) }
+  # HQ 2026-12-19 (5) item 1: the site Splunk keys, placeholders of their shape, as the last (lowest) level
+  h["hierarchy"] = Array(h["hierarchy"]) + [{ "name" => "p8fleet placeholders (site Splunk keys)",
+    "datadir" => ".", "path" => "p8fleet_placeholders.yaml", "data_hash" => "yaml_data" }]
   File.write(ARGV[0], h.to_yaml)
   puts "hiera: version 5; #{n} eyaml level(s) read as plain YAML (encrypted values are stand-in strings)"
 ' "$E/hiera.yaml"
@@ -335,6 +362,8 @@ while IFS=$'\t' read -r cert label; do
     File.write(ARGV[1], JSON.generate({ "name" => d["name"], "values" => d["values"] }))
   ' "$f" "$W/in.json"
   python3 "$W/filter.py" facts "$W/plain.json" "$W/full.json" "$W/lab.json" "$W/in.json" "$W/sets" "$cert" >> "$W/families"
+  python3 "$W/filter.py" placeholders "$E/p8fleet_splunk_forms.json" "$W/in.json" "$cert" "$E/p8fleet_placeholders.yaml"
+  chown puppet:puppet "$E/p8fleet_placeholders.yaml"
   for s in exported openvox8 ubuntu2604; do
     [ -f "$W/sets/$s/facts/$cert.yaml" ] || continue
     rc=0
@@ -347,6 +376,7 @@ while IFS=$'\t' read -r cert label; do
 done < "$F/bundle/labels.tsv"
 echo "machines: ${total}; without a facts file: ${nofacts}; os families: $(sort "$W/families" | uniq -c | awk '{printf "%s %s; ", $2, $1}')"
 echo "compile wall time: $(( $(date +%s) - start )) s"
+echo "Splunk key placeholders: $(python3 -c 'import json, sys; print(len(json.load(open(sys.argv[1]))))' "$E/p8fleet_placeholders.yaml" 2>/dev/null || echo 0) key(s) (names not printed)"
 python3 "$W/filter.py" report "$W/results.jsonl" "$W/missing.txt"
 EOF
 } > "$remote"

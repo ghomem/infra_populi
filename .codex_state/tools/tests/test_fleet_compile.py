@@ -254,6 +254,8 @@ def test_the_environment_holds_the_filtered_converted_node_files_and_stand_ins(t
     assert "modulepath = modules:site-modules:/etc/puppetlabs/code/environments/production/modules" in m["environment.conf"]
     # HQ 2026-12-17 ruling 5: the draft site Puppetfile, installed by r10k into this environment only
     assert "mod 'puppetlabs-postgresql'" in m["site_Puppetfile"]
+    # HQ 2026-12-19 (5) item 5: recursive_file_permissions 0.6.2 tested as it is, in the fleet compile only
+    assert "mod 'npwalker-recursive_file_permissions', '0.6.2'" in m["site_Puppetfile"]
 
 
 def test_common_pp_secret_looking_values_are_placeholders_of_their_shape(tmp_path):
@@ -269,7 +271,8 @@ def test_common_pp_secret_looking_values_are_placeholders_of_their_shape(tmp_pat
 def test_the_laptop_side_prints_counts_only(tmp_path):
     r, _ = build(tmp_path)
     assert "node files: 1; common.pp: 2 secret-looking value(s) replaced; stand-ins: 2 passwd-layer class(es) (0 not named passwd*), " \
-           "1 Hashman variable(s), 1 meaningful_puppet file(s) its repository lacks (empty); 0 class(es) named like a node statement left without a stand-in" in r.stdout
+           "1 Hashman variable(s), 1 meaningful_puppet file(s) its repository lacks (empty); 0 class(es) named like a node statement renamed " \
+           "with _config (cutover row 26); 0 class(es) named like a node statement left without a stand-in" in r.stdout
     for leak in ("p8test-node1", "operations", "p8testuser", "p8test-secret"):
         assert leak not in r.stdout + r.stderr
 
@@ -338,12 +341,18 @@ def test_every_undefined_top_level_class_gets_a_stand_in_and_namespaced_ones_do_
     assert "(1 not named passwd*)" in r.stdout
 
 
-def test_a_class_named_like_a_node_statement_gets_no_stand_in(tmp_path):
-    # pass 9: OpenVox 8 refuses a class and a node of the same name in one environment (the whole environment failed)
+def test_a_class_named_like_a_node_statement_is_renamed_with_config_and_gets_its_stand_in(tmp_path):
+    # pass 9: OpenVox 8 refuses a class and a node of the same name in one environment; HQ 2026-12-19 (5) item 4: the
+    # class is renamed by adding _config (cutover row 26), the node statement stays, and the class gets its stand-in
     r, remote = build(tmp_path, extra={"operations/p8test-clash.pp": "node 'p8testclash' {\n  include p8testclash\n}\n"})
     assert r.returncode == 0, r.stderr
-    assert "class p8testclash" not in env_members(remote)["manifests/zz_p8fleet_standins.pp"]
-    assert "1 class(es) named like a node statement left without a stand-in" in r.stdout
+    m = env_members(remote)
+    assert "node 'p8testclash' {\n  include p8testclash_config\n}" in m["manifests/operations/p8test-clash.pp"]
+    stand = m["manifests/zz_p8fleet_standins.pp"]
+    assert "class p8testclash_config () {}" in stand and "class p8testclash (" not in stand
+    assert "1 class(es) named like a node statement renamed with _config" in r.stdout
+    assert "0 class(es) named like a node statement left without a stand-in" in r.stdout
+    assert "p8testclash" not in r.stdout
 
 
 def test_a_modules_main_class_gets_no_stand_in(tmp_path):
@@ -370,3 +379,36 @@ def test_an_undefined_variable_is_classified_without_its_name(tmp_path):
                                                    "a fact name (legacy or absent in this set)",
                                                    "a site variable assigned nowhere in the copied code"]
     assert "p8test_common_var" not in r.stdout and "p8test_orphan" not in r.stdout
+
+
+# ---------------------------------------------------------------- the site's Splunk keys (HQ 2026-12-19 (5) item 1)
+def test_splunk_key_forms_expand_per_machine_with_placeholders_of_their_shape(tmp_path):
+    forms = ["adam::splunk_hec::token", "${clientcert}::splunk_hec::tokens", "${::hostname}::splunk_hec::token",
+             "${facts['networking']['fqdn']}::splunk_hec::token", "${p8test_nowhere}::splunk_hec::token"]
+    (tmp_path / "forms.json").write_text(__import__("json").dumps(forms))
+    (tmp_path / "in.json").write_text(__import__("json").dumps(
+        {"name": "p8test-a.example.invalid", "values": {"hostname": "p8test-a", "networking": {"fqdn": "p8test-a.example.invalid"}}}))
+    out = tmp_path / "ph.yaml"
+    for cert in ("p8test-a.example.invalid", "p8test-b.example.invalid"):
+        assert filt("placeholders", str(tmp_path / "forms.json"), str(tmp_path / "in.json"), cert, str(out)).returncode == 0
+    data = __import__("json").loads(out.read_text())
+    assert data["adam::splunk_hec::token"] == "p8fleet-placeholder-token"
+    assert data["p8test-a.example.invalid::splunk_hec::tokens"] == ["p8fleet-placeholder-token"]
+    assert data["p8test-b.example.invalid::splunk_hec::tokens"] == ["p8fleet-placeholder-token"]
+    assert data["p8test-a::splunk_hec::token"] == "p8fleet-placeholder-token"
+    assert data["p8test-a.example.invalid::splunk_hec::token"] == "p8fleet-placeholder-token"
+    assert not any("p8test_nowhere" in k or k.startswith("::") for k in data)  # a variable the machine lacks: skipped
+    assert filt("placeholders", "x").returncode == 2
+
+
+def test_the_splunk_forms_go_to_the_master_and_the_hiera_level_is_added_there(tmp_path):
+    r, remote = build(tmp_path, extra={"operations/p8test-splunk.pp":
+                                       "node 'p8test-splunk' {\n  $t = lookup(\"${clientcert}::splunk_hec::tokens\")\n"
+                                       "  $s = lookup('adam::splunk_hec::token')\n  $o = lookup('p8test::other::token')\n}\n"})
+    assert r.returncode == 0, r.stderr
+    forms = __import__("json").loads(env_members(remote)["p8fleet_splunk_forms.json"])
+    assert forms == ["${clientcert}::splunk_hec::tokens", "adam::splunk_hec::token"]
+    assert "Splunk keys: 2 lookup form(s) get placeholder values on the master" in r.stdout and "adam" not in r.stdout
+    text = remote.read_text()
+    assert '"path" => "p8fleet_placeholders.yaml"' in text and 'h["hierarchy"] = Array(h["hierarchy"]) + [' in text
+    assert 'filter.py" placeholders "$E/p8fleet_splunk_forms.json" "$W/in.json" "$cert" "$E/p8fleet_placeholders.yaml"' in text

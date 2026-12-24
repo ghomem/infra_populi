@@ -215,3 +215,53 @@ def test_check_fails_on_a_firewall_action_left(tmp_path):
     p = subprocess.run([sys.executable, str(TOOL), "check", str(tmp_path), "--quiet"], capture_output=True, text=True,
                        env={**__import__("os").environ, "P8_MODULE_NAME": "infra_populi"})
     assert p.returncode == 1 and "2 leftover(s)" in p.stdout
+
+
+# ---------------------------------------------------------------- the node-class rule (HQ 2026-12-19 (5) item 4)
+CLASH = """node 'p8testclash' {
+  include p8testclash
+  class { 'p8testother': }
+}
+node 'p8test-web.example.invalid', 'p8testtwo' {
+  require ::p8testtwo
+  Class['p8testtwo'] -> Service['p8test']
+  file { '/p8testclash': require => Class['p8testother'] }
+}
+"""
+DEFS = """class p8testclash ($p8test = undef) {
+  notify { 'p8testclash': }
+}
+class p8testclash_extra {}
+class p8testother {}
+"""
+
+
+def test_a_class_named_like_a_node_statement_becomes_name_config_and_the_node_stays(tmp_path):
+    sys.path.insert(0, str(TOOLS))
+    import convert_consumers as cc
+    (tmp_path / "nodes.pp").write_text(CLASH)
+    (tmp_path / "defs.pp").write_text(DEFS)
+    assert len(cc.node_class_problems(tmp_path)) == 4
+    assert cc.node_class_convert(tmp_path, False) == 2
+    nodes, defs = (tmp_path / "nodes.pp").read_text(), (tmp_path / "defs.pp").read_text()
+    assert "node 'p8testclash' {" in nodes and "node 'p8test-web.example.invalid', 'p8testtwo' {" in nodes
+    assert "  include p8testclash_config\n" in nodes and "  require ::p8testtwo_config\n" in nodes
+    assert "Class['p8testtwo_config'] -> Service['p8test']" in nodes
+    assert "class p8testclash_config ($p8test = undef) {" in defs
+    # a class named like no node, a longer name, a resource title and a path are left alone
+    assert "class { 'p8testother': }" in nodes and "Class['p8testother']" in nodes and "class p8testother {}" in defs
+    assert "class p8testclash_extra {}" in defs and "notify { 'p8testclash': }" in defs and "file { '/p8testclash'" in nodes
+    assert cc.node_class_problems(tmp_path) == []
+    assert cc.node_class_convert(tmp_path, False) == 0
+
+
+def test_check_fails_on_a_class_named_like_a_node_and_quiet_never_prints_the_name(tmp_path):
+    (tmp_path / "nodes.pp").write_text(CLASH)
+    env = {**__import__("os").environ, "P8_MODULE_NAME": "infra_populi"}
+    p = subprocess.run([sys.executable, str(TOOL), "check", str(tmp_path), "--quiet"], capture_output=True, text=True, env=env)
+    assert p.returncode == 1 and "3 leftover(s)" in p.stdout and "p8testclash" not in p.stdout
+    p = subprocess.run([sys.executable, str(TOOL), "convert", str(tmp_path), "--to", "infra_populi", "--quiet"],
+                       capture_output=True, text=True, env=env)
+    assert p.returncode == 0 and "p8testclash" not in p.stdout + p.stderr
+    p = subprocess.run([sys.executable, str(TOOL), "check", str(tmp_path), "--quiet"], capture_output=True, text=True, env=env)
+    assert p.returncode == 0, p.stdout

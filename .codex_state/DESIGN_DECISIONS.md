@@ -4359,3 +4359,36 @@ an hour with Curl error 28 on BaseOS's filelists (dnf.log, 2026-12-23T23:52:42Z)
 runs below 1000 B/s (minrate) for 30 s (timeout), and this uplink dips that low. The revert's makecache now passes
 --setopt=minrate=1 --setopt=timeout=300, so a transfer aborts only after it has stalled for 300 s. This is the dnf
 timeout the ruling allows raising; its test is updated.
+
+## 2026-12-24 — HQ 2026-12-24: after the interrupted full pass
+- **Record of the pass:**
+  - 26.04: 88 of 88 pass.
+  - 24.04 without RHEL runs: 62 of 63 pass.
+  - docker_container, extra_packages_el and the 20 unrun RHEL sets are "not run: link", not failures.
+  - The six corrections (hashman_web, openvpn_domain, sftp_only, user, user_base, filesystem_apt) are accepted.
+  - caching_nameserver is an open finding, not a defect and not a pass, until its re-run with named's log lines
+    in the check.
+- **Order of work:**
+  - A (now): the final compile pass, the one lab apply of recursive_file_permissions 0.6.2, and the stop report with
+    COMPILE RESULTS, FOR SALATIEL and the part C items. None of it waits for the RHEL leg.
+  - B (tool, option (b)):
+    - The revert keeps the snapshot's metadata; the baseline is not changed. Record the rule and the date of the
+      baseline's metadata.
+    - A set whose packages cannot come from a cache (docker_container, or a RHEL set that still does not fit) gets
+      a raised harness agent-run limit, recorded per run. It changes how long the tool waits, not what is tested.
+  - C (script batch, right after the stop report, not waiting for HQ):
+    - Script changes 1-5, with the option names proposed in the report.
+    - The puppet_backup fix (policy B) and the rsyslog classes installing rsyslog-check.sh (ruled addition),
+      through the normal gate on 26.04 and 24.04.
+    - Page fixes:
+      - the answers file is written by a heredoc (no ANSWERS variable, no restriction on ');
+      - master follow-up 1 goes with script change 5, and what remains refuses an empty admin name;
+      - node step 1's guard looks for the node name in all of nodes/, and one compile shows what two statements
+        for one node do.
+    - Left as they are until HQ rules: the nodes repository credentials, and the default when no --ref is given.
+  - D: a paste-only rehearsal of the three pages, including registering again a node that still has its old
+    certificate. Then stop for HQ, or earlier if a gate fails twice.
+  - E (lab time left over):
+    - the 20 unrun sets, extra_packages_el and docker_container, under B;
+    - caching_nameserver again, with named's log lines in the check.
+    A set that still cannot finish stays "not run: link", with no looping.

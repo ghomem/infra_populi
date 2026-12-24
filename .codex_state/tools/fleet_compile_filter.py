@@ -25,6 +25,13 @@ compile command adds to every failure is left out when a real cause is there.
       one compile's result as one JSON line (whitelisted fields only) on stdout.
   fleet_compile_filter.py report <results.jsonl> [<missing_modules.txt>]
       the COMPILE RESULTS tables (one per fact set, then the causes grouped).
+  fleet_compile_filter.py placeholders <forms.json> <in.yaml.json> <certname> <placeholders.yaml>
+      HQ 2026-12-19 (5) item 1: the site's Splunk keys are site keys, kept in production's site Hiera, never here.
+      forms.json lists the key forms the copied code looks up (`<x>::splunk_hec::token`, a string;
+      `<x>::splunk_hec::tokens`, an Array[String, 1]), where <x> may hold `$clientcert`, `$trusted['certname']` or a
+      fact (`$hostname`, `$::fqdn`, `${facts['networking']['fqdn']}`...). Each form is expanded with this machine's
+      certname and facts and added to placeholders.yaml (the last, lowest Hiera level) with a placeholder value of its
+      shape. A form whose variable this machine lacks is skipped. Prints nothing.
 """
 from __future__ import annotations
 
@@ -357,8 +364,61 @@ def cmd_report(argv: list[str]) -> int:
     return 0
 
 
+# ---------------------------------------------------------------- placeholders for the site's Splunk keys
+SPLUNK_FORM = re.compile(r"""\b(?:lookup|hiera)\(\s*(["'])([^"']*::splunk_hec::tokens?)\1""")
+PLACEHOLDER = "p8fleet-placeholder-token"
+VAR = re.compile(r"\$\{([^}]+)\}|\$(?:::)?([a-z_][a-z0-9_]*)")
+
+
+def splunk_forms(texts) -> list[str]:
+    """The key forms the code looks up, sorted and unique."""
+    return sorted({m.group(2) for t in texts for m in SPLUNK_FORM.finditer(t)})
+
+
+def _resolve(expr: str, cert: str, facts: dict) -> str | None:
+    expr = expr.strip().lstrip(":")
+    if expr in ("clientcert", "trusted['certname']", 'trusted["certname"]'):
+        return cert
+    m = re.fullmatch(r"(?:facts)?((?:\[\s*['\"][^'\"]+['\"]\s*\])+)", expr)
+    path = re.findall(r"['\"]([^'\"]+)['\"]", m.group(1)) if m and expr.startswith("facts") else [expr]
+    v = facts
+    for k in path:
+        if not isinstance(v, dict) or k not in v:
+            return None
+        v = v[k]
+    return v if isinstance(v, str) else None
+
+
+def expand(form: str, cert: str, facts: dict) -> str | None:
+    missing = False
+
+    def sub(m):
+        nonlocal missing
+        v = _resolve(m.group(1) or m.group(2), cert, facts)
+        if v is None:
+            missing = True
+            return ""
+        return v
+    key = VAR.sub(sub, form)
+    return None if missing else key
+
+
+def cmd_placeholders(argv: list[str]) -> int:
+    forms = json.loads(Path(argv[0]).read_text())
+    facts = json.loads(Path(argv[1]).read_text()).get("values") or {}
+    out = Path(argv[3])
+    data = json.loads(out.read_text()) if out.exists() and out.read_text().strip() else {}
+    for form in forms:
+        key = expand(form, argv[2], facts)
+        if key:
+            data[key] = [PLACEHOLDER] if key.endswith("::tokens") else PLACEHOLDER
+    out.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")  # JSON is YAML
+    return 0
+
+
 def main(argv: list[str]) -> int:
-    cmds = {"facts": (cmd_facts, 6), "prep": (cmd_prep, None), "one": (cmd_one, 7), "report": (cmd_report, None)}
+    cmds = {"facts": (cmd_facts, 6), "prep": (cmd_prep, None), "one": (cmd_one, 7), "report": (cmd_report, None),
+            "placeholders": (cmd_placeholders, 4)}
     if not argv or argv[0] not in cmds:
         print(__doc__, file=sys.stderr)
         return 2

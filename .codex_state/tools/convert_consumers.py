@@ -25,6 +25,10 @@ fleet's repositories and the production master are converted by their owners at 
       left.
   The firewall rule (HQ 2026-12-17 ruling 5): `convert` also turns `action =>` into `jump =>` inside every
   `firewall { ... }` body of a .pp file (puppetlabs-firewall 8 dropped `action`).
+  The node-class rule (HQ 2026-12-19 (5) item 4): OpenVox 8 refuses a top-level class named like a node statement under
+  the same directory. `convert` renames the class by adding `_config`, never the node statement: its definition
+  (`class <n>`), its declarations (`include`/`require`/`contain <n>`, `class { '<n>': }`) and its references
+  (`Class['<n>']`). `check` reports a leftover. Neither prints the name.
 
 <name> defaults to metadata.json's (module_name.py). Symlinks are not followed; binary files are left alone (and
 reported by `check` if their bytes name the module). Exit 0 done/clean, 1 leftovers, 2 usage.
@@ -296,6 +300,73 @@ def firewall_convert(root: Path, dry: bool) -> int:
     return changed
 
 
+# HQ 2026-12-19 (5) item 4 (fleet compile labels m011, m069; cutover row 26): OpenVox 8 refuses a class and a node
+# statement of one name ("Node '<n>' is already defined; cannot be redefined as a class"). Only a node name that is a
+# valid class name can clash (an FQDN cannot). The class is renamed by adding `_config`; the node statement stays.
+NODE_STMT = re.compile(r"^\s*node\s+((?:['\"][^'\"]+['\"]\s*,?\s*)+)", re.M)
+CLASS_NAME = re.compile(r"[a-z][a-z0-9_]*")
+SUFFIX = "_config"
+
+
+def pp_texts(root: Path):
+    for path in walk(root):
+        if path.is_file() and not path.is_symlink() and path.suffix == ".pp":
+            try:
+                yield path, path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+
+
+def node_names(root: Path) -> set[str]:
+    names: set[str] = set()
+    for _, text in pp_texts(root):
+        for m in NODE_STMT.finditer(text):
+            names |= set(re.findall(r"['\"]([^'\"]+)['\"]", m.group(1)))
+    return {n for n in names if CLASS_NAME.fullmatch(n)}
+
+
+def node_class_patterns(name: str) -> list[re.Pattern]:
+    """Every place a class of this top-level name is defined, declared or referenced: group `pre` is the text before
+    the name, the name follows it."""
+    n = re.escape(name)
+    return [re.compile(rf"(?P<pre>^\s*class\s+(?:::)?){n}(?=\s*[({{])", re.M),
+            re.compile(rf"(?P<pre>\b(?:include|require|contain)\s+['\"]?(?:::)?){n}(?=['\"]?(?![\w:]))"),
+            re.compile(rf"(?P<pre>\bclass\s*\{{\s*['\"](?:::)?){n}(?=['\"]\s*:)"),
+            re.compile(rf"(?P<pre>\bClass\[\s*['\"](?:::)?){n}(?=['\"]\s*\])")]
+
+
+def node_class_scan(root: Path) -> list[tuple[Path, int, re.Match]]:
+    out = []
+    names = node_names(root)
+    for path, text in pp_texts(root):
+        for name in names:
+            for pat in node_class_patterns(name):
+                for m in pat.finditer(text):
+                    out.append((path, text.count("\n", 0, m.start()) + 1, m))
+    return out
+
+
+def node_class_problems(root: Path) -> list[str]:
+    return [f"{p.relative_to(root)}:{n}: a class named like a node statement (OpenVox 8: rename the class, add {SUFFIX})"
+            for p, n, _ in node_class_scan(root)]
+
+
+def node_class_convert(root: Path, dry: bool) -> int:
+    names = node_names(root)
+    changed = 0
+    for path, text in pp_texts(root):
+        after = text
+        for name in names:
+            for pat in node_class_patterns(name):
+                after = pat.sub(lambda m, name=name: m.group("pre") + name + SUFFIX, after)
+        if after != text:
+            changed += 1
+            say(f"{path.relative_to(root)}: a class named like a node statement -> <name>{SUFFIX}")
+            if not dry:
+                path.write_text(after, encoding="utf-8")
+    return changed
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2 or argv[0] not in ("convert", "check") or not Path(argv[1]).is_dir():
         print(__doc__)
@@ -304,7 +375,7 @@ def main(argv: list[str]) -> int:
     global QUIET
     QUIET = "--quiet" in argv
     if argv[0] == "check":
-        found = leftovers(root) + mysql_problems(root) + firewall_problems(root)
+        found = leftovers(root) + mysql_problems(root) + firewall_problems(root) + node_class_problems(root)
         for line in found:
             say(line)
         print(f"CONVERSION CHECK {'FAIL' if found else 'PASS'}: {len(found)} leftover(s) under {root}")
@@ -317,9 +388,11 @@ def main(argv: list[str]) -> int:
     if "--dry-run" not in argv:
         n += mysql_convert(root, False)
         n += firewall_convert(root, False)
+        n += node_class_convert(root, False)
     else:  # the rename was not written: report the MySQL rule on what the names would become
         n += sum(1 for d in mysql_scan(root)["decls"] if d["api"] == "old")
         n += len({p for p, _ in firewall_scan(root)})
+        n += len({p for p, _, _ in node_class_scan(root)})
     print(f"{'would change' if '--dry-run' in argv else 'changed'} {n} file(s) or name(s) under {root}")
     return 0
 
