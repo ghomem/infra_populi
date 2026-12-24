@@ -1,0 +1,108 @@
+{
+ "schema": 1,
+ "class": "rsyslog_client",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-24T17:31:43Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "aca1cf52a571",
+ "migrate_subject": "P8: migrate infra_populi::rsyslog_client",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit aca1cf52a571; 6 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "2 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['files/rsyslog/rsyslog-check.sh', 'manifests/rsyslog_client.pp', 'templates/rsyslog/forward_simple.conf.epp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `rsyslog_client Done [from: release-0.9.10; local changes: #22; ruled additions: #2]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims none match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 7 catalog events; COVERAGE infra_populi::rsyslog_client: 9 concrete resources (+0 defined-type instances)"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A manifests/rsyslog_client.pp:1-2: migration header comment only (names local change #22 and ruled addition #2; Module dependencies: none)",
+   "DIFF A templates/rsyslog/forward_simple.conf.epp baseline :75: removal of deleteStateOnFileMove=\"on\" from the auth.log imfile input is exactly local change row #22 (HQ 2026-11-24 resume ruling 1, option A); the other imfile parameters and ruleset forward_authlog_only are unchanged; minimal fix for rsyslog-starts-without-a-config-error (rsyslog 8.2312 rejects the parameter), FAIL before 20261124T163235Z, PASS after 20261124T165930Z",
+   "DIFF A manifests/rsyslog_client.pp:14 and :60-71: Boolean $install_check_script = false plus 'if $install_check_script { lookup(filesystem::bindir); file <bindir>/rsyslog-check.sh root root 0755 source puppet:///modules/infra_populi/rsyslog/rsyslog-check.sh }' is exactly ruled addition #2; opt-in (default false, lookup only inside the branch, so a node that does not set it compiles the baseline catalog: off-proof IDENTICAL, diagnosis/ruled_additions/rsyslog_client.64c550e4.txt); matches HQ 2026-12-19 part B change (2) 'the rsyslog classes install rsyslog-check.sh' and HQ 2026-12-24 C (DESIGN_DECISIONS 4293ff, 4363ff); the on-check checkscript-installed-and-reads-the-forwarding-rule (variant failover) observes the installed file's owner/mode/digest and runs it by its path (--show prints role=client, port, target and failover from the rendered rule), i.e. the new behaviour itself; by-default-no-check-script shows absence with the default",
+   "DIFF A files/rsyslog/rsyslog-check.sh (new, 137 lines): the module's check script that ruled addition #2 sources; da76d2bf is a pure rename util/rsyslog-check.sh -> files/rsyslog/rsyslog-check.sh (similarity 100%), as the row states; its content predates the class change (169face9, script changes 2ed6f3f9 per HQ 2026-12-15 (5) item 8 / 2026-12-19 part B) and enters no catalog unless install_check_script is on",
+   "DIFF B (re-migration aca1cf52): replaces the header line to name ruled addition #2 and adds the parameter and the opt-in file block; the earlier migrated content (header + #22) is expected drift; DIFF A carries the whole claim"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 143,
+  "removed": 1,
+  "non_comment_changes": 120,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: release-0.9.10 manifest; local change #22: the auth.log input no longer sets deleteStateOnFileMove, which rsyslog on Ubuntu 24.04 does not know (forward_simple.conf.epp); ruled addition #2 (rules/ruled_additions.md; HQ 2026-12-19 part B): install_check_script, off by default, installs the module's rsyslog-check.sh in the bindir.",
+  "# Module dependencies: none."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 7,
+  "coverage": [
+   "COVERAGE infra_populi::rsyslog_client: 9 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "total_s": 23.548,
+   "master_check_s": 0.326,
+   "poweroff_s": 0.177,
+   "restore_s": 0.484,
+   "boot_to_ssh_s": 14.538,
+   "apt_update_s": 7.668,
+   "verify_s": 0.355,
+   "nic1_rx_bytes": 723875,
+   "boot_wait_s": 0.093,
+   "boot_state": "running",
+   "apt_mirror": "primary",
+   "apt_proxy": "http://192.168.56.27:3142"
+  },
+  "log": ".codex_state/logs/reviews/rsyslog_client.20261224T173002Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": null,
+  "node_stopped": {
+   "kind": "ubuntu",
+   "rc": 0
+  }
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu"
+}
