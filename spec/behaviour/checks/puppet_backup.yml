@@ -146,7 +146,10 @@ checks:
   what: 'root''s crontab command for the job (the line under # Puppet Name: cron_puppet_backup), run as cron runs it (sh -c,
     from cron''s default umask 022), leaves the backup directory root root 0700 and its new archive root root 0600: the
     account nobody can neither list the directory nor read the archive (local change #51, HQ 2026-12-19 (4) answer 3:
-    the archives hold the CA''s key and the relay password)'
+    the archives hold the CA''s key and the relay password). Authoring correction 1 (2026-12-24): the archive''s name
+    has the minute only, and an earlier check''s run in the same minute left a 0644 file that tar then rewrote, keeping
+    its mode (after-runs 20261224T121146Z and, on 26.04, 20261224T121251Z: directory 700, archive 644); the probe now
+    waits until the current minute has no archive, so the cron run writes a new one'
   control: negative
   timeout: 180
   derived_from:
@@ -160,6 +163,7 @@ checks:
     archive's name to /run/p8test-backup/cron-archive
   probe: |
     install -d -m 0700 /run/p8test-backup
+    while ls {{LOCALDIR}}/backup/puppet/puppet.example.com-"$(date +%Y-%b-%d-%Hh%Mm)".tar.gz > /dev/null 2>&1; do sleep 5; done
     cmd=$(crontab -l -u root | awk '/^# Puppet Name: cron_puppet_backup$/ {getline; for (i = 6; i <= NF; i++) printf "%s%s", $i, (i < NF ? " " : ""); exit}')
     (umask 022; sh -c "$cmd") > /run/p8test-backup/cron-run.log 2>&1
     ls -1t {{LOCALDIR}}/backup/puppet/puppet.example.com-2*.tar.gz 2>/dev/null | head -1 > /run/p8test-backup/cron-archive
