@@ -218,7 +218,9 @@ class Applier:
       command  `<cmd> <class> <node dest> <node kind> <manifest file>`: exit 0 and a `GREEN:` line when the class
                applied cleanly twice (`NODE_FRESH: yes` when it checked the node was the fresh one); a variant run sets
                BEHAVIOUR_VARIANT (its name) and BEHAVIOUR_PARAMS (its params fixture, if any) in the command's
-               environment
+               environment, and a set's apply.agent_timeout sets BEHAVIOUR_AGENT_TIMEOUT (seconds for each agent run)
+    A set's apply.agent_timeout (HQ 2026-12-24 B) replaces the agent-run limit in every mode, and each run's record
+    names it (apply.agent_timeout_s; null for the default).
     """
 
     def __init__(self, mode: str, shell: Shell, command: list[str] | None = None, modulepath: str = "",
@@ -227,6 +229,7 @@ class Applier:
         self.platform: str | None = None  # the run's platform name, set by Run (None: every kind is its own)
         self.modulepath, self.hiera_config = modulepath, hiera_config
         self.manifest = ""
+        self.agent_timeout: int | None = None  # the set's apply.agent_timeout, set by Run (None: the default)
 
     def once(self, node: Machine) -> dict:
         if self.mode == "local":
@@ -234,8 +237,8 @@ class Applier:
             script = LOCAL.format(b64=base64.b64encode(self.manifest.encode()).decode(),
                                   modulepath=shlex.quote(self.modulepath),
                                   hiera=f"--hiera_config {shlex.quote(self.hiera_config)}" if self.hiera_config else "")
-            return agent_result(*self.shell.run(node, script, timeout=AGENT_TIMEOUT))
-        return agent_result(*self.shell.run(node, AGENT, timeout=AGENT_TIMEOUT))
+            return agent_result(*self.shell.run(node, script, timeout=self.agent_timeout or AGENT_TIMEOUT))
+        return agent_result(*self.shell.run(node, AGENT, timeout=self.agent_timeout or AGENT_TIMEOUT))
 
     def again(self, node: Machine) -> dict:
         """One more run on the node (a desktop session, or a correction the set waits for)."""
@@ -250,10 +253,13 @@ class Applier:
         if self.mode == "command":
             import os  # noqa: PLC0415
             env = {**(self.shell.env or os.environ), "BEHAVIOUR_VARIANT": variant, "BEHAVIOUR_PARAMS": params}
+            if self.agent_timeout:
+                env["BEHAVIOUR_AGENT_TIMEOUT"] = str(self.agent_timeout)
             p = subprocess.run([*self.command, cls, node.dest, node.kind, f.name], capture_output=True, text=True,
                                env=env)
             return {"rc": p.returncode, "green": p.returncode == 0 and "GREEN:" in p.stdout,
-                    "node_fresh": "NODE_FRESH: yes" in p.stdout, "tail": (p.stdout + p.stderr)[-1500:]}
+                    "node_fresh": "NODE_FRESH: yes" in p.stdout, "agent_timeout_s": self.agent_timeout,
+                    "tail": (p.stdout + p.stderr)[-1500:]}
         if self.mode == "agent" and self.command:
             p = subprocess.run([*self.command, node.name or node.dest, f.name], capture_output=True, text=True,
                                env=self.shell.env)
@@ -267,7 +273,7 @@ class Applier:
             runs.append(self.once(node))
             v = verdict(first, second, expected, self.platform, runs[2])
         return {"rc": runs[-1]["rc"], "green": v["green"], "gate": v["reason"], "node_fresh": True,
-                "runs": runs, "tail": runs[-1]["tail"]}
+                "agent_timeout_s": self.agent_timeout, "runs": runs, "tail": runs[-1]["tail"]}
 
 
 # ------------------------------------------------------------------ the run
@@ -414,6 +420,7 @@ class Run:
                             variant=params, render=lambda t: render.render(t, values),
                             variant_fixture=mine.get("node_fixture"), release=release)
             record["manifest_sha256"] = hashlib.sha256(text.encode()).hexdigest()
+            self.applier.agent_timeout = (self.data.get("apply") or {}).get("agent_timeout")
             record["apply"] = self.applier.apply(self.cls, node, text, expected, record.get("name") or "",
                                                  params or "")
             if not record["apply"]["green"]:

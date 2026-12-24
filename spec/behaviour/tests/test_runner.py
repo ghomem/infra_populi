@@ -508,3 +508,24 @@ def test_an_overlay_s_null_leaves_the_key_out_and_its_param_value_is_empty(tmp_p
     v = mf.param_values(data, "ubuntu", setfile.kinds(), [tmp_path], release="ubuntu-24.04")
     assert v == {"PARAM:version": "8.0", "PARAM:base-dir": "/srv"}
 
+
+def test_a_sets_agent_timeout_reaches_the_apply_and_its_record():
+    # HQ 2026-12-24 B: the limit changes how long the tool waits, and every run's record names it
+    import sys as _sys  # noqa: PLC0415
+    node = runner.Machine("ubuntu", "p8test@node", "203.0.113.20")
+    show = [_sys.executable, "-c", "import os; print('GREEN:', os.environ.get('BEHAVIOUR_AGENT_TIMEOUT', 'unset'))"]
+    applier = runner.Applier("command", runner.Shell(["ssh"]), show)
+    r = applier.apply("x", node, "include x\n", [])
+    assert r["agent_timeout_s"] is None and "GREEN: unset" in r["tail"]
+    applier.agent_timeout = 2400
+    r = applier.apply("x", node, "include x\n", [])
+    assert r["agent_timeout_s"] == 2400 and "GREEN: 2400" in r["tail"]
+    # the runner's own agent runs (local and agent modes) wait that long too
+    seen = []
+    shell = runner.Shell(["ssh"])
+    shell.run = lambda m, script, timeout=120, **k: seen.append(timeout) or (0, "Notice: Applied catalog", "")
+    agent = runner.Applier("agent", shell)
+    agent.once(node)
+    agent.agent_timeout = 2400
+    agent.once(node)
+    assert seen == [runner.AGENT_TIMEOUT, 2400]

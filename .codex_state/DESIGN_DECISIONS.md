@@ -4392,3 +4392,22 @@ timeout the ruling allows raising; its test is updated.
     - the 20 unrun sets, extra_packages_el and docker_container, under B;
     - caching_nameserver again, with named's log lines in the check.
     A set that still cannot finish stays "not run: link", with no looping.
+
+## 2026-12-24 — B: the RHEL revert keeps the snapshot's metadata; a set may raise the agent-run limit (HQ 2026-12-24 B)
+- **The rule.** revert_node.sh no longer refetches dnf metadata on a RedHat node. It loads the snapshot's cache with the
+  expiry off (`dnf makecache --setopt=*.metadata_expire=-1`, downloading only what the cache lacks). It then touches the
+  cached repodata files, as libdnf does when it finds metadata current, so the agent's own dnf calls take the cache as
+  fresh for the run (metadata_expire 86,400 s).
+  - The baseline is not changed. P8LAB_RHEL9_BASELINE_v6's metadata is dated 2026-12-15 (BaseOS revision 1797332471,
+    AppStream 1797333509).
+  - Classes resolve packages against that day's repositories; Red Hat's CDN keeps the packages of older metadata.
+  - The date is in revert_node.sh (RHEL_SNAPSHOT_METADATA) and printed by every RHEL revert.
+  - The first real revert under the rule is its measurement (its REVERT_METRICS). A hand restore of the RHEL snapshot to
+    measure it first was refused by the session's permission classifier and not worked around.
+- **The agent-run limit.** A set whose packages cannot come from a cache (docker_container's HTTPS repository, a RHEL set
+  that still does not fit) may declare `apply.agent_timeout` (601 to 5400 s) with `apply.agent_timeout_why`.
+  - The public runner passes it to every mode (`BEHAVIOUR_AGENT_TIMEOUT` for a command; the lab's harness hook sets the
+    harness's AGENT_TIMEOUT_SECONDS from it).
+  - Each run's record names it (`apply.agent_timeout_s`, null for the default). It changes how long the tool waits, not
+    what is tested.
+  - No set declares it yet: each one that needs it gets it in E, with its reason.

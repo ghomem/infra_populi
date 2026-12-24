@@ -134,6 +134,10 @@ A run does the following:
      file mount such as `puppet:///extra_files`, the agent's catalog cache, another machine using the node as its server)
      and is skipped in this mode.
    - `--apply command --apply-command <cmd>`: your own command, called as `<cmd> <class> <dest> <kind> <manifest>`.
+   - In every mode each agent run may take 960 s (the harness behind the lab's command: 600 s). A set whose packages
+     cannot come from a cache (an HTTPS repository, a slow link) declares `apply: {agent_timeout: <seconds, at most 5400>,
+     agent_timeout_why: <why>}`; the command gets it as `BEHAVIOUR_AGENT_TIMEOUT`, and each run's record names it
+     (`apply.agent_timeout_s`). It changes how long the tool waits, not what is tested.
 4. **APPLIED phase**: every check must now pass. Read-only checks and their mismatch controls run first, then mutating checks in file order. A failed check is a **finding**: the class does not do what the set says.
 5. **REBOOTED phase**, for a set with `reboot:`: the node reboots (`systemctl reboot`), the runner waits for a new boot id and a finished boot (`systemctl is-system-running --wait`, at most 600 s in all), then runs the checks marked `after_reboot: true` the same way. The record's `reboot` holds both boot ids and the time it took. A node that does not come back is an environment failure.
 6. Runs each **variant** the same way, on another fresh node.

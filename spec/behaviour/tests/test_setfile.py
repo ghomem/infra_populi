@@ -171,3 +171,16 @@ def test_an_accepted_open_row_says_who_accepted_it_and_lifts_nothing():
     assert setfile.uncovered_problems({**ok, "accepted": "yes"}, "row", {})
     assert setfile.uncovered_problems({**ok, "lifted_by": "ubuntu"}, "row", {"ubuntu": {}})
 
+
+def test_an_agent_timeout_is_bounded_and_says_why(tmp_path):
+    # HQ 2026-12-24 B: a set whose packages cannot come from a cache may wait longer for each agent run
+    data = copy.deepcopy(GOOD)
+    for bad in (600, 5401, "2400", True):
+        data["apply"]["agent_timeout"] = bad
+        data["apply"]["agent_timeout_why"] = "Docker's repository is HTTPS, which the lab's apt cache cannot hold"
+        assert any("apply.agent_timeout:" in p for p in setfile.validate(write(tmp_path, data))), bad
+    data["apply"]["agent_timeout"] = 2400
+    del data["apply"]["agent_timeout_why"]
+    assert any("agent_timeout_why" in p for p in setfile.validate(write(tmp_path, data)))
+    data["apply"]["agent_timeout_why"] = "Docker's repository is HTTPS, which the lab's apt cache cannot hold"
+    assert setfile.validate(write(tmp_path, data)) == []

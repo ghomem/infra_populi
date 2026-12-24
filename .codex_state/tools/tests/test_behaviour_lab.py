@@ -58,3 +58,22 @@ def test_the_runner_command_carries_the_platform_and_its_map(tmp_path):
     for default in (None, "ubuntu2404"):
         cmd, _ = bl.runner_command(tmp_path, platform=default)
         assert "--platform" not in cmd and not any(a.startswith("--map") for a in cmd)
+
+
+def test_a_sets_agent_timeout_becomes_the_harness_limit(tmp_path, monkeypatch, capsys):
+    # HQ 2026-12-24 B: the runner passes the set's apply.agent_timeout; the harness waits that long for each agent run
+    monkeypatch.setattr(bl.mc, "harness", lambda *a: (0, RENDERED))
+    envs = []
+
+    class Done:
+        returncode, stdout, stderr = 0, "GREEN: run 2 exited 0 with no change events (gate v2).\n", ""
+    monkeypatch.setattr(bl.subprocess, "run", lambda args, **k: envs.append(k["env"]) or Done())
+    m = tmp_path / "m.pp"
+    m.write_text("include infra_populi::backup\n")
+    monkeypatch.delenv("AGENT_TIMEOUT_SECONDS", raising=False)
+    monkeypatch.delenv("BEHAVIOUR_AGENT_TIMEOUT", raising=False)
+    assert bl.harness(["backup", "puppet8node", "ubuntu", str(m)]) == 0
+    assert "AGENT_TIMEOUT_SECONDS" not in envs[-1]
+    monkeypatch.setenv("BEHAVIOUR_AGENT_TIMEOUT", "2400")
+    assert bl.harness(["backup", "puppet8node", "ubuntu", str(m)]) == 0
+    assert envs[-1]["AGENT_TIMEOUT_SECONDS"] == "2400" and "AGENT_TIMEOUT: 2400 s" in capsys.readouterr().out

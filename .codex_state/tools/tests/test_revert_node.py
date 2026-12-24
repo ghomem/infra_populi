@@ -272,7 +272,12 @@ def test_the_node_kind_selects_vm_snapshot_and_alias_and_redhat_checks_registrat
     assert any("p8lab-rhel9 sudo -n subscription-manager identity" in l for l in ssh)
     assert any("makecache" in l for l in ssh) and not any("apt-get" in l for l in ssh)
     # 2026-12-23 (HQ 2026-12-19 (2)): 5400 s, room for a full metadata refresh on a slow uplink (330 MiB in 3281 s)
-    assert any("sudo -n timeout 5400 dnf -q --setopt=minrate=1 --setopt=timeout=300 makecache" in l for l in ssh)
+    assert any("sudo -n timeout 5400 dnf -q --setopt=minrate=1 --setopt=timeout=300 '--setopt=*.metadata_expire=-1'"
+               " makecache" in l for l in ssh)
+    # HQ 2026-12-24 B: the snapshot's metadata is kept, and marked current for the agent's own dnf calls
+    keep = next(i for i, l in enumerate(ssh) if "makecache" in l)
+    touch = next(i for i, l in enumerate(ssh) if "find /var/cache/dnf -path '*/repodata/*' -type f -exec touch" in l)
+    assert keep < touch
     assert '"node":"rhel9"' in proc.stdout.strip().splitlines()[-1]
     assert json.loads(proc.stdout.strip().splitlines()[-1].split(" ", 1)[1])["apt_mirror"] is None
     assert master_actions(lab) == []

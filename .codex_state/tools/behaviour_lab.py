@@ -193,6 +193,9 @@ def harness(argv: list[str]) -> int:
         return 1
     e = env()
     e["P8_METRICS_DIR"] = str(REPO / ".codex_state" / "logs" / "phase3-metrics")
+    if os.environ.get("BEHAVIOUR_AGENT_TIMEOUT"):  # the set's apply.agent_timeout (HQ 2026-12-24 B)
+        e["AGENT_TIMEOUT_SECONDS"] = os.environ["BEHAVIOUR_AGENT_TIMEOUT"]
+        print(f"AGENT_TIMEOUT: {e['AGENT_TIMEOUT_SECONDS']} s for each agent run (the set's apply.agent_timeout)")
     if v.get("node_fixture"):
         e["P8_NODE_FIXTURE_VARIANT"] = v["node_fixture"]
     if params:

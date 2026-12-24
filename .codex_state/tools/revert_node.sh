@@ -77,6 +77,14 @@ readonly DNF_TIMEOUT_SECONDS=5400
 # (minrate) for 30 s (timeout). On this uplink that killed BaseOS's filelists download (Curl error 28) after an hour,
 # in caching_nameserver's review 20261224T002855Z. Now a transfer aborts only when it has stalled for 300 s.
 readonly DNF_TRANSFER_OPTIONS="--setopt=minrate=1 --setopt=timeout=300"
+# HQ 2026-12-24 B (the stop report's option (b)): the revert keeps the snapshot's dnf metadata instead of fetching it
+# again. The baseline is not changed. Its metadata is dated 2026-12-15 (BaseOS revision 1797332471, AppStream
+# 1797333509): a class resolves packages against that day's repositories, whose packages Red Hat's CDN keeps. makecache
+# loads the cache with the expiry off (it downloads only what the cache lacks), then the cached repodata files are
+# touched, as libdnf does when it finds metadata current, so the agent's own dnf calls (metadata_expire 86400 s) take
+# it as fresh for the run.
+readonly RHEL_SNAPSHOT_METADATA="2026-12-15 (BaseOS revision 1797332471, AppStream 1797333509)"
+readonly DNF_KEEP_METADATA="--setopt=*.metadata_expire=-1"
 readonly FALLBACK_MIRROR="${P8_FALLBACK_MIRROR:-http://mirrors.edge.kernel.org/ubuntu/}"
 # HQ 2026-11-10 ruling 2: ssh through the ControlMaster shim (see sshmux/ssh).
 TOOLS_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
@@ -458,10 +466,13 @@ if [[ "$NODE_OS_FAMILY" == "RedHat" ]]; then
   overrides="$(ssh "${SSH_OPTIONS[@]}" "$NODE_SSH_ALIAS" 'sudo -n subscription-manager repo-override --list' 2>&1)" || overrides=""
   grep -q 'does not have any content overrides' <<<"$overrides" ||
     fail "RHEL node '$NODE_SSH_ALIAS' still has content overrides after clearing: ${overrides%%$'\n'*}"
-  printf 'Refreshing dnf metadata on the node...\n'
-  # shellcheck disable=SC2029  # the timeout is a local constant
-  ssh "${SSH_OPTIONS[@]}" "$NODE_SSH_ALIAS" "sudo -n timeout ${DNF_TIMEOUT_SECONDS} dnf -q ${DNF_TRANSFER_OPTIONS} makecache" >/dev/null 2>&1 ||
+  printf "Loading the snapshot's dnf metadata on the node (dated %s; kept, not refreshed: HQ 2026-12-24 B)...\n" \
+    "$RHEL_SNAPSHOT_METADATA"
+  # shellcheck disable=SC2029  # the timeout and options are local constants
+  ssh "${SSH_OPTIONS[@]}" "$NODE_SSH_ALIAS" "sudo -n timeout ${DNF_TIMEOUT_SECONDS} dnf -q ${DNF_TRANSFER_OPTIONS} '${DNF_KEEP_METADATA}' makecache" >/dev/null 2>&1 ||
     fail "dnf makecache failed on node '$NODE_SSH_ALIAS' (no internet, DNS or repositories)."
+  ssh "${SSH_OPTIONS[@]}" "$NODE_SSH_ALIAS" "sudo -n find /var/cache/dnf -path '*/repodata/*' -type f -exec touch {} +" >/dev/null 2>&1 ||
+    fail "Could not mark the snapshot's dnf metadata current on node '$NODE_SSH_ALIAS'."
 else
   # HQ review of the behaviour suite (2026-11-27) ruling 6: apt goes through the lab's package cache (nodes.yml
   # services.apt_cache) when it answers within a second, directly otherwise (Proxy-Auto-Detect; http only: https

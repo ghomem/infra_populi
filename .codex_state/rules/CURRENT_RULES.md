@@ -2,7 +2,10 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-209 entries; 6 marked superseded (in whole or part); newest first.
+210 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-24 — B: the RHEL revert keeps the snapshot's metadata; a set may raise the agent-run limit (HQ 2026-12-24 B)
+- (no numbered/Rule/Decision lines; read the entry)
 
 ## 2026-12-24 — HQ 2026-12-24: after the interrupted full pass
 - (no numbered/Rule/Decision lines; read the entry)

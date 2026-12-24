@@ -205,6 +205,12 @@ def apply_problems(data: dict, cls: str, known: dict) -> list[str]:
         out.append("apply.requires is [server] (a set that local apply cannot run)")
     if "requires" in a and len(str(a.get("requires_why", ""))) < 20:
         out.append("apply.requires_why: what the set needs a Puppet server for (a server fact, a file mount, ...)")
+    if "agent_timeout" in a:  # HQ 2026-12-24 B: how long the tool waits for each agent run, not what is tested
+        t = a["agent_timeout"]
+        if not (isinstance(t, int) and not isinstance(t, bool) and 600 < t <= 5400):
+            out.append("apply.agent_timeout: the seconds each agent run may take, above the default 600, at most 5400")
+        if len(str(a.get("agent_timeout_why", ""))) < 20:
+            out.append("apply.agent_timeout_why: why the set's packages cannot come from a cache")
     return out
 
 
