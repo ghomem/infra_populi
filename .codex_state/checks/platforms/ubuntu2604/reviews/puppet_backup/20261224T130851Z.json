@@ -1,0 +1,44 @@
+{
+ "class": "puppet_backup",
+ "at": "20261224T130851Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "script-carries-the-puppet-hiera-values @ manifests/puppet_backup.pp:13: the baseline declaration hands basedir, prefix, backdir, ndays, bindir and compression (all Hiera lookups, :6-11) to the backup define, whose file resource (backup.pp:14-19) renders backup-puppet.sh root:root 0755 in bindir; the probe stats that file and greps exactly those five assignments, expecting the lab Hiera values (/etc/puppetlabs/, puppet.example.com, <localdir>/backup/puppet, 10, true); the quotes on FILETARGETDIRS are local change #26",
+  "the-backup-directory-exists @ manifests/puppet_backup.pp:8: the line takes backdir from Hiera puppet::backdir, the directory the tar line (template :31) writes into; the probe tests that path is a root-owned directory after the apply (declared by the define's ensure_resource, local change #14; its 0700 mode is left to the root-only check, local change #51); negative on the clean node as expected",
+  "script-carries-the-puppet-hiera-values @ templates/backup/backup.sh.erb:4-7: those four lines render FILETARGETDIRS, FILEPREFIX, BACKDIR and NC from @basedir/@prefix/@backdir/@ndays; the probe greps exactly those assignments (plus COMPRESSION from :15) in the rendered script and expects the Hiera values, so a wrong or missing value fails it",
+  "purpose covered: Purpose (nightly dated gzip tar of /etc/puppetlabs into the puppet backup dir, keeping ndays) matches the baseline header 'This class provides puppet backups' and the define/template code. On ubuntu2604 (node ubuntu2604, my run 20261224T130608Z-reviewer ALL_PASS, all 8 negatives failed clean) the checks test the job itself, not just files: the rendered script's Hiera values and mode, root's crontab line at 0 23 * * * with local change #51's umask 077, the directory present; the script run by hand exits 0 and writes puppet.example.com-<date>.tar.gz that passes gzip -t and restores puppet.conf byte for byte; retention deletes the prefix's 12-day archive and keeps the 5-day one and another prefix's 30-day file (DAYS=1*10-1=9); the crontab command run as cron runs it (sh -c from umask 022) leaves the directory root 0700 and the archive root 0600, nobody refused both (local change #51); a full 4 KiB tmpfs makes the run exit non-zero with the ERROR line on stderr and in the journal, and the old archive kept (local change #15). Mutating checks each declare what their action changes, and their effects read the result (find/ls/stat/gzip -t/cmp/journal), not the action's output. On 26.04 the permission verdicts come from runuser running ls/cat, not /usr/bin/test, so the rust-coreutils test hazard does not apply. Left out honestly: cron actually firing at 23:00 (uncovered row, lifted by capability: a clock-controlled cron trigger; the runner has no such step). The template's COMPRESSION=false arm is a Hiera choice (puppet::compression, default true) not set by this set's fixture; it is the shared define's and is exercised in the backup set's variant plain, not part of this class's gzip purpose. OS BRANCHES: none; PARAMETERS: none set by any run; the coverage file has no items."
+ ],
+ "review_s": 163.2,
+ "check_file_sha256": "299100000ce62caefee3246d9542b46effc959d4e1595ced83f9536025a8fd7d",
+ "content_sha256": "299100000ce62caefee3246d9542b46effc959d4e1595ced83f9536025a8fd7d",
+ "reviewer_result": "20261224T130608Z-reviewer",
+ "author_result": "20261224T123305Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "c0e7f999-ccf8-4546-a388-0c9918c4263a",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "c0e7f999-ccf8-4546-a388-0c9918c4263a",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
