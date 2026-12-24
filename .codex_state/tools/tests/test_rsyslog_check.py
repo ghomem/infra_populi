@@ -1,4 +1,4 @@
-"""util/rsyslog-check.sh (HQ 2026-12-15 (5) item 8): reads the rendered rsyslog configuration and asks for nothing.
+"""files/rsyslog/rsyslog-check.sh (HQ 2026-12-15 (5) item 8; in files/ since HQ 2026-12-24 C, so the rsyslog classes can install it): reads the rendered rsyslog configuration and asks for nothing.
 Static tests (no root, no rsyslog): the parsing of both roles from text in the shape the templates render, usage and
 refusals. Its behaviour on a client and a server is measured in the lab."""
 import os
@@ -6,7 +6,7 @@ import subprocess
 
 from conftest import TOOLS
 
-SCRIPT = str(TOOLS.parents[1] / "util" / "rsyslog-check.sh")
+SCRIPT = str(TOOLS.parents[1] / "files" / "rsyslog" / "rsyslog-check.sh")
 
 # templates/rsyslog/listener_simple.conf.epp as rendered for port 6000, log_root /srv/p8test-logs, certname p8test-log
 SERVER = """# TLS listener

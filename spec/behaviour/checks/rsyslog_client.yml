@@ -100,6 +100,12 @@ outcomes:
   checks:
   - failover-a-line-is-written-to-auth-log
   - failover-the-auth-log-line-is-not-forwarded-by-default
+- outcome: when asked (install_check_script, ruled addition 2, HQ 2026-12-19 part B), the module's rsyslog-check.sh is
+    installed in the bindir and reads the rendered forwarding rule; by default it is not installed
+  from: manifests/rsyslog_client.pp:5-13
+  checks:
+  - by-default-no-check-script
+  - checkscript-installed-and-reads-the-forwarding-rule
 variants:
 - name: options
   why: 'forward_auth_log (a production node sets it), ssldir_override (a production node sets it; here /etc/puppetlabs/puppet/./ssl,
@@ -112,14 +118,46 @@ variants:
   node_fixture: p8test_ssldir_copy
 - name: failover
   why: 'the failover switch: the first target is a name pinned to a loopback address where nothing listens (so rsyslog suspends
-    that action at once, touching no other host), the failover target is the peer'
+    that action at once, touching no other host), the failover target is the peer; and install_check_script true (ruled
+    addition 2, opt-in), with the bindir filesystem_base gives every production node (node fixture p8test_site_bindir)'
   params: failover
+  node_fixture: p8test_site_bindir
 - name: rhel
   why: 'RHEL 9.9 with the rsyslog the class installs there (8.2604.0), on the rhel9 node: forward_auth_log''s configuration
     is accepted, and a logged line reaches the peer''s TLS log server'
   node: rhel9
   params: rhelauth
 checks:
+- id: by-default-no-check-script
+  control: invariant
+  what: with install_check_script at its default (false) the class installs no rsyslog-check.sh in the bindir (ruled
+    addition 2, opt-in)
+  why_invariant: the clean node has none, and with the default the class must leave it so (the baseline declared none)
+  derived_from:
+  - path: manifests/rsyslog_client.pp
+    lines: '6'
+    text: Integer           $port             = 6514,
+  probe: |
+    p8_digest {{LOCALDIR}}/bin/rsyslog-check.sh
+  expect:
+    rc: 0
+    stdout: \A{{LOCALDIR|re}}/bin/rsyslog-check\.sh absent\n\Z
+- id: checkscript-installed-and-reads-the-forwarding-rule
+  variant: failover
+  control: negative
+  what: with install_check_script true the module's rsyslog-check.sh is in the bindir, root root 0755, byte for byte the
+    module's copy; run by its path with --show it reads the rendered forwarding rule (a client, the port, the target and
+    the failover the variant sets) (ruled addition 2, HQ 2026-12-19 part B)
+  derived_from:
+  - path: manifests/rsyslog_client.pp
+    lines: '6'
+    text: Integer           $port             = 6514,
+  probe: |
+    p8_digest {{LOCALDIR}}/bin/rsyslog-check.sh
+    {{LOCALDIR}}/bin/rsyslog-check.sh --show 2>&1 | sed -n '1,4p'
+  expect:
+    rc: 0
+    stdout: \A{{LOCALDIR|re}}/bin/rsyslog-check\.sh root:root 755 b0f8e49941f7385917ac2ea1ad96a3dc077fa5df71ab107456809a0e6961da57\nrole=client\nport=6514\ntarget=p8test-dead\.invalid\nfailover={{PEER_NAME|re}}\n\Z
 - id: forwarding-rule-sends-everything-over-tls
   what: the forward rule sends every facility and severity to the target on 6514 over gtls with the node's certificate, key
     and CA, validating the server's certificate (x509/certvalid, check_names false)

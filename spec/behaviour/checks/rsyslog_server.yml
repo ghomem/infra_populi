@@ -59,6 +59,12 @@ outcomes:
   - by-default-no-firewall-rule-and-no-apparmor-exception
   - apparmor-the-exception-names-the-log-root
   - apparmor-remote-message-lands-under-the-root
+- outcome: when asked (install_check_script, ruled addition 3, HQ 2026-12-19 part B), the module's rsyslog-check.sh is
+    installed in the bindir and its server self-test passes; by default it is not installed
+  from: manifests/rsyslog_server.pp:5-16
+  checks:
+  - by-default-no-check-script
+  - checkscript-installed-and-its-self-test-passes
 - outcome: another session limit or connection-close notices (max_sessions, notify_on_connection_close)
   from: manifests/rsyslog_server.pp:14-15
   uncovered:
@@ -456,6 +462,44 @@ checks:
   expect:
     rc: 0
     stdout: \A0\n0\n\Z
+- id: by-default-no-check-script
+  control: invariant
+  what: with install_check_script at its default (false) the class installs no rsyslog-check.sh in the bindir (ruled
+    addition 3, opt-in)
+  why_invariant: the clean node has none, and with the default the class must leave it so (the baseline declared none)
+  derived_from:
+  - path: manifests/rsyslog_server.pp
+    lines: '6'
+    text: Integer $port                       = 6514,
+  probe: |
+    p8_digest {{LOCALDIR}}/bin/rsyslog-check.sh
+  expect:
+    rc: 0
+    stdout: \A{{LOCALDIR|re}}/bin/rsyslog-check\.sh absent\n\Z
+- id: checkscript-installed-and-its-self-test-passes
+  variant: firewall
+  control: negative
+  what: with install_check_script true the module's rsyslog-check.sh is in the bindir, root root 0755, byte for byte the
+    module's copy; run by its path with --self-test it sends a line over TLS to the listener on 6514 with the node's own
+    certificate and finds it under the host tree, every check ok (ruled addition 3, HQ 2026-12-19 part B)
+  derived_from:
+  - path: manifests/rsyslog_server.pp
+    lines: '6'
+    text: Integer $port                       = 6514,
+  mutates: runs the installed rsyslog-check.sh --self-test once (one line sent to the node's own listener, written under
+    /var/log/hosts); writes its output and exit code under /run/p8test-rsyslog-check
+  probe: |
+    install -d -m 0700 /run/p8test-rsyslog-check
+    {{LOCALDIR}}/bin/rsyslog-check.sh --self-test > /run/p8test-rsyslog-check/out 2>&1
+    echo "rc=$?" > /run/p8test-rsyslog-check/rc
+  effect: |
+    p8_digest {{LOCALDIR}}/bin/rsyslog-check.sh
+    cat /run/p8test-rsyslog-check/rc 2>/dev/null || echo "rc=none"
+    p8_count '^  ok    the line tagged selftest-' /run/p8test-rsyslog-check/out
+    p8_count '^  FAIL' /run/p8test-rsyslog-check/out
+  expect:
+    rc: 0
+    stdout: \A{{LOCALDIR|re}}/bin/rsyslog-check\.sh root:root 755 b0f8e49941f7385917ac2ea1ad96a3dc077fa5df71ab107456809a0e6961da57\nrc=0\n1\n0\n\Z
 - id: firewall-the-listener-port-is-opened
   variant: firewall
   control: negative
@@ -506,7 +550,8 @@ checks:
 variants:
 - name: firewall
   params: firewall
-  why: 'manage_firewall true (HQ 2026-12-15 (5) item 8, opt-in): the class opens the listener''s port itself'
+  why: 'manage_firewall true (HQ 2026-12-15 (5) item 8, opt-in): the class opens the listener''s port itself; and
+    install_check_script true (ruled addition 3, opt-in): the class installs rsyslog-check.sh'
 - name: apparmor
   params: apparmor
   node_fixture: p8test_log_root_dir
