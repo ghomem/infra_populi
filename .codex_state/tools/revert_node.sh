@@ -73,6 +73,10 @@ readonly HOME_LAN_PREFIX="192.168.77."
 # publishes new metadata most days, so every revert fetches it all again: measured on P8LAB_RHEL9_BASELINE_v6, 330 MiB
 # in 3281 s (about 105 KB/s). The margin covers this uplink's swings.
 readonly DNF_TIMEOUT_SECONDS=5400
+# dnf's own transfer limit (2026-12-24, HQ 2026-12-19 (2)): by default dnf aborts a transfer that runs below 1000 B/s
+# (minrate) for 30 s (timeout). On this uplink that killed BaseOS's filelists download (Curl error 28) after an hour,
+# in caching_nameserver's review 20261224T002855Z. Now a transfer aborts only when it has stalled for 300 s.
+readonly DNF_TRANSFER_OPTIONS="--setopt=minrate=1 --setopt=timeout=300"
 readonly FALLBACK_MIRROR="${P8_FALLBACK_MIRROR:-http://mirrors.edge.kernel.org/ubuntu/}"
 # HQ 2026-11-10 ruling 2: ssh through the ControlMaster shim (see sshmux/ssh).
 TOOLS_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
@@ -456,7 +460,7 @@ if [[ "$NODE_OS_FAMILY" == "RedHat" ]]; then
     fail "RHEL node '$NODE_SSH_ALIAS' still has content overrides after clearing: ${overrides%%$'\n'*}"
   printf 'Refreshing dnf metadata on the node...\n'
   # shellcheck disable=SC2029  # the timeout is a local constant
-  ssh "${SSH_OPTIONS[@]}" "$NODE_SSH_ALIAS" "sudo -n timeout ${DNF_TIMEOUT_SECONDS} dnf -q makecache" >/dev/null 2>&1 ||
+  ssh "${SSH_OPTIONS[@]}" "$NODE_SSH_ALIAS" "sudo -n timeout ${DNF_TIMEOUT_SECONDS} dnf -q ${DNF_TRANSFER_OPTIONS} makecache" >/dev/null 2>&1 ||
     fail "dnf makecache failed on node '$NODE_SSH_ALIAS' (no internet, DNS or repositories)."
 else
   # HQ review of the behaviour suite (2026-11-27) ruling 6: apt goes through the lab's package cache (nodes.yml

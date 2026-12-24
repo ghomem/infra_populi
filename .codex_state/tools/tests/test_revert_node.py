@@ -270,9 +270,9 @@ def test_the_node_kind_selects_vm_snapshot_and_alias_and_redhat_checks_registrat
     assert not any(NODE in c for c in lab.calls("VBoxManage"))  # the Ubuntu node is untouched
     ssh = [" ".join(c[1:]) for c in lab.calls("ssh")]
     assert any("p8lab-rhel9 sudo -n subscription-manager identity" in l for l in ssh)
-    assert any("dnf -q makecache" in l for l in ssh) and not any("apt-get" in l for l in ssh)
+    assert any("makecache" in l for l in ssh) and not any("apt-get" in l for l in ssh)
     # 2026-12-23 (HQ 2026-12-19 (2)): 5400 s, room for a full metadata refresh on a slow uplink (330 MiB in 3281 s)
-    assert any("sudo -n timeout 5400 dnf -q makecache" in l for l in ssh)
+    assert any("sudo -n timeout 5400 dnf -q --setopt=minrate=1 --setopt=timeout=300 makecache" in l for l in ssh)
     assert '"node":"rhel9"' in proc.stdout.strip().splitlines()[-1]
     assert json.loads(proc.stdout.strip().splitlines()[-1].split(" ", 1)[1])["apt_mirror"] is None
     assert master_actions(lab) == []
@@ -302,7 +302,7 @@ def test_a_redhat_revert_clears_content_overrides_before_dnf(lab, tmp_path):
     lines = [" ".join(c[1:]) for c in lab.calls("ssh")]
     first = lambda pat: next(i for i, l in enumerate(lines) if pat in l)  # noqa: E731
     assert first("subscription-manager identity") < first("repo-override --remove-all") \
-        < first("repo-override --list") < first("dnf -q makecache")
+        < first("repo-override --list") < first("makecache")
 
 
 @pytest.mark.parametrize("rule, message", [

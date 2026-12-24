@@ -4352,3 +4352,10 @@ with the same branch name updates an existing checkout; puppet_backup's before a
 - A one-time refresh in the baseline would take about 55 minutes plus an offline snapshot. It would not end the
   per-revert download unless the expiry also changes (a baseline change). That option and a revert that keeps the
   snapshot's cache are in the stop report for HQ. No baseline was changed.
+
+## 2026-12-24 — The RHEL revert's dnf transfer limit loosened (HQ 2026-12-19 (2), continued)
+caching_nameserver's 24.04 review (20261224T002855Z) failed in the rhel variant's revert. makecache stopped after about
+an hour with Curl error 28 on BaseOS's filelists (dnf.log, 2026-12-23T23:52:42Z). dnf's defaults abort a transfer that
+runs below 1000 B/s (minrate) for 30 s (timeout), and this uplink dips that low. The revert's makecache now passes
+--setopt=minrate=1 --setopt=timeout=300, so a transfer aborts only after it has stalled for 300 s. This is the dnf
+timeout the ruling allows raising; its test is updated.

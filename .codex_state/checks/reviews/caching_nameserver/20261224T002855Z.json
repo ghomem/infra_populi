@@ -1,0 +1,185 @@
+{
+ "class": "caching_nameserver",
+ "at": "20261224T002855Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "fail",
+  "author_run": "ok",
+  "reproduced": "fail",
+  "derived_from": "ok",
+  "nodes_fresh": "fail",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "on-redhat-the-names-that-failed-resolve-cold: erb:3-7 (listen-on 127.0.0.1, empty forwarders = full recursion from the node itself); after rndc flush the probe asks 127.0.0.1 for www.debian.org and www.kernel.org once (two 5 s tries) and expects NOERROR with answers, what a recursive resolver with the class's IPv4-only OPTIONS (local change #9) produces on rhel9",
+  "on-redhat-named-runs-ipv4-only-without-global-ipv6: pp:7 selects the RedHat branch on rhel9 (plus pp:28-31 service running); the probe reads that the host has no 2000::/3 address and that the running named's cmdline carries -4, the effect of the RedHat arm of local change #9 (OPTIONS=\"-4\" in /etc/sysconfig/named), which baseline references cannot cite directly",
+  "on-redhat-the-node-gets-recursive-answers-from-127-0-0-1: erb:3 makes named listen on 127.0.0.1; the probe sends a raw UDP query for example.com A to 127.0.0.1:53 and expects rcode 0 with at least one answer, exactly the recursive answer that listen-on plus allow-query localhost gives",
+  "run: my reviewer run 20261223T225500Z passed the base run on ubuntu (every negative control failed clean, every check passed after apply, the agent run restored the drifted options and restarted named once), but the rhel variant is ENVIRONMENT_FAILED: 'node revert failed: dnf makecache failed on node p8lab-rhel9 (no internet, DNS or repositories)'; none of the four on-redhat checks ran in my run, so they are unconfirmed here",
+  "purpose covered: Purpose matches the header (caching nameserver with bind) and the baseline: bind installed with a named-checkconf-valid config (named-runs-with-a-valid-configuration), recursive answers to 127.0.0.1 plus a cache hit with falling TTL (the-node-resolves-through-it-and-the-cache-answers-again), allowed_networks in effect from a peer: the +100 address inside 192.168.56.0/25 answered, +150 outside refused (an-allowed-client-is-answered-and-an-outside-one-refused), notify restart on options drift via a real agent run (the-agent-run-restores-the-options-and-restarts-named-once), local change #9 shown in effect on both arms (-4 in named's cmdline, cold resolution of the formerly SERVFAILing names), RedHat branch by the rhel variant. All 4 OS arms covered (7-14 and 51 by rhel checks, 15-21 and 52 by base checks); allowed_networks (production 0) shown in effect by the peer check. The only uncovered row (global-IPv6 host left unchanged) is honest: its evidence shows only a ULA and link-local addresses on the lab NAT, lifted by a capability the lab lacks. the-lab-nat-ipv6-route-is-removed is a declared lab fixture that removes a route reaching no internet; it hides no class behaviour since -4 is checked before it. Caveat: the rhel variant did not run in my run (environment failure on the rhel9 revert)."
+ ],
+ "review_s": 5635.9,
+ "check_file_sha256": "dd27383c968d08348fc19afa40a93bd9f618134a2bf9dabe43eed143794e1f4c",
+ "content_sha256": "dd27383c968d08348fc19afa40a93bd9f618134a2bf9dabe43eed143794e1f4c",
+ "reviewer_result": "20261223T225500Z-reviewer",
+ "author_result": "20261209T021518Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "200bbfa6-4ed0-4191-a1e4-ee675102e7d7",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "200bbfa6-4ed0-4191-a1e4-ee675102e7d7",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "211ad043-f296-4a6d-b1f0-6132c7e4b2e3",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "211ad043-f296-4a6d-b1f0-6132c7e4b2e3",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/caching_nameserver.pp",
+   "lines": "7-14",
+   "arm": "if ( $facts['os']['family'] == 'RedHat' )",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-named-runs-ipv4-only-without-global-ipv6 (rhel run on rhel9)",
+    "exercised: check on-redhat-the-names-that-failed-resolve-cold (rhel run on rhel9)",
+    "exercised: check on-redhat-bind-runs-with-the-options-as-named-conf (rhel run on rhel9)",
+    "exercised: check on-redhat-the-node-gets-recursive-answers-from-127-0-0-1 (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/caching_nameserver.pp",
+   "lines": "15-21",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check named-runs-with-a-valid-configuration (base run on ubuntu)"
+   ]
+  },
+  {
+   "path": "manifests/caching_nameserver.pp",
+   "lines": "51-51",
+   "arm": "$facts['os']['family'] ? 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": []
+  },
+  {
+   "path": "manifests/caching_nameserver.pp",
+   "lines": "52-52",
+   "arm": "$facts['os']['family'] ? default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "allowed_networks",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: named-runs-ipv4-only-without-global-ipv6",
+    "effect: the-lab-nat-ipv6-route-is-removed",
+    "effect: the-names-that-failed-resolve-cold",
+    "effect: the-node-resolves-through-it-and-the-cache-answers-again",
+    "effect: the-peer-adds-an-allowed-and-an-outside-address",
+    "effect: an-allowed-client-is-answered-and-an-outside-one-refused"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/caching_nameserver.pp:7-14",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-bind-runs-with-the-options-as-named-conf",
+    "observes": "on rhel9: rpm package bind installed, named active, /etc/named.conf carries the class's options with directory \"/var/named\" and named-checkconf accepts it"
+   }
+  },
+  {
+   "item": "branch manifests/caching_nameserver.pp:15-21",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "named-runs-with-a-valid-configuration",
+    "observes": "on ubuntu: dpkg bind9 installed, named active, named-checkconf accepts the config with /etc/bind/named.conf.options holding the class's allow-query-cache"
+   }
+  },
+  {
+   "item": "branch manifests/caching_nameserver.pp:51-51",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "on-redhat-named-runs-ipv4-only-without-global-ipv6",
+    "observes": "on rhel9: no 2000::/3 address, and the running named's command line has -4 (from OPTIONS=\"-4\" in /etc/sysconfig/named)"
+   }
+  },
+  {
+   "item": "branch manifests/caching_nameserver.pp:52-52",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "named-runs-ipv4-only-without-global-ipv6",
+    "observes": "on ubuntu: no 2000::/3 address, the running named's command line has -4, and /etc/default/named holds OPTIONS=\"-u bind -4\""
+   }
+  },
+  {
+   "item": "param base allowed_networks",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "an-allowed-client-is-answered-and-an-outside-one-refused",
+    "observes": "with allowed_networks [192.168.56.0/25]: named listens on the node's host-only address and answers the peer's +100 address (inside the /25) with NOERROR while refusing its +150 address (outside it)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
