@@ -14,6 +14,11 @@ outcomes:
   from: manifests/puppet_backup.pp:8
   checks:
   - the-backup-directory-exists
+- outcome: the backup directory and the archives a cron run writes are readable by root only (they hold the CA's key and
+    the relay password; HQ 2026-12-19 (4) answer 3, local change 51)
+  from: manifests/puppet_backup.pp:1-2; manifests/backup.pp:21-22
+  checks:
+  - the-cron-run-leaves-the-directory-and-archive-root-only
 - outcome: a run writes a dated gzip tar of /etc/puppetlabs from which a file restores byte for byte
   from: manifests/puppet_backup.pp:1-2; templates/backup/backup.sh.erb:14-20, 31
   checks:
@@ -59,7 +64,8 @@ checks:
     rc: 0
     stdout: \Aroot root 755\nFILETARGETDIRS="/etc/puppetlabs/"\nFILEPREFIX=puppet\.example\.com\nBACKDIR={{LOCALDIR}}/backup/puppet\nNC=10\nCOMPRESSION=true\n\Z
 - id: cron-runs-it-at-2300
-  what: root's crontab runs the script at 23:00 every day of the month, named cron_puppet_backup
+  what: root's crontab runs the script at 23:00 every day of the month, named cron_puppet_backup, under umask 077 (local
+    change 51, so that the archives it writes are root's only)
   control: negative
   derived_from:
   - path: manifests/backup.pp
@@ -69,9 +75,10 @@ checks:
     crontab -l -u root 2>/dev/null | grep -A1 -x '# Puppet Name: cron_puppet_backup'
   expect:
     rc: 0
-    stdout: '\A# Puppet Name: cron_puppet_backup\n0 23 \* \* \* {{LOCALDIR}}/bin/backup-puppet\.sh\n\Z'
+    stdout: '\A# Puppet Name: cron_puppet_backup\n0 23 \* \* \* umask 077; {{LOCALDIR}}/bin/backup-puppet\.sh\n\Z'
 - id: the-backup-directory-exists
-  what: the directory the script writes into, {{LOCALDIR}}/backup/puppet, exists after the apply, root-owned 0755
+  what: the directory the script writes into, {{LOCALDIR}}/backup/puppet, exists after the apply, root-owned (its mode,
+    root-only, is the-cron-run-leaves-the-directory-and-archive-root-only's, local change 51)
   control: negative
   derived_from:
   - path: manifests/puppet_backup.pp
@@ -82,10 +89,10 @@ checks:
     text: tar $EXCLUDELINE -cv${COMPRESSION_FLAG}f $BACKDIR/$FILEPREFIX-`date +%Y-%b-%d-%Hh%Mm`.tar.gz $FILETARGETDIRS
   probe: |
     test -d {{LOCALDIR}}/backup/puppet && echo present || echo absent
-    stat -c '%U %G %a' {{LOCALDIR}}/backup/puppet 2>/dev/null
+    stat -c '%U %G' {{LOCALDIR}}/backup/puppet 2>/dev/null
   expect:
     rc: 0
-    stdout: \Apresent\nroot root 755\n\Z
+    stdout: \Apresent\nroot root\n\Z
 - id: aged-archives-are-planted
   what: setup for the run, three files of known ages in the backup directory (the directory is not created here)
   control: negative
@@ -135,6 +142,36 @@ checks:
   expect:
     rc: 0
     stdout: \Arc 0\npuppet\.example\.com-DATE\.tar\.gz\ngzip-ok\nrestores-byte-for-byte\n\Z
+- id: the-cron-run-leaves-the-directory-and-archive-root-only
+  what: 'root''s crontab command for the job (the line under # Puppet Name: cron_puppet_backup), run as cron runs it (sh -c,
+    from cron''s default umask 022), leaves the backup directory root root 0700 and its new archive root root 0600: the
+    account nobody can neither list the directory nor read the archive (local change #51, HQ 2026-12-19 (4) answer 3:
+    the archives hold the CA''s key and the relay password)'
+  control: negative
+  timeout: 180
+  derived_from:
+  - path: manifests/puppet_backup.pp
+    lines: 1-2
+    text: '# This class provides puppet backups'
+  - path: manifests/backup.pp
+    lines: 21-22
+    text: command   => "${bindir}/backup-${title}.sh",
+  mutates: runs root's crontab command for cron_puppet_backup once (a new archive in the backup directory); writes the
+    archive's name to /run/p8test-backup/cron-archive
+  probe: |
+    install -d -m 0700 /run/p8test-backup
+    cmd=$(crontab -l -u root | awk '/^# Puppet Name: cron_puppet_backup$/ {getline; for (i = 6; i <= NF; i++) printf "%s%s", $i, (i < NF ? " " : ""); exit}')
+    (umask 022; sh -c "$cmd") > /run/p8test-backup/cron-run.log 2>&1
+    ls -1t {{LOCALDIR}}/backup/puppet/puppet.example.com-2*.tar.gz 2>/dev/null | head -1 > /run/p8test-backup/cron-archive
+  effect: |
+    a=$(cat /run/p8test-backup/cron-archive)
+    stat -c 'directory: %U %G %a' {{LOCALDIR}}/backup/puppet
+    [ -n "$a" ] && stat -c 'archive: %U %G %a' "$a"
+    runuser -u nobody -- ls {{LOCALDIR}}/backup/puppet > /dev/null 2>&1 && echo "nobody lists the directory: yes" || echo "nobody lists the directory: refused"
+    runuser -u nobody -- cat "$a" > /dev/null 2>&1 && echo "nobody reads the archive: yes" || echo "nobody reads the archive: refused"
+  expect:
+    rc: 0
+    stdout: '\Adirectory: root root 700\narchive: root root 600\nnobody lists the directory: refused\nnobody reads the archive: refused\n\Z'
 - id: a-run-deletes-only-its-own-old-archives
   what: after the run, the prefix's 12-day-old archive is gone, its 5-day-old one and the other prefix's 30-day-old file remain
     (find -mtime +9 on files named puppet.example.com*)
