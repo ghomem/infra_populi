@@ -1,0 +1,108 @@
+{
+ "schema": 1,
+ "class": "puppet_backup",
+ "verdict": "FAIL",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-24T12:43:18Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "085320757b7c",
+ "migrate_subject": "P8: migrate infra_populi::puppet_backup",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit 085320757b7c; 4 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "2 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/puppet_backup.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "fail",
+   "detail": [
+    "local change #51 names no after result (`PASS after (results/...)`): its after-check must pass before the Phase 1 PASS (HQ batch-15 ruling 2)"
+   ]
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims [('puppetlabs-cron_core', '1.3.0')] match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 10 catalog events; COVERAGE infra_populi::puppet_backup: 3 concrete resources (+1 defined-type instances)"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A :1-2: migration header comment only (release-0.9.10 validated unchanged + local change #51; cron_core 1.3.0, matches the master per header_modules)",
+   "DIFF A :17-22 (DIFF B the same hunk, re-migration over the earlier release-0.9.8 header): exactly local change #51, the minimal change for its row's failing checks; the baseline backup declaration :15 is untouched; two collector overrides on this class's own resources of the shared define (File title == lookup('puppet::backdir') -> mode 0700, overriding #14's 0755 from ensure_resource; Cron cron_puppet_backup -> command prefixed 'umask 077; '), manifests/backup.pp and its template unchanged, so the other backups keep 0755; this is what HQ 2026-12-19 (4) answer 3 rules (DESIGN_DECISIONS:4323, directory and archives root-only under policy B); no other non-translation hunk; comments_preserved ok",
+   "after-check verified by hand: results/puppet_backup/20261224T123123Z-author.json (runner 8064d5c3, class files unchanged since) and platforms/ubuntu2604/.../20261224T123305Z-author.json both pass the row's checks (directory root root 700, archive root root 600, nobody refused; crontab 'umask 077; /opt/infra-populi/bin/backup-puppet.sh'); records=fail is mechanical: the row's change column holds escaped pipes (File <\\| ... \\|>), which review_class.py local_change_after_problems splits as cell separators, so cells[3] is not the check column and AFTER_RE finds no after result"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 7,
+  "removed": 0,
+  "non_comment_changes": 2,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: release-0.9.10 manifest validated unchanged, plus one local change (policy B; rules/local_changes.md #51): the backup directory and the archives are root's only, because they hold the CA's key and the relay password.",
+  "# Module dependency: puppetlabs-cron_core 1.3.0 (via backup; vendored with Puppet 8.24.2)."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 10,
+  "coverage": [
+   "COVERAGE infra_populi::puppet_backup: 3 concrete resources (+1 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "total_s": 23.408,
+   "master_check_s": 0.337,
+   "poweroff_s": 0.157,
+   "restore_s": 0.429,
+   "boot_to_ssh_s": 14.297,
+   "apt_update_s": 7.845,
+   "verify_s": 0.343,
+   "nic1_rx_bytes": 726693,
+   "boot_wait_s": 0.074,
+   "boot_state": "running",
+   "apt_mirror": "primary",
+   "apt_proxy": "http://192.168.56.27:3142"
+  },
+  "log": ".codex_state/logs/reviews/puppet_backup.20261224T124125Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": null,
+  "node_stopped": {
+   "kind": "ubuntu",
+   "rc": 0
+  }
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu"
+}
