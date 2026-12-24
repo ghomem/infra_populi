@@ -3,6 +3,8 @@
 #
 #   install-puppet-master.sh [--answers FILE] [--ref REF] [--repo URL] [--server-version V] [--debug]
 #   install-puppet-master.sh --relay [--answers FILE] [--debug]
+#   install-puppet-master.sh --enable CLASS [--debug]
+#   install-puppet-master.sh --set-password [USER] [--debug]
 #   install-puppet-master.sh --show-common-yaml --answers FILE [--template FILE]
 #
 #   --answers FILE      take the answers from FILE (key=value lines) instead of asking: the run does not stop to ask
@@ -14,6 +16,11 @@
 #   --server-version V  install openvox-server V (e.g. 8.19.0) instead of the newest one; either way it is held
 #   --relay             on an installed master: set up the mail relay (host, port, origin, user, and the password,
 #                       which is only ever read from the terminal without echo), then run the agent
+#   --enable CLASS      on an installed master: turn on hashman_web (once its certificate is in extra_files/ssl) or
+#                       puppet_backup in the master's node statement, then run the agent
+#   --set-password [USER]  on an installed master: set USER's Hashman password on the terminal (default: the first
+#                       administrator). For the first administrator it then deletes the temporary password and, once,
+#                       adds them to the installer's empty passwd_common, so they get an account on every node
 #   --show-common-yaml  print the common.yaml the answers give, with the relay password hidden; changes nothing and
 #                       needs no root (the template: --template FILE, default util/master/ next to this script)
 #   --debug             show every command's output
@@ -63,6 +70,8 @@ print_usage () {
     cat <<EOF
 Usage: $0 [--answers FILE] [--ref REF] [--repo URL] [--server-version V] [--debug]
        $0 --relay [--answers FILE] [--debug]
+       $0 --enable hashman_web|puppet_backup [--debug]
+       $0 --set-password [USER] [--debug]
        $0 --show-common-yaml --answers FILE [--template FILE]
 EOF
 }
@@ -166,6 +175,7 @@ admin_user|yes|the first administrator's user name (lowercase letters and digits
 admin_email|yes|the first administrator's e-mail address
 admin_name|yes|the first administrator's full name (letters and spaces)
 admin_pubkey|yes|the first administrator's SSH public key, the whole ssh-rsa line
+enable|no|classes to turn on in the master's node statement, separated by spaces or commas: hashman_web (only once its certificate is in extra_files/ssl), puppet_backup (later: --enable CLASS)
 relay_host|no|the mail relay's host name (empty: no relay now; add it later with --relay)
 relay_port|relay|the mail relay's port (default 587)
 relay_origin|relay|the domain the master's mail comes from (default: domain)
@@ -219,6 +229,8 @@ check () {
         admin_pubkey)
             # user_base declares every key as type ssh-rsa (user_base.pp), so only an RSA key works
             [[ "$v" =~ ^ssh-rsa\ [A-Za-z0-9+/]+={0,3}(\ .*)?$ ]] ;;
+        enable)
+            for item in $(split_list "$v"); do [[ "$item" =~ ^(hashman_web|puppet_backup)$ ]] || return 1; done ;;
         relay_host)
             [ -z "$v" ] || [[ "$v" =~ ^[A-Za-z0-9.-]+$ ]] ;;
         relay_port)
@@ -412,7 +424,7 @@ render_common_yaml () {
 # 4) ARGUMENTS
 ###############################################################################
 
-DEBUG=no MODE=install ANSWERS_FILE="" REF="" REPO_URL=$DEFAULT_REPO SERVER_VERSION="" TEMPLATE=""
+DEBUG=no MODE=install ANSWERS_FILE="" REF="" REPO_URL=$DEFAULT_REPO SERVER_VERSION="" TEMPLATE="" ENABLE_CLASS="" PW_USER=""
 need_value () { [ -n "$2" ] || { print_error "$1 needs a value."; print_usage; exit 1; }; }
 while [ $# -gt 0 ]; do
     case $1 in
@@ -422,6 +434,9 @@ while [ $# -gt 0 ]; do
         --server-version )   need_value "$1" "$2"; SERVER_VERSION=$2; shift ;;
         --template )         need_value "$1" "$2"; TEMPLATE=$2; shift ;;
         --relay )            MODE=relay ;;
+        --enable )           need_value "$1" "$2"; MODE=enable; ENABLE_CLASS=$2; shift ;;
+        --set-password )     MODE=setpw
+                             if [ -n "$2" ] && [[ "$2" != -* ]]; then PW_USER=$2; shift; fi ;;
         --show-common-yaml ) MODE=show ;;
         --debug )            DEBUG=yes ;;
         -h | --help )        print_usage
@@ -437,6 +452,15 @@ done
 [[ "$REF" =~ ^[A-Za-z0-9._/-]*$ ]] || { print_error "--ref takes a tag, branch or commit name, not '$REF'."; exit 1; }
 [[ "$REPO_URL" =~ ^[^[:space:]\'\"]+$ ]] || { print_error "--repo takes a URL, not '$REPO_URL'."; exit 1; }
 [[ "$SERVER_VERSION" =~ ^[0-9.]*$ ]] || { print_error "--server-version takes a version such as 8.19.0."; exit 1; }
+if [ "$MODE" = "enable" ] && ! [[ "$ENABLE_CLASS" =~ ^(hashman_web|puppet_backup)$ ]]; then
+    print_error "--enable takes hashman_web or puppet_backup, not '$ENABLE_CLASS'."; exit 1
+fi
+if [ "$MODE" = "setpw" ] && [ -n "$PW_USER" ] && ! check admin_user "$PW_USER"; then
+    print_error "--set-password takes a Hashman user name (lowercase letters and digits, starting with a letter), not '$PW_USER'."; exit 1
+fi
+if [ "$MODE" = "enable" ] || [ "$MODE" = "setpw" ]; then
+    [ -z "$ANSWERS_FILE" ] || { print_error "--enable and --set-password take no --answers file: they use the saved answers of the installation."; exit 1; }
+fi
 
 # the answers file is read and checked before anything else: a fault stops the script before any change
 if [ -n "$ANSWERS_FILE" ]; then
@@ -549,6 +573,114 @@ agent_run () {
     esac
     rm -f "$out"
 }
+
+# Hashman's paths on this master (from common.yaml's filesystem::localdir); 0 when Hashman is installed
+hashman_paths () {
+    LOCALDIR=$(sed -nE "s/^filesystem::localdir:[[:space:]]*['\"]?([^'\"]*)['\"]?[[:space:]]*$/\1/p" "$COMMON" 2>/dev/null | head -n 1)
+    PPAUTH=${LOCALDIR:-/opt/infra-populi}/bin/pp_auth.sh
+    HASHES=$MANIFESTS/01_hashman/hashes.pp
+    [ -x "$PPAUTH" ] && [ -f "$HASHES" ]
+}
+# a Hashman user's password entry in hashes.pp (quoted; '$!... while expired, '!... while locked), empty when unknown
+hash_entry_of () { awk -v k="\$${1}_pwd_hash" '$1 == k {print $3; exit}' "$HASHES"; }
+
+# admin_into_passwd_common: put the first administrator in the installer's empty passwd_common, so that they get an
+# account with sudo on every node at its next agent run. Only once their own Hashman password is set: user_base treats
+# an entry with '!' (the expired temporary password included) as locked and replaces the SSH key, which would lock them
+# out. Never another file, never twice. 0 when it wrote the class (the caller runs the agent).
+admin_into_passwd_common () {
+    local f=$NODESDIR/passwd/generic.pp admin=${ANS[admin_user]} entry
+    [ -n "$admin" ] || { print_error "No first administrator in the answers: passwd_common is left as it is."; return 1; }
+    [ -f "$f" ] && [ "$(grep -v '^#' "$f")" = "class passwd_common {}" ] || return 1
+    entry=$(hash_entry_of "$admin")
+    [ -n "$entry" ] && [[ "$entry" != *'!'* ]] || return 1
+    sed "s/P8ADMIN/$admin/g" <<'EOF' | put_file "$f" -o "$DEPLOY_USER" -g "$DEPLOY_USER" -m 0644
+# The site's user accounts, included by every node statement (install-puppet-master.sh: the first administrator).
+class passwd_common {
+  infra_populi::users_sudoers { 'admins':
+    configs => {
+      'P8ADMIN' => { myname => $::P8ADMIN_cname, myhash => $::P8ADMIN_pwd_hash, mykey => $::P8ADMIN_ssh_key },
+    },
+  }
+}
+EOF
+    print_status "Added $admin to passwd_common ($f): an account with sudo on every node after its next agent run."
+    return 0
+}
+
+# enable_class CLASS: turn CLASS on in this master's node statement (the installer's file: its commented include line).
+# hashman_web only once its certificate files are in extra_files/ssl. 0 when the class is on.
+enable_class () {
+    local cls=$1 prefix f missing=""
+    if [ "$cls" = "hashman_web" ]; then
+        prefix=${ANS[hashman_sslprefix]:-${ANS[master_fqdn]}}
+        for f in "$prefix.key" "$prefix.crt" "$prefix.intermediate.crt"; do
+            [ -f "$EXTRA_DIR/ssl/$f" ] || missing="$missing $EXTRA_DIR/ssl/$f"
+        done
+        if [ -n "$missing" ]; then
+            print_warning "infra_populi::hashman_web is not turned on: its certificate is not in place (missing:$missing). See the page Hashman web configuration, then run this again with --enable hashman_web."
+            return 1
+        fi
+    fi
+    if grep -rqsE "^[[:space:]]*include[[:space:]]+infra_populi::${cls}([[:space:]]|$)" "$MANIFESTS"; then
+        print_status "infra_populi::$cls is already on."
+        return 0
+    fi
+    if [ -f "$NODEFILE" ] && grep -qF "$NODE_MARKER" "$NODEFILE" && grep -q "^  # include infra_populi::${cls}\$" "$NODEFILE"; then
+        sed -i "s/^  # include infra_populi::${cls}\$/  include infra_populi::${cls}/" "$NODEFILE"
+        print_status "Turned on infra_populi::$cls in $NODEFILE."
+        return 0
+    fi
+    print_warning "Add 'include infra_populi::$cls' to the master's node statement (node '$CERTNAME') by hand: that file is not the installer's."
+    return 1
+}
+
+# --enable and --set-password: the installation's saved answers, this master's name and node file
+load_installed () {
+    [ -r "$SAVED_ANSWERS" ] || { print_error "The installer's saved answers ($SAVED_ANSWERS) are missing: run the installation first."; exit 1; }
+    load_answers "$SAVED_ANSWERS"
+    CERTNAME=${ANS[master_fqdn]%%.*} MASTER_FQDN=${ANS[master_fqdn]}
+    NODEFILE=$NODESDIR/$CERTNAME.pp
+}
+
+if [ "$MODE" = "enable" ]; then
+    ###########################################################################
+    # --enable CLASS: hashman_web or puppet_backup on an installed master
+    ###########################################################################
+    load_installed
+    enable_class "$ENABLE_CLASS" || exit 1
+    agent_run
+    print_status "Done: infra_populi::$ENABLE_CLASS is on."
+    exit 0
+fi
+
+if [ "$MODE" = "setpw" ]; then
+    ###########################################################################
+    # --set-password [USER]: a Hashman password, on the terminal
+    ###########################################################################
+    load_installed
+    hashman_paths || { print_error "Hashman is not installed here ($PPAUTH, $HASHES)."; exit 1; }
+    have_tty || { print_error "--set-password reads the password from the terminal, and there is none: run it in a terminal."; exit 1; }
+    PW_USER=${PW_USER:-${ANS[admin_user]}}
+    [ -n "$(hash_entry_of "$PW_USER")" ] || { print_error "Hashman has no user '$PW_USER'."; exit 1; }
+    if [ "$PW_USER" = "${ANS[admin_user]}" ] && [ -s "$HASHMAN_TMP_PW" ]; then
+        print_status "At 'Current password' type the temporary one: $(cat "$HASHMAN_TMP_PW")"
+    fi
+    echo "  Then the new password twice (letters, numbers and symbols; Hashman refuses dictionary words)."
+    for _ in 1 2 3; do
+        "$PPAUTH" setpwint "$PW_USER" < /dev/tty && break
+    done
+    if [[ "$(hash_entry_of "$PW_USER")" == *'!'* ]]; then
+        print_error "$PW_USER's Hashman password was not set (the entry is still expired or locked)."
+        exit 1
+    fi
+    print_status "$PW_USER's Hashman password is set."
+    if [ "$PW_USER" = "${ANS[admin_user]}" ]; then
+        rm -f "$HASHMAN_TMP_PW"
+        if admin_into_passwd_common; then agent_run; fi
+    fi
+    exit 0
+fi
 
 if [ "$MODE" = "relay" ]; then
     ###########################################################################
@@ -848,6 +980,10 @@ else
 fi
 RELAY_PASSWORD=""
 
+# the answers' enable list: the classes to turn on in the master's node statement now (hashman_web only with its
+# certificate in place; otherwise a warning names the files and the later --enable)
+for cls in $(split_list "${ANS[enable]}"); do enable_class "$cls" || true; done
+
 ###############################################################################
 # 11) THE CA, PUPPETSERVER, THE FIRST AGENT RUN
 ###############################################################################
@@ -895,15 +1031,12 @@ print_status "puppetserver answers at https://$MASTER_FQDN:8140 and its certific
 # 12) HASHMAN'S FIRST ADMINISTRATOR
 ###############################################################################
 
-LOCALDIR=$(sed -nE "s/^filesystem::localdir:[[:space:]]*['\"]?([^'\"]*)['\"]?[[:space:]]*$/\1/p" "$COMMON" | head -n 1)
-PPAUTH=${LOCALDIR:-/opt/infra-populi}/bin/pp_auth.sh
-HASHES=$MANIFESTS/01_hashman/hashes.pp
 ADMIN=${ANS[admin_user]}
-if [ ! -x "$PPAUTH" ] || [ ! -f "$HASHES" ]; then
+if ! hashman_paths; then
     print_warning "Hashman is not where the installer expects it ($PPAUTH, $HASHES): its first administrator is not set up. See the page."
 else
     print_status "Setting up Hashman's first administrator, $ADMIN..."
-    hash_entry () { awk -v k="\$${ADMIN}_pwd_hash" '$1 == k {print $3; exit}' "$HASHES"; }
+    hash_entry () { hash_entry_of "$ADMIN"; }
     if [ -z "$(hash_entry)" ]; then
         OUT="$(mktemp)"
         # useradd prints the temporary password: kept off the log, on the screen and in a root-only file until it is
@@ -934,7 +1067,7 @@ else
             done
         fi
         if [[ "$(hash_entry)" == "'\$!"* ]]; then
-            print_warning "$ADMIN still has the temporary Hashman password$([ -s "$HASHMAN_TMP_PW" ] && echo ", kept in $HASHMAN_TMP_PW (root only)"). Set theirs with: sudo $PPAUTH setpwint $ADMIN"
+            print_warning "$ADMIN still has the temporary Hashman password$([ -s "$HASHMAN_TMP_PW" ] && echo ", kept in $HASHMAN_TMP_PW (root only)"). Set theirs with: sudo bash $MODDIR/util/install-puppet-master.sh --set-password"
         else
             rm -f "$HASHMAN_TMP_PW"
         fi
@@ -942,6 +1075,8 @@ else
         rm -f "$HASHMAN_TMP_PW"
     fi
     print_status "Hashman knows $ADMIN, with their SSH key, unlocked."
+    # once their password is set: an account on every node (script change 5, HQ 2026-12-19 (4) answer 1)
+    if admin_into_passwd_common; then agent_run; fi
 fi
 
 ###############################################################################
@@ -953,8 +1088,10 @@ cat <<EOF
 Next:
   - Register nodes with util/install-puppet-node.sh (page: Node Configuration); sign them here with
       sudo puppetserver ca sign --certname NODENAME
-  - Give $ADMIN an account on every node: add them to passwd_common ($NODESDIR/passwd/), then run the agent.
-  - Hashman's web interface: once its certificate is in $EXTRA_DIR/ssl, uncomment hashman_web in $NODEFILE.
+  - $ADMIN gets an account on every node through passwd_common once their Hashman password is set
+      (sudo bash $MODDIR/util/install-puppet-master.sh --set-password, if it is still the temporary one).
+  - Hashman's web interface: once its certificate is in $EXTRA_DIR/ssl, run
+      sudo bash $MODDIR/util/install-puppet-master.sh --enable hashman_web
 EOF
 [ -n "${ANS[relay_host]}" ] || echo "  - Mail (Hashman's notifications): once the relay account exists, run: sudo bash $MODDIR/util/install-puppet-master.sh --relay"
 echo "The whole output is in $LOG; the answers (no password) in $SAVED_ANSWERS."

@@ -102,3 +102,10 @@ def test_it_needs_root_for_the_checks(tmp_path):
         return
     p = run(tmp_path, files={"40-forward.conf": CLIENT})
     assert p.returncode == 2 and "root" in p.stderr
+
+
+def test_the_find_hint_matches_how_the_script_was_started():
+    # script change 1 (HQ 2026-12-19 part B): a downloaded copy is run with bash; the installed copy by its path
+    text = open(SCRIPT).read()
+    assert 'if [[ "$0" == /*/bin/rsyslog-check.sh ]]; then run_as="sudo $0"; else run_as="sudo bash rsyslog-check.sh"; fi' in text
+    assert 'echo "On the log server ($TARGET), run:  $run_as --find $TAG"' in text

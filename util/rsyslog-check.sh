@@ -107,7 +107,10 @@ if [ "$ROLE" = client ]; then
     logger -t rsyslog-check "rsyslog-check $TAG"
     ok "sent a test line tagged $TAG"
     echo
-    echo "On the log server ($TARGET), run:  sudo rsyslog-check.sh --find $TAG"
+    # the installed copy (the rsyslog classes' install_check_script) has the same path on the server; a downloaded copy
+    # is run with bash (script change 1, HQ 2026-12-19 part B)
+    if [[ "$0" == /*/bin/rsyslog-check.sh ]]; then run_as="sudo $0"; else run_as="sudo bash rsyslog-check.sh"; fi
+    echo "On the log server ($TARGET), run:  $run_as --find $TAG"
     echo "(it looks for the line in <log_root>/hosts/$(hostname -s)/rsyslog-check.log)"
     exit "$failed"
 fi

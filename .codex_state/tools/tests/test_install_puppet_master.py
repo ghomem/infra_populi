@@ -121,6 +121,7 @@ def test_relay_answers_need_the_relay_user(tmp_path):
     ("admin_user", "Admin"),                        # Hashman's user names are lowercase
     ("admin_pubkey", "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIp8test p8testuser@example"),  # user_base writes ssh-rsa
     ("hashman_website", "www.example.com"),
+    ("enable", "hashman_web nginx_base"),           # only hashman_web and puppet_backup are offered
 ])
 def test_an_invalid_answer_is_refused_by_name(tmp_path, key, value):
     p = run("--answers", write_answers(tmp_path, {**ANSWERS, key: value}))
@@ -147,7 +148,10 @@ def test_the_relay_password_is_never_an_argument(tmp_path):
     assert p.returncode == 1 and "Unexpected argument 's3cret'" in p.stderr
     # no option of the script takes a password
     options = set(re.findall(r"^\s*(--[a-z-]+)\s*(?:\|[^)]*)?\)", SCRIPT.read_text(), re.M))
-    assert options and not any("pass" in o for o in options), options
+    # --set-password (HQ 2026-12-19 (4)) takes a Hashman user name, checked as one; the password is typed on the terminal
+    assert options and not any("pass" in o for o in options - {"--set-password"}), options
+    p = run("--set-password", "S3cret!")
+    assert p.returncode == 1 and "--set-password takes a Hashman user name" in p.stderr
 
 
 @pytest.mark.parametrize("key", ["relay_password", "relay_pass", "password"])
@@ -283,3 +287,58 @@ def test_help_lists_every_answer_key():
     out = run("--help").stdout
     for key in ("master_fqdn", "hashman_sslprefix", "relay_host", "relay_port", "relay_origin", "relay_user", "nodes_repo"):
         assert key in out
+
+
+# --- --enable, --set-password and passwd_common (script changes 3 to 5, HQ 2026-12-19 (4); HQ 2026-12-24 C) ---------
+
+def test_enable_takes_hashman_web_or_puppet_backup_only():
+    p = run("--enable")
+    assert p.returncode == 1 and "--enable needs a value" in p.stderr
+    p = run("--enable", "nginx_base")
+    assert p.returncode == 1 and "--enable takes hashman_web or puppet_backup, not 'nginx_base'" in p.stderr
+
+
+def test_set_password_takes_a_hashman_user_name_and_no_answers_file(tmp_path):
+    p = run("--set-password", "Bad.User")
+    assert p.returncode == 1 and "--set-password takes a Hashman user name" in p.stderr
+    p = run("--set-password", "--answers", write_answers(tmp_path, ANSWERS))
+    assert p.returncode == 1 and "take no --answers file" in p.stderr
+    p = run("--enable", "puppet_backup", "--answers", write_answers(tmp_path, ANSWERS))
+    assert p.returncode == 1 and "take no --answers file" in p.stderr
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="the root check needs a non-root caller")
+def test_enable_and_set_password_need_root_and_change_nothing_before_that_check():
+    for args in (("--enable", "puppet_backup"), ("--set-password",), ("--set-password", "p8testuser")):
+        p = run(*args)
+        assert p.returncode == 1 and "Run this as root" in p.stderr, args
+    assert log_untouched()
+
+
+def test_help_lists_the_new_modes_and_the_enable_key():
+    p = run("--help")
+    assert "--enable hashman_web|puppet_backup" in p.stdout and "--set-password [USER]" in p.stdout
+    assert re.search(r"^  enable +no +classes to turn on", p.stdout, re.M)
+
+
+def test_the_admin_goes_into_passwd_common_only_once_their_password_is_set():
+    # user_base treats an entry with '!' (the expired temporary password included) as locked and replaces the SSH key:
+    # the class is written only for a set password, only over the installer's own empty class
+    text = SCRIPT.read_text()
+    body = text.split("admin_into_passwd_common () {", 1)[1].split("\n}\n", 1)[0]
+    assert '[ "$(grep -v \'^#\' "$f")" = "class passwd_common {}" ] || return 1' in body
+    assert "[[ \"$entry\" != *'!'* ]] || return 1" in body
+    assert "infra_populi::users_sudoers { 'admins':" in body and "myhash => $::P8ADMIN_pwd_hash" in body
+    # called after a password change and at the end of the install's Hashman step, each followed by an agent run
+    assert text.count("if admin_into_passwd_common; then agent_run; fi") == 2
+    setpw = text.split('if [ "$MODE" = "setpw" ]; then', 1)[1].split("\nfi\n", 1)[0]
+    assert setpw.index("setpwint") < setpw.index("still expired or locked") < setpw.index("admin_into_passwd_common")
+
+
+def test_enable_turns_on_only_the_installers_commented_line_and_hashman_web_needs_its_certificate():
+    text = SCRIPT.read_text()
+    body = text.split("enable_class () {", 1)[1].split("\n}\n", 1)[0]
+    assert 'for f in "$prefix.key" "$prefix.crt" "$prefix.intermediate.crt"; do' in body
+    assert 'grep -qF "$NODE_MARKER" "$NODEFILE"' in body and "s/^  # include infra_populi::${cls}\\$/  include infra_populi::${cls}/" in body
+    # the node statement the installer writes carries both commented lines
+    assert "  # include infra_populi::hashman_web\n" in text and "  # include infra_populi::puppet_backup\n" in text
