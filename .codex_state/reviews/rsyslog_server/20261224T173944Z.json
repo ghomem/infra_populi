@@ -1,0 +1,110 @@
+{
+ "schema": 1,
+ "class": "rsyslog_server",
+ "verdict": "PASS",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-24T17:39:44Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "eae05eb9ce6e",
+ "migrate_subject": "P8: migrate infra_populi::rsyslog_server",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit eae05eb9ce6e; 5 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "2 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['files/rsyslog/rsyslog-check.sh', 'manifests/rsyslog_server.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "ok",
+   "detail": "tracker `rsyslog_server Done [from: release-0.9.10; ruled additions: #1, #3]`; header present"
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims [('puppetlabs-cron_core', '1.3.0'), ('puppetlabs-firewall', '8.3.0')] match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 19 catalog events; COVERAGE infra_populi::rsyslog_server: 16 concrete resources (+0 defined-type instances)"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A manifests/rsyslog_server.pp:1-2: migration header naming ruled additions #1 and #3 and the module deps (cron_core 1.3.0, firewall 8.3.0, both confirmed by header_modules); baseline comment lines all kept (comments_preserved ok)",
+   "DIFF A params :18-20: manage_firewall, manage_apparmor, install_check_script, all Boolean default false; no baseline parameter, default or type changed",
+   "DIFF A :26-34 ruled addition #1 (manage_firewall): firewall '201 accept rsyslog' proto tcp, dport $port, jump accept inside if $manage_firewall, exactly the row's rule; on-check firewall-the-listener-port-is-opened (variant firewall) reads INPUT for --dport 6514 -j ACCEPT under that title",
+   "DIFF A :36-42 ruled addition #1 (manage_apparmor): class infra_populi::rsyslog_apparmor_exception logs_dir => $log_root only when on, Debian family and log_root outside /var/log, as the row says; on-checks apparmor-* (variant apparmor)",
+   "DIFF A :134-145 ruled addition #3: inside if $install_check_script, lookup('filesystem::bindir') and file <bindir>/rsyslog-check.sh root root 0755 from puppet:///modules/infra_populi/rsyslog/rsyslog-check.sh, exactly the row (HQ 2026-12-19 part B / HQ 2026-12-24 C); off by default, off-proof IDENTICAL (rsyslog_server.9cd952ef.txt) on params and defaults, Debian and RedHat; on-check checkscript-installed-and-its-self-test-passes shows the installed file's digest b0f8e499... (equal to sha256 of files/rsyslog/rsyslog-check.sh at HEAD, which I computed) and the script's --self-test finding its own TLS line, the new behaviour itself; by-default-no-check-script shows absence with the default",
+   "DIFF A files/rsyslog/rsyslog-check.sh (new, 137 lines): the module's single copy of the check script that #3's file resource sources (also #2's source for rsyslog_client); it is reached only through the opt-in resource, so nothing changes for a node that leaves install_check_script off",
+   "DIFF B (eae05eb9, a re-migration): only the header text, the install_check_script parameter and the #3 block were added over the earlier recorded content (which carried #1); no other hunk; idempotent GREEN, 16 concrete resources"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 161,
+  "removed": 0,
+  "non_comment_changes": 133,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: release-0.9.10 manifest, plus ruled additions #1 and #3 (rules/ruled_additions.md; HQ 2026-12-15 (5) item 8, HQ 2026-12-19 part B), each off by default: #1, manage_firewall opens the listener's port, manage_apparmor declares rsyslog's AppArmor exception for a log_root outside /var/log; #3, install_check_script installs the module's rsyslog-check.sh in the bindir.",
+  "# Module dependencies: puppetlabs-cron_core 1.3.0 (vendored with Puppet 8.24.2); puppetlabs-firewall 8.3.0 (manage_firewall)."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 19,
+  "coverage": [
+   "COVERAGE infra_populi::rsyslog_server: 16 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "total_s": 23.747,
+   "master_check_s": 0.326,
+   "poweroff_s": 0.159,
+   "restore_s": 0.447,
+   "boot_to_ssh_s": 13.931,
+   "apt_update_s": 8.519,
+   "verify_s": 0.365,
+   "nic1_rx_bytes": 726131,
+   "boot_wait_s": 0.068,
+   "boot_state": "running",
+   "apt_mirror": "primary",
+   "apt_proxy": "http://192.168.56.27:3142"
+  },
+  "log": ".codex_state/logs/reviews/rsyslog_server.20261224T173759Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": null,
+  "node_stopped": {
+   "kind": "ubuntu",
+   "rc": 0
+  }
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu"
+}
