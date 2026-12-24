@@ -1,4 +1,4 @@
-# Puppet 8 migration: release-0.9.10 manifest, plus ruled addition #1 (rules/ruled_additions.md; HQ 2026-12-15 (5) item 8): two opt-in parameters, both off by default: manage_firewall opens the listener's port, manage_apparmor declares rsyslog's AppArmor exception for a log_root outside /var/log.
+# Puppet 8 migration: release-0.9.10 manifest, plus ruled additions #1 and #3 (rules/ruled_additions.md; HQ 2026-12-15 (5) item 8, HQ 2026-12-19 part B), each off by default: #1, manage_firewall opens the listener's port, manage_apparmor declares rsyslog's AppArmor exception for a log_root outside /var/log; #3, install_check_script installs the module's rsyslog-check.sh in the bindir.
 # Module dependencies: puppetlabs-cron_core 1.3.0 (vendored with Puppet 8.24.2); puppetlabs-firewall 8.3.0 (manage_firewall).
 # Configure a node as the central rsyslog listener.
 # Receives local and remote logs over TLS, stores them under a host-based tree,
@@ -17,6 +17,7 @@ class infra_populi::rsyslog_server (
   Boolean $notify_on_connection_close = false,
   Boolean $manage_firewall            = false,
   Boolean $manage_apparmor            = false,
+  Boolean $install_check_script       = false,
 ) {
 
   # Reuse the shared rsyslog setup for package install, TLS material and service management.
@@ -130,4 +131,16 @@ class infra_populi::rsyslog_server (
     require => File["${bindir}/rsyslog-hosts-retention.sh"],
   }
 
+  # ruled addition #3 (HQ 2026-12-19 part B (2), HQ 2026-12-24 C): opt-in, off by default. The module's check script
+  # (files/rsyslog/rsyslog-check.sh, the page's checks) installed in the site's bindir, so it is run by its path.
+  if $install_check_script {
+    $check_bindir = lookup('filesystem::bindir')
+    file { "${check_bindir}/rsyslog-check.sh":
+      ensure => file,
+      owner  => 'root',
+      group  => 'root',
+      mode   => '0755',
+      source => 'puppet:///modules/infra_populi/rsyslog/rsyslog-check.sh',
+    }
+  }
 }
