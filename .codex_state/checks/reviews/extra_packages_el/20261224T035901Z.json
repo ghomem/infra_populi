@@ -1,0 +1,39 @@
+{
+ "class": "extra_packages_el",
+ "at": "20261224T035901Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "fail",
+  "author_run": "ok",
+  "reproduced": "fail",
+  "derived_from": "ok",
+  "nodes_fresh": "fail",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "environment: my run 20261224T022726Z-reviewer ended ENVIRONMENT_FAILED before any check ran: revert_node.sh --node rhel9 ran 'dnf makecache' (timeout 5400) for 90 min and failed ('no internet, DNS or repositories'); afterwards lab_exec on p8lab-rhel9 resolved cdn.redhat.com and fetched an EPEL key (HTTP 200), so DNS works and the repositories are reachable but too slow to build the cache within the cap. Nothing of the set was run, so reviewer_run/reproduced/nodes_fresh fail for the environment, not for the set",
+  "a-codeready-builder-package-installs-from-it: baseline 13-19 enable codeready-builder-for-rhel-<major>-<arch>-rpms through subscription-manager; ninja-build is a CRB package on RHEL 9 (not in BaseOS/AppStream), and the effect reads dnf's from_repo of the installed package (the action's result, not its output), expecting codeready-builder-for-rhel-9-x86_64-rpms, which the class renders on the rhel9 x86_64 kind; mutates declares the install",
+  "an-epel-package-installs-from-epel: baseline 6-11 install epel-release-latest-<major> from dl.fedoraproject.org; htop is carried by EPEL 9 only, and the effect reads from_repo=epel of the installed package; on the clean node only the effect runs and fails (negative). Minor: mutates names htop only, while dnf may also pull a dependency (e.g. hwloc-libs/libnl3) if absent",
+  "codeready-builder-enabled: baseline 13-16 command/unless name exactly the repo id the probe extracts from 'subscription-manager repos --list-enabled' (same source as the unless guard), and the second probe line confirms dnf sees it enabled; expected id matches ${os_major_version}=9, ${os_architecture}=x86_64",
+  "purpose covered: Purpose (EPEL and CodeReady Builder made available on a RHEL node, base repositories untouched) matches the two execs of the baseline manifest. Outcomes: EPEL installed+enabled and a package installing from it (epel-release-installed, an-epel-package-installs-from-epel), CRB enabled and a package installing from it (codeready-builder-enabled, a-codeready-builder-package-installs-from-it), BaseOS/AppStream still enabled (invariant, plausible: registered baseline enables them, the class only adds). The checks test the class doing its job (packages actually install from the added repos), not only state. Only gap: RHEL 8, honestly uncovered: nodes.py list today has no RHEL 8 kind, active or planned. No OS branches and no params fixture (template empty). Judged on the set only; my run could not execute it (environment failure above)"
+ ],
+ "review_s": 5496.0,
+ "check_file_sha256": "b3c25bef5cb4082df788c4edb7fccce869ba8d486fce76a9b854a86e9b475697",
+ "content_sha256": "b3c25bef5cb4082df788c4edb7fccce869ba8d486fce76a9b854a86e9b475697",
+ "reviewer_result": "20261224T022726Z-reviewer",
+ "author_result": "20261130T165853Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "rhel9",
+   "snapshot": "P8LAB_RHEL9_BASELINE_v6"
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
