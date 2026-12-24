@@ -1,4 +1,4 @@
-# Puppet 8 migration: release-0.9.10 manifest; local change #22: the auth.log input no longer sets deleteStateOnFileMove, which rsyslog on Ubuntu 24.04 does not know (forward_simple.conf.epp).
+# Puppet 8 migration: release-0.9.10 manifest; local change #22: the auth.log input no longer sets deleteStateOnFileMove, which rsyslog on Ubuntu 24.04 does not know (forward_simple.conf.epp); ruled addition #2 (rules/ruled_additions.md; HQ 2026-12-19 part B): install_check_script, off by default, installs the module's rsyslog-check.sh in the bindir.
 # Module dependencies: none.
 # Configure a node to forward its local logs to a remote rsyslog server over TLS.
 
@@ -11,6 +11,7 @@ class infra_populi::rsyslog_client (
   Optional[String]  $failover_ip      = undef,
   Optional[String]  $ssldir_override  = undef,
   Boolean           $forward_auth_log = false,
+  Boolean           $install_check_script = false,
 ) {
 
   # Reuse the shared rsyslog setup; allow the SSL dir to be overridden when needed.
@@ -54,5 +55,18 @@ class infra_populi::rsyslog_client (
     group  => 'root',
     mode   => '0644',
     notify => Service['rsyslog'],
+  }
+
+  # ruled addition #2 (HQ 2026-12-19 part B (2), HQ 2026-12-24 C): opt-in, off by default. The module's check script
+  # (files/rsyslog/rsyslog-check.sh, the page's checks) installed in the site's bindir, so it is run by its path.
+  if $install_check_script {
+    $check_bindir = lookup('filesystem::bindir')
+    file { "${check_bindir}/rsyslog-check.sh":
+      ensure => file,
+      owner  => 'root',
+      group  => 'root',
+      mode   => '0755',
+      source => 'puppet:///modules/infra_populi/rsyslog/rsyslog-check.sh',
+    }
   }
 }
