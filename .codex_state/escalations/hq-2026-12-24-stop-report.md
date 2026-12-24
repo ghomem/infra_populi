@@ -112,11 +112,13 @@ None of the remaining causes is an infra_populi regression: both infra_populi li
 ## 4. Part C items (HQ 2026-12-19 part C and (4)), for the batch that follows this report
 **Script changes 1-5: proposed names.** HQ reviews the names here; a rename is cheap.
 1. rsyslog-check.sh: its hints say `sudo bash rsyslog-check.sh ...`. No option.
-2. The rsyslog classes install rsyslog-check.sh (ruled addition, rsyslog_server.ruled-interface-addition.md):
-   - rsyslog_base, which client and server both include, installs `<bindir>/rsyslog-check.sh` (root 0755) from
-     `files/rsyslog/rsyslog-check.sh`, the same file as util/rsyslog-check.sh;
-   - the page then calls `sudo /opt/infra-populi/bin/rsyslog-check.sh --tag ...` instead of downloading it;
-   - no new class parameter.
+2. The rsyslog classes install rsyslog-check.sh. This is a ruled addition, so it must be opt-in, with the catalog
+   identical when it is off (rules/ruled_additions.md; corrected 2026-12-24 from "no new class parameter"):
+   - rsyslog_client and rsyslog_server each get `Boolean $install_check_script = false`;
+   - when it is true they install `<bindir>/rsyslog-check.sh`, root 0755, from the module's single copy of the
+     script;
+   - the page sets it and calls `sudo /opt/infra-populi/bin/rsyslog-check.sh --tag ...` instead of downloading the
+     script.
 3. The installer enables hashman_web and puppet_backup:
    - answers key `enable` (space-separated class names; accepted: `hashman_web`, `puppet_backup`);
    - on an installed master, `install-puppet-master.sh --enable hashman_web|puppet_backup`, in the style of `--relay`.
@@ -152,8 +154,12 @@ None of the remaining causes is an infra_populi regression: both infra_populi li
   - It does fetch, checkout, then `merge --ff-only origin/REF`, so yes, it moves to the branch's newest commit.
   - It stops with an error when it cannot fast-forward.
 - **puppet_backup's policy-B fix** (HQ (4) answer 3):
-  - Design: puppet_backup declares its backup directory 0700 before the shared backup define, whose `ensure_resource`
-    keeps the first declaration, and its script writes with umask 077. The other backups are unchanged.
+  - Design (corrected 2026-12-24): the shared backup define declares the directory through stdlib's `ensure_resource`
+    at 0755. A second declaration at 0700 would fail as a duplicate, not defer to the first one as first written here.
+    So puppet_backup overrides its own two resources through collectors:
+    - `File <| title == $backdir |> { mode => '0700' }`;
+    - its cron's command runs under `umask 077`, so new archives are 0600.
+    Neither the define nor any other backup changes.
   - BEFORE check (fails on today's code): after a run, `nobody` cannot list the directory or read the new archive (tested
     by running as nobody, never `/usr/bin/test` on 26.04); the directory is 0700 and the archive 0600.
   - AFTER: the same check passes; root's restore (the existing a-run-writes-a-restorable-gzip-tar) still works; an
