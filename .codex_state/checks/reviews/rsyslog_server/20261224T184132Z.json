@@ -1,0 +1,318 @@
+{
+ "class": "rsyslog_server",
+ "at": "20261224T184132Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "tls-listener-presents-the-node-certificate: rsyslog_server.pp:21 sets $certname from $trusted['certname'], and the listener's cert/key files are named after it (listener_simple.conf.epp:7-8). The probe does a TLS handshake to 6514 that verifies the presented certificate against the Puppet CA for that certname (return code 0). The mismatch control, with the wrong name p8test-wrong.invalid, failed as required, so the pass comes from the certificate's name and chain.",
+  "retention-script-and-cron: rsyslog_server.pp:103-107 declares root's cron for ${bindir}/rsyslog-hosts-retention.sh at hour $retention_hour (3) and minute $retention_minute (17). The probe reads root's crontab under the Puppet Name and expects '17 3 * * * <bindir>/rsyslog-hosts-retention.sh'. It also checks root 0755, valid bash and the 7/7 defaults in the script. Exactly what the lines and defaults produce.",
+  "a-self-signed-client-is-refused: listener_simple.conf.epp:16 sets streamdriver.authMode=x509/certvalid, which accepts only certificates signed by the CA. The action sends a line using a throwaway self-signed certificate. The read-only effect shows the earlier CA-signed marker present (1), the self-signed marker in no host log (0), and the journal's 'certificate invalid: signer not found'. That is the refusal itself, not the action's own output.",
+  "purpose covered: The purpose matches the header (rsyslog_server.pp:1-3) and the baseline code. Every outcome of the manifest and its four templates is in the table and tested in effect, and all 4 runs were ALL_PASS on ubuntu in my run 20261224T183246Z-reviewer. (1) The TLS listener presents the node's certificate (handshake plus name mismatch control); the self-forward config is absent. (2) CA-signed client messages land in hosts/<host>/<program>.log, and in unknown.log when the tag is empty; a self-signed client is refused (journal 'signer not found'). (3) The server's own logger line lands in its own host directory. (4) Rotation: systemd's loaded timer carries the override (DropInPaths, AccuracyUSec 1min, OnCalendar 00:00); logrotate -d accepts the rule; a forced rotation moves the log to log-<date>, uncompressed, and after the HUP a new message lands in a fresh file. (5) Retention: root's cron is checked, and the script, run as cron would, gzips a log 10 days old, keeps the 2-day one, deletes a .gz 10 days old and keeps a 2-day one. The custom variant repeats this with active 3 and retention 30, at boundaries the defaults would decide differently. (6) Production's parameters (port, log_root, the days and the four times): the custom run's handshake on 16514, a message landing under /var/log/p8test-remote, the loaded timer calendar 01:15 and the crontab 45 4. (7) Ruled additions #1 and #3, opt-in: by default, invariants show no INPUT rule on 6514, no AppArmor exception and no check script. The firewall run shows the loaded INPUT ACCEPT rule '201 accept rsyslog' on 6514. It also shows rsyslog-check.sh as root:root 755 with the module copy's sha256 (b0f8e499..., I recomputed it from files/rsyslog/rsyslog-check.sh), and its --self-test exits 0 with no FAIL. The apparmor run (log_root /srv/p8test-logs, Debian, manage_apparmor true: arm rsyslog_server.pp:38-42 taken) shows the exception file's two lines and a message landing under /srv. The node fixture p8test_log_root_dir only creates /srv/p8test-logs (owner syslog), before the class: the operator's own step, and it touches no resource of the class. The tool's leads for that arm (base-run checks) do not take it; the apparmor-run checks are the ones that do. Left out, honestly: max_sessions and notify_on_connection_close (accepted_gap, no production node sets them). Not a gap, but notes: (a) apparmor-the-exception-names-the-log-root's 'what' says the profile is reloaded, but its probe reads only the file. The landing check depends on rsyslogd's profile being enforced; I could not read aa-status myself because the runner stopped the node after the run, so that rests on Ubuntu's rsyslog shipping the profile enforced, as the fixture header states. (b) The ruled-addition checks cite baseline line 6 ($port) because the additions are not in the baseline; their content is judged against ruled_additions.md rows 1 and 3. (c) The timer is shown loaded with its calendar; a timer-fired rotation is not waited for, but a forced run proves the rule and the HUP."
+ ],
+ "review_s": 526.2,
+ "check_file_sha256": "7856dc0a016bc191ba64b823a441966d7a16886057d6aebba1544c65a0101053",
+ "content_sha256": "7856dc0a016bc191ba64b823a441966d7a16886057d6aebba1544c65a0101053",
+ "reviewer_result": "20261224T183246Z-reviewer",
+ "author_result": "20261224T151303Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "7c301384-2118-4a84-b396-030ae01464a0",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "7c301384-2118-4a84-b396-030ae01464a0",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/rsyslog_server.pp",
+   "lines": "38-42",
+   "arm": "if $manage_apparmor and $facts['os']['family'] == 'Debian' and $log_root !~ /^\\/var\\/log(\\/|$)/",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": [
+    "exercised: check listener-config-rendered (base run on ubuntu)",
+    "exercised: check tls-listener-presents-the-node-certificate (base run on ubuntu)",
+    "exercised: check self-forward-config-absent (base run on ubuntu)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "manage_firewall",
+   "run": "firewall",
+   "production": "0",
+   "status": "NOT SHOWN",
+   "by": []
+  },
+  {
+   "param": "install_check_script",
+   "run": "firewall",
+   "production": "0",
+   "status": "NOT SHOWN",
+   "by": []
+  },
+  {
+   "param": "log_root",
+   "run": "apparmor",
+   "production": "1",
+   "status": "NOT SHOWN",
+   "by": []
+  },
+  {
+   "param": "manage_apparmor",
+   "run": "apparmor",
+   "production": "0",
+   "status": "NOT SHOWN",
+   "by": []
+  },
+  {
+   "param": "port",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "log_root",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "active_days",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "retention_days",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "rotation_hour",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "rotation_minute",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "retention_hour",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  },
+  {
+   "param": "retention_minute",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: custom-listener-config",
+    "effect: custom-tls-listener-on-the-port",
+    "state: custom-rotation-time-and-rule",
+    "state: custom-retention-values-and-cron",
+    "effect: custom-the-retention-script-keeps-to-the-custom-days",
+    "effect: custom-remote-message-lands-under-the-root"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/rsyslog_server.pp:38-42",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "apparmor-remote-message-lands-under-the-root",
+    "observes": "apparmor variant (ubuntu, Debian, manage_apparmor true, log_root /srv/p8test-logs outside /var/log, so the arm is taken): a TLS message lands in /srv/p8test-logs/hosts/p8testremote/p8test.log, rsyslogd writing under the root the declared exception names (apparmor-the-exception-names-the-log-root reads the exception's two lines); the tool's leads (base-run checks) do not take this arm"
+   }
+  },
+  {
+   "item": "param firewall manage_firewall",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "firewall-the-listener-port-is-opened",
+    "observes": "the loaded INPUT ruleset (iptables -S) holds one ACCEPT rule for --dport 6514 titled 201 accept rsyslog, the rule the parameter declares; the base run's invariant shows none with the default"
+   }
+  },
+  {
+   "item": "param firewall install_check_script",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "checkscript-installed-and-its-self-test-passes",
+    "observes": "rsyslog-check.sh is in the bindir root:root 0755 with the module copy's sha256 (b0f8e499..., matches files/rsyslog/rsyslog-check.sh), and run by its path with --self-test it exits 0 with its TLS line found under the host tree and no FAIL"
+   }
+  },
+  {
+   "item": "param apparmor log_root",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "apparmor-remote-message-lands-under-the-root",
+    "observes": "a TLS message from a CA-signed client lands in /srv/p8test-logs/hosts/p8testremote/p8test.log, under the run's log_root"
+   }
+  },
+  {
+   "item": "param apparmor manage_apparmor",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "apparmor-remote-message-lands-under-the-root",
+    "observes": "with the exception declared, rsyslogd writes the received message under /srv/p8test-logs, outside the /var/log its profile allows; apparmor-the-exception-names-the-log-root reads the exception file's rules for that root"
+   }
+  },
+  {
+   "item": "param custom port",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-tls-listener-on-the-port",
+    "observes": "a TLS handshake to 127.0.0.1:16514 verifies the node's certificate (verify return code 0), with a mismatch control on the name"
+   }
+  },
+  {
+   "item": "param custom log_root",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-remote-message-lands-under-the-root",
+    "observes": "a TLS message sent to 16514 lands in /var/log/p8test-remote/hosts/p8testremote/p8test.log"
+   }
+  },
+  {
+   "item": "param custom active_days",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-the-retention-script-keeps-to-the-custom-days",
+    "observes": "run as cron would, the script gzips a rotated log dated 5 days ago and leaves one dated 1 day ago: active_days 3 in effect (the default 7 would leave the 5-day log plain)"
+   }
+  },
+  {
+   "item": "param custom retention_days",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-the-retention-script-keeps-to-the-custom-days",
+    "observes": "the script deletes a .gz 40 days old and keeps one 20 days old: retention_days 30 in effect (the default 7 would delete the 20-day one)"
+   }
+  },
+  {
+   "item": "param custom rotation_hour",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-rotation-time-and-rule",
+    "observes": "systemd's loaded logrotate.timer calendar (systemctl show TimersCalendar) is *-*-* 01:15:00: the hour the timer fires at"
+   }
+  },
+  {
+   "item": "param custom rotation_minute",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-rotation-time-and-rule",
+    "observes": "systemd's loaded logrotate.timer calendar is *-*-* 01:15:00: the minute the timer fires at"
+   }
+  },
+  {
+   "item": "param custom retention_hour",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-retention-values-and-cron",
+    "observes": "root's installed crontab runs the retention script at 45 4 * * *: hour 4 is the hour cron runs it"
+   }
+  },
+  {
+   "item": "param custom retention_minute",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-retention-values-and-cron",
+    "observes": "root's installed crontab runs the retention script at 45 4 * * *: minute 45"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
