@@ -186,6 +186,10 @@ for t in texts:
 passwd = sorted(n for n in ref - defined - module_names if "::" not in n and n not in nodenames)
 clashing = sorted(n for n in ref - defined - module_names if "::" not in n and n in nodenames)
 params = {n: set() for n in passwd}  # the parameter names the node files pass to each stand-in (resource-like form)
+# never a stand-in parameter: `name`/`title` (a class cannot declare them: the final pass, 2026-12-24, a syntax error in
+# the stand-ins stopped every machine) and the metaparameters, which every class accepts without declaring them
+RESERVED_PARAMS = {"name", "title", "alias", "audit", "before", "loglevel", "noop", "notify", "require", "schedule",
+                   "stage", "subscribe", "tag"}
 for t in texts:
     for m in re.finditer(r"\bclass\s*\{\s*['\"](?:::)?([a-z][\w:]*)['\"]\s*:", t):
         if m.group(1) in params:
@@ -193,7 +197,7 @@ for t in texts:
             while i < len(t) and depth:
                 depth += {"{": 1, "}": -1}.get(t[i], 0)
                 i += 1
-            params[m.group(1)] |= set(re.findall(r"^\s*(\w+)\s*=>", t[m.end():i], re.M))
+            params[m.group(1)] |= set(re.findall(r"^\s*(\w+)\s*=>", t[m.end():i], re.M)) - RESERVED_PARAMS
 hashman = set()
 for t in texts + company:
     hashman |= {v for v in re.findall(r"\$(?:::)?([a-z_][a-z0-9_]*)", t) if HASHMAN.search(v)}

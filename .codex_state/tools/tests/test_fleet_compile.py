@@ -412,3 +412,14 @@ def test_the_splunk_forms_go_to_the_master_and_the_hiera_level_is_added_there(tm
     text = remote.read_text()
     assert '"path" => "p8fleet_placeholders.yaml"' in text and 'h["hierarchy"] = Array(h["hierarchy"]) + [' in text
     assert 'filter.py" placeholders "$E/p8fleet_splunk_forms.json" "$W/in.json" "$cert" "$E/p8fleet_placeholders.yaml"' in text
+
+
+def test_a_stand_in_never_declares_name_title_or_a_metaparameter(tmp_path):
+    # the final pass, 2026-12-24: a renamed class declared with `name =>` got `$name = undef`, a syntax error that
+    # stopped every machine
+    r, remote = build(tmp_path, extra={"operations/p8test-meta.pp":
+                                       "node 'p8testmeta' {\n  class { 'p8testmeta':\n    name => 'x',\n    p8test_ok => 1,\n"
+                                       "    require => Class['passwd_common'],\n    stage => 'main',\n    tag => 'p8',\n  }\n}\n"})
+    assert r.returncode == 0, r.stderr
+    stand = env_members(remote)["manifests/zz_p8fleet_standins.pp"]
+    assert "class p8testmeta_config ($p8test_ok = undef) {}" in stand
