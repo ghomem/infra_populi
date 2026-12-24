@@ -1,0 +1,43 @@
+{
+ "class": "puppet_backup",
+ "at": "20261224T131630Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "script-carries-the-puppet-hiera-values: puppet_backup.pp:7-13 look up puppet::address/backdir/backdays/compression and filesystem::bindir and pass them to backup; with backup.pp's file 0755 root:root and template lines 4-7, the probe's stat and grep of FILETARGETDIRS/FILEPREFIX/BACKDIR/NC/COMPRESSION test exactly those rendered values (FILETARGETDIRS quoted per local change #26)",
+  "the-backup-directory-exists: puppet_backup.pp:8 takes the backup target from puppet::backdir, the BACKDIR tar writes into (template :31); the probe checks that directory exists root-owned, which backup.pp's ensure_resource (local change #14) declares; the mode is left to the local-change-#51 check",
+  "a-run-writes-a-restorable-gzip-tar: template :31 tars $FILETARGETDIRS into $BACKDIR/$FILEPREFIX-<date>.tar.gz with COMPRESSION_FLAG z (lines 14-20, compression default true); the action runs the script as root, the effect reads rc 0, the name pattern with the date masked, gzip -t and a byte-for-byte restore of puppet.conf: the archive's result, not the action's own output",
+  "purpose covered: Purpose (nightly dated gzip tar of /etc/puppetlabs into the backup dir, keeping ndays) matches the baseline header 'This class provides puppet backups' and the backup define/template. Checks test it in effect: the rendered script and the 23:00 cron entry (with local change #51's umask 077), the directory, a by-hand run producing a restorable gzip tar, retention deleting only the prefix's archives older than 9 days (NC=10, DAYS=NC-1) while keeping newer ones and other prefixes, the cron command run as cron would leaving dir 0700/archive 0600 unreadable by nobody (#51), and a full-disk run failing loudly before retention (#15). Left out honestly: cron actually firing at 23:00 (uncovered, lifted by a runner capability the engine lacks). EXCLUDEDIRS and TARGETUSER are empty constants in the template, so their loops/chown never run; compression=false is a Hiera default no fixture sets and no class parameter. OS branches: none; parameters: no run sets one, so the coverage file has no items. Minor: the cron-run check's mutates names /run/p8test-backup/cron-archive but its action also writes cron-run.log in that scratch dir; not a derivation problem. Reviewer run 20261224T131453Z: clean phase all negatives failed, applied phase ALL_PASS."
+ ],
+ "review_s": 97.4,
+ "check_file_sha256": "299100000ce62caefee3246d9542b46effc959d4e1595ced83f9536025a8fd7d",
+ "content_sha256": "299100000ce62caefee3246d9542b46effc959d4e1595ced83f9536025a8fd7d",
+ "reviewer_result": "20261224T131453Z-reviewer",
+ "author_result": "20261224T123123Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "22f33e21-edb2-471b-b99b-e2282a21cd02",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "22f33e21-edb2-471b-b99b-e2282a21cd02",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
