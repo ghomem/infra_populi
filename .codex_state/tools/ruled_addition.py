@@ -12,6 +12,9 @@ identical to before.
   ruled_addition.py compare <before.txt> <after.txt>
       the comparison alone, on two saved compile outputs (tests).
 
+A class with a parameter that has no default has no catalog under --defaults: when both sides fail only for the same
+required parameters, the record says so and counts no difference (2026-12-24, rsyslog_client's target).
+
 Digests are of parameters, key-sorted (compile/filter.rb): names and digests only, never a value. The fixture and the
 defaults are the addition off: a ruled addition is opt-in, and neither the fixture nor the defaults turns it on. The
 working tree must hold the class as committed (HEAD), so the record names the code it proves.
@@ -39,10 +42,21 @@ def digests(text: str) -> tuple[dict[str, str], bool]:
     return res, not failed
 
 
+REQUIRED = re.compile(r"expects a value for parameter '([a-z_][a-z0-9_]*)'")
+
+
+def required_unset(text: str) -> list[str]:
+    """The class parameters a failed compile names as required and unset (a class with a parameter that has no default
+    has no catalog under --defaults, before and after alike)."""
+    return sorted(set(REQUIRED.findall(text)))
+
+
 def compare(before: str, after: str) -> list[str]:
     b, b_ok = digests(before)
     a, a_ok = digests(after)
     out = []
+    if not b_ok and not a_ok and required_unset(before) and required_unset(before) == required_unset(after):
+        return out  # no catalog on either side, for the same required parameters: nothing the addition changed
     if not (b_ok and a_ok):
         out.append(f"compile: before {'ok' if b_ok else 'FAILED'}, after {'ok' if a_ok else 'FAILED'}")
     out += [f"added {k}" for k in sorted(set(a) - set(b))]
@@ -101,8 +115,12 @@ def cmd_digest(cls: str, before_ref: str) -> int:
             a = compile_class(cls, None, params, facts)
             diff = compare(b, a)
             nb, na = len(digests(b)[0]), len(digests(a)[0])
-            lines.append(f"{params} / {facts}: before {nb} resources, after {na}: "
-                         + ("identical" if not diff else f"{len(diff)} difference(s)"))
+            if not diff and not digests(b)[1]:
+                lines.append(f"{params} / {facts}: no catalog before or after: the class requires "
+                             f"{', '.join(required_unset(b))}, which this run leaves unset (the same on both sides)")
+            else:
+                lines.append(f"{params} / {facts}: before {nb} resources, after {na}: "
+                             + ("identical" if not diff else f"{len(diff)} difference(s)"))
             lines += [f"  {d}" for d in diff]
             for side, text in (("before", b), ("after", a)):
                 if not digests(text)[1]:

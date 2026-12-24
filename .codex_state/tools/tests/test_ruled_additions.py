@@ -91,3 +91,19 @@ def test_the_digest_compare_finds_added_removed_and_changed_resources():
 def test_the_deploy_override_is_for_compile_only():
     text = (TOOLS / "test_class.sh").read_text()
     assert 'P8_DEPLOY_SRC is for --compile-only only' in text and '"${src}/"' in text
+
+
+def test_a_required_parameter_unset_on_both_sides_is_no_difference():
+    # rsyslog_client's target has no default: its --defaults compile fails before and after alike (2026-12-24)
+    fail = ("Error: Evaluation Error: Error while evaluating a Function Call, Class[Infra_populi::Rsyslog_client]: "
+            "expects a value for parameter 'target' (file: x.pp)\nCOMPILE_FAILED\n")
+    assert ra.required_unset(fail) == ["target"]
+    assert ra.compare(fail, fail) == []
+    # an addition that makes a parameter required shows: one side compiles, or other parameters are named
+    ok = "RESOURCE_DIGEST File[/a] module:infra_populi sha256:1\n"
+    assert ra.compare(ok, fail)[0] == "compile: before ok, after FAILED"
+    other = fail.replace("'target'", "'port'")
+    assert ra.compare(fail, other)[0] == "compile: before FAILED, after FAILED"
+    # a failure for another reason is still a difference
+    broken = "Error: Could not parse for environment production\nCOMPILE_FAILED\n"
+    assert ra.compare(broken, broken) == ["compile: before FAILED, after FAILED"]
