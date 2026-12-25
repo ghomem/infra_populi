@@ -1,0 +1,114 @@
+{
+ "class": "hashman_base",
+ "at": "20261225T204933Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-stored-passphrase-opens-the-client-home: interface.py.erb:371 puts myppwrapped => $::<user>_ppwrapped in printinfo's user_desktop line; the probe unwraps the wrapped passphrase the client received with the user's login passphrase and mounts the encrypted home read-only, so it tests that the stored data reaching the client is usable, then cleans keys and mount (declared in mutates)",
+  "a-client-gets-the-encrypted-home-data: user_base.pp:119 declares ${ecryptdir}/wrapped-passphrase.b64; the effect compares that file with the value stored by setecryptfs and its base64 decode with wrapped-passphrase beside it (user_base.pp:129's exec), plus no authorized_keys under ignorekey: what the lines declare",
+  "cli-wrapper-starts-the-cli: interface.py.erb:445-447 print_usage prints 'Usage: ' + basename(argv[0]) + ' auth          USER PASSWORD'; the wrapper runs pp_auth.py, so the expected first line 'Usage: pp_auth.py auth +USER PASSWORD' and root 0755 (manifest :153-158) are what the code produces",
+  "purpose covered: Purpose matches the header (CLI + empty usable database) and the code. My 26.04 run (puppetserver2604 + kubuntu2604 peer, ALL_PASS, 20261225T204438Z-reviewer) tests: config rendered from Hiera, packages, the CLI starting (which on 26.04 needs the crypt_r fallback and the only OS arm, python3-crypt-r, hashman_base.pp:177-179), empty 0644 db files, useradd/unlock/setpw/auth, local change #52's interrupted setpwint leaving no lock (mismatch and closed terminal), replace=>no kept over the server's next agent run, another machine's agent run applying the user, password, key, locked/expired refusal and deleted user, encrypted-home data reaching the client and opening its home, support-team notification per NOTIFCMDS command with the Hiera sender/team, and the refusal of user-mail commands without hashman_web. Honest uncovered rows: user-facing mails (need hashman_web's template, not installed by this class), debug_mode (accepted_gap, no production node sets it), minpasswordlen/relaxpassword Hiera variants (a run varies class params, not Hiera; lookup() at :26-27). No parameter is set by the run's fixture."
+ ],
+ "review_s": 295.0,
+ "check_file_sha256": "558b929548f203bd6ce62908b8bfb1296f537542014c7dee8abc46c51b5f02e4",
+ "content_sha256": "558b929548f203bd6ce62908b8bfb1296f537542014c7dee8abc46c51b5f02e4",
+ "reviewer_result": "20261225T204438Z-reviewer",
+ "author_result": "20261225T200215Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver2604",
+   "dest": "p8lab-puppetserver2604",
+   "boot_id": "3aba3958-a80d-499a-a06c-91fd5fd0f5a2",
+   "snapshot": "P8LAB_PUPPETSERVER2604_BASELINE_v2",
+   "apt_mirror": "primary",
+   "revert_metrics": {
+    "node": "puppetserver2604",
+    "snapshot": "P8LAB_PUPPETSERVER2604_BASELINE_v2",
+    "total_s": 43.586,
+    "master_check_s": 0.679,
+    "poweroff_s": 0.148,
+    "restore_s": 0.679,
+    "boot_to_ssh_s": 35.139,
+    "apt_update_s": 6.595,
+    "verify_s": 0.346,
+    "nic1_rx_bytes": 524681,
+    "boot_wait_s": 18.28,
+    "boot_state": "running",
+    "apt_mirror": "primary",
+    "apt_proxy": "http://192.168.56.27:3142",
+    "cache_started": false,
+    "apt_bad_inrelease": []
+   },
+   "set_kind": "puppetserver",
+   "boot_id_at_end": "3aba3958-a80d-499a-a06c-91fd5fd0f5a2",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "17d5378f-712b-41e6-a386-ca24e215e377",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v4",
+   "apt_mirror": "primary",
+   "revert_metrics": {
+    "node": "kubuntu",
+    "snapshot": "P8LAB_KUBUNTU_BASELINE_v4",
+    "total_s": 24.701,
+    "master_check_s": 0.316,
+    "poweroff_s": 0.15,
+    "restore_s": 0.62,
+    "boot_to_ssh_s": 12.96,
+    "apt_update_s": 10.326,
+    "verify_s": 0.329,
+    "nic1_rx_bytes": 1032404,
+    "boot_wait_s": 0.073,
+    "boot_state": "running",
+    "apt_mirror": "primary",
+    "apt_proxy": "http://192.168.56.27:3142",
+    "cache_started": false,
+    "apt_bad_inrelease": []
+   },
+   "boot_id_at_end": "17d5378f-712b-41e6-a386-ca24e215e377",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/hashman_base.pp",
+   "lines": "177-179",
+   "arm": "if $facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '26.04') >= 0",
+   "taken_on": [
+    "gnome2604",
+    "inst2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": []
+  }
+ ],
+ "variant_params": [],
+ "coverage": [
+  {
+   "item": "branch manifests/hashman_base.pp:177-179",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "cli-wrapper-starts-the-cli",
+    "observes": "on the 26.04 run (puppetserver2604 takes the arm) pp_auth.sh prints the usage, which needs pp_auth.py's crypt import to load through python3-crypt-r, the package the arm installs (Python 3.14 has no crypt module); admin-adds-a-user-with-a-password then shows the $6$ hash it makes accepted by auth"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
