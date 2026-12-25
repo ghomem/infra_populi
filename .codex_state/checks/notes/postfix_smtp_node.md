@@ -33,3 +33,11 @@
 # value alone; the template appends ', localhost.localdomain, , localhost' to it (main.cf:34), as the base check's
 # expectation already shows. The node's value was as the baseline makes it.
 ```
+# 2026-12-25, correction round 1 of the E review (review 20261225T101758Z: coverage and purpose FAIL on the RedHat arm,
+# manifests/postfix_smtp_node.pp:24-28, shown only as state). The rhel run now has the peer too (peer.runs base, rhel),
+# set up as the base run's stand-in relayhost, and relays a message from rhel9:
+# - on-redhat-a-message-from-the-node-goes-to-the-relayhost: RHEL has no resolver stub that reads /etc/hosts, and postfix
+#   resolves the relayhost by DNS, so a one-name DNS answerer on 127.0.0.1:53 pins mailserver.mycompany.com to the peer
+#   for the send; resolv.conf is restored afterwards;
+# - on-redhat-the-relayhost-received-it-authenticated-over-tls: ESMTPSA and the PLAIN login as p8test-relay on the peer.
+# Also: the per-node root alias is read from the compiled alias map postfix uses (postalias -q), not only from /etc/aliases.

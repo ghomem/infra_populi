@@ -6,7 +6,10 @@ purpose: 'Lets a node send mail through the organisation''s relay: postfix hands
   relay for other hosts.'
 peer:
   kind: ubuntu2
-  why: the class relays every message to a relayhost, so a second machine must play it
+  why: the class relays every message to a relayhost, so a second machine must play it (on the base run and on the rhel run)
+  runs:
+  - base
+  - rhel
 outcomes:
 - outcome: postfix is installed, runs, starts at boot, and its configuration is the template rendered from Hiera and the lookup
     defaults
@@ -39,10 +42,14 @@ outcomes:
   from: manifests/postfix_smtp_node.pp:8-14; templates/postfix_smtp_node/aliases
   checks:
   - on-redhat-the-per-node-values-reach-postfix
-- outcome: the RedHat branch (cyrus-sasl-plain, /etc/ssl/certs/ca-bundle.crt)
+- outcome: the RedHat branch (cyrus-sasl-plain, /etc/ssl/certs/ca-bundle.crt), and with it a message sent on the RedHat node
+    reaching the relayhost authenticated as the relay user over TLS
   from: manifests/postfix_smtp_node.pp:24-28
   checks:
   - on-redhat-sasl-plain-and-the-ca-bundle
+  - on-redhat-the-peer-plays-the-relayhost
+  - on-redhat-a-message-from-the-node-goes-to-the-relayhost
+  - on-redhat-the-relayhost-received-it-authenticated-over-tls
 variants:
 - name: rhel
   why: the RedHat branch (cyrus-sasl-plain, /etc/ssl/certs/ca-bundle.crt), on the rhel9 node (the lab Hiera has its relay
@@ -330,11 +337,149 @@ checks:
   expect:
     rc: 0
     stdout: \Acyrus-sasl-plain\n/etc/ssl/certs/ca-bundle\.crt\nactive\n\Z
+- id: on-redhat-the-peer-plays-the-relayhost
+  variant: rhel
+  what: 'setup for the RedHat relay checks (the rhel run''s own fresh peer), as for the ubuntu run: the peer runs a stand-in relayhost: postfix submission on 587 (STARTTLS on the snakeoil
+    certificate, SASL from dovecot, relaying only for authenticated clients) with the relay account p8test-relay and a local
+    mailbox p8testuser'
+  control: negative
+  host: peer
+  timeout: 600
+  derived_from:
+  - path: manifests/postfix_smtp_node.pp
+    lines: 6-7
+    text: $relayport  = lookup('postfix_smtp_node::relayport')
+  - path: manifests/postfix_smtp_node.pp
+    lines: 17-18
+    text: $relayuser  = lookup("${clientcert}::postfix_smtp_node::relayuser")
+  mutates: 'on the peer: installs postfix (local delivery for p8test-backend.invalid, every other destination bounced by default_transport
+    error), dovecot-core and ssl-cert; creates the accounts p8testuser and p8test-relay (the latter with the lab Hiera fixture''s
+    fake relay password, marked not-a-secret); enables postfix submission (587, STARTTLS may) with SASL from dovecot''s auth
+    socket and relay for authenticated clients only; restarts postfix and dovecot'
+  probe: |
+    export DEBIAN_FRONTEND=noninteractive
+    debconf-set-selections <<'EOF'
+    postfix postfix/main_mailer_type select Local only
+    postfix postfix/mailname string p8test-backend.invalid
+    EOF
+    apt-get -qq -y install postfix dovecot-core ssl-cert >/dev/null 2>&1
+    for u in p8testuser p8test-relay; do id "$u" >/dev/null 2>&1 || useradd -m -s /usr/sbin/nologin "$u"; done
+    echo 'p8test-relay:p8test-not-a-secret' | chpasswd
+    postconf -e 'inet_interfaces = all' 'default_transport = error:p8test relayhost relays nothing' \
+      'smtpd_tls_cert_file = /etc/ssl/certs/ssl-cert-snakeoil.pem' 'smtpd_tls_key_file = /etc/ssl/private/ssl-cert-snakeoil.key'
+    postconf -M 'submission/inet=submission inet n - y - - smtpd'
+    postconf -P 'submission/inet/smtpd_tls_security_level=may' 'submission/inet/smtpd_sasl_auth_enable=yes' \
+      'submission/inet/smtpd_sasl_type=dovecot' 'submission/inet/smtpd_sasl_path=private/auth' \
+      'submission/inet/smtpd_recipient_restrictions=permit_sasl_authenticated,reject' \
+      'submission/inet/smtpd_relay_restrictions=permit_sasl_authenticated,reject'
+    cat > /etc/dovecot/conf.d/99-p8test.conf <<'EOF'
+    disable_plaintext_auth = no
+    service auth {
+      unix_listener /var/spool/postfix/private/auth {
+        mode = 0660
+        user = postfix
+        group = postfix
+      }
+    }
+    EOF
+    systemctl restart postfix dovecot
+  effect: |
+    p8_listening 587
+    p8_service dovecot | cut -d' ' -f1
+  expect:
+    rc: 0
+    stdout: \A0\.0\.0\.0:587\n(\[::\]:587\n)?active\n\Z
+- id: on-redhat-a-message-from-the-node-goes-to-the-relayhost
+  variant: rhel
+  what: 'on RedHat, a message submitted on the node (sendmail) leaves the queue, delivered to the relayhost on port 587 through
+    the RedHat branch (cyrus-sasl-plain for the PLAIN login); the relayhost''s name is pinned to the peer by a one-name DNS
+    answerer on the node (RHEL has no resolver stub reading /etc/hosts, and postfix resolves the relayhost by DNS), and a fence
+    rejects mail ports to any other address'
+  control: negative
+  timeout: 240
+  derived_from:
+  - path: manifests/postfix_smtp_node.pp
+    lines: 24-28
+    text: $cyrus_sasl_package = 'cyrus-sasl-plain'
+  - path: templates/postfix_smtp_node/main.cf
+    lines: '53'
+    text: relayhost = <%= @relayhost %>:<%= @relayport %>
+  mutates: 'on the node: appends "$PEER_ADDR mailserver.mycompany.com" to /etc/hosts; adds the nftables table inet p8test
+    rejecting tcp 25, 465 and 587 to any address but the peer''s; starts a transient unit p8test-dns (python3, 127.0.0.1:53,
+    answering only mailserver.mycompany.com A with the peer''s address); saves /etc/resolv.conf, points it at 127.0.0.1,
+    reloads postfix, notes the journal cursor in /run/p8test-mail/cursor, submits one message (token p8test-relay-rhel-token)
+    from root to p8testuser@p8test-backend.invalid and waits up to 60 s for the queue to empty; then restores
+    /etc/resolv.conf and stops p8test-dns'
+  probe: |
+    grep -q ' mailserver\.mycompany\.com$' /etc/hosts || echo "$PEER_ADDR mailserver.mycompany.com" >> /etc/hosts
+    nft add table inet p8test
+    nft add chain inet p8test out '{ type filter hook output priority 0; }'
+    nft add rule inet p8test out ip daddr != "$PEER_ADDR" tcp dport '{ 25, 465, 587 }' reject
+    install -d -m 0700 /run/p8test-mail
+    cat > /run/p8test-mail/dns.py <<'PY'
+    import socket, struct, sys
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.bind(('127.0.0.1', 53))
+    while True:
+        q, c = s.recvfrom(512)
+        i, labels = 12, []
+        while q[i]:
+            labels.append(q[i + 1:i + 1 + q[i]].decode().lower())
+            i += q[i] + 1
+        qtype = struct.unpack('!H', q[i + 1:i + 3])[0]
+        known = '.'.join(labels) == 'mailserver.mycompany.com'
+        an = 1 if known and qtype == 1 else 0
+        r = q[:2] + struct.pack('!HHHHH', 0x8180 | (0 if known else 3), 1, an, 0, 0) + q[12:i + 5]
+        if an:
+            r += b'\xc0\x0c' + struct.pack('!HHIH', 1, 1, 60, 4) + socket.inet_aton(sys.argv[1])
+        s.sendto(r, c)
+    PY
+    systemd-run --unit p8test-dns -q python3 /run/p8test-mail/dns.py "$PEER_ADDR"
+    cp /etc/resolv.conf /run/p8test-mail/resolv.conf.orig
+    echo 'nameserver 127.0.0.1' > /etc/resolv.conf
+    sleep 2
+    postfix reload 2>/dev/null
+    sleep 2
+    journalctl -n 0 --show-cursor --no-pager -q | sed -n 's/^-- cursor: //p' > /run/p8test-mail/cursor
+    printf 'Subject: p8test-relay-rhel-token\n\np8test relay check on RedHat\n' | sendmail -f root p8testuser@p8test-backend.invalid
+    for i in $(seq 60); do postqueue -p | grep -q '^Mail queue is empty' && break; sleep 1; done
+    cp /run/p8test-mail/resolv.conf.orig /etc/resolv.conf
+    systemctl stop p8test-dns
+  effect: |
+    postqueue -p | head -1
+    journalctl --after-cursor "$(cat /run/p8test-mail/cursor)" --no-pager -q -t postfix/smtp | p8_count 'relay=mailserver\.mycompany\.com\[[0-9.]+\]:587, .*status=sent'
+  expect:
+    rc: 0
+    stdout: \AMail queue is empty\n1\n\Z
+- id: on-redhat-the-relayhost-received-it-authenticated-over-tls
+  variant: rhel
+  what: on the rhel run's peer, the RedHat node's message is in p8testuser's mailbox, received with ESMTPSA (STARTTLS and SASL
+    authentication), and the submission service logged the node's login as p8test-relay
+  control: negative
+  host: peer
+  derived_from:
+  - path: templates/postfix_smtp_node/main.cf
+    lines: 44-46
+    text: smtp_sasl_auth_enable = yes
+  - path: templates/postfix_smtp_node/sasl_passwd
+    lines: '1'
+    text: <%= @relayhost %> <%= @relayuser %>:<%= @relaypass %>
+  mutates: none beyond reading the mailbox and the journal (declared mutating so it runs after the node's message)
+  probe: |
+    true
+  effect: |
+    p8_count 'p8test-relay-rhel-token' /var/mail/p8testuser
+    grep -B30 'Subject: p8test-relay-rhel-token' /var/mail/p8testuser | p8_count 'with ESMTPSA'
+    journalctl --no-pager -q -t postfix/smtpd | p8_count 'sasl_method=PLAIN, sasl_username=p8test-relay$'
+  expect:
+    rc: 0
+    stdout: \A1\n1\n1\n\Z
 - id: on-redhat-the-per-node-values-reach-postfix
   variant: rhel
   what: 'the node''s own Hiera values ({{NODE:rhel9}}::postfix_smtp_node::*, lab fixture) override the defaults: mynetworks
     127.0.0.0/8 192.0.2.0/24, mydestination p8test-dest.invalid, localhost (the template appends its own localhost.localdomain,
-    , localhost), size limit 20480000, and root''s alias p8test-admin@p8test.invalid in /etc/aliases'
+    , localhost), size limit 20480000, and root''s alias p8test-admin@p8test.invalid in /etc/aliases and in the compiled alias
+    map postfix reads'
   control: negative
   derived_from:
   - path: manifests/postfix_smtp_node.pp
@@ -355,10 +500,11 @@ checks:
   probe: |
     postconf -h mynetworks mydestination message_size_limit
     grep '^root:' /etc/aliases
+    postalias -q root "$(postconf -h alias_maps | tr ',' ' ' | awk '{print $1}')"
   expect:
     rc: 0
     stdout: '\A127\.0\.0\.0/8 192\.0\.2\.0/24\np8test-dest\.invalid, localhost, localhost\.localdomain, , localhost\n20480000\nroot:
-      p8test-admin@p8test\.invalid\n\Z'
+      p8test-admin@p8test\.invalid\np8test-admin@p8test\.invalid\n\Z'
 apply:
   resource_type: class
   node: ubuntu
