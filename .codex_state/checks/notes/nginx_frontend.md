@@ -46,3 +46,12 @@
 # ~ //p8test-suffix, which nginx's slash merging never lets a request match: the class adds the slash itself
 # (nginx_frontend_domain.pp:470, 568), so the fixture's suffix is now p8test-suffix. The root requests' expected paths lose
 # the doubled slash, and prod-a-suffixed-request-is-passed-without-the-suffix-again shows the catcher.
+# 2026-12-25, correction round 1 of the E review (review 20261225T054123Z, FAIL on coverage, every check passing):
+# - proxy_send_timeout's open row said the timeout could not elapse with the class's 1m body limit. The reviewer showed
+#   the class's own proxy_locations_adhoc_config (production-set, raw_append into the root location) can raise it. The
+#   prod fixture's ad-hoc config gains `client_max_body_size 64m;`, the echo backend never reads a POST to a
+#   p8test-noread path, and prod-a-backend-that-stops-reading-ends-at-the-send-timeout POSTs 48 MB (more than the
+#   loopback buffers) and expects 504 after 122-129 s. The row now names that check.
+# - Ubuntu's default OS arm (manifests/nginx_frontend.pp:93-98) was exercised by the default server's HTTPS, but no check
+#   named those lines. https-is-served-with-the-key-from-etc-ssl-private does: a handshake with the frontend's own
+#   certificate and the key path, with a mismatch (the CA bundle's certificate).

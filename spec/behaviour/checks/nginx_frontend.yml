@@ -66,6 +66,10 @@ outcomes:
     - resolver
     evidence: '{{SITE:fleet-usage}} (2026-11-23): no production node statement sets any of these on nginx_frontend, and no
       class of the repository sets them on it'
+- outcome: on Ubuntu (the default OS arm) the key is read from /etc/ssl/private
+  from: manifests/nginx_frontend.pp:93-98
+  checks:
+  - https-is-served-with-the-key-from-etc-ssl-private
 - outcome: on RedHat the key is read from /etc/pki/tls/private
   from: manifests/nginx_frontend.pp:87-99
   checks:
@@ -83,15 +87,9 @@ outcomes:
   - prod-an-unreachable-backend-ends-at-the-connect-timeout
   - prod-tls-1-2-is-accepted-too
 - outcome: proxy_send_timeout (prod, 122s) bounds the wait between two writes of a request to the backend
-  from: manifests/nginx_frontend_domain.pp:233, 594
-  uncovered:
-    why: 'the timeout acts only when nginx blocks writing a request body to a backend that stops reading; the class leaves
-      client_max_body_size at nginx''s 1m, and a body of at most 1 MB fits the loopback socket buffers, so nginx never waits
-      to write and the timeout cannot elapse on this config'
-    lifted_by: 'capability: an implementation of a client_max_body_size above the loopback socket buffers in the class (its
-      1m default keeps every request body within them)'
-    evidence: the class declares no client_max_body_size (nginx default 1m, http://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size);
-      Linux loopback TCP buffers hold more than 1 MB (net.ipv4.tcp_wmem/tcp_rmem autotuning)
+  from: manifests/nginx_frontend_domain.pp:233, 549, 588, 594
+  checks:
+  - prod-a-backend-that-stops-reading-ends-at-the-send-timeout
 variants:
 - name: prod
   why: 'the parameters production sets on nginx_frontend ({{SITE:fleet-usage}}: letsencrypt_certificate, the proxy timeouts,
@@ -209,6 +207,30 @@ checks:
   expect:
     rc: 0
     stdout: \Ahttp 404\nhttps 404\n\Z
+- id: https-is-served-with-the-key-from-etc-ssl-private
+  what: on Ubuntu (the default OS arm) nginx reads the frontend's key from /etc/ssl/private and serves HTTPS on the www name
+    with the frontend's certificate (a TLS handshake completes only with the certificate's own key)
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend.pp
+    lines: 93-98
+    text: $ssl_private_dir = '/etc/ssl/private'
+  probe: |
+    crt=$(nginx -T 2>/dev/null | awk '$1 == "ssl_certificate" { gsub(";", "", $2); print $2 }' | grep p8test | head -1)
+    served=$(openssl s_client -connect 127.0.0.1:443 -servername www.p8test.example.com </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256 2>/dev/null)
+    deployed=$(openssl x509 -noout -fingerprint -sha256 -in "$crt" 2>/dev/null)
+    [ -n "$served" ] && [ "$served" = "$deployed" ] && echo "handshake with the deployed certificate"
+    nginx -T 2>/dev/null | grep -E '^\s*ssl_certificate_key ' | grep -c '/etc/ssl/private/p8test' | sed 's/^[1-9][0-9]*$/key from etc-ssl-private/'
+  mismatch:
+    varies: the certificate compared (the system CA bundle's first certificate in place of the frontend's)
+    probe: |
+      served=$(openssl s_client -connect 127.0.0.1:443 -servername www.p8test.example.com </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256 2>/dev/null)
+      deployed=$(openssl x509 -noout -fingerprint -sha256 -in /etc/ssl/certs/ca-certificates.crt 2>/dev/null)
+      [ -n "$served" ] && [ "$served" = "$deployed" ] && echo "handshake with the deployed certificate"
+      nginx -T 2>/dev/null | grep -E '^\s*ssl_certificate_key ' | grep -c '/etc/ssl/private/p8test' | sed 's/^[1-9][0-9]*$/key from etc-ssl-private/'
+  expect:
+    rc: 0
+    stdout: \Ahandshake with the deployed certificate\nkey from etc-ssl-private\n\Z
 - id: the-monitoring-server-answers
   what: the monitoring name (<host>.monitoring.p8test.example.com) resolves to 127.0.0.1 through /etc/hosts, its server answers
     200 Hello World as text/plain, and /nginx_status gives nginx's status to a request from 127.0.0.1
@@ -364,8 +386,8 @@ checks:
 - id: prod-an-echoing-backend-answers
   variant: prod
   what: setup for the prod run's requests, a backend on 127.0.0.1:8080 (the fixture's backend) that answers with the path and
-    the X-P8test-Set header it received, redirects a p8test-redirect path to plain http, and answers a p8test-slow path after
-    100 s
+    the X-P8test-Set header it received, redirects a p8test-redirect path to plain http, answers a p8test-slow path after
+    100 s, and never reads the body of a POST to a p8test-noread path
   control: negative
   derived_from:
   - path: manifests/nginx_frontend.pp
@@ -394,6 +416,11 @@ checks:
             self.send_header('Content-Length', str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+        def do_POST(self):
+            if 'p8test-noread' in self.path:
+                time.sleep(400)  # never reads the request body
+            self.send_response(204)
+            self.end_headers()
         def log_message(self, *a):
             pass
     http.server.ThreadingHTTPServer(('127.0.0.1', 8080), H).serve_forever()
@@ -555,6 +582,39 @@ checks:
   expect:
     rc: 0
     stdout: \A504 after 3[0-4] s\n\Z
+- id: prod-a-backend-that-stops-reading-ends-at-the-send-timeout
+  variant: prod
+  what: 'with proxy_send_timeout 122s and a 64m body limit from the ad-hoc location config, a 48 MB POST to a backend that
+    never reads it ends with 504 after about 122 s: nginx blocks writing once the loopback buffers are full, where the class
+    default (90s) would end it after 90 s'
+  control: negative
+  timeout: 300
+  derived_from:
+  - path: manifests/nginx_frontend.pp
+    lines: '280'
+    text: 'puppet_infrastructure::nginx_frontend_domain {$domain:'
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '233'
+    text: 'String $proxy_send_timeout = ''90s'','
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '594'
+    text: 'proxy_send_timeout => $proxy_send_timeout,'
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '549'
+    text: '$proxy_locations_raw_append = $redirects_external_prevent_config + $proxy_locations_adhoc_config'
+  mutates: 'writes a 48 MB file in /run/p8test-frontend, POSTs it over HTTPS to the www server (the backend never reads it),
+    then removes the file; the result in /run/p8test-frontend/send.txt'
+  probe: |
+    w() { curl -s -k --max-time "${T:-10}" --resolve www.p8test.example.com:443:127.0.0.1 "$@"; }
+    head -c 48M /dev/zero > /run/p8test-frontend/body.bin
+    T=280 w -o /dev/null -w '%{http_code} %{time_total}\n' -X POST --data-binary @/run/p8test-frontend/body.bin https://www.p8test.example.com/p8test-noread > /run/p8test-frontend/send.raw
+    rm -f /run/p8test-frontend/body.bin
+    awk '{printf "%s after %d s\n", $1, $2}' /run/p8test-frontend/send.raw > /run/p8test-frontend/send.txt
+  effect: |
+    cat /run/p8test-frontend/send.txt
+  expect:
+    rc: 0
+    stdout: \A504 after 12[2-9] s\n\Z
 - id: prod-tls-1-2-is-accepted-too
   variant: prod
   what: with base_ssl_protocols_prefix [TLSv1.2, TLSv1.3] the www server accepts a TLS 1.2 handshake, which the base run
