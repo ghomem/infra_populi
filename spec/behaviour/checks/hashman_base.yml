@@ -52,6 +52,11 @@ outcomes:
   from: templates/hashman/pp_auth.py.erb:111-148, 202-215
   checks:
   - admin-adds-a-user-with-a-password
+- outcome: an interactive password change that is interrupted (the new passwords differ, or the terminal closes at a prompt)
+    leaves no lock behind, so the next Hashman command runs
+  from: templates/hashman/pp_auth.py.erb:154-166; templates/hashman/libhashman/dbutils.py.erb:100-111
+  checks:
+  - an-interrupted-interactive-password-change-leaves-no-lock
 - outcome: the server's next agent run leaves the database as the administrator left it (replace no)
   from: manifests/hashman_base.pp:160-167
   checks:
@@ -236,6 +241,85 @@ checks:
     rc: 0
     stdout: '\Aauth set password rc=0\nauth wrong password rc=[1-9]\d*\n1\n  infra_populi::user        \{ ''p8hashuser'':
       myname => \$::p8hashuser_cname, myhash => \$::p8hashuser_pwd_hash, mykey  => \$::p8hashuser_ssh_key,  \}\n\Z'
+- id: an-interrupted-interactive-password-change-leaves-no-lock
+  what: 'the interactive password change (`setpwint`) is interrupted twice, on a terminal the probe drives: once the two new
+    passwords differ ("Passwords do not match"), once the terminal closes at the first prompt. Each time Hashman''s lock
+    (/tmp/pp_auth.lock, taken before the prompts) must be gone when the command has ended, or every later Hashman command
+    fails with "could not acquire a lock". No password is set: the probe types a wrong current password and throwaway new ones'
+  control: negative
+  derived_from:
+  - path: templates/hashman/pp_auth.py.erb
+    lines: 154-166
+    text: newpassword2 = getpass.getpass('Confirm new password:')
+  - path: templates/hashman/libhashman/dbutils.py.erb
+    lines: 100-111
+    text: signal.signal(signal.SIGTSTP, handler)
+  - path: templates/hashman/libhashman/config.py.erb
+    lines: '25'
+    text: LOCKDIR = '/tmp/pp_auth.lock'
+  mutates: 'on the node: two `setpwint p8hashuser` runs through {{LOCALDIR}}/bin/pp_auth.sh on a pseudo-terminal, ended by
+    the mismatch and by closing the terminal; what each left goes to /run/p8test-hashman/lock.txt. A lock left behind is moved
+    aside (/tmp/pp_auth.lock.p8test-left-*, never deleted) so that the later checks are not blocked by it'
+  probe: |
+    set -e
+    install -d -m 0700 /run/p8test-hashman
+    python3 - {{LOCALDIR}}/bin/pp_auth.sh > /run/p8test-hashman/lock.txt <<'PY'
+    import os, pty, select, sys, time
+    PPAUTH, LOCK = sys.argv[1], "/tmp/pp_auth.lock"
+    def read_until(fd, needle, timeout=30):
+        buf, end = b"", time.time() + timeout
+        while time.time() < end:
+            if select.select([fd], [], [], 0.5)[0]:
+                try:
+                    chunk = os.read(fd, 1024)
+                except OSError:
+                    break
+                if not chunk:
+                    break
+                buf += chunk
+                if needle.encode() in buf:
+                    break
+        return buf.decode(errors="replace")
+    def spawn():
+        pid, fd = pty.fork()
+        if pid == 0:
+            os.execv("/bin/bash", ["bash", PPAUTH, "setpwint", "p8hashuser"])
+        return pid, fd
+    def ended(pid, timeout=30):
+        end = time.time() + timeout
+        while time.time() < end:
+            if os.waitpid(pid, os.WNOHANG)[0]:
+                return "yes"
+            time.sleep(0.2)
+        return "no"
+    def left(tag):
+        if not os.path.exists(LOCK):
+            return "no"
+        os.rename(LOCK, LOCK + ".p8test-left-" + tag)
+        return "yes"
+    pid, fd = spawn()
+    out = read_until(fd, "Current password:")
+    os.write(fd, b"p8test-Wrong-pw5!\n")
+    out += read_until(fd, "New password:")
+    os.write(fd, b"p8test-New-pw5!\n")
+    out += read_until(fd, "Confirm new password:")
+    os.write(fd, b"p8test-Other-pw5!\n")
+    out += read_until(fd, "match")
+    done = ended(pid)
+    os.close(fd)
+    print(f"mismatch: message {'yes' if 'Passwords do not match' in out else 'no'}, ended {done}, lock left {left('mismatch')}")
+    pid, fd = spawn()
+    out = read_until(fd, "Current password:")
+    held = "yes" if os.path.exists(LOCK) else "no"
+    os.close(fd)
+    done = ended(pid)
+    print(f"closed terminal: at the prompt {'yes' if 'Current password:' in out else 'no'}, lock held at the prompt {held}, ended {done}, lock left {left('closed')}")
+    PY
+  effect: |
+    cat /run/p8test-hashman/lock.txt
+  expect:
+    rc: 0
+    stdout: '\Amismatch: message yes, ended yes, lock left no\nclosed terminal: at the prompt yes, lock held at the prompt yes, ended yes, lock left no\n\Z'
 - id: admin-sets-a-key-and-revokes-users
   what: 'the administrator sets p8hashuser''s SSH key, locks p8hashlocked and expires p8hashexpired (both with a set password
     and the first with a key), deletes p8hashdel, and gives the client the three users'' role lines: the database then holds

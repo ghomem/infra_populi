@@ -67,3 +67,11 @@ goes to "a throwaway session keyring", but ecryptfs-add-passphrase adds the moun
 keyring (libecryptfs's add_key with KEY_SPEC_USER_KEYRING; the probe's `keyctl link @u @s` relies on it), where they
 stayed after the run, and the /run/p8test-ecr files were not named. The action now unlinks both keys from root's user
 keyring after the umount, the effect shows none is left, and the mutates names what the action leaves.
+
+## 2026-12-25 — an interrupted interactive password change leaves no lock (HQ 2026-12-25 A.2)
+- Measured first on the 26.04 rehearsal master (p8lab-inst2604, Hashman from the installer of 2026-12-24): `setpwint`
+  left /tmp/pp_auth.lock after "Passwords do not match" (exit 1) and after its terminal closed at the first prompt
+  (the wrapper ended on SIGHUP). Every later Hashman command then fails with "could not acquire a lock".
+- New check an-interrupted-interactive-password-change-leaves-no-lock, with its outcome row. It drives setpwint on a
+  pseudo-terminal through both endings, types no real password, and moves a lock left behind aside so that the later
+  checks still run. Expected to fail on today's code (the before run of local change #52), then pass after the fix.
