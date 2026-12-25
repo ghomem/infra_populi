@@ -4411,3 +4411,34 @@ timeout the ruling allows raising; its test is updated.
   - Each run's record names it (`apply.agent_timeout_s`, null for the default). It changes how long the tool waits, not
     what is tested.
   - No set declares it yet: each one that needs it gets it in E, with its reason.
+
+## 2026-12-25 — HQ 2026-12-24 (2): E starts now; the revert starts the apt cache; rulings on the stop report
+- **The ruling (HQ 2026-12-24 (2)), in short.**
+  1. E starts after the "two statements" compile and the C/D report, with no power-down and no wait for HQ. Option (b)
+     stays in force. First, revert_node.sh starts the cache VM and waits for its port, if that takes under an hour.
+  2. On stop report section 4:
+     - the names of script changes 1-5 are accepted;
+     - the HTTPS nodes repository is accepted, with every prompt (git's user and token) right after the answers;
+     - no --ref: no default guess; the first install takes the release from an answers key, and while no release-*
+       branch exists the message says so;
+     - the ' refusal in hashman_company and hashman_mailfrom stays, said in the answers block's comment, and the
+       template fix goes on the clean-up list.
+  3. On section 5:
+     - accepted any time: the warm-up step for heavy sets, variant_params.py's two forms, and a wrapper's correction
+       triggering its base class's coverage review;
+     - accepted after E: the six set texts, and filesystem_base as rsyslog_client's required base, with their runs on
+       both platforms;
+     - clean-up list: a Hiera variant per run, and spot's display on 26.04.
+  4. Stop for HQ when E ends, with the C/D report and E's results. The six FOR SALATIEL questions stay open.
+- **Done for 1: revert_node.sh and the apt cache.** On a Debian-family node, the revert starts the cache VM (nodes.yml
+  services.apt_cache) if it is off.
+  - The start goes through `lab_vm.sh start`, so the memory floor applies, under the revert's own lock. It happens before
+    the node's restore, so the two boot together.
+  - Before apt runs, the revert waits up to 180 s (P8_CACHE_TIMEOUT_SECONDS) for `systemctl is-active apt-cacher-ng` on
+    the cache.
+  - A cache that does not start or does not answer is a warning, never a failure: apt goes direct, as ruling 6 has it.
+  - A RedHat revert does not touch the cache. A cache that is already running is left alone.
+  - REVERT_METRICS gains `cache_started`.
+  - Why: on 2026-12-24 the cache was off while runs reverted nodes. The node's own probe then said DIRECT, and every
+    package came over the slow uplink.
+  - Tests: test_revert_node.py, 5 new tests; 56 pass.

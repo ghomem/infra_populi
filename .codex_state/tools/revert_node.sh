@@ -61,6 +61,10 @@ readonly POLL_INTERVAL_SECONDS=2
 # HQ 2026-12-13 ruling 3: how long a restored node may take to finish booting once SSH answers
 readonly BOOT_TIMEOUT_SECONDS=300
 readonly APT_UPDATE_TIMEOUT_SECONDS=180
+# HQ 2026-12-24 (2) ruling 1: a Debian-family revert starts the lab's apt cache VM (nodes.yml services.apt_cache) when it
+# is off, and waits this long for apt-cacher-ng before apt runs; past it, apt goes direct as before (ruling 6). Found
+# 2026-12-24: the cache was off while runs reverted nodes, so every one fetched directly over a slow uplink.
+readonly CACHE_TIMEOUT_SECONDS="${P8_CACHE_TIMEOUT_SECONDS:-180}"
 readonly ROUTE_TIMEOUT_SECONDS="${ROUTE_TIMEOUT_SECONDS:-60}"
 readonly LAPTOP_HOSTONLY_IP="192.168.56.1"
 readonly MASTER_HOSTONLY_IP="192.168.56.10"
@@ -158,6 +162,41 @@ vm_state() {
 
   [[ -n "$state" ]] || return 1
   printf '%s\n' "$state"
+}
+
+cache_vm=""         # the apt cache's VM, when this revert found it off and started it
+cache_alias=""
+cache_started=0
+start_cache() {  # HQ 2026-12-24 (2) ruling 1: start the cache VM if it is off; never fails the revert
+  local line state out
+  [[ "$NODE_OS_FAMILY" != "RedHat" ]] || return 0
+  line="$(python3 "${TOOLS_DIR}/nodes.py" services 2>/dev/null | awk '$1 == "apt_cache"')" || line=""
+  [[ -n "$line" ]] || return 0
+  read -r _ cache_vm cache_alias _ _ <<<"$line"
+  if ! state="$(vm_state "$cache_vm")"; then
+    printf 'WARNING: the state of the apt cache VM %s is unreadable; apt decides by its own probe\n' "$cache_vm" >&2
+    return 0
+  fi
+  [[ "$state" != "running" ]] || return 0
+  printf 'Starting the lab apt cache VM %s (state: %s)...\n' "$cache_vm" "$state"
+  if out="$(P8_LAB_LOCKED=1 "${TOOLS_DIR}/lab_vm.sh" start "$cache_vm" 2>&1)"; then
+    cache_started=1
+  else
+    printf 'WARNING: the apt cache VM %s did not start (%s); apt goes direct\n' "$cache_vm" "${out##*$'\n'}" >&2
+  fi
+}
+wait_cache() {  # after start_cache started it: apt-cacher-ng active, or a warning (apt then goes direct)
+  local i out
+  ((cache_started)) || return 0
+  for ((i = 0; i * POLL_INTERVAL_SECONDS < CACHE_TIMEOUT_SECONDS; i++)); do
+    if out="$(ssh "${SSH_OPTIONS[@]}" "$cache_alias" 'systemctl is-active apt-cacher-ng' 2>/dev/null)" &&
+      [[ "${out//$'\r'/}" == "active" ]]; then
+      printf 'The lab apt cache %s answers (apt-cacher-ng active).\n' "$cache_alias"
+      return 0
+    fi
+    sleep "$POLL_INTERVAL_SECONDS"
+  done
+  printf 'WARNING: apt-cacher-ng on %s was not active within %ss; apt goes direct\n' "$cache_alias" "$CACHE_TIMEOUT_SECONDS" >&2
 }
 
 memory_ok() {  # HQ 2026-12-14 ruling 2: no VM start below the laptop's memory floor
@@ -278,6 +317,7 @@ if [[ $power_off_only -eq 1 ]]; then
   exit 0
 fi
 
+start_cache  # it boots while the node restores and boots
 printf 'Restoring node snapshot %q...\n' "$NODE_SNAPSHOT"
 VBoxManage snapshot "$NODE_VM" restore "$NODE_SNAPSHOT" ||
   fail "Could not restore snapshot '$NODE_SNAPSHOT' on node VM '$NODE_VM'."
@@ -477,6 +517,7 @@ else
   # HQ review of the behaviour suite (2026-11-27) ruling 6: apt goes through the lab's package cache (nodes.yml
   # services.apt_cache) when it answers within a second, directly otherwise (Proxy-Auto-Detect; http only: https
   # sources stay direct). Written after every restore until a baseline carries it (the same content each time).
+  wait_cache
   if cache="$(python3 "${TOOLS_DIR}/nodes.py" service apt_cache 2>/dev/null)" && [[ -n "$cache" ]]; then
     read -r cache_ip cache_port <<<"$cache"
     node_write 0755 /etc/apt/lab-cache-detect <<DETECT ||
@@ -547,11 +588,12 @@ node_state_token | python3 "${TOOLS_DIR}/records.py" revert-mark "$NODE_SNAPSHOT
 
 printf 'SUCCESS: node %q restored to %q; host-only path, SSH, hostname, and %s:%s connectivity verified.\n' \
   "$NODE_VM" "$NODE_SNAPSHOT" "$MASTER_SERVICE_HOST" "$MASTER_SERVICE_PORT"
-printf 'REVERT_METRICS {"node":"%s","snapshot":"%s","total_s":%s,"master_check_s":%s,"poweroff_s":%s,"restore_s":%s,"boot_to_ssh_s":%s,"apt_update_s":%s,"verify_s":%s,"nic1_rx_bytes":%s,"boot_wait_s":%s,"boot_state":"%s","apt_mirror":%s,"apt_proxy":%s}\n' \
+printf 'REVERT_METRICS {"node":"%s","snapshot":"%s","total_s":%s,"master_check_s":%s,"poweroff_s":%s,"restore_s":%s,"boot_to_ssh_s":%s,"apt_update_s":%s,"verify_s":%s,"nic1_rx_bytes":%s,"boot_wait_s":%s,"boot_state":"%s","apt_mirror":%s,"apt_proxy":%s,"cache_started":%s}\n' \
   "$NODE_KIND" "$NODE_SNAPSHOT" \
   "$(ms_to_s $((t_end - t_start)))" "$(ms_to_s $((t_master - t_start)))" "$(ms_to_s $((t_off - t_master)))" \
   "$(ms_to_s $((t_restore - t_off)))" "$(ms_to_s $((t_ssh - t_restore)))" \
   "$(ms_to_s $((t_apt - t_ssh)))" "$(ms_to_s $((t_end - t_apt)))" "$nic1_rx" \
   "$(ms_to_s $((t_boot - t_up)))" "$boot_state" \
   "$([[ -n "$apt_mirror" ]] && printf '"%s"' "$apt_mirror" || printf 'null')" \
-  "$([[ -n "$apt_proxy" ]] && printf '"%s"' "$apt_proxy" || printf 'null')"
+  "$([[ -n "$apt_proxy" ]] && printf '"%s"' "$apt_proxy" || printf 'null')" \
+  "$( ((cache_started)) && echo true || echo false)"

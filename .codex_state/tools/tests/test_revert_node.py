@@ -439,7 +439,7 @@ def test_a_debian_revert_points_apt_at_the_cache_before_the_refresh_and_records_
     ssh = [" ".join(c) for c in lab.calls("ssh")]
     assert next(i for i, c in enumerate(ssh) if "lab-cache-detect" in c) < \
         next(i for i, c in enumerate(ssh) if "apt-get -q update" in c)
-    assert '"apt_proxy":"http://192.168.56.27:3142"}' in proc.stdout.strip().splitlines()[-1]
+    assert '"apt_proxy":"http://192.168.56.27:3142",' in proc.stdout.strip().splitlines()[-1]
 
 
 def test_a_redhat_revert_leaves_its_package_manager_alone(lab, tmp_path):
@@ -447,7 +447,7 @@ def test_a_redhat_revert_leaves_its_package_manager_alone(lab, tmp_path):
     proc = lab.run([SCRIPT, "--node", "rhel9"], env={"P8_NODES": rhel_inventory(tmp_path)})
     assert proc.returncode == 0, proc.stderr
     assert not any("lab-cache" in " ".join(c) for c in lab.calls("ssh"))
-    assert '"apt_proxy":null}' in proc.stdout.strip().splitlines()[-1]
+    assert '"apt_proxy":null,' in proc.stdout.strip().splitlines()[-1]
 
 
 def test_a_cache_that_answers_but_cannot_fetch_is_bypassed_for_this_run(lab):
@@ -516,3 +516,75 @@ def test_a_cache_failure_leaves_its_cause_in_a_log(lab, tmp_path):
     assert "apt-cacher.err" in text and "network down" in text
     assert f"apt cache failure recorded in {log}" in proc.stdout
 
+
+
+# HQ 2026-12-24 (2) ruling 1: a Debian-family revert starts the lab's apt cache VM when it is off and waits for
+# apt-cacher-ng before apt runs; a cache that does not start or answer never fails the revert (apt goes direct).
+CACHE = "p8lab-cache2"
+CACHE_PROBE = r"p8lab-cache2 systemctl is-active apt-cacher-ng"
+
+
+def cache_vm(lab, tmp_path, state):
+    from test_lab_vm import vbox_file
+    lab.world["vms"][CACHE] = {"state": state, "memory": 1024, "config": {
+        "nic1": "nat", "nic2": "hostonly", "hostonlyadapter2": "vboxnet0", "CfgFile": str(vbox_file(tmp_path, CACHE))}}
+
+
+def metrics_of(proc):
+    return json.loads(proc.stdout.strip().splitlines()[-1].split(" ", 1)[1])
+
+
+def test_an_off_cache_is_started_before_the_restore_and_waited_for(lab, tmp_path):
+    cache_vm(lab, tmp_path, "poweroff")
+    lab.world["ssh"].insert(0, {"match": CACHE_PROBE, "outputs": [{"stdout": "activating\n", "rc": 3},
+                                                                  {"stdout": "active\n"}]})
+    proc = lab.run([SCRIPT])
+    assert proc.returncode == 0, proc.stderr
+    vbox = lab.calls("VBoxManage")
+    start = ["VBoxManage", "startvm", CACHE, "--type", "headless"]
+    assert start in vbox
+    assert vbox.index(start) < vbox.index(["VBoxManage", "snapshot", NODE, "restore", "P8NODE_BASELINE_GREEN_v7"])
+    ssh = [" ".join(c) for c in lab.calls("ssh")]
+    probes = [i for i, c in enumerate(ssh) if "apt-cacher-ng" in c]
+    assert len(probes) == 2
+    assert probes[-1] < next(i for i, c in enumerate(ssh) if "apt-get -q update" in c)
+    assert "The lab apt cache p8lab-cache2 answers" in proc.stdout
+    assert metrics_of(proc)["cache_started"] is True
+
+
+def test_a_running_cache_is_left_alone(lab, tmp_path):
+    cache_vm(lab, tmp_path, "running")
+    proc = lab.run([SCRIPT])
+    assert proc.returncode == 0, proc.stderr
+    assert not any(CACHE in c for c in lab.calls("VBoxManage") if c[1] != "showvminfo")
+    assert not any("apt-cacher-ng" in " ".join(c) for c in lab.calls("ssh"))
+    assert metrics_of(proc)["cache_started"] is False
+
+
+def test_a_cache_that_never_answers_warns_and_the_revert_goes_on(lab, tmp_path):
+    cache_vm(lab, tmp_path, "poweroff")
+    lab.world["ssh"].insert(0, {"match": CACHE_PROBE, "stdout": "inactive\n", "rc": 3})
+    proc = lab.run([SCRIPT], env={"P8_CACHE_TIMEOUT_SECONDS": "6"})
+    assert proc.returncode == 0, proc.stderr
+    assert len([c for c in lab.calls("ssh") if "apt-cacher-ng" in " ".join(c)]) == 3  # 6 s / the 2 s poll
+    assert "apt-cacher-ng on p8lab-cache2 was not active within 6s; apt goes direct" in proc.stderr
+
+
+def test_a_cache_start_refused_below_the_memory_floor_warns_and_the_revert_goes_on(lab, tmp_path):
+    cache_vm(lab, tmp_path, "poweroff")
+    lab.world["vms"][CACHE]["memory"] = 2 * 1024 * 1024 * 1024  # MB: more than the fake laptop's free memory
+    proc = lab.run([SCRIPT])
+    assert proc.returncode == 0, proc.stderr
+    assert ["VBoxManage", "startvm", CACHE, "--type", "headless"] not in lab.calls("VBoxManage")
+    assert "the apt cache VM p8lab-cache2 did not start" in proc.stderr
+    assert not any("apt-cacher-ng" in " ".join(c) for c in lab.calls("ssh"))
+    assert metrics_of(proc)["cache_started"] is False
+
+
+def test_a_rhel_revert_never_touches_the_apt_cache(lab, tmp_path):
+    cache_vm(lab, tmp_path, "poweroff")
+    rhel_lab(lab)
+    proc = lab.run([SCRIPT, "--node", "rhel9"], env={"P8_NODES": rhel_inventory(tmp_path)})
+    assert proc.returncode == 0, proc.stderr
+    assert ["VBoxManage", "startvm", CACHE, "--type", "headless"] not in lab.calls("VBoxManage")
+    assert metrics_of(proc)["cache_started"] is False
