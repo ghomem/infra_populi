@@ -1,0 +1,43 @@
+{
+ "class": "filesystem_yum",
+ "at": "20261225T050256Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-surface-script-reports-what-it-updated: baseline files/yum/yum-update-surface.sh:12-14 ('# with filtered output', yum update piped through grep Updating, grep /, tr -s, cut -f 2-4) declares a per-package filtered report; the probe downgrades ca-certificates, runs the installed script and counts '<Action> : ca-certificates-<ver>' lines, exactly what cut -f 2-4 of the transaction line yields (the dnf 'Upgrading' word comes from local change #27, which the installed file carries)",
+  "the-surface-script-brings-the-exposed-packages-up-to-date: the whole baseline surface script (SURFACE list openssh-server openssh nginx openssl ca-certificates httpd, yum update -y each, 'error updating package' on non-zero yum rc, exit 0) supports expecting a pending ca-certificates update before (rc=100), script rc 0, no error line for an installed package, and no pending update for the installed surface packages after (rc=0)",
+  "update-scripts-installed: baseline manifests/filesystem_yum.pp:18-24 declares yum-update-dist.sh under localdir/bin mode 0755 owner root from the module file; the probe stats owner/mode and compares the sha256 to the module's dist file (70fdcab7..., the baseline whole-file sha) and the surface file (d73e3621..., the repo's file with local change #27)",
+  "purpose covered: Purpose (yum update helper scripts, manifest header 'helper scripts for yum based system updates') is tested end to end on rhel9: both files installed root 0755 byte for byte; the surface script actually updates a downgraded ca-certificates and leaves no installed surface package pending, with errors only for uninstalled ones; its filtered report names the updated package; the dist script leaves dnf check-update clean. The class has no OS branches and no parameters set by any run (spot: none; coverage template empty), so nothing is left uncovered. My run 20261225T044956Z-reviewer: CLEAN all negatives failed, APPLIED ALL_PASS."
+ ],
+ "review_s": 780.6,
+ "check_file_sha256": "2e208977aed199a4fb08a10fb4df86ba5cd50651f239525588ae2a52198c5cb1",
+ "content_sha256": "2e208977aed199a4fb08a10fb4df86ba5cd50651f239525588ae2a52198c5cb1",
+ "reviewer_result": "20261225T044956Z-reviewer",
+ "author_result": "20261129T225329Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "rhel9",
+   "dest": "p8lab-rhel9",
+   "boot_id": "4ac1162c-b571-4d25-ac4b-4d0f905a1212",
+   "snapshot": "P8LAB_RHEL9_BASELINE_v6",
+   "apt_mirror": null,
+   "boot_id_at_end": "4ac1162c-b571-4d25-ac4b-4d0f905a1212",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

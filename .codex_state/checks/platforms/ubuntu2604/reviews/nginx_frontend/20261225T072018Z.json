@@ -1,0 +1,430 @@
+{
+ "class": "nginx_frontend",
+ "at": "20261225T072018Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "fail",
+  "coverage": "fail"
+ },
+ "evidence": [
+  "prod-the-other-location-adds-its-header: nginx_frontend_domain.pp:627 maps proxy_locations_others_config, concatenating the root location's raw_append before the entry's own and (Step 2, 638-643) merging the root's parameters (proxy with the pass suffix, proxy_set_header); with the prod fixture's /p8test-other/ entry the backend sees /p8test-suffixx with set=p8test and the response carries x-p8test-other: on, as expected",
+  "a-backend-answers: nginx_frontend_domain.pp:409-412 declares the upstream for the fixture's backend 127.0.0.1:8080; the check is the setup that starts that backend, its effect (curl 127.0.0.1:8080) fails on the clean node and passes once started, and the later proxy checks rely on it",
+  "prod-server-cipher-order-and-dh-group: nginx_base.pp:36 sets dh_params_bits 2048 for /etc/nginx/dhparams.pem, which nginx_frontend.pp:106/199-201 and nginx_frontend_domain.pp:697-698 pass as ssl_dhparam; a DHE-only TLS 1.2 handshake on www and on the default server shows 'Server Temp Key: DH, 2048 bits', and the ECDHE-only mismatch shows no DH key",
+  "purpose gap: Reviewer run 20261225T070946Z on ubuntu2604: base, prod and dyn all pass in both phases, every mismatch failed as required; the rhel variant is not run on this platform and is not counted. The checks test the class doing its job: HTTP->HTTPS 301s, HTTPS proxying with a certificate that verifies (and fails under another name), TLS 1.3 only by default, the default server's 404, the monitoring server via /etc/hosts with nginx_status refused off loopback, the Nagios check's 0/1/2 exits, and in prod every production parameter in effect (timeouts measured, suffix, headers, other location, www redirect fix, redirect_default/decorate_naked 301s, TLS 1.2 ciphers, server order and 2048-bit DH). The default OS arm is exercised (https-is-served-with-the-key-from-etc-ssl-private); the RedHat arm is not on this platform. GAP: dynamic_dns_resolution (production 1). Its purpose (nginx_frontend_domain.pp:216: name to address resolution for upstream servers done periodically; 390-397/560-561: no upstream block, proxy_pass $proxy_backend through the resolver) is resolution of the backend name at request time, but the dyn fixture's backend is the IP literal 127.0.0.1:8080, so nothing is resolved: dynamic-dns-proxies-through-the-variable greps set/proxy_pass/resolver (rendering) plus nginx -t and one request a static upstream would serve alike. The lab can show it: a backend given by name (localhost or an /etc/hosts name answered by systemd-resolved at 127.0.0.53) needs the resolver for every request (502 with none) and follows a changed address after valid=10s; no uncovered row states it."
+ ],
+ "review_s": 632.4,
+ "check_file_sha256": "7943cbbb3a8a126f1dc909b15066a28bb4ea3bc0b16a8c30e83062a010c3199c",
+ "content_sha256": "7943cbbb3a8a126f1dc909b15066a28bb4ea3bc0b16a8c30e83062a010c3199c",
+ "reviewer_result": "20261225T070946Z-reviewer",
+ "author_result": "20261225T064537Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "faf07b2a-2406-4a4f-b84e-db31309cc04a",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "faf07b2a-2406-4a4f-b84e-db31309cc04a",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/nginx_frontend.pp",
+   "lines": "87-93",
+   "arm": "case $::facts['os']['family']: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/nginx_frontend.pp",
+   "lines": "93-98",
+   "arm": "case $::facts['os']['family']: default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check https-is-served-with-the-key-from-etc-ssl-private (base run on ubuntu2604)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "domain",
+   "run": "base",
+   "production": "14",
+   "status": "effect shown",
+   "by": [
+    "effect: a-backend-answers",
+    "effect: http-redirects-to-https",
+    "effect: https-proxies-to-the-backend",
+    "effect: the-default-server-answers-404",
+    "effect: the-monitoring-server-answers"
+   ]
+  },
+  {
+   "param": "frontend_sslprefix",
+   "run": "base",
+   "production": "14",
+   "status": "effect shown",
+   "by": [
+    "effect: a-backend-answers",
+    "effect: http-redirects-to-https",
+    "effect: https-proxies-to-the-backend"
+   ]
+  },
+  {
+   "param": "backend_hosts_and_ports",
+   "run": "base",
+   "production": "14",
+   "status": "effect shown",
+   "by": [
+    "effect: a-backend-answers",
+    "effect: http-redirects-to-https",
+    "effect: https-proxies-to-the-backend"
+   ]
+  },
+  {
+   "param": "backend_protocol",
+   "run": "base",
+   "production": "14",
+   "status": "effect shown",
+   "by": [
+    "effect: a-backend-answers",
+    "effect: http-redirects-to-https",
+    "effect: https-proxies-to-the-backend"
+   ]
+  },
+  {
+   "param": "server_monitoring_create",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-monitoring-server-answers"
+   ]
+  },
+  {
+   "param": "letsencrypt_certificate",
+   "run": "prod",
+   "production": "15",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: unknown-names-and-the-naked-domain-redirect-to-www"
+   ]
+  },
+  {
+   "param": "proxy_read_timeout",
+   "run": "prod",
+   "production": "4",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: unknown-names-and-the-naked-domain-redirect-to-www"
+   ]
+  },
+  {
+   "param": "proxy_connect_timeout",
+   "run": "prod",
+   "production": "4",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: unknown-names-and-the-naked-domain-redirect-to-www"
+   ]
+  },
+  {
+   "param": "proxy_send_timeout",
+   "run": "prod",
+   "production": "4",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: unknown-names-and-the-naked-domain-redirect-to-www"
+   ]
+  },
+  {
+   "param": "proxy_locations_adhoc_config",
+   "run": "prod",
+   "production": "4",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: unknown-names-and-the-naked-domain-redirect-to-www"
+   ]
+  },
+  {
+   "param": "domain_backend_set_headers",
+   "run": "prod",
+   "production": "12",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: unknown-names-and-the-naked-domain-redirect-to-www"
+   ]
+  },
+  {
+   "param": "base_ssl_protocols_prefix",
+   "run": "prod",
+   "production": "3",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: unknown-names-and-the-naked-domain-redirect-to-www",
+    "effect: prod-tls-1-2-is-accepted-too"
+   ]
+  },
+  {
+   "param": "decorate_naked",
+   "run": "prod",
+   "production": "2",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: unknown-names-and-the-naked-domain-redirect-to-www"
+   ]
+  },
+  {
+   "param": "www_fix_redirect",
+   "run": "prod",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: unknown-names-and-the-naked-domain-redirect-to-www"
+   ]
+  },
+  {
+   "param": "domain_backend_pass_suffix",
+   "run": "prod",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: unknown-names-and-the-naked-domain-redirect-to-www"
+   ]
+  },
+  {
+   "param": "redirect_default",
+   "run": "prod",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: unknown-names-and-the-naked-domain-redirect-to-www"
+   ]
+  },
+  {
+   "param": "proxy_locations_others_config",
+   "run": "prod",
+   "production": "4",
+   "status": "effect shown",
+   "by": [
+    "rendering: production-parameters-render",
+    "effect: unknown-names-and-the-naked-domain-redirect-to-www"
+   ]
+  },
+  {
+   "param": "dynamic_dns_resolution",
+   "run": "dyn",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: dynamic-dns-proxies-through-the-variable"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/nginx_frontend.pp:87-93",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/nginx_frontend.pp:93-98",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "https-is-served-with-the-key-from-etc-ssl-private",
+    "observes": "on the ubuntu2604 base run nginx completes a TLS handshake on www with the deployed p8test certificate (fingerprint equal) and its ssl_certificate_key is under /etc/ssl/private/p8test: the default arm's key path in use"
+   }
+  },
+  {
+   "item": "param base domain",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "http-redirects-to-https",
+    "observes": "HTTP to p8test.example.com and www.p8test.example.com answers 301 to https on the same name with path and query kept: the servers exist for the fixture's domain"
+   }
+  },
+  {
+   "item": "param base frontend_sslprefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "https-proxies-to-the-backend",
+    "observes": "HTTPS on www and the domain verifies against the issuer taken from /etc/ssl/certs/p8test.nginx.bundle.crt (the sslprefix bundle) and fails under another name"
+   }
+  },
+  {
+   "item": "param base backend_hosts_and_ports",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "https-proxies-to-the-backend",
+    "observes": "HTTPS on www and the domain returns p8test-backend, the page of the backend listening on 127.0.0.1:8080, the fixture's backend"
+   }
+  },
+  {
+   "item": "param base backend_protocol",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "https-proxies-to-the-backend",
+    "observes": "the frontend reaches the plain-http backend (http protocol) and returns its page over HTTPS"
+   }
+  },
+  {
+   "item": "param base server_monitoring_create",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-monitoring-server-answers",
+    "observes": "the monitoring name resolves to 127.0.0.1 via /etc/hosts, answers 200 Hello World text/plain and serves /nginx_status to loopback"
+   }
+  },
+  {
+   "item": "param prod letsencrypt_certificate",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-www-proxies-with-the-suffix-and-the-headers",
+    "observes": "in the prod run (whose only certificate files are the Let's Encrypt names p8test.nginx.bundle.pem / p8test-key.pem, as ssl_base and production-parameters-render show) nginx completes HTTPS on www and proxies: the LE bundle and key are loaded and served"
+   }
+  },
+  {
+   "item": "param prod proxy_read_timeout",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-a-slow-backend-is-waited-for-past-the-default",
+    "observes": "a backend answering after 100 s is waited for (page returned), past the 90s default, under 121s"
+   }
+  },
+  {
+   "item": "param prod proxy_connect_timeout",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-an-unreachable-backend-ends-at-the-connect-timeout",
+    "observes": "with SYNs to the backend dropped, the request ends 504 after 30-34 s (31s), not 90 s"
+   }
+  },
+  {
+   "item": "param prod proxy_send_timeout",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-a-backend-that-stops-reading-ends-at-the-send-timeout",
+    "observes": "a 48 MB POST to a backend that never reads ends 504 after 122-129 s (122s), not 90 s"
+   }
+  },
+  {
+   "item": "param prod proxy_locations_adhoc_config",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-www-proxies-with-the-suffix-and-the-headers",
+    "observes": "the www response carries x-p8test-adhoc: on, the ad-hoc raw line in the root location"
+   }
+  },
+  {
+   "item": "param prod domain_backend_set_headers",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-www-proxies-with-the-suffix-and-the-headers",
+    "observes": "the echoing backend receives X-P8test-Set: p8test (set=p8test)"
+   }
+  },
+  {
+   "item": "param prod base_ssl_protocols_prefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-tls-1-2-is-accepted-too",
+    "observes": "a TLS 1.2 handshake on www succeeds (base run refuses it), TLS 1.1 refused in the mismatch"
+   }
+  },
+  {
+   "item": "param prod decorate_naked",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "unknown-names-and-the-naked-domain-redirect-to-www",
+    "observes": "the naked domain over HTTP and HTTPS answers 301 to https://www.p8test.example.com with the path"
+   }
+  },
+  {
+   "item": "param prod www_fix_redirect",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-a-backend-http-redirect-comes-back-as-https",
+    "observes": "a backend 302 to http://www.p8test.example.com/p8test-landing reaches the client as https://www.p8test.example.com/p8test-landing"
+   }
+  },
+  {
+   "item": "param prod domain_backend_pass_suffix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-www-proxies-with-the-suffix-and-the-headers",
+    "observes": "/abc on www arrives at the backend as /p8test-suffixabc"
+   }
+  },
+  {
+   "item": "param prod redirect_default",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "unknown-names-and-the-naked-domain-redirect-to-www",
+    "observes": "a request for unknown.invalid over HTTP and HTTPS gets 301 to https://www.p8test.example.com with its path instead of 404"
+   }
+  },
+  {
+   "item": "param prod proxy_locations_others_config",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "prod-the-other-location-adds-its-header",
+    "observes": "/p8test-other/x is proxied as /p8test-suffixx with the set header, and the response carries x-p8test-other: on"
+   }
+  },
+  {
+   "item": "param dyn dynamic_dns_resolution",
+   "tool_status": "effect shown",
+   "entry": {
+    "gap": "the parameter's documented purpose (nginx_frontend_domain.pp:216 'name to address resolution for upstream servers is done periodically'; with it no upstream block is declared and proxy_pass takes $proxy_backend through the resolver) is name resolution at request time, but the dyn fixture's backend is the IP literal 127.0.0.1:8080, so nothing is ever resolved: dynamic-dns-proxies-through-the-variable shows the rendering (set/proxy_pass/resolver grepped, nginx -t) and a request that a static upstream would serve alike. The lab can show it: a backend given by name (e.g. localhost:8080 or an /etc/hosts name answered by systemd-resolved at 127.0.0.53) needs the resolver for every request (502 without it) and follows a changed address after valid=10s"
+   }
+  }
+ ],
+ "coverage_gaps": [
+  "param dyn dynamic_dns_resolution"
+ ]
+}

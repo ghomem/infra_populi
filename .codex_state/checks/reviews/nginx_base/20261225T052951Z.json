@@ -1,0 +1,163 @@
+{
+ "class": "nginx_base",
+ "at": "20261225T052951Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "with-stream-enabled-the-stream-block-logs-nothing @ manifests/nginx_base.pp:101-105: the Ubuntu arm splats $configs into class nginx, so the stream fixture's my_configs {stream: true, package_name: nginx-core} reaches the module; the probe reads the stream block's access_log (off, the current manifest's stream_access_log default per HQ ruling A1, kept by the merge since the fixture does not override it), plus nginx -t and the service active: what these lines produce on the ubuntu node",
+  "with-stream-enabled-the-stream-block-logs-nothing @ manifests/nginx_base.pp:91-94: merge($default_configs, $my_configs) puts the fixture's stream true over the defaults; a stream block exists only then, and the probe's awk reads that block's access_log line; the expectation matches the merged config",
+  "my-configs-and-ad-hoc-lines-reach-nginx @ manifests/nginx_base.pp:112-127: non-empty ad_hoc_configs gives ensure present and content join(...)+newline in conf.d/infra_populi.conf (the module-renamed path), so cat prints 'client_max_body_size 21m;'; nginx -T then holds it and the my_configs worker_connections 2048 (sort -u): matches the custom fixture exactly",
+  "purpose covered: Purpose (header: install nginx and the configuration common to all vhosts) matches the baseline manifest. The checks test it working: base run on ubuntu shows nginx from the Ubuntu archive with no nginx.org source, nginx -t valid, running with a dynamic module loaded once, auto workers and server_tokens off with a real request's Server header carrying no version (mismatch appends nginx -v's version and fails as required), main/compact log formats in nginx.conf (accepted by nginx -t), a 2048-bit 0640 DH group, no ad-hoc file by default. Stream variant: stream block with access_log off and a stream server actually proxying TCP. Custom variant: worker_connections 2048 and client_max_body_size 21m shown in effect (connections held beyond nginx's compiled 512/worker default since the module renders no worker_connections otherwise; 22 MB refused 413, 20 MB accepted). RHEL variant on rhel9 covers the else arm (vendor Red Hat, valid and running, modules-enabled once, tokens/workers/formats, DH group, Server header). Both OS arms exercised; the three parameters the runs set are shown in effect. Left out honestly: log_formats_additional and dh_params_bits variants (accepted_gap, no production node sets them, the rows name exactly those parameters); the Exec[apt_update] ordering is not observable. My reviewer run: all four runs valid on the clean node and ALL_PASS after apply, no findings."
+ ],
+ "review_s": 630.5,
+ "check_file_sha256": "2b1d66488f35cbfbe4b6f3fb124e517de070898a7af2c802c2249b3a78fde6ff",
+ "content_sha256": "2b1d66488f35cbfbe4b6f3fb124e517de070898a7af2c802c2249b3a78fde6ff",
+ "reviewer_result": "20261225T051921Z-reviewer",
+ "author_result": "20261204T121040Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "6fde35d5-1b09-4653-8988-017654d8c056",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "6fde35d5-1b09-4653-8988-017654d8c056",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/nginx_base.pp",
+   "lines": "101-106",
+   "arm": "if ( $facts['os']['name'] == 'Ubuntu' )",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check nginx-config-valid (base run on ubuntu)",
+    "exercised: check a-dynamic-module-is-loaded-once-and-nginx-runs (base run on ubuntu)",
+    "exercised: check with-stream-enabled-the-stream-block-logs-nothing (stream run on ubuntu)",
+    "exercised: check stream-a-stream-server-in-the-block-proxies-tcp (stream run on ubuntu)"
+   ]
+  },
+  {
+   "path": "manifests/nginx_base.pp",
+   "lines": "106-110",
+   "arm": "else",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-nginx-comes-from-the-distribution (rhel run on rhel9)",
+    "exercised: check on-redhat-nginx-runs-valid-with-modules-enabled-once (rhel run on rhel9)",
+    "exercised: check on-redhat-workers-tokens-and-log-formats (rhel run on rhel9)",
+    "exercised: check on-redhat-dh-group-2048-bits-not-world-readable (rhel run on rhel9)",
+    "exercised: check on-redhat-the-server-header-names-no-version (rhel run on rhel9)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "my_configs",
+   "run": "stream",
+   "production": "9",
+   "status": "effect shown",
+   "by": [
+    "state: with-stream-enabled-the-stream-block-logs-nothing",
+    "effect: stream-a-stream-server-in-the-block-proxies-tcp"
+   ]
+  },
+  {
+   "param": "my_configs",
+   "run": "custom",
+   "production": "9",
+   "status": "effect shown",
+   "by": [
+    "rendering: my-configs-and-ad-hoc-lines-reach-nginx",
+    "effect: custom-a-body-over-the-ad-hoc-limit-is-refused",
+    "effect: custom-more-connections-than-the-default-allows-are-held"
+   ]
+  },
+  {
+   "param": "ad_hoc_configs",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: my-configs-and-ad-hoc-lines-reach-nginx",
+    "effect: custom-a-body-over-the-ad-hoc-limit-is-refused",
+    "effect: custom-more-connections-than-the-default-allows-are-held"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/nginx_base.pp:101-106",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "a-dynamic-module-is-loaded-once-and-nginx-runs",
+    "observes": "on the ubuntu node (Ubuntu arm: class nginx with *=>$configs after Exec[apt_update]) nginx installed by the arm runs, nginx -t passes and modules-enabled is included once with a dynamic module enabled"
+   }
+  },
+  {
+   "item": "branch manifests/nginx_base.pp:106-110",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-nginx-runs-valid-with-modules-enabled-once",
+    "observes": "on rhel9 (else arm: class nginx with *=>$configs, no apt_update) nginx is active, nginx -t passes, modules-enabled included exactly once"
+   }
+  },
+  {
+   "item": "param stream my_configs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "stream-a-stream-server-in-the-block-proxies-tcp",
+    "observes": "my_configs stream true gives a working stream block: a server dropped into conf.stream.d proxies a TCP line to a local echo service after a reload"
+   }
+  },
+  {
+   "item": "param custom my_configs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-more-connections-than-the-default-allows-are-held",
+    "observes": "worker_connections 2048 in force: workers x 768 + 64 connections held with no 'worker_connections are not enough' log and nginx still serving (without my_configs the module renders no worker_connections, so nginx's compiled 512 per worker would not hold them)"
+   }
+  },
+  {
+   "item": "param custom ad_hoc_configs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-a-body-over-the-ad-hoc-limit-is-refused",
+    "observes": "client_max_body_size 21m from the ad-hoc file is in force: a 22 MB body gets 413, a 20 MB body does not (nginx's 1m default would refuse both)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

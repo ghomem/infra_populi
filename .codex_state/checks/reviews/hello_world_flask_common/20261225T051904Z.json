@@ -1,0 +1,43 @@
+{
+ "class": "hello_world_flask_common",
+ "at": "20261225T051904Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "gunicorn-serves-a-flask-app @ templates/hello_world_flask/hello-world-flask.service.erb:10: the Debian arm's ExecStart runs 'python3 -m gunicorn --bind <ip>:<port> wsgi:app'; the action starts exactly that command form (python3 -m gunicorn --bind 127.0.0.1:18080 app:app) on a one-route Flask app, and the read-only effect (out.txt) holds the HTTP code and body, expected 200 + 'p8test hello' - the result of serving, not the action's own output; mutates declares the /run/p8test-flask files and the transient unit, all it changes",
+  "on-redhat-flask-and-gunicorn-installed-and-the-directory @ manifests/hello_world_flask_common.pp:12: file { \"${localdir}/hello_world_flask\": ensure directory, owner/group root, mode 0644 - Puppet adds search bits on a directory, so 755 root:root is the value the code produces; with line 8 the probe also checks the two packages by rpm -q and their imports on the rhel9 variant (extra_packages_el supplies EPEL as the plan's RedHat base)",
+  "gunicorn-serves-a-flask-app @ manifests/hello_world_flask_common.pp:7-8: the comment 'Packages needed for the applications to run' and package {['python3-gunicorn','python3-flask']} are what the serving probe exercises: gunicorn from python3-gunicorn serving a Flask app from python3-flask, answering 200 with its text; negative on the clean node (failed), passed after apply",
+  "purpose covered: Read the whole baseline manifest (12 lines of resources: the two packages, the directory; $os_family assigned but unused; no templates or files of its own). Purpose (packages so an app can be served + the apps' directory) matches the header comments and code. Tested: the directory's type/owner/mode (the-applications-directory), both packages installed and importable (flask-and-gunicorn-installed), and the effect - gunicorn actually serving a Flask app with 200 + body (gunicorn-serves-a-flask-app) on ubuntu; on rhel9 the packages, imports and directory (on-redhat-... variant). The rhel row does not serve an app; the class has no OS arm (spot: OS BRANCHES none), and the RedHat 'gunicorn' ExecStart arm belongs to hello_world_flask's template, i.e. that class's purpose, so nothing of this class's own purpose is left untested. No run sets a parameter (class has none; spot: PARAMETERS none). No uncovered rows. My reviewer run: ALL_PASS in both phases, base and rhel variant, every negative failed clean."
+ ],
+ "review_s": 425.9,
+ "check_file_sha256": "22745a7e41d189a82f8042d5fd20ea77ab467c798e3ade7e71e171f09245e0a6",
+ "content_sha256": "22745a7e41d189a82f8042d5fd20ea77ab467c798e3ade7e71e171f09245e0a6",
+ "reviewer_result": "20261225T051159Z-reviewer",
+ "author_result": "20261130T132815Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "95fb5a4a-6fd4-4350-ac87-1c31e37fca51",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "95fb5a4a-6fd4-4350-ac87-1c31e37fca51",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}
