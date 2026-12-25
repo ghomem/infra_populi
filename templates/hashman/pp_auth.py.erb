@@ -160,12 +160,20 @@ def main():
 
             # lock access - program will exit if we fail to get the lock
             lockdb(LOCKTIMEOUT)
-            password     = getpass.getpass('Current password:')
-            newpassword  = getpass.getpass('New password:')
-            newpassword2 = getpass.getpass('Confirm new password:')
+            # local change #52: the lock is released on every exit path (the end of input here, the mismatch below;
+            # a closed terminal through the SIGHUP handler of signals_handle)
+            try:
+                password     = getpass.getpass('Current password:')
+                newpassword  = getpass.getpass('New password:')
+                newpassword2 = getpass.getpass('Confirm new password:')
+            except EOFError:
+                print('')
+                unlockdb()
+                exit(E_ERR)
 
             if ( newpassword != newpassword2 ):
                 print('Passwords do not match')
+                unlockdb()
                 exit(E_ERR)
 
             syslogger.info( OURPROCTITLE + logprefix + ': user ' + username + ' wants to interactively setpw')
