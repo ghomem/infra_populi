@@ -125,15 +125,22 @@ checks:
   - path: templates/bind/named.conf.options.erb
     lines: 3-7
     text: forwarders {
-  mutates: flushes named's cache (rndc flush) and asks each name once; the statuses go to /run/p8test-bind/cold.txt
+  mutates: flushes named's cache (rndc flush) and asks each name once; the statuses go to /run/p8test-bind/cold.txt, the
+    flush's time to /run/p8test-bind/flushed_at
   probe: |
     install -d -m 0700 /run/p8test-bind
+    date +%s > /run/p8test-bind/flushed_at
     rndc flush
     for n in www.debian.org www.kernel.org; do
       echo "$n $(dig +time=5 +tries=2 @127.0.0.1 $n A +noall +comments | grep -o 'status: [A-Z]*' | cut -d' ' -f2)"
     done > /run/p8test-bind/cold.txt
   effect: |
-    cat /run/p8test-bind/cold.txt
+    cat /run/p8test-bind/cold.txt; rc=$?
+    # diagnostic only (HQ 2026-12-24 E, escalations/caching_nameserver.behaviour.md option b): named's journal since the
+    # flush goes to stderr, which the result keeps; the expectation reads stdout and rc only
+    [ -s /run/p8test-bind/flushed_at ] &&
+      journalctl -u named --since "@$(cat /run/p8test-bind/flushed_at)" --no-pager -o short-iso >&2
+    exit $rc
   expect:
     rc: 0
     stdout: \Awww\.debian\.org NOERROR\nwww\.kernel\.org NOERROR\n\Z
@@ -335,9 +342,10 @@ checks:
     lines: 3-7
     text: forwarders {
   mutates: flushes named's cache (rndc flush) and asks each name once (up to two 5 s attempts, as the ubuntu check's dig);
-    the results go to /run/p8test-bind/
+    the results go to /run/p8test-bind/, the flush's time to /run/p8test-bind/flushed_at
   probe: |
     install -d -m 0700 /run/p8test-bind
+    date +%s > /run/p8test-bind/flushed_at
     rndc flush && echo flushed > /run/p8test-bind/flush.txt
     python3 -c 'import socket, struct
     codes = {0: "NOERROR", 2: "SERVFAIL", 3: "NXDOMAIN", 5: "REFUSED"}
@@ -357,7 +365,11 @@ checks:
                 pass
         print(n, out)' > /run/p8test-bind/cold.txt
   effect: |
-    cat /run/p8test-bind/flush.txt /run/p8test-bind/cold.txt
+    cat /run/p8test-bind/flush.txt /run/p8test-bind/cold.txt; rc=$?
+    # diagnostic only (HQ 2026-12-24 E): named's journal since the flush, to stderr; the expectation reads stdout and rc
+    [ -s /run/p8test-bind/flushed_at ] &&
+      journalctl -u named --since "@$(cat /run/p8test-bind/flushed_at)" --no-pager -o short-iso >&2
+    exit $rc
   expect:
     rc: 0
     stdout: \Aflushed\nwww\.debian\.org NOERROR answers [1-9][0-9]*\nwww\.kernel\.org NOERROR answers [1-9][0-9]*\n\Z

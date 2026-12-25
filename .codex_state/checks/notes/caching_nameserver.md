@@ -30,3 +30,6 @@
 # rendering. Two rhel checks now show its effect on rhel9: the running named's command line carries -4 (as the ubuntu
 # check reads /proc/<MainPID>/cmdline), and after `rndc flush` the two long-delegation names get answers at the first
 # attempt. Check-only; the class is unchanged.
+# 2026-12-25, HQ 2026-12-24 E (the open finding, escalations/caching_nameserver.behaviour.md, option b): both cold checks
+# (ubuntu and rhel) record the flush's time, and their effects write named's journal since then to stderr, which the
+# result keeps. A diagnostic only: stdout, rc and the expectations are unchanged, and so is what the checks ask.
