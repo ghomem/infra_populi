@@ -61,3 +61,9 @@
 # - prod-under-tls-1-2-only-the-class-ciphers-are-accepted: AES128-SHA is refused with the client at SECLEVEL 0;
 # - prod-server-cipher-order-and-dh-group: the server's order wins and DHE gets a 2048-bit group, on www and on the
 #   default server.
+# 2026-12-25, correction round 3 (the last under the cap) of the E review (26.04 review 20261225T072018Z: coverage and
+# purpose FAIL on dynamic_dns_resolution). The dyn fixture's backend was the IP literal 127.0.0.1:8080, so nothing was
+# resolved; the check showed the rendering and a request any static upstream would serve alike. The dyn fixture now names
+# p8test-dynbackend.example.com:8080, and the check adds the name to /etc/hosts (answered by the resolver 127.0.0.53).
+# It serves a page from a backend on 127.0.0.1, moves the name to 127.0.0.2 (a second backend), waits past valid=10s,
+# and expects the second backend's page: resolution at request time.
