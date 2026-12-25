@@ -1,0 +1,122 @@
+{
+ "class": "sysmon_base",
+ "at": "20261225T120449Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-checks-are-installed / files/sysmon/elastic_query_check.py (whole file, sha256 901a03a3b60e): the probe sha256s the deployed {{LOCALDIR}}/bin/elastic_query_check.py and expects 901a03a3...a168, exactly the baseline file the manifest's source => puppet:///.../sysmon/elastic_query_check.py (lines 130-136) installs, under the defaults fixture",
+  "the-package-count-check-warns-at-its-threshold / files/sysmon/check_package_count.sh (whole file): on Ubuntu (apt present) the script reads /var/lib/apt-check-updates/list after check_file_age -w/-c 93600 passes for the just-written file, counts its words (3) and sets WARNING when RESULT -ge WARN_COUNT; so threshold 10 gives 'OK - 3 ...' rc 0 and threshold 2 gives 'WARNING - 3 ...' rc 1, which the effect cuts to fields 1-3 and expects",
+  "the-checks-are-installed / files/sysmon/check_dd_latency.sh (whole file, sha256 d2a32fb78805): the probe hashes the deployed {{LOCALDIR}}/bin/check_dd_latency.sh and expects d2a32fb7...0b84, the baseline file the manifest (lines 85-92) installs root:root 0755, which the stat line also checks",
+  "purpose covered: Purpose read against the baseline manifest (14 file resources, two plugins in /usr/lib64/nagios/plugins incl. check_cpu.py from its template under bindir/mypython) and every script it installs; the header's 'zimbra' is not installed by the manifest (check_zimbra.pl, check-apc.sh, check_puppet_cert_health.py are unused files), so the purpose rightly omits it. The checks run each installed plugin and observe its Nagios verdict and exit code in effect: puppet check OK, UNKNOWN under a real run lock, CRITICAL for a disabled agent (exit 1) and for a failed resource (exit 4/6); reboot OK and WARNING with /var/run/reboot-required; file handles vs /proc/sys/fs/file-nr; netstat counts real listen/established sockets and port-22 IPs (local change #3, net-tools); package count OK/WARNING at threshold and FILE_AGE CRITICAL when stale, and on rhel9 dnf updateinfo Important count equal to dnf's own list; bandwidth OK/WARNING and CRITICAL under the peer's pings; dd latency OK and CRITICAL; CPU OK and CRITICAL under load, memory OK and CRITICAL; OS version from lsb_release on Ubuntu and os-release on RHEL; TLS cert OK/WARNING in short words against a local 10-day cert; Elasticsearch Unknown/OK/Critical and the request it sends, against a stand-in. Uncovered by design only intermediate arms (e.g. latency WARNING), which share the tested comparison code. OS branches: Debian arm (sets unused ) exercised by the-checks-are-installed on ubuntu; RedHat arm by on-redhat-the-checks-are-installed on rhel9; default arm recorded unreachable (rules/unreachable_arms.yml, backlog row 18; no lab kind takes it). No run sets parameters (defaults fixture). Mutating checks each declare their change; the peer check only pings the node. My reviewer run 20261225T115235Z: all 22 base checks and 3 rhel checks failed clean and passed applied, no findings."
+ ],
+ "review_s": 734.8,
+ "check_file_sha256": "834c5afa030b783b063c720f35faf9fa547fce9dfdb04b7b43dd52382dabb9a6",
+ "content_sha256": "834c5afa030b783b063c720f35faf9fa547fce9dfdb04b7b43dd52382dabb9a6",
+ "reviewer_result": "20261225T115235Z-reviewer",
+ "author_result": "20261218T012941Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "a4eb2de7-c901-42dd-92a0-4ef095ea997a",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "a4eb2de7-c901-42dd-92a0-4ef095ea997a",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "01a204e3-a1d0-48c2-96f0-7981112d6645",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "01a204e3-a1d0-48c2-96f0-7981112d6645",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/sysmon_base.pp",
+   "lines": "7-10",
+   "arm": "case $os_family: 'Debian'",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "NOT COVERED",
+   "by": []
+  },
+  {
+   "path": "manifests/sysmon_base.pp",
+   "lines": "10-13",
+   "arm": "case $os_family: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-the-checks-are-installed (rhel run on rhel9)",
+    "exercised: check on-redhat-the-os-version-check-reads-os-release (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/sysmon_base.pp",
+   "lines": "13-15",
+   "arm": "case $os_family: default",
+   "taken_on": [],
+   "status": "recorded unreachable (HQ 2026-12-09 (2) ruling 2; Phase 5 backlog row 18; rules/unreachable_arms.yml)",
+   "by": []
+  }
+ ],
+ "variant_params": [],
+ "coverage": [
+  {
+   "item": "branch manifests/sysmon_base.pp:7-10",
+   "tool_status": "NOT COVERED",
+   "entry": {
+    "check": "the-checks-are-installed",
+    "observes": "the arm only sets $packagename (monitoring-plugins-standard), which no resource reads; on the base run's ubuntu (Debian) node the class compiled through this arm and installed every check root:root 0755 with the baseline's content, the same resources the RedHat arm leads to"
+   }
+  },
+  {
+   "item": "branch manifests/sysmon_base.pp:10-13",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-checks-are-installed",
+    "observes": "the arm only sets $packagename (nagios-plugins-disk), read by no resource; on the rhel run's rhel9 node the class compiled through this arm and installed the same checks root:root 0755 byte for byte, check_cpu.py under mypython"
+   }
+  },
+  {
+   "item": "branch manifests/sysmon_base.pp:13-15",
+   "tool_status": "recorded unreachable (HQ 2026-12-09 (2) ruling 2; Phase 5 backlog row 18; rules/unreachable_arms.yml)",
+   "entry": {
+    "unreachable": true
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

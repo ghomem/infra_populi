@@ -1,0 +1,111 @@
+{
+ "class": "postfix_smtp_node",
+ "at": "20261225T110603Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "sasl-plain-module-installed: manifests/postfix_smtp_node.pp:29-40 sets $cyrus_sasl_package = 'libsasl2-modules' on the default osfamily arm and declares package { 'cyrus_sasl_package': ensure => installed }; dpkg-query status 'install ok installed' tests exactly that; invariant is plausible (it passed on the clean 26.04 node in my run)",
+  "sasl-map-compiled-for-the-relayhost: manifests/postfix_smtp_node.pp:51-66 declares /etc/postfix/sasl_passwd 0640 root:root rendered from the template '<relayhost> <relayuser>:<relaypass>' and notifies the postmap exec; stat '640 root root' plus postmap -q of the Hiera relayhost returning the relay user p8test-relay shows the file and the compiled hash map; the mismatch varies only the looked-up key (relay.p8test.invalid), which the map does not hold, so it must and did fail",
+  "a-message-over-the-size-limit-is-refused: templates/postfix_smtp_node/main.cf:37 renders message_size_limit from the lookup default 10240000 (manifest 12-13); the action submits ~10.5 MB with postfix's sendmail and the effect reads its non-zero exit and postfix's 'too big' diagnostic: the refused message never enters the queue, so postfix's refusal is the observable result, the text comes from postfix not the probe; it failed on the clean node and passed after apply",
+  "purpose covered: Purpose (send mail through the relayhost on the relay port, authenticated over opportunistic TLS, size limit, no open relay) matches the baseline manifest's header line 2 and main.cf:31-54. On ubuntu2604 my run (20261225T110240Z) passed every base check: the effective postconf values from Hiera and lookup defaults (myhostname, myorigin, mydestination default hostname, relayhost:587, mynetworks, size limit, SASL map, CAfile, ipv4), postfix check, service active+enabled, the compiled SASL map, the root alias line ('root: ' from the default '') with aliases.db; in effect, a message sent on the node leaves the queue status=sent to mailserver.mycompany.com:587 (pinned to the peer, fenced), arrives in the peer's mailbox with ESMTPSA and the peer's smtpd logs sasl_username=p8test-relay; a >10240000-byte message is refused; the peer gets 454 Relay access denied on port 25. OS branches: default arm exercised by the base run on ubuntu2604; the RedHat arm (24-28) is taken only on rhel9, not run on this platform (not a pass, not a gap here). Parameters: no run sets a params fixture. The rhel variant (RedHat branch, per-node non-default root alias/mynetworks/mydestination/size limit) is not run on this platform and judged on the default platform; no uncovered rows."
+ ],
+ "review_s": 203.2,
+ "check_file_sha256": "1499e43ed432abc34d3adc8d19311000b9d78e6abe53fb61737bbdb42ad78afe",
+ "content_sha256": "1499e43ed432abc34d3adc8d19311000b9d78e6abe53fb61737bbdb42ad78afe",
+ "reviewer_result": "20261225T110240Z-reviewer",
+ "author_result": "20261225T105943Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "64997f8c-80a9-44cc-96be-c794b61e0e9e",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "64997f8c-80a9-44cc-96be-c794b61e0e9e",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "0b692244-cbe6-4146-9371-406460877bac",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "0b692244-cbe6-4146-9371-406460877bac",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/postfix_smtp_node.pp",
+   "lines": "24-28",
+   "arm": "case $::osfamily: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/postfix_smtp_node.pp",
+   "lines": "28-32",
+   "arm": "case $::osfamily: default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check effective-relay-config (base run on ubuntu2604)",
+    "exercised: check postfix-config-sane (base run on ubuntu2604)",
+    "exercised: check postfix-running-and-enabled (base run on ubuntu2604)",
+    "exercised: check sasl-plain-module-installed (base run on ubuntu2604)"
+   ]
+  }
+ ],
+ "variant_params": [],
+ "coverage": [
+  {
+   "item": "branch manifests/postfix_smtp_node.pp:24-28",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/postfix_smtp_node.pp:28-32",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "a-message-from-the-node-goes-to-the-relayhost",
+    "observes": "on the base run's ubuntu2604 node (default arm), a message leaves the queue and is logged status=sent to mailserver.mycompany.com:587; the peer's check logs it as an ESMTPSA PLAIN login, which needs the default arm's libsasl2-modules; effective-relay-config shows postfix reading the arm's smtp_tls_CAfile /etc/ssl/certs/ca-certificates.crt"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

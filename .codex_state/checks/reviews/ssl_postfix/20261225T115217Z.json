@@ -1,0 +1,94 @@
+{
+ "class": "ssl_postfix",
+ "at": "20261225T115217Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "private-key-installed-root-only: ssl_postfix.pp:5-9 passes myservice 'postfix' to ssl_base, whose lines 77-78 (non-letsencrypt arm) name the key ${ssl_private_dir}/${myprefix}.key and 85-91 install it mode 0600 with owner/group defaulting to root; stat of /etc/ssl/private/p8test.key expecting 'root root 600' tests exactly that under the params fixture (sslprefix p8test, letsencrypt false)",
+  "the-bundle-is-changed-by-hand: ssl_base.pp:100-103 declare the concat bundle with notify => Service[postfix]; this setup check's action appends a stray line to the bundle and notes postfix's master PID, mutates declares both (and the 0700 /run dir), and the read-only effect shows the line present and the PID noted, not the action's own output",
+  "the-agent-run-restores-the-bundle-and-restarts-postfix: ssl_base.pp:10 ('The service is restarted if the certificate changes') and 100-103 (concat notify Service[postfix]); after the node's agent run the effect counts the stray line (0: concat restored the bundle) and requires a live postfix master under a PID different from the noted one, which is the restart the notify produces; my run passed it (agent run rc 2, 5 changed)",
+  "purpose covered: Purpose matches the baseline (ssl_postfix wraps ssl_base with myservice/myservicename postfix): key installed root-only 0600 (private-key-installed-root-only), bundle with server cert first then intermediate, 0644 (postfix-bundle-cert-then-intermediate), cert and key a real pair with a mismatch control against the agent's own key (bundle-certificate-matches-the-key), and the notify behaviour in effect for both resources: a hand-changed bundle and a hand-changed key are put back by an agent run and postfix's master restarts under a new PID (the four mutating checks). ssl_base's OS case (spot lists none in ssl_postfix's own manifest) is exercised on both arms: Debian default by the base run, RedHat /etc/pki/tls/private by the rhel variant on rhel9 (on-redhat-the-key-is-in-pki-tls-private-and-matches-the-bundle, passed). The letsencrypt arm (ssl_base.pp:70-75) is exercised by the letsencrypt variant (letsencrypt-key-and-bundle: -key.pem root 0600, .bundle.pem with two or more certs matching the key). The warning notify (ssl_base.pp:95-97) never fires for 'postfix', so there is nothing to observe. Parameters: sslprefix and letsencrypt_certificate (production 0 direct statements; forwarded by postfix_smtp_base) are each shown in effect by a check of the run that sets them (coverage file). No uncovered rows; nothing the lab can exercise is left out. Reviewer run 20261225T114458Z ALL_PASS, base and both variants, all negative controls failed clean."
+ ],
+ "review_s": 439.5,
+ "check_file_sha256": "e06ed1718b431167c24e508b9ba106f4f36f2f3d185c97948fc886965ad932f3",
+ "content_sha256": "e06ed1718b431167c24e508b9ba106f4f36f2f3d185c97948fc886965ad932f3",
+ "reviewer_result": "20261225T114458Z-reviewer",
+ "author_result": "20261218T011936Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "dd51d716-9846-404a-8a70-94ce5d9e20cd",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "dd51d716-9846-404a-8a70-94ce5d9e20cd",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "sslprefix",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: private-key-installed-root-only"
+   ]
+  },
+  {
+   "param": "letsencrypt_certificate",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: private-key-installed-root-only"
+   ]
+  },
+  {
+   "param": "letsencrypt_certificate",
+   "run": "letsencrypt",
+   "production": "0",
+   "status": "NOT SHOWN",
+   "by": []
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base sslprefix",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "bundle-certificate-matches-the-key",
+    "observes": "the prefix p8test selects the files fetched and installed: /etc/ssl/certs/p8test.postfix.bundle.crt's first certificate and /etc/ssl/private/p8test.key are a working key pair (openssl public-key compare; the mismatch with another key fails)"
+   }
+  },
+  {
+   "item": "param base letsencrypt_certificate",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "private-key-installed-root-only",
+    "observes": "with letsencrypt_certificate false the non-Let's-Encrypt arm (ssl_base.pp:77-81) is taken: the key is installed as /etc/ssl/private/p8test.key root:root 0600, and postfix-bundle-cert-then-intermediate reads the .bundle.crt name"
+   }
+  },
+  {
+   "item": "param letsencrypt letsencrypt_certificate",
+   "tool_status": "NOT SHOWN",
+   "entry": {
+    "check": "letsencrypt-key-and-bundle",
+    "observes": "with letsencrypt_certificate true the Let's Encrypt arm (ssl_base.pp:70-75) is taken: /etc/ssl/private/p8test-key.pem root:root 0600 and /etc/ssl/certs/p8test.postfix.bundle.pem holding two or more certificates whose first matches that key"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

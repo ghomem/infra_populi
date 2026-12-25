@@ -1,0 +1,83 @@
+{
+ "class": "ssl_nginx_domain",
+ "at": "20261225T114441Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "nginx-serves-tls-with-the-pair: ssl_base.pp:79-81 set the bundle path ${ssl_certs_dir}/${myprefix}.${myservice}.bundle.crt built from <prefix>.crt and <prefix>.intermediate.crt; with sslprefix p8test and myservice nginx that is /etc/ssl/certs/p8test.nginx.bundle.crt, which the probe's TLS server names, and the effect shows nginx serving two certificates, leaf p8test.invalid verifying against the second (my run: pass)",
+  "the-bundle-is-the-leaf-then-its-issuer: ssl_base.pp:109-119 concatenate the first certificate (order 01) then the intermediate (order 02) into the bundle; the probe counts two certificates, reads leaf CN then issuer CN in that order and verifies the first against the second; the mismatch swaps the trust anchor for the system CA bundle, which must change the verify verdict (it failed as required)",
+  "the-agent-run-restores-the-bundle-and-restarts-nginx-once: ssl_base.pp:100-107 declare the concat bundle with notify => Service[$myservicename] (nginx); after the drift check appends a line, the effect reads the line gone (0), a new nginx MainPID and exactly one 'Started nginx.service' in the journal after the noted cursor, i.e. the restore and its one notify-driven restart (pass after the node's agent run, rc 2)",
+  "purpose covered: Purpose (ssl_nginx_domain wraps ssl_base with myservice/myservicename nginx: deploy the domain's key and bundled certificate so nginx serves TLS and is restarted when either changes) matches the baseline header and code. The checks test it in effect: key 0600 root:root and matching the leaf; bundle = leaf then intermediate, verifying; nginx actually serving the pair over TLS on 127.0.0.1:8443; restart exactly once on key drift and on bundle drift after an agent run (new PID, one journal start). The letsencrypt variant (production 23) shows the -key.pem/.bundle.pem pair from <prefix>.pem + -chain.pem served by nginx. ssl_base's RedHat arm (the only effect of which is the key under /etc/pki/tls/private; certs dir is the same) is shown on rhel9 by on-redhat-the-key-is-in-pki-tls-private. The define's own manifest has no OS branches; ssl_base's non-nginx/postfix warning arm is unreachable through this define (myservice is fixed to nginx); owner/group are not passed (root defaults, checked). Both parameters the runs set are shown in effect. Nothing the lab can exercise is left untested; my reviewer run 20261225T113713Z: ALL_PASS on base, letsencrypt and rhel, every negative failing clean and every mismatch failing applied."
+ ],
+ "review_s": 448.7,
+ "check_file_sha256": "393496f625b3f85c96e6d39d9fe11cbc7e482ab47b6079b33421486c7d8377ae",
+ "content_sha256": "393496f625b3f85c96e6d39d9fe11cbc7e482ab47b6079b33421486c7d8377ae",
+ "reviewer_result": "20261225T113713Z-reviewer",
+ "author_result": "20261130T160115Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "289aa2e1-2e54-4219-b8fd-03b58df1c166",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "289aa2e1-2e54-4219-b8fd-03b58df1c166",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "sslprefix",
+   "run": "base",
+   "production": "22",
+   "status": "effect shown",
+   "by": [
+    "rendering: the-key-is-private-and-matches-the-certificate",
+    "effect: the-bundle-is-the-leaf-then-its-issuer",
+    "effect: nginx-serves-tls-with-the-pair"
+   ]
+  },
+  {
+   "param": "letsencrypt_certificate",
+   "run": "letsencrypt",
+   "production": "23",
+   "status": "effect shown",
+   "by": [
+    "rendering: letsencrypt-key-is-private-and-matches-the-certificate",
+    "effect: letsencrypt-bundle-is-the-leaf-then-its-chain",
+    "effect: letsencrypt-pair-served-by-nginx"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base sslprefix",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "nginx-serves-tls-with-the-pair",
+    "observes": "nginx serving on 127.0.0.1:8443 the bundle and key named from sslprefix p8test (p8test.nginx.bundle.crt, p8test.key): a chain of two certificates, the leaf CN p8test.invalid verifying against its issuer"
+   }
+  },
+  {
+   "item": "param letsencrypt letsencrypt_certificate",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "letsencrypt-pair-served-by-nginx",
+    "observes": "with letsencrypt_certificate true, nginx serving the Let's Encrypt-named pair (p8test.nginx.bundle.pem, p8test-key.pem) built from p8test.pem and p8test-chain.pem: two certificates served, leaf p8test.invalid verifying against the chain"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

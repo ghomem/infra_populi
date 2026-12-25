@@ -1,0 +1,111 @@
+{
+ "class": "postfix_smtp_node",
+ "at": "20261225T105926Z",
+ "verdict": "FAIL",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "fail",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "on-redhat-a-message-from-the-node-goes-to-the-relayhost: pp:24-28 picks cyrus-sasl-plain on RedHat, the SASL PLAIN mechanism the node's authenticated relay to the peer needs; the probe sends a message on rhel9 and expects it sent to mailserver.mycompany.com:587 with the queue empty, which that arm enables (rhel run not run on this platform)",
+  "on-redhat-sasl-plain-and-the-ca-bundle: pp:24-28 sets cyrus-sasl-plain and /etc/ssl/certs/ca-bundle.crt on RedHat; the probe reads exactly that package (rpm -q) and postconf smtp_tls_CAfile, plus the running service (rhel run not run on this platform)",
+  "effective-relay-config: pp:6-14 take relayhost/relayport/myorigin from Hiera and mynetworks 127.0.0.0/8, mydestination $hostname, size 10240000 as defaults; postconf -h of the rendered main.cf expects mailserver.mycompany.com:587, mycompany.com, <node>, localhost.localdomain, , localhost, 127.0.0.0/8, 10240000 and the template's fixed SASL/CAfile/ipv4 lines, what those lines and the template produce; passed on the 26.04 node",
+  "purpose covered: Purpose (send mail through the relayhost on the relay port, authenticated over TLS, size limit, no open relay) matches the baseline header (pp:1-2) and code. On the 26.04 base run, all 11 checks failed/held as required on the clean node and passed after apply: effective config and postfix check, sasl map compiled with the relay user (mismatch failed as required), service active+enabled, root alias compiled, a real message relayed to the peer's stand-in relayhost on 587 (queue empty, status=sent) and received there with ESMTPSA logged as sasl_username=p8test-relay, a 10.5 MB message refused (too big), and the peer refused as a relay (454 Relay access denied). The default OS arm is shown in effect by effective-relay-config (ca-certificates.crt) and the PLAIN login on the peer. The RedHat arm and the per-node Hiera values outcome are checked only by the rhel variant, whose rhel9 kind this platform does not map: not run here, judged on the default platform, neither pass nor gap here. No run sets params. Invariant sasl-plain-module-installed: libsasl2-modules was already installed on the clean 26.04 node too (passed clean), why_invariant plausible. Probes reach only the node and the declared peer; mutating checks declare their changes and their effects read state (queue, journal, mailbox, rc file), not the action's own output."
+ ],
+ "review_s": 200.2,
+ "check_file_sha256": "1499e43ed432abc34d3adc8d19311000b9d78e6abe53fb61737bbdb42ad78afe",
+ "content_sha256": "1499e43ed432abc34d3adc8d19311000b9d78e6abe53fb61737bbdb42ad78afe",
+ "reviewer_result": "20261225T105606Z-reviewer",
+ "author_result": "20261211T234714Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "ab8a0341-1bd2-4920-8ffc-1dbf670c9c01",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "ab8a0341-1bd2-4920-8ffc-1dbf670c9c01",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "744a2c02-acbb-4732-8e13-b007c7bd2383",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "744a2c02-acbb-4732-8e13-b007c7bd2383",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/postfix_smtp_node.pp",
+   "lines": "24-28",
+   "arm": "case $::osfamily: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  },
+  {
+   "path": "manifests/postfix_smtp_node.pp",
+   "lines": "28-32",
+   "arm": "case $::osfamily: default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check effective-relay-config (base run on ubuntu2604)",
+    "exercised: check postfix-config-sane (base run on ubuntu2604)",
+    "exercised: check postfix-running-and-enabled (base run on ubuntu2604)",
+    "exercised: check sasl-plain-module-installed (base run on ubuntu2604)"
+   ]
+  }
+ ],
+ "variant_params": [],
+ "coverage": [
+  {
+   "item": "branch manifests/postfix_smtp_node.pp:24-28",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "branch manifests/postfix_smtp_node.pp:28-32",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "effective-relay-config",
+    "observes": "postconf -h smtp_tls_CAfile on the applied 26.04 node is /etc/ssl/certs/ca-certificates.crt, the default arm's CA file; the arm's libsasl2-modules (kept, invariant) carries the PLAIN login that the-relayhost-received-it-authenticated-over-tls sees on the peer"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

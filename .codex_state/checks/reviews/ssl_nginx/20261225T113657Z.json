@@ -1,0 +1,64 @@
+{
+ "class": "ssl_nginx",
+ "at": "20261225T113657Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-key-is-changed-by-hand: ssl_base.pp:84-91 declare the key file with source, mode 0600 and notify => Service[nginx]; the action appends a stray line to /etc/ssl/private/p8test.key after noting its digest and nginx's PID, and the read-only effect shows the drift present and the PID noted, the setup the follow-up check needs to show the agent run restoring the key and restarting nginx",
+  "nginx-bundle-cert-then-intermediate: ssl_base.pp:100-107 declare the concat bundle 0644 root, with fragments 01 (first cert) and 02 (intermediate) at 109-119; the probe reads owner/mode root 644, two certificates, and the first one's subject CN=p8test.invalid (the fixture's server certificate from ssl/p8test.crt), which is what those lines produce for prefix p8test",
+  "bundle-certificate-matches-the-key: ssl_base.pp:77-81 take the key and the first certificate from ssl/<prefix>.key and ssl/<prefix>.crt; the probe compares the public key of the bundle's first certificate with the installed key's, and the mismatch swaps in the agent's own private key, a different key that must change the verdict (it failed as required)",
+  "purpose covered: Purpose (ssl_nginx.pp header 'control ssl cert and key for nginx'; ssl_base.pp header: key in the private dir, bundle in the certs dir, service restarted on change) is tested in effect: key root:root 0600, the bundle 0644 holding the server certificate then the intermediate, the certificate paired with the key, and two mutating checks showing an agent run restoring a changed bundle and a changed key and restarting nginx (new MainPID, active). ssl_nginx has no OS branch of its own; ssl_base's RedHat arm (/etc/pki/tls/private) is exercised by the rhel9 variant, which passed. ssl_base's letsencrypt, owner and group parameters and the non-nginx warning notify are not reachable through ssl_nginx (it passes only myprefix/myservice/myservicename = nginx), so nothing of this class is left out. The only run parameter, sslprefix, is shown in effect by the files it selects (the p8test certificate and key served from extra_files). My run 20261225T113035Z: clean controls all failed, ALL_PASS applied on ubuntu and rhel9, no findings."
+ ],
+ "review_s": 382.0,
+ "check_file_sha256": "8c5bdead668aad2251b62180070788280e9252564fd9c018c0628129907336f5",
+ "content_sha256": "8c5bdead668aad2251b62180070788280e9252564fd9c018c0628129907336f5",
+ "reviewer_result": "20261225T113035Z-reviewer",
+ "author_result": "20261218T011055Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "ca37b410-7665-42f0-808f-a3f3c1409556",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "ca37b410-7665-42f0-808f-a3f3c1409556",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "sslprefix",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: private-key-installed-root-only",
+    "rendering: nginx-bundle-cert-then-intermediate",
+    "rendering: bundle-certificate-matches-the-key"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base sslprefix",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "nginx-bundle-cert-then-intermediate",
+    "observes": "the prefix p8test selects the files: /etc/ssl/certs/p8test.nginx.bundle.crt exists and its first certificate is the one served as puppet:///extra_files/ssl/p8test.crt (subject CN=p8test.invalid), followed by the intermediate; the key at /etc/ssl/private/p8test.key is that certificate's pair (bundle-certificate-matches-the-key)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

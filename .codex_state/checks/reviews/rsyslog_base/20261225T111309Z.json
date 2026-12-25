@@ -1,0 +1,84 @@
+{
+ "class": "rsyslog_base",
+ "at": "20261225T111309Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "rsyslog-can-read-the-key-as-the-user-it-runs-as: rsyslog_base.pp:41-47 makes syslog:syslog own /etc/rsyslog.d/tls (and 65-71 the 0600 key); the probe shows rsyslog dropping to syslog (PrivDropToUser, ps) and runuser -u syslog reading the key; the mismatch changes only the user to nobody, which the 0600 syslog ownership must keep out, and it failed after apply",
+  "the-catalog-copies-from-the-agents-ssldir (:32-35): the baseline's undef arm (/var/lib/puppet/ssl) is replaced by local change #48 (the agent's own ssldir, fact infra_populi_agent; the outcome cites #23/#48); the probe reads the agent's cached catalog and maps the agent's own ssldir to SSLDIR, so it tests exactly the current undef arm",
+  "the-catalog-copies-from-the-agents-ssldir (:49-71): the three file resources source ${ssldir}/certs/ca.pem, ${ssldir}/certs/${certname}.pem and ${ssldir}/private_keys/${certname}.pem; the expected catalog lines are exactly those three title/source pairs",
+  "purpose covered: The purpose (rsyslog + GnuTLS installed and running, the node's Puppet CA/cert/key copied where the syslog user can read them, rsyslog kept running and restarted on TLS changes, the RedHat syslog account) matches the header and baseline. Tested in effect: packages, gtls driver, service active/enabled; copies byte-for-byte equal to the agent's identity with owner/modes and openssl verify against the copied CA (mismatch with the system bundle fails); syslog (rsyslog's drop user) reads the key, nobody cannot; a stopped rsyslog restarted by the next agent run; directory mode drift restored with a new PID; a CA file change restored with exactly one restart (local change #1); override variant: the copies come from a marked copy of the ssldir (marker line in ca.pem); rhel variant: syslog user/group ids 0, files 0:0, rsyslog running as root. OS arm RedHat (16-28) exercised on rhel9; ssldir_override (production 1) shown in effect by the override run. Left out honestly: the fail() arm for an agent without the infra_populi_agent fact (every lab agent has pluginsync on, evidence given; lifted by capability). My reviewer run 20261225T110621Z: clean controls all failed as required, ALL_PASS applied, both variants ALL_PASS."
+ ],
+ "review_s": 408.7,
+ "check_file_sha256": "4812cec9add7d2480c162ce3aa151a08b1b5bae7270058927727f43fb7396d5f",
+ "content_sha256": "4812cec9add7d2480c162ce3aa151a08b1b5bae7270058927727f43fb7396d5f",
+ "reviewer_result": "20261225T110621Z-reviewer",
+ "author_result": "20261215T145922Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "3568ad6c-9fdf-4ef4-8490-44406890b0f8",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "3568ad6c-9fdf-4ef4-8490-44406890b0f8",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/rsyslog_base.pp",
+   "lines": "16-28",
+   "arm": "if $facts['os']['family'] == 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-a-syslog-account-with-ids-0-exists (rhel run on rhel9)",
+    "exercised: check on-redhat-a-syslog-account-with-ids-0-exists (rhel run on rhel9)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "ssldir_override",
+   "run": "override",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "effect: the-catalog-copies-from-the-override"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/rsyslog_base.pp:16-28",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-a-syslog-account-with-ids-0-exists",
+    "observes": "on rhel9 getent shows group syslog gid 0 and user syslog uid 0, and the TLS files deployed owned 0:0 (the RedHat arm's group and user)"
+   }
+  },
+  {
+   "item": "param override ssldir_override",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-catalog-copies-from-the-override",
+    "observes": "the deployed ca.pem ends with the marker line only the override copy /var/tmp/p8test-ssldir has, the three copies are byte for byte that directory's files, and the catalog sources name it"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}

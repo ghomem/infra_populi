@@ -1,0 +1,137 @@
+{
+ "class": "ssh_secure",
+ "at": "20261225T112047Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "login-test-accounts-and-key: pp:35-38 declares group ssh_in; the action only creates fixture accounts/key (declared in mutates) and the effect reads that p8testin and root are in ssh_in, p8testother in p8testgroup, p8testout in no allowed group, so the later login checks test the class's AllowGroups, not the setup",
+  "an-idle-session-is-ended-after-the-interval: pp:75-76 set ClientAliveInterval from client_alive_interval (30 in the params fixture) with CountMax 0; local change #8 (current pp:57-64,91) adds ChannelTimeout/UnusedConnectionTimeout from the same interval on sshd >= 9.2 (24.04: 9.6p1); a silent 60 s session ended within 29-45 s is that interval enforced; the effect reads the detached session's outcome file, not the action's output",
+  "cipher-negotiation-refuses-chacha20: pp:11 restricts Ciphers to the five AES GCM/CTR ciphers, so a client offering only chacha20-poly1305 must get 'no matching cipher found' (rc 255); the mismatch varies only the offered cipher to the class's own aes256-gcm, which negotiates, so the verdict must change; it failed as required in my run",
+  "purpose covered: Purpose (hardened sshd: restricted kex/ciphers/MACs, login rules) matches the header comment and pp:55-80. My run 20261225T111326Z: ALL_PASS on base, password and rhel variants, every negative failed clean. Checks test the class doing its job: real negotiation refusals for kex/cipher/MAC (with mismatch controls), key logins accepted for ssh_in and the Hiera othergroups group and refused outside AllowGroups, password login not offered and root refused with ROOT LOGIN REFUSED in the journal, idle session ended at the interval on 24.04 and RHEL 9.9, moduli content/mode, the remaining options via sshd -T, the password_authentication variant logging in by password, the RedHat arm (sshd service, wheel). Both OS arms covered (RedHat by on-redhat-the-service-and-the-admin-group on rhel9, default by allow-groups and the logins on ubuntu); both run parameters shown in effect. Uncovered rows are honest: pre-9.2 sshd (ubuntu1804/ubuntu2204 are 'planned, not built' in nodes.yml, rhel9 is 9.9p1, 26.04 newer); Protocol/UsePrivilegeSeparation ignored since OpenSSH 7.5; the accepted-gap parameter variants (root_login, port, host_keys, kex/ciphers/macs) set by no production statement. Left out: a login by a naemon member (its presence in AllowGroups is read via sshd -T; the mechanism is shown by the ssh_in and Hiera-group logins)."
+ ],
+ "review_s": 441.9,
+ "check_file_sha256": "2320e0d530195211ef769f9b01756d18199b35083d5f8cf2a28b7c9578be331a",
+ "content_sha256": "2320e0d530195211ef769f9b01756d18199b35083d5f8cf2a28b7c9578be331a",
+ "reviewer_result": "20261225T111326Z-reviewer",
+ "author_result": "20261210T030825Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "c2315958-c241-4ddc-9951-28bc5c1405ef",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "boot_id_at_end": "c2315958-c241-4ddc-9951-28bc5c1405ef",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/ssh_secure.pp",
+   "lines": "15-19",
+   "arm": "case $::osfamily: 'RedHat'",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check on-redhat-the-service-and-the-admin-group (rhel run on rhel9)"
+   ]
+  },
+  {
+   "path": "manifests/ssh_secure.pp",
+   "lines": "19-23",
+   "arm": "case $::osfamily: default",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check allow-groups (base run on ubuntu)"
+   ]
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "client_alive_interval",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: client-alive",
+    "rendering: unchanged-hardening-defaults",
+    "effect: login-test-accounts-and-key",
+    "effect: an-idle-session-is-ended-after-the-interval"
+   ]
+  },
+  {
+   "param": "password_authentication",
+   "run": "password",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: with-password-authentication-a-password-logs-in"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/ssh_secure.pp:15-19",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "on-redhat-the-service-and-the-admin-group",
+    "observes": "on rhel9 the service named sshd is active and sshd -T's AllowGroups starts with wheel then naemon: both values the RedHat arm sets"
+   }
+  },
+  {
+   "item": "branch manifests/ssh_secure.pp:19-23",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "allow-groups",
+    "observes": "on ubuntu sshd -T's AllowGroups is sudo naemon p8testgroup ssh_in: the default arm's admin group sudo in effect; a-key-login checks show the ssh service (the arm's ssh_service) serving logins"
+   }
+  },
+  {
+   "item": "param base client_alive_interval",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "an-idle-session-is-ended-after-the-interval",
+    "observes": "with the fixture's 30 s, a silent loopback session as p8testin is ended by the server within 29-45 s, before its 60 s command prints"
+   }
+  },
+  {
+   "item": "param password password_authentication",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "with-password-authentication-a-password-logs-in",
+    "observes": "with password_authentication true, p8testpw logs in by password alone (id -un prints p8testpw) and a wrong password is refused, effective passwordauthentication yes"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
