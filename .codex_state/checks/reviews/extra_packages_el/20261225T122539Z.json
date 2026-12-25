@@ -1,0 +1,43 @@
+{
+ "class": "extra_packages_el",
+ "at": "20261225T122539Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "an-epel-package-installs-from-epel: pp:6-11 install the EPEL release package so EPEL packages are installable; the action installs htop (an EPEL-only package on RHEL 9) and the read-only effect reads dnf's from_repo for the installed package (epel), i.e. the repository's result, not the action's output; mutates declares the htop install; it failed on the clean node and passed after apply",
+  "codeready-builder-enabled: pp:13-16 run subscription-manager repos --enable codeready-builder-for-rhel-<major>-<arch>-rpms; the probe reads subscription-manager's enabled list and dnf's enabled repolist for codeready-builder-for-rhel-9-x86_64-rpms, the value the facts (rhel9, x86_64) produce; failed clean, passed applied",
+  "baseos-appstream-still-enabled: pp:13-16 only enables a repository (no disable, no --disable=*); the invariant reads that rhel-9 BaseOS and AppStream stay enabled; why_invariant (registered baseline enables both) holds: it passed on the clean node and after apply",
+  "purpose covered: Purpose (EPEL + CodeReady Builder available for the node's major version, base repos untouched) matches the class's two execs and its comments. On rhel9 the checks show the EPEL release package and repo enabled, a package installing from epel (htop, from_repo epel), CRB enabled via subscription-manager and dnf, a package installing from CRB (ninja-build, from_repo codeready-builder-for-rhel-9-x86_64-rpms), and BaseOS/AppStream still enabled. The class has no OS conditionals and no parameters (spot: none; the coverage template has no items). The only part left out is RHEL 8, where the same code interpolates major version 8: the uncovered row says so honestly; nodes.yml has no RHEL 8 kind (rhel9 is the only RedHat kind), so the capability lift is right. Exec ordering (CRB requires EPEL) is not separately observable and is not a purpose outcome."
+ ],
+ "review_s": 447.4,
+ "check_file_sha256": "b3c25bef5cb4082df788c4edb7fccce869ba8d486fce76a9b854a86e9b475697",
+ "content_sha256": "b3c25bef5cb4082df788c4edb7fccce869ba8d486fce76a9b854a86e9b475697",
+ "reviewer_result": "20261225T121812Z-reviewer",
+ "author_result": "20261130T165853Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "rhel9",
+   "dest": "p8lab-rhel9",
+   "boot_id": "4b0d1e56-e9b2-41dc-98c5-798d3a9edc13",
+   "snapshot": "P8LAB_RHEL9_BASELINE_v6",
+   "apt_mirror": null,
+   "boot_id_at_end": "4b0d1e56-e9b2-41dc-98c5-798d3a9edc13",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [],
+ "coverage": [],
+ "coverage_gaps": []
+}

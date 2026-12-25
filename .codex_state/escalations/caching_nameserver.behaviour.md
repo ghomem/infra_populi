@@ -50,3 +50,16 @@ check exists to catch, so the expectation is not changed.
 
 Recommendation: (b) now, then (a) when the link allows. The behaviour state stays FINDING until then. Phase 1 is not
 affected.
+
+## The re-run (HQ 2026-12-24 E, 2026-12-25)
+- **Option (b) is in** (2e3076f2): both cold checks write named's journal since the flush to stderr. The expectations
+  are unchanged.
+- **Author runs on a stable link:**
+  - 24.04 20261225T132817Z, ALL_PASS: `www.debian.org NOERROR`, `www.kernel.org NOERROR` at the first attempt;
+  - rhel9 in the same run: NOERROR with 3 and 2 answers;
+  - 26.04 20261225T133625Z, ALL_PASS.
+- **named's journal since the flush:** only the flush lines (and on RHEL the priming query); no resolver errors.
+- **Reviews:** PASS on 24.04 (20261225T134807Z, rhel included) and on 26.04 (20261225T135202Z).
+- **Reading:** option (a)'s answer is reading 1, environment. The check passes on a stable link, as it did on 2026-12-09
+  and 2026-12-18, and the class is unchanged.
+- **Proposed to HQ:** close the finding as environment, and keep the diagnostic in the checks.
