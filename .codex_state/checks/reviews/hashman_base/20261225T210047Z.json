@@ -1,0 +1,112 @@
+{
+ "class": "hashman_base",
+ "at": "20261225T210047Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "a-client-gets-the-encrypted-home-data: interface.py.erb:363 is printinfo's user_desktop role line (with 369 ignorekey => true and 371 myppwrapped); through user_base.pp:119/129 the client gets wrapped-passphrase.b64 with the stored value and decodes it beside it, and with ignorekey no ssh_authorized_key is declared (user_base.pp:94-102), so expecting b64-is-the-stored-value, decoded-beside-it and no authorized_keys is what the lines produce",
+  "the-support-team-is-notified-of-each-command: config.py.erb:6-7 render MAIL_FROM from hashman::mailfrom and SUPPORT_TEAM from hashman::team; the effect reads the configured sender/team from the rendered config.py and compares every queued mail's header From/To and envelope sender/recipients with them (0 mismatches expected), plus the distinct NOTIFCMDS subjects the admin steps cause: the lines support the probe",
+  "admin-sets-a-key-and-revokes-users: config.py.erb:58-59 set LOCKPREFIX='!' and EXPIREPREFIX='!'; lockpw prepends LOCKPREFIX to the hash (dbutils.py.erb:804) and expirepw inserts EXPIREPREFIX after the first '$' (interface.py.erb:265), so expecting p8hashlocked's hash starting '!' and p8hashexpired's starting '$!6$' (with auth of the locked user refused) is what the code produces",
+  "purpose covered: Purpose matches the baseline header (pp_auth.py CLI, empty usable database after first run) and code. Reviewer run 20261225T205523Z ALL_PASS, every negative control failing clean. Checks test the class doing its job end to end: config rendered from Hiera and the CLI starting with its imports, the seven empty 0644 db files, the admin adding/unlocking/setting a password with CLI auth accepting only it, the new local-change #52 outcome (setpwint interrupted by a mismatch and by a closed terminal on a real pty leaves no /tmp/pp_auth.lock; the probe also observes the lock held at the prompt, so 'no lock left' is meaningful; its effect is the probe's recorded observation of lock state, which is transient at the prompt, accepted), replace=>no shown by the server's agent run keeping the database, a second machine applying the user from the master's catalog (PAM accepts the set password, refuses a wrong one, key in authorized_keys), locked/expired users refused and keyless and the deleted user absent, notification mails to the support team from the Hiera sender, the hashman_web refusal, and the ecryptfs data reaching the client and opening its encrypted home. Uncovered rows are honest: user mails need hashman_web's email template (check_hashman_web, miscutils.py.erb:151-158); debug_mode is an accepted_gap no production node sets; other hashman::minpasswordlen/relaxpassword values are Hiera keys (lookup at manifest 26-27) a params-fixture variant cannot vary (the default policy is shown rendered only, MINPASSWORDLEN = 6 / RELAXPASSWORD = True). OS branch manifests/hashman_base.pp:177-179 (local change #36, python3-crypt-r on Ubuntu >= 26.04) is taken only on 26.04 kinds, not run on this platform; judged on the ubuntu2604 platform. No parameters are set by any run's fixture."
+ ],
+ "review_s": 324.9,
+ "check_file_sha256": "558b929548f203bd6ce62908b8bfb1296f537542014c7dee8abc46c51b5f02e4",
+ "content_sha256": "558b929548f203bd6ce62908b8bfb1296f537542014c7dee8abc46c51b5f02e4",
+ "reviewer_result": "20261225T205523Z-reviewer",
+ "author_result": "20261225T195710Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "puppetserver",
+   "dest": "p8lab-puppetserver",
+   "boot_id": "723f26ba-9bfd-4cec-9fca-e1200e0df373",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "apt_mirror": "primary",
+   "revert_metrics": {
+    "node": "puppetserver",
+    "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+    "total_s": 43.542,
+    "master_check_s": 0.631,
+    "poweroff_s": 0.145,
+    "restore_s": 0.631,
+    "boot_to_ssh_s": 29.743,
+    "apt_update_s": 12.047,
+    "verify_s": 0.345,
+    "nic1_rx_bytes": 1227464,
+    "boot_wait_s": 15.98,
+    "boot_state": "running",
+    "apt_mirror": "primary",
+    "apt_proxy": "http://192.168.56.27:3142",
+    "cache_started": false,
+    "apt_bad_inrelease": []
+   },
+   "boot_id_at_end": "723f26ba-9bfd-4cec-9fca-e1200e0df373",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "kubuntu",
+   "dest": "p8lab-kubuntu",
+   "boot_id": "8bd0e4ae-0118-447a-b098-a079a06114eb",
+   "snapshot": "P8LAB_KUBUNTU_BASELINE_v4",
+   "apt_mirror": "primary",
+   "revert_metrics": {
+    "node": "kubuntu",
+    "snapshot": "P8LAB_KUBUNTU_BASELINE_v4",
+    "total_s": 24.152,
+    "master_check_s": 0.306,
+    "poweroff_s": 0.146,
+    "restore_s": 0.631,
+    "boot_to_ssh_s": 13.208,
+    "apt_update_s": 9.517,
+    "verify_s": 0.344,
+    "nic1_rx_bytes": 1032837,
+    "boot_wait_s": 0.073,
+    "boot_state": "running",
+    "apt_mirror": "primary",
+    "apt_proxy": "http://192.168.56.27:3142",
+    "cache_started": false,
+    "apt_bad_inrelease": []
+   },
+   "boot_id_at_end": "8bd0e4ae-0118-447a-b098-a079a06114eb",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/hashman_base.pp",
+   "lines": "177-179",
+   "arm": "if $facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '26.04') >= 0",
+   "taken_on": [
+    "gnome2604",
+    "inst2604",
+    "kubuntu2604",
+    "puppetserver2604",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "not run on this platform (taken only on gnome2604, inst2604, kubuntu2604, puppetserver2604, ubuntu2604, ubuntu2604s, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "by": []
+  }
+ ],
+ "variant_params": [],
+ "coverage": [
+  {
+   "item": "branch manifests/hashman_base.pp:177-179",
+   "tool_status": "not run on this platform (taken only on gnome2604, inst2604, kubuntu2604, puppetserver2604, ubuntu2604, ubuntu2604s, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it); a local change's arm",
+   "entry": {
+    "not_on_platform": true
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
