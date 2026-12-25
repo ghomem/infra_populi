@@ -407,7 +407,7 @@ checks:
   mutates: 'on the node: appends "$PEER_ADDR mailserver.mycompany.com" to /etc/hosts; adds the nftables table inet p8test
     rejecting tcp 25, 465 and 587 to any address but the peer''s; starts a transient unit p8test-dns (python3, 127.0.0.1:53,
     answering only mailserver.mycompany.com A with the peer''s address); saves /etc/resolv.conf, points it at 127.0.0.1,
-    reloads postfix, notes the journal cursor in /run/p8test-mail/cursor, submits one message (token p8test-relay-rhel-token)
+    reloads postfix, notes the time in /run/p8test-mail/since, submits one message (token p8test-relay-rhel-token)
     from root to p8testuser@p8test-backend.invalid and waits up to 60 s for the queue to empty; then restores
     /etc/resolv.conf and stops p8test-dns'
   probe: |
@@ -440,14 +440,16 @@ checks:
     sleep 2
     postfix reload 2>/dev/null
     sleep 2
-    journalctl -n 0 --show-cursor --no-pager -q | sed -n 's/^-- cursor: //p' > /run/p8test-mail/cursor
+    date '+%Y-%m-%d %H:%M:%S' > /run/p8test-mail/since
     printf 'Subject: p8test-relay-rhel-token\n\np8test relay check on RedHat\n' | sendmail -f root p8testuser@p8test-backend.invalid
     for i in $(seq 60); do postqueue -p | grep -q '^Mail queue is empty' && break; sleep 1; done
     cp /run/p8test-mail/resolv.conf.orig /etc/resolv.conf
     systemctl stop p8test-dns
   effect: |
     postqueue -p | head -1
-    journalctl --after-cursor "$(cat /run/p8test-mail/cursor)" --no-pager -q -t postfix/smtp | p8_count 'relay=mailserver\.mycompany\.com\[[0-9.]+\]:587, .*status=sent'
+    journalctl --since "$(cat /run/p8test-mail/since)" --no-pager -q -t postfix/smtp | p8_count 'relay=mailserver\.mycompany\.com\[[0-9.]+\]:587, .*status=sent'
+    # diagnostic only, to stderr: what postfix logged since the send
+    [ -s /run/p8test-mail/since ] && journalctl --since "$(cat /run/p8test-mail/since)" --no-pager -q -t postfix/smtp -t postfix/qmgr | tail -n 5 >&2
   expect:
     rc: 0
     stdout: \AMail queue is empty\n1\n\Z

@@ -41,3 +41,9 @@
 #   for the send; resolv.conf is restored afterwards;
 # - on-redhat-the-relayhost-received-it-authenticated-over-tls: ESMTPSA and the PLAIN login as p8test-relay on the peer.
 # Also: the per-node root alias is read from the compiled alias map postfix uses (postalias -q), not only from /etc/aliases.
+# 2026-12-25, authoring correction in round 1 (author run 20261225T102523Z, FINDINGS on the new send check only).
+# - What the run showed: the RHEL message was relayed. The queue emptied, and the peer's check found it, with ESMTPSA
+#   and the PLAIN login. But the send check's journal count since its cursor was 0.
+# - Hypothesis, not measured: rhel9's systemd prints no cursor for `journalctl -n 0 --show-cursor`.
+# - Fix: the check notes the time before the send and reads with --since. Postfix's last log lines go to stderr as a
+#   diagnostic.
