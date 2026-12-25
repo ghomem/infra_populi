@@ -35,3 +35,6 @@
 
 # 2026-12-04, HQ 2026-12-03 ruling 4 (the hand reading: network none, 2 production statements, shown only by docker
 # inspect): nonet-the-container-has-no-network-but-loopback reads, inside the container, only lo and an empty routing table.
+# 2026-12-25, HQ 2026-12-24 B and E: apply.agent_timeout 3600 s. The Docker packages come from Docker's HTTPS
+# repository, which the lab's http-only apt cache cannot hold, and on 2026-12-24 they did not install within the
+# default 600 s agent run. This changes how long the tool waits, not what is tested.
