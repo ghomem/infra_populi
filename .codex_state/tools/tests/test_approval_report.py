@@ -199,6 +199,22 @@ def test_the_phase1_approval_is_shown_with_what_it_leaves_open(tmp_path, monkeyp
     assert "not approved yet" not in text
 
 
+def test_a_full_pass_approval_is_shown_with_what_it_covers_and_leaves_open(tmp_path, monkeypatch):
+    """HQ 2026-12-25 (4) (Salatiel approves the full pass): the summary names the date, what was approved and what stays
+    open; without a record nothing is claimed."""
+    meta = {"blocked": [], "done": 0, "owner_validated": [], "retired": [], "verified": 0}
+    empty = tmp_path / "none.yml"
+    empty.write_text("[]\n")
+    monkeypatch.setattr(approval_report, "DECISIONS", empty)
+    assert "Full pass" not in approval_report.render([], meta)
+    dec = tmp_path / "dec.yml"
+    dec.write_text("- date: 2026-12-25\n  source: s\n  full_pass_approved:\n    what: the p8test pass\n"
+                   "    open: [p8test_klass waits on a p8test zone]\n")
+    monkeypatch.setattr(approval_report, "DECISIONS", dec)
+    assert ("- **Full pass: approved by Salatiel (2026-12-25)** as the p8test pass. Open: p8test_klass waits on a p8test "
+            "zone.") in approval_report.render([], meta)
+
+
 def test_each_other_platform_gets_its_own_column_and_line(tmp_path, monkeypatch):
     # HQ 2026-12-02 ruling 4: the report shows 26.04 as its own column; a run not made there is never a pass
     (tmp_path / "p8test_klass.yml").write_text(

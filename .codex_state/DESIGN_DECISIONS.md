@@ -4501,3 +4501,15 @@ timeout the ruling allows raising; its test is updated.
   the check sets, the approval report and nodes.yml; `hiera` prints the Hiera reference from every lookup() in
   manifests/ and the master's common.yaml template. Each generated page names its command at the top. Tests:
   test_wiki_pages.py (fixtures only).
+
+## 2026-12-25 — HQ 2026-12-25 (3) and (4): the order after C; Salatiel approves the full pass
+- **(3)** A, B and C accepted as reported (hq-2026-12-25-abc-report.md), with local change #52 and the four accepted
+  items. Order: the lab checks of wiki batches 1-4 (compile and apply each example, run each bash block as written);
+  batch 5's CA test on a rehearsal master only, then its script and page; then D. A block or example that fails because
+  the page is wrong: fix the page, re-run it, note it. Held (record and move on): the findings in wiki_drafts/README.md,
+  every script note (no new scripts), the Moving page's Puppet 5 step, the HTTPS credential prompt test. Corrected
+  drafts go to .codex_state/wiki_drafts/ per batch; nothing goes to the wiki. One stop report when 1-3 are done or
+  blocked.
+- **(4)** Salatiel approves the full pass (2026-12-25), as summarised in approval_report.md. Recorded in
+  rules/salatiel_decisions.yml (`full_pass_approved`); the approval report shows it in its summary (approval_report.py
+  `full_pass_lines`, with a test); tagged `full-pass-approved`. It does not pause the pass or change (3)'s order.

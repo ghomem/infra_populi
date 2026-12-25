@@ -2,7 +2,10 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-214 entries; 6 marked superseded (in whole or part); newest first.
+215 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-25 — HQ 2026-12-25 (3) and (4): the order after C; Salatiel approves the full pass
+- (no numbered/Rule/Decision lines; read the entry)
 
 ## 2026-12-25 — HQ 2026-12-25 (2): the rest of the wiki in batches; the tools of batches 1 and 2
 - (no numbered/Rule/Decision lines; read the entry)
