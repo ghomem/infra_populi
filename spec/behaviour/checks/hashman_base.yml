@@ -285,10 +285,21 @@ checks:
         if pid == 0:
             os.execv("/bin/bash", ["bash", PPAUTH, "setpwint", "p8hashuser"])
         return pid, fd
+    def hashman_running():
+        for d in os.listdir("/proc"):
+            try:
+                with open(f"/proc/{d}/cmdline", "rb") as f:
+                    if b"pp_auth.py\0setpwint" in f.read():
+                        return True
+            except (OSError, ValueError):
+                pass
+        return False
     def ended(pid, timeout=30):
-        end = time.time() + timeout
+        # the wrapper (bash) and Hashman's own process (python): the wrapper dies first on a hangup
+        end, wrapper = time.time() + timeout, False
         while time.time() < end:
-            if os.waitpid(pid, os.WNOHANG)[0]:
+            wrapper = wrapper or bool(os.waitpid(pid, os.WNOHANG)[0])
+            if wrapper and not hashman_running():
                 return "yes"
             time.sleep(0.2)
         return "no"

@@ -75,3 +75,9 @@ keyring after the umount, the effect shows none is left, and the mutates names w
 - New check an-interrupted-interactive-password-change-leaves-no-lock, with its outcome row. It drives setpwint on a
   pseudo-terminal through both endings, types no real password, and moves a lock left behind aside so that the later
   checks still run. Expected to fail on today's code (the before run of local change #52), then pass after the fix.
+- **Authoring correction (run 20261225T194116Z, 24.04):** after #52 the mismatch path passed on both platforms and the
+  closed-terminal path passed on 26.04 (20261225T194631Z), but on 24.04 the probe found the lock still there. The probe
+  took "ended" from the wrapper (bash, pp_auth.sh), which dies on the hangup at once, while Hashman's python process
+  goes on in its signal handler (which restores the database copy, then releases the lock). It now waits until the
+  wrapper and every `pp_auth.py setpwint` process have ended (30 s at most) before it looks at the lock; a process
+  still running then reads "ended no". The expectation is unchanged.
