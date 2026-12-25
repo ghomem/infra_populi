@@ -2,7 +2,10 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-213 entries; 6 marked superseded (in whole or part); newest first.
+214 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-25 — HQ 2026-12-25 (2): the rest of the wiki in batches; the tools of batches 1 and 2
+- (no numbered/Rule/Decision lines; read the entry)
 
 ## 2026-12-25 — HQ 2026-12-25 A.1 and A.3: a stale Hashman lock; the release answer; git's prompts after the answers
 - (no numbered/Rule/Decision lines; read the entry)

@@ -4483,3 +4483,21 @@ timeout the ruling allows raising; its test is updated.
   (GIT_TERMINAL_PROMPT=0) and a failure says to run in a terminal. A nodes_repo URL carrying a user or token is refused
   among the answers. SSH and local URLs are cloned at the layout step as before (no prompt).
 - Tests: test_install_puppet_master.py, 66 pass (19 new: functions run alone with fake git, pgrep and pp_auth).
+
+## 2026-12-25 — HQ 2026-12-25 (2): the rest of the wiki in batches; the tools of batches 1 and 2
+- **The ruling (HQ 2026-12-25 (2)), in short.** Every page of the 2026-12-15 audit not done or retired, and the new
+  pages accepted then, to the standard of 2026-12-18 as amended 2026-12-19, in five batches of local wiki commits. On top
+  of the standard: general only (placeholders); one shape for a class page; long manual procedures stay paste blocks,
+  with a per-page note of what a script would remove (Salatiel decides on scripts); generated pages come from a tool in
+  the repository; every Puppet example compiles on the lab master (one apply unless it matches a reviewed run); every
+  bash block passes bash -n and is run as written before its page is done. After each batch, its pages are copied to
+  .codex_state/wiki_drafts/<batch>/ and pushed for HQ, with a short report, and the next batch starts. The lab checks
+  come after C of HQ 2026-12-25 and before D; batch 5's CA test runs on a rehearsal master only.
+- **util/run-puppet-agent.sh** (batch 1, "Launching agent runs ... using SSH"): the old page's inline script, shipped:
+  `--user USER [--domain DOMAIN] [--port PORT] NODE`, as root on the master; a node needs a certificate signed by this
+  CA (its signed/NODE.pem); ssh as USER with BatchMode and accept-new; `sudo -n /opt/puppetlabs/bin/puppet agent -t`;
+  agent exit 0 and 2 are success, 4, 6 and 255 are named. Tests: test_run_puppet_agent.py (fake id, sudo and ssh).
+- **.codex_state/tools/wiki_pages.py** (batch 2): `classes [--approval FILE]` prints the class table from the manifests,
+  the check sets, the approval report and nodes.yml; `hiera` prints the Hiera reference from every lookup() in
+  manifests/ and the master's common.yaml template. Each generated page names its command at the top. Tests:
+  test_wiki_pages.py (fixtures only).
