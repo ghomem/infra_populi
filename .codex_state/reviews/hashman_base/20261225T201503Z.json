@@ -1,0 +1,115 @@
+{
+ "schema": 1,
+ "class": "hashman_base",
+ "verdict": "FAIL",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-25T20:15:03Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "275587c5d440",
+ "migrate_subject": "P8: migrate infra_populi::hashman_base",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit 275587c5d440; 3 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "4 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['files/hashman/common/hashman_utils.py', 'manifests/hashman_base.pp', 'templates/hashman/libhashman/dbutils.py.erb', 'templates/hashman/libhashman/interface.py.erb', 'templates/hashman/pp_auth.py.erb']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "fail",
+   "detail": [
+    "local change #41: the latest result 20261222T234742Z-reviewer.json ran on 2dc2af28, and the class's files changed since: run the after-check on the current code"
+   ]
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims none match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 42 catalog events; COVERAGE infra_populi::hashman_base: 32 concrete resources (+0 defined-type instances)"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF B is the re-migration 275587c5: header line 1 now names three local changes, plus the #52 hunks in pp_auth.py.erb and dbutils.py.erb. The earlier migrated content (#36, #41) is expected drift, and DIFF A carries the whole claim",
+   "manifests/hashman_base.pp: a 2-line migration header (release-0.9.10 manifest plus #36/#41/#52; no module dependencies), and after baseline :173 the #36 package python3-crypt-r guarded by os.name Ubuntu and versioncmp(release.major,'26.04')>=0, so it is not declared on 24.04. Exactly row #36, using the facts hash; the 31 baseline resources are unchanged",
+   "templates pp_auth.py.erb:10, libhashman/dbutils.py.erb:7, libhashman/interface.py.erb:7: 'import crypt' becomes try import crypt / except ModuleNotFoundError import crypt_r as crypt. Row #36, minimal; where crypt exists (24.04) the same module loads",
+   "files/hashman/common/hashman_utils.py sign_OpenSSL (baseline :63-64): OpenSSL.crypto.load_privatekey/sign is replaced by cryptography's load_pem_private_key(...).sign(message, PKCS1v15(), getattr(hashes, digest.upper())()), with a comment. Row #41, minimal: the same PKCS#1 v1.5 signature with the same digest name, and the open/close and return are unchanged",
+   "pp_auth.py.erb setpwint (baseline :160-166): the three getpass prompts are wrapped in try/except EOFError, which runs print(''), unlockdb() and exit(E_ERR); unlockdb() is added before exit(E_ERR) on 'Passwords do not match'. Row #52, minimal: it uses the baseline's own unlockdb (dbutils :66, which removes DBDIRBACK and LOCKDIR) and its own exit code. No other branch changed",
+   "dbutils.py.erb signals_handle (baseline :108-111): signal.signal(signal.SIGHUP, handler) is added beside SIGTERM/INT/ALRM/TSTP. Row #52, minimal: a closed terminal now ends through the baseline's own signal_exit (unlockdb(True), exit E_ERR), and while flag=False the handler is SIG_IGN as for the other four signals",
+   "comments_preserved ok: no baseline comment line was removed; the added lines are only the local-change comments",
+   "records=fail is mechanical: row #41's latest result 20261222T234742Z-reviewer.json ran on 2dc2af28, and the class's files have changed since. #41's after-check has not passed on the current code (HQ batch-15 ruling 2)"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 37,
+  "removed": 8,
+  "non_comment_changes": 37,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: release-0.9.10 manifest, plus three local changes (policy B; rules/local_changes.md): #36: on Ubuntu 26.04 and later the class installs python3-crypt-r, and its three Python templates fall back to crypt_r where Python (3.13+) no longer has the crypt module; #41: files/hashman/common/hashman_utils.py signs with cryptography, where pyOpenSSL 25 (26.04) no longer has crypto.sign; #52: pp_auth.py's interactive password change (setpwint) releases Hashman's lock on every exit path (the end of input, \"Passwords do not match\", and a closed terminal through a SIGHUP handler in dbutils.py).",
+  "# Module dependencies: none (core file/package resources only)."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 42,
+  "coverage": [
+   "COVERAGE infra_populi::hashman_base: 32 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "puppetserver",
+   "snapshot": "P8LAB_PUPPETSERVER_BASELINE_v2",
+   "total_s": 43.212,
+   "master_check_s": 0.323,
+   "poweroff_s": 0.126,
+   "restore_s": 0.691,
+   "boot_to_ssh_s": 28.452,
+   "apt_update_s": 13.262,
+   "verify_s": 0.358,
+   "nic1_rx_bytes": 755358,
+   "boot_wait_s": 14.584,
+   "boot_state": "running",
+   "apt_mirror": "primary",
+   "apt_proxy": "http://192.168.56.27:3142",
+   "cache_started": false,
+   "apt_bad_inrelease": []
+  },
+  "log": ".codex_state/logs/reviews/hashman_base.20261225T201234Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": null,
+  "node_stopped": {
+   "kind": "puppetserver",
+   "rc": 0
+  }
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "puppetserver"
+}
