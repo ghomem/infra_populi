@@ -4463,3 +4463,23 @@ timeout the ruling allows raising; its test is updated.
   /var/cache/apt-cacher-ng, read-only), writes the same into the cache-failure log, and lists the URLs in REVERT_METRICS
   (`apt_bad_inrelease`, [] otherwise). apt has already refused such a file; the revert goes on directly as ruling 6
   has it. Moving the cached file aside stays a step by hand on the cache.
+
+## 2026-12-25 — HQ 2026-12-25 A.1 and A.3: a stale Hashman lock; the release answer; git's prompts after the answers
+- **A.1, a stale Hashman lock (util/install-puppet-master.sh).** Hashman's pp_auth.py takes /tmp/pp_auth.lock (a
+  directory holding its copy of the database) before it prompts. Before each setpwint attempt, and before the install's
+  Hashman step, the installer checks it: when the lock exists and no pp_auth.py process runs, it is moved aside to
+  `/tmp/pp_auth.lock.stale-<UTC>` (never deleted) and one line says so. When a password is still not set and a lock is
+  held, the message names the lock (and how to see its holder), not the account. Both password paths go through one
+  function, hashman_setpwint. Whether a reboot clears the lock is measured in the lab (A.1's report).
+- **A.3, the release (HQ 2026-12-24 (2) 2).** A new answer key, `release`: the first installation deploys the branch,
+  tag or commit it names (--ref, when given, wins). There is no default guess any more. Without one, the installer
+  stops and lists the repository's release-* branches, or says there is none yet. A name the repository does not have
+  stops it the same way. A re-run without --ref leaves the deployed checkout where it is. The interactive run shows the
+  release-* branches and asks for it.
+- **A.3, git's prompts right after the answers.** An https nodes_repo is cloned right after the answers and the relay
+  password, before the long steps: the installer says that git may ask for a user and token and that nothing stores
+  them, clones with `-c credential.helper=` from the terminal into /root/install-puppet-master.nodes (0700), and the
+  layout step moves it into manifests/nodes for the deployment user. Without a terminal git never prompts
+  (GIT_TERMINAL_PROMPT=0) and a failure says to run in a terminal. A nodes_repo URL carrying a user or token is refused
+  among the answers. SSH and local URLs are cloned at the layout step as before (no prompt).
+- Tests: test_install_puppet_master.py, 66 pass (19 new: functions run alone with fake git, pgrep and pp_auth).

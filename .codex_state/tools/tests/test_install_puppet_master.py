@@ -332,7 +332,9 @@ def test_the_admin_goes_into_passwd_common_only_once_their_password_is_set():
     # called after a password change and at the end of the install's Hashman step, each followed by an agent run
     assert text.count("if admin_into_passwd_common; then agent_run; fi") == 2
     setpw = text.split('if [ "$MODE" = "setpw" ]; then', 1)[1].split("\nfi\n", 1)[0]
-    assert setpw.index("setpwint") < setpw.index("still expired or locked") < setpw.index("admin_into_passwd_common")
+    assert setpw.index('hashman_setpwint "$PW_USER" || exit 1') < setpw.index("admin_into_passwd_common")
+    body = function_body("hashman_setpwint")
+    assert body.index("setpwint") < body.index("still expired or locked")
 
 
 def test_enable_turns_on_only_the_installers_commented_line_and_hashman_web_needs_its_certificate():
@@ -342,3 +344,188 @@ def test_enable_turns_on_only_the_installers_commented_line_and_hashman_web_need
     assert 'grep -qF "$NODE_MARKER" "$NODEFILE"' in body and "s/^  # include infra_populi::${cls}\\$/  include infra_populi::${cls}/" in body
     # the node statement the installer writes carries both commented lines
     assert "  # include infra_populi::hashman_web\n" in text and "  # include infra_populi::puppet_backup\n" in text
+
+
+# --- the release, git's prompts right after the answers, a stale Hashman lock (HQ 2026-12-24 (2) 2; HQ 2026-12-25 A) ---
+
+def function_body(name):
+    """The text of one shell function of the script, for running it alone with stubs."""
+    text = SCRIPT.read_text()
+    m = (re.search(rf"^{re.escape(name)} \(\) \{{\n.*?^\}}\n", text, re.S | re.M)
+         or re.search(rf"^{re.escape(name)} \(\) \{{ .*\}}\n", text, re.M))  # a one-line function
+    assert m, name
+    return m.group(0)
+
+
+def run_functions(tmp_path, names, body, env=None, path_stubs=None):
+    """Runs BODY in bash after the named functions and stub output helpers; PATH_STUBS {name: script} go first on
+    PATH."""
+    bindir = tmp_path / "bin"
+    bindir.mkdir(exist_ok=True)
+    for name, script in (path_stubs or {}).items():
+        (bindir / name).write_text("#!/bin/bash\n" + script)
+        (bindir / name).chmod(0o755)
+    prelude = ("print_status () { echo \"STATUS $1\"; }\nprint_warning () { echo \"WARNING $1\"; }\n"
+               "print_error () { echo \"ERROR $1\" >&2; }\n")
+    script = prelude + "".join(function_body(n) for n in names) + body
+    e = {**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}", **(env or {})}
+    return subprocess.run(["bash", "-c", script], capture_output=True, text=True, env=e, timeout=30)
+
+
+FAKE_GIT = """echo "git $*" >> "$GITLOG"
+if [ "$1" = ls-remote ]; then
+  case " $* " in
+    *" --heads "*) printf '%s' "$HEADS" ;;
+    *" --exit-code "*) [ -n "$EXISTS" ] && { echo "x refs/heads/$EXISTS"; exit 0; }; exit 2 ;;
+  esac
+  exit 0
+fi
+"""
+
+
+def release_check(tmp_path, ref="", release="", heads="", exists="", checkout=False):
+    moddir = tmp_path / "moddir"
+    if checkout:
+        (moddir / ".git").mkdir(parents=True)
+    body = (f"MODDIR={moddir}; REPO_URL=https://git.example.com/infra_populi.git; REF='{ref}'\n"
+            f"declare -A ANS=([release]='{release}')\ncheck_release; echo \"OK REF=$REF\"\n")
+    return run_functions(tmp_path, ["release_branches", "check_release"], body,
+                         env={"GITLOG": str(tmp_path / "git.log"), "HEADS": heads, "EXISTS": exists},
+                         path_stubs={"git": FAKE_GIT})
+
+
+def test_the_first_install_without_a_release_says_that_no_release_branch_exists(tmp_path):
+    p = release_check(tmp_path)
+    assert p.returncode == 1
+    assert "The answer 'release' is missing" in p.stderr and "has no release-* branch yet" in p.stderr
+
+
+def test_the_first_install_without_a_release_lists_the_release_branches_and_guesses_none(tmp_path):
+    heads = "a1 refs/heads/release-1.10.0\na2 refs/heads/release-1.2.0\n"
+    p = release_check(tmp_path, heads=heads)
+    assert p.returncode == 1
+    assert "The releases of https://git.example.com/infra_populi.git: release-1.2.0 release-1.10.0" in p.stderr
+
+
+def test_the_release_answer_is_deployed_and_must_exist(tmp_path):
+    p = release_check(tmp_path, release="release-1.2.0", exists="release-1.2.0")
+    assert p.returncode == 0 and "OK REF=release-1.2.0" in p.stdout
+    p = release_check(tmp_path, release="release-9.9.9", heads="a1 refs/heads/release-1.2.0\n")
+    assert p.returncode == 1 and "has no branch or tag 'release-9.9.9'. Its releases: release-1.2.0" in p.stderr
+
+
+def test_ref_wins_over_the_release_answer(tmp_path):
+    p = release_check(tmp_path, ref="main", release="release-1.2.0", exists="main")
+    assert p.returncode == 0 and "OK REF=main" in p.stdout
+
+
+def test_a_rerun_without_ref_leaves_the_checkout_and_asks_nothing(tmp_path):
+    p = release_check(tmp_path, checkout=True)
+    assert p.returncode == 0 and "OK REF=" in p.stdout
+    assert not (tmp_path / "git.log").exists()
+
+
+def test_no_default_guess_is_left_in_the_deploy_step():
+    text = SCRIPT.read_text()
+    assert "REF=main" not in text and "no release tag yet" not in text
+
+
+def stage(tmp_path, repo, tty):
+    body = (f"NODESDIR={tmp_path}/nodes; NODES_STAGE={tmp_path}/stage; TTY_DEV=/dev/null\n"
+            f"have_tty () {{ return {0 if tty else 1}; }}\n"
+            f"declare -A ANS=([nodes_repo]='{repo}')\nstage_nodes_repo; echo \"RC $?\"\n")
+    git = 'echo "git $* GIT_TERMINAL_PROMPT=${GIT_TERMINAL_PROMPT-unset}" >> "$GITLOG"; mkdir -p "${@: -1}/.git"\n'
+    return run_functions(tmp_path, ["stage_nodes_repo"], body, env={"GITLOG": str(tmp_path / "git.log")},
+                         path_stubs={"git": git})
+
+
+def test_an_https_nodes_repository_is_cloned_on_the_terminal_with_no_credential_helper(tmp_path):
+    p = stage(tmp_path, "https://git.example.com/ops/puppet-nodes.git", tty=True)
+    assert p.returncode == 0, p.stderr
+    assert "give the user and token of git.example.com: nothing stores them" in p.stdout
+    calls = (tmp_path / "git.log").read_text()
+    assert f"git -c credential.helper= clone --quiet https://git.example.com/ops/puppet-nodes.git {tmp_path}/stage" in calls
+    assert (tmp_path / "stage" / ".git").is_dir()
+
+
+def test_without_a_terminal_git_never_prompts(tmp_path):
+    p = stage(tmp_path, "https://git.example.com/ops/puppet-nodes.git", tty=False)
+    assert "GIT_TERMINAL_PROMPT=0" in (tmp_path / "git.log").read_text()
+
+
+def test_an_ssh_nodes_repository_is_not_staged(tmp_path):
+    p = stage(tmp_path, "git@git.example.com:ops/puppet-nodes.git", tty=True)
+    assert p.returncode == 0 and not (tmp_path / "git.log").exists()
+
+
+@pytest.mark.parametrize("url", ["https://user:token@git.example.com/ops/puppet-nodes.git",
+                                 "https://user@git.example.com/ops/puppet-nodes.git"])
+def test_a_nodes_repository_url_with_credentials_is_refused(tmp_path, url):
+    p = run("--answers", write_answers(tmp_path, {**ANSWERS, "nodes_repo": url}))
+    assert p.returncode == 1 and "The answer 'nodes_repo' is not valid" in p.stderr
+    assert "Run this as root" not in p.stderr
+
+
+def test_every_question_comes_before_the_long_steps():
+    text = SCRIPT.read_text()
+    main = text.split("# 5) CHECKS", 1)[1]
+    asks = [main.index(x) for x in ("ask_everything", "read_relay_password", "check_release", "stage_nodes_repo")]
+    assert asks == sorted(asks)
+    assert asks[-1] < main.index("Installing openvox-server") and asks[-1] < main.index("apt-get")
+    assert "elif [ -d \"$NODES_STAGE/.git\" ]; then" in main  # the staged clone moves into manifests/nodes
+
+
+def stale_lock(tmp_path, running):
+    lock = tmp_path / "pp_auth.lock"
+    (lock / "db").mkdir(parents=True)
+    body = f"HASHMAN_LOCK={lock}\nclear_stale_hashman_lock; echo \"RC $?\"\n"
+    pgrep = f"exit {0 if running else 1}\n"
+    return lock, run_functions(tmp_path, ["clear_stale_hashman_lock"], body, path_stubs={"pgrep": pgrep})
+
+
+def test_a_stale_hashman_lock_is_moved_aside_under_a_dated_name_never_deleted(tmp_path):
+    lock, p = stale_lock(tmp_path, running=False)
+    assert not lock.exists()
+    (aside,) = tmp_path.glob("pp_auth.lock.stale-*")
+    assert re.fullmatch(r"pp_auth\.lock\.stale-\d{8}T\d{6}Z", aside.name) and (aside / "db").is_dir()
+    lines = [l for l in p.stdout.splitlines() if l.startswith("WARNING")]
+    assert lines == [f"WARNING Hashman's lock {lock} was left by a Hashman command that stopped (none is running): "
+                     f"moved aside to {aside}."]
+
+
+def test_a_lock_held_by_a_running_hashman_command_is_left_alone(tmp_path):
+    lock, p = stale_lock(tmp_path, running=True)
+    assert lock.is_dir() and not list(tmp_path.glob("pp_auth.lock.stale-*")) and "WARNING" not in p.stdout
+
+
+def setpw(tmp_path, entry, lock_held):
+    lock = tmp_path / "pp_auth.lock"
+    hashes = tmp_path / "hashes.pp"
+    hashes.write_text(f"$p8testuser_pwd_hash = {entry}\n")
+    pp = tmp_path / "pp_auth.sh"
+    pp.write_text("#!/bin/bash\necho \"pp_auth $*\" >> \"$PPLOG\"\nexit 1\n")
+    pp.chmod(0o755)
+    if lock_held:
+        lock.mkdir()
+    body = (f"HASHMAN_LOCK={lock}; HASHES={hashes}; PPAUTH={pp}; TTY_DEV=/dev/null\n"
+            "hashman_setpwint p8testuser < /dev/null; echo \"RC $?\"\n")
+    return run_functions(tmp_path, ["clear_stale_hashman_lock", "hashman_setpwint", "hash_entry_of"], body,
+                         env={"PPLOG": str(tmp_path / "pp.log")}, path_stubs={"pgrep": "exit 0\n"})
+
+
+def test_set_password_names_the_lock_when_a_held_lock_is_the_cause(tmp_path):
+    p = setpw(tmp_path, "'$!$6$x'", lock_held=True)
+    assert "RC 1" in p.stdout and "Hashman's lock" in p.stderr and "is held by a running Hashman command" in p.stderr
+    assert "still expired or locked" not in p.stderr
+    assert (tmp_path / "pp.log").read_text().count("setpwint p8testuser") == 3
+
+
+def test_set_password_names_the_entry_when_no_lock_is_held(tmp_path):
+    p = setpw(tmp_path, "'$!$6$x'", lock_held=False)
+    assert "RC 1" in p.stdout and "still expired or locked" in p.stderr and "Hashman's lock" not in p.stderr
+
+
+def test_both_password_paths_go_through_the_lock_check():
+    text = SCRIPT.read_text()
+    assert text.count('"$PPAUTH" setpwint') == 1  # only inside hashman_setpwint
+    assert 'hashman_setpwint "$PW_USER" || exit 1' in text and 'hashman_setpwint "$ADMIN"' in text
