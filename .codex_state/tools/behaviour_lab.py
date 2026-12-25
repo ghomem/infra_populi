@@ -89,15 +89,21 @@ def boot_of(kind: str) -> str | None:
     return words[0] if p.returncode == 0 and words else None
 
 
-def revert_mirror(stdout: str) -> str | None:
-    """The apt mirror a revert used, from its REVERT_METRICS line ("primary", or "fallback <url>"); None if absent."""
+def revert_metrics(stdout: str) -> dict | None:
+    """A revert's REVERT_METRICS line as a dict (HQ 2026-12-25: kept in the run record's node entry); None if absent."""
     for line in reversed(stdout.splitlines()):
         if line.startswith("REVERT_METRICS "):
             try:
-                return json.loads(line.split(" ", 1)[1]).get("apt_mirror")
+                got = json.loads(line.split(" ", 1)[1])
             except ValueError:
                 return None
+            return got if isinstance(got, dict) else None
     return None
+
+
+def revert_mirror(stdout: str) -> str | None:
+    """The apt mirror a revert used, from its REVERT_METRICS line ("primary", or "fallback <url>"); None if absent."""
+    return (revert_metrics(stdout) or {}).get("apt_mirror")
 
 
 # ------------------------------------------------------------------ provider
@@ -150,7 +156,8 @@ def provider(argv: list[str]) -> int:
         if os.environ.get("BEHAVIOUR_LAB_LOCAL") == "1":
             copy_modules(node["alias"])
         print(json.dumps({"dest": node["alias"], "addr": node["hostonly_ip"], "boot": boot_of(arg),
-                          "snapshot": node.get("baseline_snapshot"), "apt_mirror": revert_mirror(rv.stdout)}))
+                          "snapshot": node.get("baseline_snapshot"), "apt_mirror": revert_mirror(rv.stdout),
+                          "revert_metrics": revert_metrics(rv.stdout)}))
         return 0
     if action == "boot":
         kind = kind_of(arg)

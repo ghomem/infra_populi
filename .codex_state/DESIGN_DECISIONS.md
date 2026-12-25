@@ -4442,3 +4442,24 @@ timeout the ruling allows raising; its test is updated.
   - Why: on 2026-12-24 the cache was off while runs reverted nodes. The node's own probe then said DIRECT, and every
     package came over the slow uplink.
   - Tests: test_revert_node.py, 5 new tests; 56 pass.
+
+## 2026-12-25 — HQ 2026-12-25: rulings on the C/D and E reports; the run record keeps the revert's metrics
+- **The ruling (HQ 2026-12-25), in short.**
+  - Accepted: the full pass (88 of 88 on 26.04, 63 of 63 on 24.04 without RHEL runs, 22 of 22 with them) and its
+    correction rounds. The approval summary is printed for Salatiel; the tag waits for his approval.
+  - caching_nameserver's finding is closed as environment; the journal diagnostic stays in the check.
+  - Accepted, my two process fixes: a delegated lab step that waits gets a timeout of its own, and checking a delegated
+    lab task includes `lab_lock.sh holder` against the task's last log time.
+  - Accepted: REVERT_METRICS in the run record, and the InRelease signature check in the revert's cache path.
+  - Order of work: A scripts (a stale Hashman lock under --set-password; measure setpwint's lock on two exit paths; the
+    two installer changes of HQ 2026-12-24 (2) 2), B pages, C a paste-only rehearsal of what D did not cover, then stop
+    for HQ with the pages' final commit; D (the six set texts, filesystem_base as rsyslog_client's base) may run while
+    waiting. Clean-up list: the post-quantum key-exchange warning after ssh hardening.
+- **Done: REVERT_METRICS in the run record.** The lab provider (behaviour_lab.py) puts each revert's whole REVERT_METRICS
+  line, as a dict, in the run record's node entry (`nodes.<role>.revert_metrics`, null when the revert printed none).
+  `apt_mirror` stays where it was.
+- **Done: the InRelease signature check.** When apt through the lab cache reports an InRelease whose signatures were
+  invalid, the revert prints `BAD_INRELEASE <url> ...` with the cache's file for it (a find under
+  /var/cache/apt-cacher-ng, read-only), writes the same into the cache-failure log, and lists the URLs in REVERT_METRICS
+  (`apt_bad_inrelease`, [] otherwise). apt has already refused such a file; the revert goes on directly as ruling 6
+  has it. Moving the cached file aside stays a step by hand on the cache.

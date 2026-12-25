@@ -2,7 +2,10 @@
 
 DERIVED from `.codex_state/DESIGN_DECISIONS.md` — never hand-edit; regenerate with `python3 .codex_state/tools/gen_rules_digest.py`. The log is authoritative: read the full entry before acting on a line here. SUPERSEDED marks are mechanical (from `supersedes <date> "<title>"` references) and may be partial.
 
-211 entries; 6 marked superseded (in whole or part); newest first.
+212 entries; 6 marked superseded (in whole or part); newest first.
+
+## 2026-12-25 — HQ 2026-12-25: rulings on the C/D and E reports; the run record keeps the revert's metrics
+- (no numbered/Rule/Decision lines; read the entry)
 
 ## 2026-12-25 — HQ 2026-12-24 (2): E starts now; the revert starts the apt cache; rulings on the stop report
 - 1. E starts after the "two statements" compile and the C/D report, with no power-down and no wait for HQ. Option (b)

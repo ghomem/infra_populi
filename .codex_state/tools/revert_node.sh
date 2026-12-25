@@ -416,6 +416,8 @@ APT_CACHE_LOG_DIR="${P8_APT_CACHE_LOG_DIR:-${TOOLS_DIR}/../logs/apt_cache}"
 apt_output=""
 record_cache_failure() {
   local log url cache_alias
+  name_bad_inrelease
+  [[ -z "$apt_bad_lines" ]] || printf '%s\n' "$apt_bad_lines"
   mkdir -p "$APT_CACHE_LOG_DIR" 2>/dev/null || { echo "WARNING: cannot write ${APT_CACHE_LOG_DIR}" >&2; return 0; }
   log="${APT_CACHE_LOG_DIR}/$(date -u +%Y%m%dT%H%M%SZ)-${NODE_SSH_ALIAS}.log"
   url="$(grep -oE 'https?://[^ ]+' <<<"$apt_output" | head -1 || true)"
@@ -431,8 +433,31 @@ record_cache_failure() {
       printf -- '--- the cache %s: apt-cacher-ng, then its logs\n' "$cache_alias"
       ssh "${SSH_OPTIONS[@]}" "$cache_alias" "systemctl is-active apt-cacher-ng; sudo -n tail -n 40 /var/log/apt-cacher-ng/apt-cacher.err /var/log/apt-cacher-ng/apt-cacher.log" </dev/null 2>&1 || true
     fi
+    [[ -z "$apt_bad_lines" ]] || printf -- '--- InRelease files with an invalid signature\n%s\n' "$apt_bad_lines"
   } >"$log" 2>&1
   printf 'apt cache failure recorded in %s\n' "$log"
+}
+
+# HQ 2026-12-25: an InRelease the cache served with a bad signature (BADSIG from corrupt cached files, 2026-12-24) is
+# named: the URL, and the cache's file for it, to be moved aside on the cache. apt itself already refused the file.
+apt_bad_inrelease=()
+apt_bad_lines=""
+name_bad_inrelease() {
+  local url suffix files cache_alias
+  mapfile -t apt_bad_inrelease < <(grep -oE 'Failed to fetch [^ ]+/InRelease +The following signatures were invalid' \
+    <<<"$apt_output" | awk '{print $4}' | sort -u)
+  ((${#apt_bad_inrelease[@]})) || return 0
+  cache_alias="$(python3 "${TOOLS_DIR}/nodes.py" services 2>/dev/null | awk '$1 == "apt_cache" {print $3}')"
+  for url in "${apt_bad_inrelease[@]}"; do
+    suffix="dists/${url#*/dists/}"
+    files=""
+    if [[ -n "$cache_alias" ]]; then
+      # shellcheck disable=SC2029  # the suffix comes from apt's own output: dists/<suite>/InRelease
+      files="$(ssh "${SSH_OPTIONS[@]}" "$cache_alias" "sudo -n find /var/cache/apt-cacher-ng -path '*/$(printf '%s' "$suffix" | tr -cd 'A-Za-z0-9._/-')' -type f" </dev/null 2>/dev/null | tr '\n' ' ')"; files="${files% }"
+    fi
+    apt_bad_lines+="${apt_bad_lines:+$'\n'}$(printf 'BAD_INRELEASE the lab cache served %s with an invalid signature; on %s: %s' \
+      "$url" "${cache_alias:-the cache}" "${files:-(its file not found)}")"
+  done
 }
 
 # One apt refresh. Sets apt_error (the failure, for messages), apt_failed_on (exit | fetch) and apt_fetch_errors.
@@ -588,7 +613,7 @@ node_state_token | python3 "${TOOLS_DIR}/records.py" revert-mark "$NODE_SNAPSHOT
 
 printf 'SUCCESS: node %q restored to %q; host-only path, SSH, hostname, and %s:%s connectivity verified.\n' \
   "$NODE_VM" "$NODE_SNAPSHOT" "$MASTER_SERVICE_HOST" "$MASTER_SERVICE_PORT"
-printf 'REVERT_METRICS {"node":"%s","snapshot":"%s","total_s":%s,"master_check_s":%s,"poweroff_s":%s,"restore_s":%s,"boot_to_ssh_s":%s,"apt_update_s":%s,"verify_s":%s,"nic1_rx_bytes":%s,"boot_wait_s":%s,"boot_state":"%s","apt_mirror":%s,"apt_proxy":%s,"cache_started":%s}\n' \
+printf 'REVERT_METRICS {"node":"%s","snapshot":"%s","total_s":%s,"master_check_s":%s,"poweroff_s":%s,"restore_s":%s,"boot_to_ssh_s":%s,"apt_update_s":%s,"verify_s":%s,"nic1_rx_bytes":%s,"boot_wait_s":%s,"boot_state":"%s","apt_mirror":%s,"apt_proxy":%s,"cache_started":%s,"apt_bad_inrelease":%s}\n' \
   "$NODE_KIND" "$NODE_SNAPSHOT" \
   "$(ms_to_s $((t_end - t_start)))" "$(ms_to_s $((t_master - t_start)))" "$(ms_to_s $((t_off - t_master)))" \
   "$(ms_to_s $((t_restore - t_off)))" "$(ms_to_s $((t_ssh - t_restore)))" \
@@ -596,4 +621,5 @@ printf 'REVERT_METRICS {"node":"%s","snapshot":"%s","total_s":%s,"master_check_s
   "$(ms_to_s $((t_boot - t_up)))" "$boot_state" \
   "$([[ -n "$apt_mirror" ]] && printf '"%s"' "$apt_mirror" || printf 'null')" \
   "$([[ -n "$apt_proxy" ]] && printf '"%s"' "$apt_proxy" || printf 'null')" \
-  "$( ((cache_started)) && echo true || echo false)"
+  "$( ((cache_started)) && echo true || echo false)" \
+  "$(printf '%s\n' "${apt_bad_inrelease[@]}" | python3 -c 'import json, sys; print(json.dumps([l for l in sys.stdin.read().split(chr(10)) if l]))')"

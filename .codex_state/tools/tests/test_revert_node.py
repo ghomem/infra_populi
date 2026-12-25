@@ -518,6 +518,47 @@ def test_a_cache_failure_leaves_its_cause_in_a_log(lab, tmp_path):
 
 
 
+# HQ 2026-12-25: an InRelease the cache served with an invalid signature is named, with the cache's file for it
+# (corrupt cached noble-updates and noble-security InRelease files, BADSIG, 2026-12-24).
+BADSIG = ("W: Failed to fetch http://ao.archive.ubuntu.com/ubuntu/dists/noble-updates/InRelease  The following signatures"
+          " were invalid: BADSIG 871920D1991BC93C Ubuntu Archive Automatic Signing Key (2018) <ftpmaster@ubuntu.com>\n"
+          "W: Failed to fetch http://security.ubuntu.com/ubuntu/dists/noble-security/InRelease  The following signatures"
+          " were invalid: BADSIG 871920D1991BC93C Ubuntu Archive Automatic Signing Key (2018) <ftpmaster@ubuntu.com>\n"
+          "W: Failed to fetch http://ao.archive.ubuntu.com/ubuntu/dists/noble/InRelease  503  Network is unreachable\n")
+
+
+def test_an_inrelease_with_an_invalid_signature_from_the_cache_is_named(lab, tmp_path):
+    lab.world["read_stdin"] = True
+    lab.world["ssh"][:0] = [
+        {"match": r"sudo -n /etc/apt/lab-cache-detect$", "stdout": "http://192.168.56.27:3142\n"},
+        {"match": r"find /var/cache/apt-cacher-ng -path '\*/dists/noble-updates/InRelease'",
+         "stdout": "/var/cache/apt-cacher-ng/uburep/dists/noble-updates/InRelease\n"},
+        {"match": r"find /var/cache/apt-cacher-ng -path '\*/dists/noble-security/InRelease'", "stdout": ""},
+        {"match": r"apt-get -q update", "outputs": [{"rc": 0, "stdout": BADSIG}, {"rc": 0, "stdout": "Hit:1 x\n"}]}]
+    logs = tmp_path / "apt_cache_logs"
+    proc = lab.run([SCRIPT], env={"P8_APT_CACHE_LOG_DIR": str(logs)})
+    assert proc.returncode == 0, proc.stderr
+    assert ("BAD_INRELEASE the lab cache served http://ao.archive.ubuntu.com/ubuntu/dists/noble-updates/InRelease with an"
+            " invalid signature; on p8lab-cache2: /var/cache/apt-cacher-ng/uburep/dists/noble-updates/InRelease"
+            ) in proc.stdout
+    assert ("BAD_INRELEASE the lab cache served http://security.ubuntu.com/ubuntu/dists/noble-security/InRelease with an"
+            " invalid signature; on p8lab-cache2: (its file not found)") in proc.stdout
+    m = metrics(proc)
+    assert m["apt_bad_inrelease"] == ["http://ao.archive.ubuntu.com/ubuntu/dists/noble-updates/InRelease",
+                                      "http://security.ubuntu.com/ubuntu/dists/noble-security/InRelease"]
+    assert m["apt_proxy"] == "DIRECT (the lab cache failed)"  # ruling 6's direct retry, as for any cache failure
+    (log,) = logs.glob("*-puppet8node.log")
+    assert "--- InRelease files with an invalid signature" in log.read_text()
+
+
+def test_a_clean_revert_records_no_bad_inrelease(lab):
+    proc = lab.run([SCRIPT])
+    assert proc.returncode == 0, proc.stderr
+    assert metrics(proc)["apt_bad_inrelease"] == []
+    assert "BAD_INRELEASE" not in proc.stdout
+
+
+
 # HQ 2026-12-24 (2) ruling 1: a Debian-family revert starts the lab's apt cache VM when it is off and waits for
 # apt-cacher-ng before apt runs; a cache that does not start or answer never fails the revert (apt goes direct).
 CACHE = "p8lab-cache2"

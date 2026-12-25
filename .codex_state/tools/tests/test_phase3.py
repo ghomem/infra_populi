@@ -1112,6 +1112,24 @@ def test_the_run_record_carries_each_reverts_apt_mirror(p3, lab, tmp_path):
         {"node": "primary", "peer": "fallback http://mirror.p8test.invalid/ubuntu/"}
 
 
+# HQ 2026-12-25: each revert's whole REVERT_METRICS (cache_started, its timings, ...) is in the run record's node entry.
+def test_the_run_record_carries_each_reverts_metrics(p3, lab, tmp_path):
+    labvm = tmp_path / "labvm.sh"
+    labvm.write_text("#!/bin/sh\necho \"labvm $*\" >> \"$(dirname \"$0\")/log\"\n")
+    labvm.chmod(0o755)
+    (tmp_path / "revert.sh").write_text(REVERT_STUB.format(log="reverted $*"))
+    p3.write(check_set(check("conf", "probe-conf"), check("client", "probe-client", host="peer"), peer=PEER))
+    p3.probe_rule("probe-conf", FAIL, OK)
+    p3.probe_rule("probe-client", FAIL, OK)
+    lab.world["ssh"].insert(0, {"match": "base64 -w0 /etc/x/ca.crt", "outputs": [{"rc": 0, "stdout": "\n"},
+                                                                                 {"rc": 0, "stdout": "Q0EK\n"}]})
+    proc = p3.run("run", CLS, P8_PHASE3_LABVM=str(labvm), P8_MIRROR_ubuntu="primary")
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    record, _ = p3.result()
+    assert record["nodes"]["node"]["revert_metrics"] == {"apt_mirror": "primary"}
+    assert record["nodes"]["peer"]["revert_metrics"] is None  # a revert that printed no metrics line
+
+
 def test_a_revert_without_the_field_records_no_mirror():
     import sys
     sys.path.insert(0, str(TOOLS))
@@ -1119,6 +1137,8 @@ def test_a_revert_without_the_field_records_no_mirror():
     assert behaviour_lab.revert_mirror("SUCCESS\nREVERT_METRICS {\"node\":\"ubuntu\"}\n") is None
     assert behaviour_lab.revert_mirror("no metrics\n") is None
     assert behaviour_lab.revert_mirror('REVERT_METRICS {"apt_mirror":"primary"}') == "primary"
+    assert behaviour_lab.revert_metrics('REVERT_METRICS {"cache_started":true}') == {"cache_started": True}
+    assert behaviour_lab.revert_metrics("REVERT_METRICS not json") is None
 
 
 # HQ batch-15 ruling 3 (applied capability-based): an uncovered row carries evidence, and is lifted by a node kind that
