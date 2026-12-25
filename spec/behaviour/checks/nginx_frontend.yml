@@ -66,6 +66,16 @@ outcomes:
     - resolver
     evidence: '{{SITE:fleet-usage}} (2026-11-23): no production node statement sets any of these on nginx_frontend, and no
       class of the repository sets them on it'
+- outcome: with TLSv1.2 enabled (base_ssl_protocols_prefix, as production sets it), only the class's cipher list is accepted
+    for it
+  from: manifests/nginx_frontend.pp:43-44, 125, 292-293
+  checks:
+  - prod-under-tls-1-2-only-the-class-ciphers-are-accepted
+- outcome: with TLSv1.2 enabled, the server's cipher order wins (ssl_prefer_server_ciphers, fixed on) and a DHE handshake uses
+    the 2048-bit DH group that nginx_base generates, on www and on the default server
+  from: manifests/nginx_frontend.pp:103, 106, 199-201; manifests/nginx_frontend_domain.pp:305-308, 697-698
+  checks:
+  - prod-server-cipher-order-and-dh-group
 - outcome: on Ubuntu (the default OS arm) the key is read from /etc/ssl/private
   from: manifests/nginx_frontend.pp:93-98
   checks:
@@ -615,6 +625,88 @@ checks:
   expect:
     rc: 0
     stdout: \A504 after 12[2-9] s\n\Z
+- id: prod-under-tls-1-2-only-the-class-ciphers-are-accepted
+  variant: prod
+  what: with TLSv1.2 enabled, a TLSv1.2 handshake on www offering only ECDHE-RSA-AES128-GCM-SHA256 (in the class's list) succeeds,
+    and one offering only AES128-SHA (not in it) is refused; the client allows every cipher (SECLEVEL 0), so the refusal is
+    the server's
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend.pp
+    lines: '43'
+    text: ECDHE-RSA-AES128-GCM-SHA256
+  - path: manifests/nginx_frontend.pp
+    lines: '125'
+    text: $base_ssl_ciphers = "${base_ssl_ciphers_prefix}:${additional_ssl_ciphers_string}:${base_ssl_ciphers_suffix}"
+  - path: manifests/nginx_frontend.pp
+    lines: '292'
+    text: base_ssl_ciphers_prefix        => $base_ssl_ciphers_prefix,
+  probe: |
+    for c in ECDHE-RSA-AES128-GCM-SHA256 AES128-SHA; do
+      if echo | openssl s_client -connect 127.0.0.1:443 -servername www.p8test.example.com -tls1_2 -cipher "$c:@SECLEVEL=0" 2>/dev/null | grep -q "Cipher is $c\$"; then echo "$c accepted"; else echo "$c refused"; fi
+    done
+  mismatch:
+    varies: the cipher offered second (ECDHE-RSA-AES256-GCM-SHA384, in the class's list, in place of AES128-SHA)
+    probe: |
+      for c in ECDHE-RSA-AES128-GCM-SHA256 ECDHE-RSA-AES256-GCM-SHA384; do
+        if echo | openssl s_client -connect 127.0.0.1:443 -servername www.p8test.example.com -tls1_2 -cipher "$c:@SECLEVEL=0" 2>/dev/null | grep -q "Cipher is $c\$"; then echo "$c accepted"; else echo "$c refused"; fi
+      done
+  expect:
+    rc: 0
+    stdout: \AECDHE-RSA-AES128-GCM-SHA256 accepted\nAES128-SHA refused\n\Z
+- id: prod-server-cipher-order-and-dh-group
+  variant: prod
+  what: 'with TLSv1.2 enabled, on www and on the default server (unknown.invalid), a client preferring DHE-RSA-AES128-GCM-SHA256
+    over ECDHE-RSA-AES128-GCM-SHA256 gets the ECDHE suite, which comes first in the class''s list (the server''s order wins);
+    offering DHE-RSA-AES128-GCM-SHA256 alone, it gets that suite with a 2048-bit DH key, so DHE was available and the first
+    answer was the server''s choice'
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend.pp
+    lines: '43'
+    text: ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384
+  - path: manifests/nginx_frontend.pp
+    lines: '43'
+    text: DHE-RSA-AES128-GCM-SHA256
+  - path: manifests/nginx_frontend.pp
+    lines: '103'
+    text: $base_ssl_prefer_server_ciphers = 'on'
+  - path: manifests/nginx_frontend.pp
+    lines: '106'
+    text: $base_dh_params = '/etc/nginx/dhparams.pem'
+  - path: manifests/nginx_frontend.pp
+    lines: 199-201
+    text: ssl_dhparam               => $base_dh_params,
+  - path: manifests/nginx_frontend_domain.pp
+    lines: 305-306
+    text: $base_ssl_prefer_server_ciphers = 'on'
+  - path: manifests/nginx_frontend_domain.pp
+    lines: 697-698
+    text: ssl_dhparam               => $base_dh_params,
+  - path: manifests/nginx_base.pp
+    lines: '36'
+    text: $dh_params_bits = 2048,
+  probe: |
+    o() { echo | openssl s_client -connect 127.0.0.1:443 -servername "$1" -tls1_2 -cipher "$2" 2>&1 | grep -oE '^(New, TLSv1\.2, Cipher is \S+|(Server|Peer) Temp Key: [^,]+, [0-9]+ bits)$' | sed 's/^Peer Temp Key/Server Temp Key/'; }
+    for n in www.p8test.example.com unknown.invalid; do
+      echo "$n client prefers DHE: $(o "$n" 'DHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256' | grep -oE 'Cipher is \S+')"
+      echo "$n DHE only:"; o "$n" 'DHE-RSA-AES128-GCM-SHA256'
+    done
+  mismatch:
+    varies: 'the suite offered alone (ECDHE-RSA-AES128-GCM-SHA256 in place of the DHE one): without DHE on offer neither the
+      DHE suite nor a DH key may appear'
+    probe: |
+      o() { echo | openssl s_client -connect 127.0.0.1:443 -servername "$1" -tls1_2 -cipher "$2" 2>&1 | grep -oE '^(New, TLSv1\.2, Cipher is \S+|(Server|Peer) Temp Key: [^,]+, [0-9]+ bits)$' | sed 's/^Peer Temp Key/Server Temp Key/'; }
+      for n in www.p8test.example.com unknown.invalid; do
+        echo "$n client prefers DHE: $(o "$n" 'DHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256' | grep -oE 'Cipher is \S+')"
+        echo "$n DHE only:"; o "$n" 'ECDHE-RSA-AES128-GCM-SHA256'
+      done
+  expect:
+    rc: 0
+    stdout: '\Awww\.p8test\.example\.com client prefers DHE: Cipher is ECDHE-RSA-AES128-GCM-SHA256\nwww\.p8test\.example\.com DHE only:\nServer
+      Temp Key: DH, 2048 bits\nNew, TLSv1\.2, Cipher is DHE-RSA-AES128-GCM-SHA256\nunknown\.invalid client prefers DHE: Cipher
+      is ECDHE-RSA-AES128-GCM-SHA256\nunknown\.invalid DHE only:\nServer Temp Key: DH, 2048 bits\nNew, TLSv1\.2, Cipher is
+      DHE-RSA-AES128-GCM-SHA256\n\Z'
 - id: prod-tls-1-2-is-accepted-too
   variant: prod
   what: with base_ssl_protocols_prefix [TLSv1.2, TLSv1.3] the www server accepts a TLS 1.2 handshake, which the base run

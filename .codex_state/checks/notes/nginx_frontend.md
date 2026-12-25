@@ -55,3 +55,9 @@
 # - Ubuntu's default OS arm (manifests/nginx_frontend.pp:93-98) was exercised by the default server's HTTPS, but no check
 #   named those lines. https-is-served-with-the-key-from-etc-ssl-private does: a handshake with the frontend's own
 #   certificate and the key path, with a mismatch (the CA bundle's certificate).
+# 2026-12-25, correction round 2 of the E review (review 20261225T062458Z: coverage 20/20, purpose FAIL): with TLSv1.2 on,
+# as production sets it, the class's own cipher list, its fixed server order and the DH group (nginx_frontend.pp:43-44,
+# 103, 106, 125, 199-201, 292-293) were untested. The prod run gains two checks mirroring nginx_frontend_domain's:
+# - prod-under-tls-1-2-only-the-class-ciphers-are-accepted: AES128-SHA is refused with the client at SECLEVEL 0;
+# - prod-server-cipher-order-and-dh-group: the server's order wins and DHE gets a 2048-bit group, on www and on the
+#   default server.
