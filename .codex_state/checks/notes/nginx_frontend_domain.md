@@ -66,3 +66,8 @@
 # X-Frame-Options was read. prod-www-proxies-with-the-suffix-and-the-headers now reads all four (X-Content-Type-Options,
 # X-XSS-Protection and Strict-Transport-Security added, each with its derived_from line). Past this round the set is
 # escalated as it stands.
+# 2026-12-25, correction round 1 of the E review (review 20261225T083619Z: coverage and purpose FAIL on
+# dynamic_dns_resolution). As in nginx_frontend's round 3, the dyn fixture's backend was an IP literal, so nothing was
+# resolved. The dyn fixture now names p8test-dynbackend.example.com:8080, and the check moves the name in /etc/hosts
+# from 127.0.0.1 to 127.0.0.2 (a second backend). After valid=10s, the next request reaches the new address. Also:
+# https-proxies-to-the-backend now cites the default OS arm (:279-282), whose /etc/ssl/private key its handshake needs.

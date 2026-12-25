@@ -140,9 +140,12 @@ checks:
 - id: https-proxies-to-the-backend
   what: HTTPS to www and to the domain returns the backend's page, over a certificate that verifies against the issuer in
     the domain's bundle under each name; under a name the certificate does not hold (other.example.com) the verification fails
-    and no page is returned
+    and no page is returned; the handshake needs the key, which on Ubuntu (the default OS arm) is only at /etc/ssl/private
   control: negative
   derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: 279-282
+    text: $ssl_private_dir = '/etc/ssl/private'
   - path: manifests/nginx_frontend_domain.pp
     lines: 521-524
     text: $domain_list = [ $domain, "www.${domain}" ]
@@ -299,35 +302,55 @@ checks:
     stdout: '\Aclient prefers DHE: Cipher is ECDHE-RSA-AES128-GCM-SHA256\nDHE only:\nServer Temp Key: DH, 2048 bits\nNew, TLSv1\.2, Cipher is DHE-RSA-AES128-GCM-SHA256\n\Z'
 - id: dynamic-dns-proxies-through-the-variable
   variant: dyn
-  what: with dynamic_dns_resolution, the server sets $proxy_backend to the backend (http://127.0.0.1:8080), the root location
-    proxies to that variable with the resolver, nginx's configuration is valid, and HTTPS to www returns the backend's page
-    through it
+  what: 'with dynamic_dns_resolution and a backend given by name (p8test-dynbackend.example.com:8080, in /etc/hosts, answered
+    by the resolver 127.0.0.53), the server sets $proxy_backend to it and the root location proxies to that variable; a request
+    gets the backend at the name''s address, and after the name moves to another address and the resolver''s valid=10s has
+    passed, the next request gets the backend at the new address: the name is resolved at request time, where a static
+    upstream keeps the address it resolved at start'
   control: negative
+  timeout: 90
   derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '216'
+    text: configure nginx so that the name to address resolution for upstream servers is done periodically
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '221'
+    text: Array $resolver = ['127.0.0.53 valid=10s'],
   - path: manifests/nginx_frontend_domain.pp
     lines: '397'
     text: $server_cfg_prepend = { 'set' => "\$proxy_backend ${backend_protocol}://${backend_reconstructed_upstreams[0]}" }
   - path: manifests/nginx_frontend_domain.pp
     lines: 560-561
     text: $proxy_value = '$proxy_backend'
-  mutates: starts a transient unit p8test-backend (python3 -m http.server on 127.0.0.1:8080, serving /run/p8test-frontend/www,
-    whose index.html says p8test-backend)
+  mutates: 'starts transient units p8test-backend (python3 -m http.server on 127.0.0.1:8080) and p8test-backend2 (on
+    127.0.0.2:8080), serving pages that name them from /run/p8test-frontend/www1 and www2; adds p8test-dynbackend.example.com
+    to /etc/hosts at 127.0.0.1, makes one HTTPS request, moves the name to 127.0.0.2, waits 15 s and makes another; the pages
+    received go to /run/p8test-frontend/dyn1.txt and dyn2.txt'
   probe: |
-    install -d -m 0755 /run/p8test-frontend/www
-    echo p8test-backend > /run/p8test-frontend/www/index.html
-    systemd-run --unit p8test-backend -q python3 -m http.server 8080 --bind 127.0.0.1 --directory /run/p8test-frontend/www
+    d=/run/p8test-frontend
+    install -d -m 0755 $d/www1 $d/www2
+    echo p8test-backend-one > $d/www1/index.html
+    echo p8test-backend-two > $d/www2/index.html
+    systemd-run --unit p8test-backend -q python3 -m http.server 8080 --bind 127.0.0.1 --directory $d/www1
+    systemd-run --unit p8test-backend2 -q python3 -m http.server 8080 --bind 127.0.0.2 --directory $d/www2
+    echo '127.0.0.1 p8test-dynbackend.example.com' >> /etc/hosts
     sleep 2
+    ca=$(awk '/BEGIN CERT/{i++} i==2' /etc/ssl/certs/p8test.nginx.bundle.crt)
+    r() { curl -s --max-time 5 --cacert <(echo "$ca") --resolve www.p8test.example.com:443:127.0.0.1 https://www.p8test.example.com/; }
+    r > $d/dyn1.txt
+    sed -i 's/^127\.0\.0\.1 p8test-dynbackend\.example\.com$/127.0.0.2 p8test-dynbackend.example.com/' /etc/hosts
+    sleep 15
+    r > $d/dyn2.txt
   effect: |
     T=$(nginx -T 2>/dev/null)
-    printf '%s\n' "$T" | grep -cE 'set +\$proxy_backend +http://127\.0\.0\.1:8080;'
+    printf '%s\n' "$T" | grep -cE 'set +\$proxy_backend +http://p8test-dynbackend\.example\.com:8080;'
     printf '%s\n' "$T" | grep -cE 'proxy_pass +\$proxy_backend;'
-    printf '%s\n' "$T" | grep -qE 'resolver +127\.0\.0\.53' && echo resolver || echo no-resolver
+    printf '%s\n' "$T" | grep -qE 'resolver +127\.0\.0\.53 valid=10s' && echo resolver || echo no-resolver
     nginx -t 2>&1 | grep -c 'test is successful'
-    ca=$(awk '/BEGIN CERT/{i++} i==2' /etc/ssl/certs/p8test.nginx.bundle.crt)
-    curl -s --max-time 5 --cacert <(echo "$ca") --resolve www.p8test.example.com:443:127.0.0.1 https://www.p8test.example.com/
+    cat /run/p8test-frontend/dyn1.txt /run/p8test-frontend/dyn2.txt
   expect:
     rc: 0
-    stdout: \A1\n1\nresolver\n1\np8test-backend\n\Z
+    stdout: \A1\n1\nresolver\n1\np8test-backend-one\np8test-backend-two\n\Z
 - id: prod-an-echoing-backend-answers
   variant: prod
   what: setup for the prod run's requests, a backend on 127.0.0.1:8080 (the fixture's backend) that answers with the path and
