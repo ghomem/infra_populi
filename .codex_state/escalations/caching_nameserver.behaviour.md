@@ -63,3 +63,8 @@ affected.
 - **Reading:** option (a)'s answer is reading 1, environment. The check passes on a stable link, as it did on 2026-12-09
   and 2026-12-18, and the class is unchanged.
 - **Proposed to HQ:** close the finding as environment, and keep the diagnostic in the checks.
+
+## Closed (HQ 2026-12-25)
+HQ 2026-12-25 closed the finding as environment: the cold check passes on a stable link (reviews 20261225T134807Z on
+24.04 and 20261225T135202Z on 26.04), and the class is unchanged. The journal diagnostic (2e3076f2) stays in both cold
+checks for any future failure.

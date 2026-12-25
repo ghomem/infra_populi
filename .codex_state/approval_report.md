@@ -10,11 +10,11 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - Done classes: 90 (90 verified by the Phase 1 reviewer). Owner-validated: postfix_smtp_base_config_file. Retired: nginx_proxy_smtp_auth_ppa. Blocked: none.
 - Verified count: user_lock was shown unverified until 2026-11-27 (89 of 90): a later `P8: migrate` commit (3731d97) changed only the tracker, and the order generator took it as the class's migration while the reviewer, by HQ 2026-11-23 ruling 1, judged the one that changed the class (a795d98, PASS); the generator now applies the same ruling.
 - Production machines follow the corrected rule (HQ 2026-11-27 item 6): a conditional include counts only where it is turned on, and a class on one OS family's branch says so.
-- Behaviour (Phase 3): 1 deferred, 2 finding, 73 pass, 14 stale.
-- Behaviour on 26.04 (its own runs and reviews; HQ 2026-12-02 ruling 4): 1 deferred, 2 finding, 2 not-run, 70 pass, 15 stale.
+- Behaviour (Phase 3): 1 deferred, 3 finding, 86 pass.
+- Behaviour on 26.04 (its own runs and reviews; HQ 2026-12-02 ruling 4): 1 deferred, 2 finding, 2 not-run, 85 pass.
 - Re-verification after the rename (HQ review of the behaviour suite, ruling 9): 90 rename reviews, 90 PASS, 0 FAIL; re-run by the reviewer: 34 (24 whose node-visible names changed, 10 drawn at random). Of the passes, 1 with a check environment-lifted (HQ 2026-11-29 ruling 1): filesystem_apt.
 - Open rows (outcomes no check probes): 75 in 54 classes.
-- Stand-ins: 7. Local changes: 47 (in 32 classes).
+- Stand-ins: 7. Local changes: 51 (in 34 classes).
 
 ## For Salatiel's decision
 
@@ -22,6 +22,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 
 - **firewall_secure_extra** — the-rst-limit-dropped-the-third (escalations/firewall_secure_extra.behaviour.md) — *accepted as known (Salatiel, 2026-11-27)*
 - **openvpn_server** — the-data-channel-is-compressed-both-ways (escalations/openvpn_server.behaviour.md) — *accepted as known (Salatiel, 2026-11-27)*
+- **packages_base** — on-redhat-unattended-upgrades-are-turned-on-when-asked (variant rhel-unattended) (escalations/packages_base.behaviour.md) — *accepted as known (Salatiel, 2026-12-13)*
 
 ### Open rows by what would lift them (HQ 2026-12-01 item 5)
 
@@ -30,23 +31,23 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | what would lift them | open rows | classes |
 |---|---:|---:|
 | Salatiel's acceptance (parameter variants production does not use) | 28 | 27 |
-| a runner capability (clock, desktop sessions and input, per-variant fixtures and events, compile refusals, long actions) | 20 | 18 |
+| a runner capability (clock, desktop sessions and input, per-variant fixtures and events, compile refusals, long actions) | 21 | 18 |
 | a node kind or network the lab does not have | 13 | 10 |
 | composing classes in one run | 5 | 5 |
 | a lab service stand-in (ACME, DNS API, git server, mail routing) | 4 | 4 |
-| a change in the class itself | 2 | 2 |
 | a node kind the lab plans but has not built (HQ 2026-12-12 ruling 5) | 2 | 2 |
 | Salatiel's acceptance (a path left untested, HQ 2026-12-13 ruling 5) | 1 | 1 |
+| a change in the class itself | 1 | 1 |
 | **total** | 75 | 54 |
 
 - **Salatiel's acceptance (parameter variants production does not use):** accepted (28)
-- **a runner capability (clock, desktop sessions and input, per-variant fixtures and events, compile refusals, long actions):** a clock-controlled cron trigger inside a phase3 run (4); a Hiera variant per run (phase3.py variants vary the node kind and the class's params fixture) (3); a variant run whose expected outcome is a compile refusal (2); a wall-clock trigger in phase3.py runs (waiting for, or shifting, the node's time) (2); a GNOME desktop session in phase3 runs (1); a check action longer than 900 s, or a held agent run, inside a phase3 run (1); a desktop session in a variant run (a set's variants on a desktop kind) (1); a node fixture user for this define, logged in to Plasma by the runner, with the script run inside that session (its secret agent and wallet) (1); a suspend and resume of the class's node inside a phase3 run (1); a variant run whose gate allows the run-2 events a parameter makes by design (1); an expected run-2 event per variant run (expected_run2_events is per class in the plan) (1); input injection into the node's desktop session inside a phase3 run (1); more than one params or Hiera fixture per set (1)
+- **a runner capability (clock, desktop sessions and input, per-variant fixtures and events, compile refusals, long actions):** a Hiera variant per run (phase3.py variants vary the node kind and the class's params fixture) (4); a clock-controlled cron trigger inside a phase3 run (4); a variant run whose expected outcome is a compile refusal (2); a wall-clock trigger in phase3.py runs (waiting for, or shifting, the node's time) (2); a GNOME desktop session in phase3 runs (1); a check action longer than 900 s, or a held agent run, inside a phase3 run (1); a desktop session in a variant run (a set's variants on a desktop kind) (1); a node fixture user for this define, logged in to Plasma by the runner, with the script run inside that session (its secret agent and wallet) (1); a suspend and resume of the class's node inside a phase3 run (1); a variant run whose gate allows the run-2 events a parameter makes by design (1); an expected run-2 event per variant run (expected_run2_events is per class in the plan) (1); input injection into the node's desktop session inside a phase3 run (1); more than one params or Hiera fixture per set (1)
 - **a node kind or network the lab does not have:** a node kind whose kernel passes a 127.0.0.0/8 destination from another interface to INPUT (2); a KDE session on the class's plan node (the same behaviour is checked through the define in user_kde_lock_screen's set on kubuntu) (1); a RHEL 8 node kind in nodes.yml (1); a Zentyal/Samba AD domain controller node with Zentyal's user scripts (1); a frame path that reaches INPUT with a 127.0.0.0/8 destination on a non-loopback interface (route_localnet 1 did not suffice) (1); a lab node kind whose agent has plugin sync off (pluginsync = false), so it lacks the module's facts (1); a lab node with a global (2000::/3) IPv6 address and IPv6 internet (1); a lab node with an sshd older than 9.2 (1); a monitoring-server node running Naemon + Thruk from the monitoring repository (1); a node kind where fragments reach the filter table unreassembled (Phase 5 backlog #8) (1); an OpenSSH older than 7.5 in the lab (1); xt_geoip with a GeoIP database on a lab node (1)
 - **composing classes in one run:** a phase3 set compiled against a site manifest on a master-role node (the master's generated 97_integrity.pp in the agent's catalog) (2); hashman_web composed with hashman_base on the class's node (1); nginx composed with letsencrypt_base on the class's node (1); running each composed class's checks inside network_vpn's own run (a set holds its own class's checks) (1)
 - **a lab service stand-in (ACME, DNS API, git server, mail routing):** a lab DNS zone with an MX record for a fixture domain pointing at a peer (1); an ACME test endpoint and a DNS provider API stand-in in the lab (1); an ACME test endpoint in the lab (as for letsencrypt_certificate's stand-in) (1); an https git server in the lab that asks for a token (1)
-- **a change in the class itself:** an implementation of a client_max_body_size above the loopback socket buffers in the class (its 1m default keeps every request body within them) (1); an implementation of client_isolation in the class (the class's own warning: still to be implemented) (1)
 - **a node kind the lab plans but has not built (HQ 2026-12-12 ruling 5):** ubuntu1804 (1); ubuntu2204 (1)
 - **Salatiel's acceptance (a path left untested, HQ 2026-12-13 ruling 5):** Salatiel, HQ 2026-12-13 ruling 5: accepted as a gap, left untested; the class is not used in production (1)
+- **a change in the class itself:** an implementation of client_isolation in the class (the class's own warning: still to be implemented) (1)
 
 ### Stand-ins
 
@@ -107,8 +108,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 
 ### Open escalations
 
-- escalations/filesystem_base.locale-reboot.md: OPEN — filesystem_base: /etc/default/locale is rewritten after every boot on Ubuntu 24.04 and 26.04
-- escalations/mariadb_server.datadir-2604.md: OPEN — mariadb_server: a moved data directory on Ubuntu 26.04 needs an AppArmor rule (HQ 2026-12-15 (3) ruling 2, F3)
+- none
 
 ## One row per class
 
@@ -118,18 +118,18 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | backup_rsnapshot | 2 | ubuntu | pass | pass | 5 | 1 |  |  |  |
 | backup_rsnapshot_pre | 2 | ubuntu | pass | pass | 5 | 0 |  |  |  |
 | caching_nameserver | 3 | ubuntu + ubuntu2 | pass | pass | 6 | 1 |  |  | #9 |
-| dns_client | 58 | ubuntu | stale | stale | 5 | 0 |  |  |  |
+| dns_client | 58 | ubuntu | pass | pass | 5 | 0 |  |  |  |
 | docker_container | 13 | ubuntu + ubuntu2 | pass | pass | 9 | 2 |  |  |  |
 | extra_packages_el | RedHat-only (the fleet's RHEL servers are not counted by name) | rhel9 | pass | not-run | 3 | 1 |  |  |  |
 | filesystem_apt | at most 58 (the non-RedHat branch; the RHEL servers are not subtracted) | ubuntu | pass | pass | 8 | 3 |  |  | #24, #29 |
-| filesystem_base | 58 | ubuntu | stale | stale | 6 | 0 |  |  |  |
-| filesystem_base_desktop | 20 | ubuntu | stale | stale | 4 | 0 |  |  |  |
+| filesystem_base | 58 | ubuntu | pass | pass | 8 | 0 |  |  | #49 |
+| filesystem_base_desktop | 20 | ubuntu | pass | pass | 4 | 0 |  |  |  |
 | filesystem_lib64 | at most 58 (the non-RedHat branch; the RHEL servers are not subtracted) | ubuntu | pass | pass | 2 | 0 |  |  |  |
 | filesystem_sec | 58 (node_base's filesystem_security defaults on and no node statement sets it) | ubuntu | pass | pass | 7 | 0 |  |  | #6 |
 | filesystem_yum | RedHat-only (the fleet's RHEL servers are not counted by name) | rhel9 | pass | not-run | 4 | 0 |  |  | #27 |
 | firewall | 0 | ubuntu + ubuntu2 | pass | pass | 7 | 1 |  |  |  |
 | firewall_addon_caching_nameserver | 3 | ubuntu | pass | pass | 2 | 1 |  |  |  |
-| firewall_addon_hosting | 0 | ubuntu | stale | stale | 5 | 0 |  |  | #43 |
+| firewall_addon_hosting | 0 | ubuntu | pass | pass | 5 | 0 |  |  | #43 |
 | firewall_addon_openvpn_server | 3 | ubuntu | pass | pass | 4 | 1 |  |  |  |
 | firewall_addon_web | 8 | ubuntu + ubuntu2 | pass | pass | 2 | 0 |  |  |  |
 | firewall_addon_xrdp | 0 | ubuntu + ubuntu2 | pass | pass | 3 | 0 |  |  |  |
@@ -139,15 +139,15 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | firewall_secure | 78 | ubuntu + ubuntu2 | pass | pass | 9 | 1 |  |  |  |
 | firewall_secure_extra | 0 (only where node_base's firewall_secure_extra is turned on; it defaults off and no node statement sets it) | ubuntu + ubuntu2 | finding | finding | 15 | 4 |  | yes | #5 |
 | gnome_lock_screen | 20 | ubuntu | pass | pass | 5 | 0 |  |  |  |
-| hashman_base | 1 | puppetserver + kubuntu | pass | pass | 9 | 3 |  |  | #36, #41 |
-| hashman_web | 1 | puppetserver + ubuntu2 | pass | pass | 11 | 1 |  |  | #2, #40 |
+| hashman_base | 1 | puppetserver + kubuntu | pass | pass | 10 | 3 |  |  | #36, #41, #52 |
+| hashman_web | 1 | puppetserver + ubuntu2 | pass | pass | 12 | 2 |  |  | #2, #40 |
 | hello_world_flask | 0 | ubuntu | pass | pass | 5 | 1 |  |  | #16 |
 | hello_world_flask_common | 0 | ubuntu | pass | pass | 3 | 0 |  |  |  |
 | letsencrypt_base | 1 | puppetserver | pass | pass | 5 | 3 |  |  | #28 |
 | letsencrypt_certificate | 0 | ubuntu | deferred | deferred | 0 | 0 | yes |  |  |
 | linux_policies_common | 0 | ubuntu | pass | pass | 3 | 1 |  |  |  |
 | linux_policies_user | 0 | kubuntu | pass | pass | 4 | 1 |  |  | #38 |
-| mariadb_server | 0 | ubuntu + ubuntu2 | pass | stale | 8 | 2 |  |  | #46, #47 |
+| mariadb_server | 0 | ubuntu + ubuntu2 | pass | pass | 8 | 2 |  |  | #46, #47, #50 |
 | mount_shares_desktop | 0 | gnome + ubuntu2 | pass | pass | 3 | 3 |  |  |  |
 | mysql_db | 0 | ubuntu + ubuntu2 | pass | pass | 5 | 1 |  |  |  |
 | mysql_server | 1 | ubuntu | pass | pass | 5 | 0 |  |  | #44, #45 |
@@ -156,38 +156,38 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | network_vpn | 3 | ubuntu + ubuntu2 | pass | pass | 6 | 2 | yes |  |  |
 | nginx_base | 33 | ubuntu | pass | pass | 9 | 1 |  |  |  |
 | nginx_default_removal | 36 | ubuntu | pass | pass | 1 | 0 |  |  |  |
-| nginx_frontend | 24 | ubuntu | pass | pass | 10 | 2 |  |  |  |
+| nginx_frontend | 24 | ubuntu | pass | pass | 14 | 1 |  |  |  |
 | nginx_frontend_domain | 35 | ubuntu | pass | pass | 10 | 1 |  |  |  |
 | nginx_frontend_mail | 0 | ubuntu + ubuntu2 | pass | pass | 7 | 1 |  |  | #35 |
 | nginx_static | 0 | ubuntu | pass | pass | 3 | 1 |  |  |  |
-| nginx_static_domain | 1 | ubuntu | stale | stale | 6 | 2 |  |  |  |
-| node_base | 58 | ubuntu | stale | stale | 12 | 1 |  |  | #30 |
+| nginx_static_domain | 1 | ubuntu | pass | pass | 6 | 2 |  |  |  |
+| node_base | 58 | ubuntu | pass | pass | 12 | 1 |  |  | #30 |
 | node_base_desktop | 0 | gnome + ubuntu2 | pass | pass | 12 | 1 |  |  |  |
 | node_base_domain_desktop | 0 | ubuntu | pass | pass | 7 | 0 |  |  | #34 |
 | openvpn_domain | 0 | ubuntu + dc | pass | pass | 6 | 0 | yes |  | #17, #32 |
 | openvpn_nm_connection | 0 | gnome + ubuntu2 | pass | pass | 4 | 1 | yes |  | #39 |
 | openvpn_server | 3 | ubuntu + ubuntu2 | finding | finding | 12 | 1 | yes | yes | #7, #25 |
 | openvpn_set_vpn_passwd_file | 0 | kubuntu + ubuntu2 | pass | pass | 5 | 1 |  |  | #21 |
-| packages_base | 78 | ubuntu | stale | stale | 6 | 0 |  |  |  |
+| packages_base | 78 | ubuntu | finding | pass | 6 | 0 |  | yes |  |
 | postfix_smtp_base | 0 | ubuntu + ubuntu2 | pass | pass | 11 | 2 |  |  | #33 |
 | postfix_smtp_node | 3 | ubuntu + ubuntu2 | pass | pass | 7 | 0 |  |  |  |
-| puppet_backup | 1 | ubuntu | pass | pass | 5 | 1 |  |  |  |
-| puppet_boot_run | at most 2 (only where node_base's run_puppet_on_boot is turned on; it defaults off and 2 node statement(s) set it) | ubuntu | stale | stale | 5 | 1 |  |  | #13 |
+| puppet_backup | 1 | ubuntu | pass | pass | 6 | 1 |  |  | #51 |
+| puppet_boot_run | at most 2 (only where node_base's run_puppet_on_boot is turned on; it defaults off and 2 node statement(s) set it) | ubuntu | pass | pass | 5 | 1 |  |  | #13 |
 | puppet_commush | 2 | ubuntu | pass | pass | 4 | 1 |  |  |  |
 | puppet_reports_cleanup | 1 | ubuntu | pass | pass | 2 | 1 |  |  |  |
 | rsyslog_apparmor_exception | 1 | ubuntu | pass | pass | 3 | 0 |  |  |  |
 | rsyslog_base | 77 | ubuntu | pass | pass | 8 | 1 |  |  | #1, #23, #48 |
-| rsyslog_client | 76 | ubuntu + ubuntu2 | stale | stale | 11 | 1 |  |  | #22 |
-| rsyslog_server | 1 | ubuntu | pass | pass | 6 | 1 |  |  |  |
+| rsyslog_client | 76 | ubuntu + ubuntu2 | pass | pass | 12 | 1 |  |  | #22 |
+| rsyslog_server | 1 | ubuntu | pass | pass | 9 | 1 |  |  |  |
 | sftp_only | 0 | ubuntu | pass | pass | 4 | 0 |  |  |  |
 | ssh_secure | 58 | ubuntu | pass | pass | 8 | 3 |  |  | #8 |
 | ssl_base | 38 | ubuntu | pass | pass | 6 | 1 |  |  |  |
-| ssl_nginx | 0 | ubuntu | stale | stale | 4 | 0 |  |  |  |
+| ssl_nginx | 0 | ubuntu | pass | pass | 4 | 0 |  |  |  |
 | ssl_nginx_domain | 37 | ubuntu | pass | pass | 6 | 0 |  |  |  |
-| ssl_postfix | 0 | ubuntu | stale | stale | 5 | 0 |  |  |  |
+| ssl_postfix | 0 | ubuntu | pass | pass | 5 | 0 |  |  |  |
 | sync | 2 | ubuntu + ubuntu2 | pass | pass | 6 | 1 |  |  |  |
 | sysmon_backup | 1 | ubuntu | pass | pass | 5 | 2 |  |  |  |
-| sysmon_base | 58 | ubuntu + ubuntu2 | stale | stale | 14 | 0 |  |  | #3, #4, #31 |
+| sysmon_base | 58 | ubuntu + ubuntu2 | pass | pass | 14 | 0 |  |  | #3, #4, #31 |
 | sysmon_fs_health | 0 | ubuntu | pass | pass | 5 | 0 |  |  |  |
 | sysmon_integrity_master | 0 | ubuntu | pass | pass | 2 | 1 |  |  |  |
 | sysmon_integrity_node | 0 | ubuntu | pass | pass | 4 | 1 |  |  |  |
@@ -195,8 +195,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | sysmon_puppet_cert_status | 0 | ubuntu | pass | pass | 3 | 0 |  |  | #19 |
 | user | 2 | ubuntu | pass | pass | 7 | 1 |  |  |  |
 | user_base | 3 | ubuntu | pass | pass | 8 | 1 |  |  |  |
-| user_desktop | 0 | kubuntu | stale | stale | 4 | 1 |  |  |  |
-| user_desktop_sudoer | 0 | kubuntu | stale | stale | 5 | 1 |  |  |  |
+| user_desktop | 0 | kubuntu | pass | pass | 4 | 1 |  |  |  |
+| user_desktop_sudoer | 0 | kubuntu | pass | pass | 5 | 1 |  |  |  |
 | user_kde_lock_screen | 20 | kubuntu | pass | pass | 6 | 2 |  |  |  |
 | user_kde_lock_screen_common | 20 | ubuntu | pass | pass | 2 | 1 |  |  | #37 |
 | user_lock | 0 | puppetserver | pass | pass | 2 | 0 |  |  |  |
@@ -272,8 +272,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### dns_client
 
 - **Purpose:** Points the node's resolver at the given DNS servers, and only those, and keeps it so, so that names resolve through them.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 58.
-- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
+- **Behaviour:** pass; node ubuntu; production machines: 58.
+- **Behaviour on 26.04:** pass — rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the resolver names exactly the given servers, in order (`resolv-conf-names-exactly-the-given-servers`)
@@ -339,22 +339,25 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### filesystem_base
 
 - **Purpose:** The basic filesystem of every non-desktop machine: the local tree for custom scripts and data, a locale setting that stops locale errors in ssh sessions, the mypython link to the system Python 3, and (when asked) the syslog file's owner and mode kept as set.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 58.
-- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
+- **Behaviour:** pass; node ubuntu; production machines: 58.
+- **Behaviour on 26.04:** pass — rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the local tree for custom scripts and data exists (localdir, bin, etc, backup, pkgsdir), root-owned (`the-local-tree-exists`)
   - the locale setting stops locale errors in ssh sessions (`the-locale-setting-works`)
+  - the locale setting holds across a reboot (Ubuntu 24.04 and later restore /etc/default/locale as a link to ../locale.conf at every boot), and the first agent run after the boot changes nothing (`the-locale-setting-holds-after-a-boot`, `the-first-agent-run-after-a-boot-changes-nothing`)
   - mypython runs the system Python 3 (`mypython-runs-python-3`)
   - when asked (customize_syslog_mode true), the syslog file's owner and mode are kept as set (`the-syslog-mode-drifts`, `the-next-agent-run-restores-the-syslog-mode`)
   - by default (customize_syslog_mode false) the syslog file is left alone (`the-syslog-file-is-left-alone-by-default`, `default-the-syslog-mode-drifts`, `default-the-next-agent-run-leaves-the-syslog-mode-alone`)
   - the RedHat paths (/var/log/messages owned root:root) (`on-redhat-the-messages-file-is-managed`)
+  - on releases other than Ubuntu 24.04 and later (RHEL 9 here), the locale setting is /etc/default/locale itself, a file, as at the baseline (`on-redhat-the-locale-setting-is-the-modules-file`)
+- **Local changes:** #49: manifests/filesystem_base.pp (the /etc/default/locale file, baseline :27-31): on Ubuntu 24.04 and later (`os.name` Ubuntu, `versioncmp(os.release.full, '24.04') >= 0`) the module's locale file goes to /etc/locale.conf (same source, owner, group and mode) and /etc/default/locale is a link to ../locale.conf, the link systemd makes at boot;
 
 ### filesystem_base_desktop
 
 - **Purpose:** Basic filesystem definitions for desktop machines: the local directories for custom scripts and configuration (localdir, bindir, etcdir), root-owned and usable by everyone, and, when asked, the syslog file's owner and mode enforced over what rsyslog sets.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 20.
-- **Behaviour on 26.04:** stale — the check file changed after its review
+- **Behaviour:** pass; node ubuntu; production machines: 20.
+- **Behaviour on 26.04:** pass
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - localdir, bindir and etcdir exist, root:root, traversable (0644 as declared, 0755 in effect for directories) (`base-directories`)
@@ -433,8 +436,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### firewall_addon_hosting
 
 - **Purpose:** Locks down a hosting server's outbound IPv4 traffic: the OUTPUT chain drops everything except replies, DNS, NTP and the agent's connection to its Puppet master, and any OUTPUT rule Puppet does not manage is removed, so a compromised service cannot open new IPv4 connections out.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 0.
-- **Behaviour on 26.04:** stale — the check file changed after its review
+- **Behaviour:** pass; node ubuntu; production machines: 0.
+- **Behaviour on 26.04:** pass
 - **Tracker:** `[from: release-0.9.10; upstream defect fixed: OUTPUT accept for the master on 8140]`
 - **Proven:**
   - the OUTPUT policy is DROP with accept rules for replies, DNS, NTP and the master on 8140 (`output-policy-drop`, `related-established-dns-ntp-accepted`, `master-rule-follows-the-nodes-resolution`)
@@ -589,6 +592,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
   - the CLI, its library configured from Hiera and its Python packages are installed, and the CLI starts (`config-rendered-from-hiera`, `python-dependencies-installed`, `cli-wrapper-starts-the-cli`)
   - an empty, usable user database in the master's manifests after the first run (`empty-database-files`, `admin-adds-a-user-with-a-password`)
   - the administrator adds a user, unlocks it and sets its password with the CLI, and the CLI authenticates it (`admin-adds-a-user-with-a-password`)
+  - an interactive password change that is interrupted (the new passwords differ, or the terminal closes at a prompt) leaves no lock behind, so the next Hashman command runs (`an-interrupted-interactive-password-change-leaves-no-lock`)
   - the server's next agent run leaves the database as the administrator left it (replace no) (`the-next-agent-run-keeps-the-database`)
   - another machine gets the user, its name, its password and its SSH key from the database through the master's catalog (`admin-sets-a-key-and-revokes-users`, `a-client-applies-the-user-from-the-database`)
   - a user the administrator locks or expires is refused on the other machine and gets no SSH key there; a deleted user leaves the database (`admin-sets-a-key-and-revokes-users`, `a-client-refuses-the-locked-and-expired-users`)
@@ -599,7 +603,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
   - the mails to the user themselves (a new user's initial password, reset, inform, testemail) — why: they need hashman_web's email template, which this class does not install; they belong to hashman_web composed with this class — lifted by: capability: hashman_web composed with hashman_base on the class's node
   - debug output from the PAM helper (debug_mode true) — why: a parameter variant no production node uses (the fixture keeps the default, false) — accepted gap (production does not use debug_mode)
   - another minimum password length or strict password rules — why: they are the Hiera keys hashman::minpasswordlen and hashman::relaxpassword, which a variant run does not vary — lifted by: capability: a Hiera variant per run (phase3.py variants vary the node kind and the class's params fixture)
-- **Local changes:** #36: templates/hashman/pp_auth.py.erb:10, libhashman/dbutils.py.erb:7 and libhashman/interface.py.erb:7 (baseline): `import crypt` becomes `try: import crypt` / `except ModuleNotFoundError: import crypt_r as crypt`, with a comment;; #41: files/hashman/common/hashman_utils.py, sign_OpenSSL (baseline :60-67): the signature is made with cryptography's `load_pem_private_key(...).sign(message, PKCS1v15(), SHA512)` instead of pyOpenSSL's `crypto.sign`, with a comment.
+- **Local changes:** #36: templates/hashman/pp_auth.py.erb:10, libhashman/dbutils.py.erb:7 and libhashman/interface.py.erb:7 (baseline): `import crypt` becomes `try: import crypt` / `except ModuleNotFoundError: import crypt_r as crypt`, with a comment;; #41: files/hashman/common/hashman_utils.py, sign_OpenSSL (baseline :60-67): the signature is made with cryptography's `load_pem_private_key(...).sign(message, PKCS1v15(), SHA512)` instead of pyOpenSSL's `crypto.sign`, with a comment.; #52: templates/hashman/pp_auth.py.erb (setpwint, after its lockdb): the three getpass prompts in a try whose EOFError (the end of input) releases the lock (unlockdb) and exits 1, and unlockdb before the exit on "Passwords do not match";
 
 ### hashman_web
 
@@ -619,7 +623,9 @@ What remains untested, and why: each open row (an outcome no check probes) under
   - the password-strength API answers OK for a strong password and NOK for a weak one, through nginx (`the-password-strength-api-answers-through-nginx`)
   - help requests and password e-mails reach the team and the user (`the-peer-plays-the-relay-for-hashmans-mail`, `a-help-request-and-a-password-mail-leave-through-the-relay`, `the-relay-received-the-help-request-and-the-password-mail`)
   - users sign data and verify signatures with the portal's key (`signing-and-verifying-through-nginx-with-a-lab-key-pair`)
+  - with a Let's Encrypt certificate (letsencrypt_certificate true, passed to nginx_frontend) nginx serves the portal with the <prefix>.nginx.bundle.pem chain and the <prefix>-key.pem key (`letsencrypt-portal-served-with-the-pem-pair`)
 - **Open rows:**
+  - with the logo Hiera keys unset, the class installs hashman's bundled logos — why: the lab Hiera sets hashman::companylogo and hashman::companylogomail (the else arms, logos-copied-from-hiera-sources); the bundled-logo arms need the keys unset, which a variant run does not vary — lifted by: capability: a Hiera variant per run (phase3.py variants vary the node kind and the class's params fixture)
   - with server-side session expiry on, an idle session is ended after the timeout — why: off under the default, which the lab Hiera keeps; server-side session expiry is the Hiera key hashman::active_session_expiration, which a variant run does not vary — lifted by: capability: a Hiera variant per run (phase3.py variants vary the node kind and the class's params fixture)
 - **Local changes:** #2: the backend binds 127.0.0.1:8080 instead of 0.0.0.0:8080 (templates/hashman/hashman.service.erb:7), and the unit file notifies Service['hashman'] (hashman_web.pp:167-172) so a master already running the old unit is rebound at its next agent run;; #40: hashman_web.pp (the recursive copy of the web code, baseline :61-70): `ignore => ['gunicorn.ctl']`, with a comment.
 
@@ -709,7 +715,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 
 - **Purpose:** Runs a MariaDB server whose root account is local only, with up to two users (read/write and read-only) that log in from any host with ed25519 passwords and only over TLS, using certificates the class generates from Hiera's subject data.
 - **Behaviour:** pass; node ubuntu, peer ubuntu2; production machines: 0.
-- **Behaviour on 26.04:** stale — the check file changed after its review
+- **Behaviour on 26.04:** pass
 - **Tracker:** `[from: 874f854; upstream defect fixed: certificate generation guarded by its post-condition]`
 - **Proven:**
   - MariaDB runs with the class's TLS files, required secure transport, the ed25519 plugin and a bind on every address (`mariadb-server-installed-and-running`, `server-runs-the-override-options`, `ed25519-plugin-active`, `insecure-transport-refused`)
@@ -723,7 +729,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 - **Open rows:**
   - on Ubuntu 18.04 the client package for ed25519 logins is libmariadbclient18 (every other release takes libmariadb3, shown in effect by the-users-log-in-with-their-grants) — why: no lab node runs Ubuntu 18.04; the planned kind ubuntu1804 is an inventory entry, not built (HQ 2026-12-12 ruling 5) — lifted by: ubuntu1804
   - other custom mysqld or mariadb options, certificates not generated, a single user or none — why: parameter variants no production node uses (the fixture: generated certificates, both users, no custom options; the datadir variant sets custom_mysqld_configs to move the data directory only) — accepted gap (production does not use custom_mysqld_configs, custom_mariadb_configs, generate_certificates, ro_user, rw_user)
-- **Local changes:** #46: manifests/mariadb_server.pp (after baseline :176): on the Debian family an exec initialises /var/lib/mysql as the mysql user (`systemctl stop mariadb;; #47: manifests/mariadb_server.pp (#46's exec, after baseline :176): the data directory it initialises, guards and orders itself before is `$datadir = $mysql::server::_options['mysqld']['datadir']`, the directory the merged options give and the title puppetlabs-mysql 17.3.0's installdb gives its Mysql_datadir (installdb.pp:12, 40), in place of the literal /var/lib/mysql;
+- **Local changes:** #46: manifests/mariadb_server.pp (after baseline :176): on the Debian family an exec initialises /var/lib/mysql as the mysql user (`systemctl stop mariadb;; #47: manifests/mariadb_server.pp (#46's exec, after baseline :176): the data directory it initialises, guards and orders itself before is `$datadir = $mysql::server::_options['mysqld']['datadir']`, the directory the merged options give and the title puppetlabs-mysql 17.3.0's installdb gives its Mysql_datadir (installdb.pp:12, 40), in place of the literal /var/lib/mysql;; #50: manifests/mariadb_server.pp (after #47's exec) and a new templates/mariadb/apparmor-local.epp: on the Debian family, when the data directory the merged options give (#47's `$datadir`, trailing slashes removed) is outside /var/lib/mysql and /var/lib/mariadb, the class writes /etc/apparmor.d/local/mariadbd (`<datadir>/ r,` and `<datadir>/** rwk,`) and reloads the profile (`apparmor_parser -r /etc/apparmor.d/mariadbd`, refreshonly, only where the package ships the profile) before #47's initialisation and the service;
 
 ### mount_shares_desktop
 
@@ -861,11 +867,14 @@ What remains untested, and why: each open row (an outcome no check probes) under
   - the status page is refused (403) to a request that does not come from 127.0.0.1 (`the-status-page-is-refused-off-loopback`)
   - the Nagios check reads nginx's status, OK under its thresholds, WARNING and CRITICAL over them (`the-nginx-status-check-reports`)
   - the parameters production sets (Let's Encrypt, proxy timeouts, ad-hoc location config, backend headers, protocols, the www server, a pass suffix, other locations, the www redirect fix, dynamic DNS, the default-server redirect) (`production-parameters-render`, `unknown-names-and-the-naked-domain-redirect-to-www`, `dynamic-dns-proxies-through-the-variable`)
+  - with TLSv1.2 enabled (base_ssl_protocols_prefix, as production sets it), only the class's cipher list is accepted for it (`prod-under-tls-1-2-only-the-class-ciphers-are-accepted`)
+  - with TLSv1.2 enabled, the server's cipher order wins (ssl_prefer_server_ciphers, fixed on) and a DHE handshake uses the 2048-bit DH group that nginx_base generates, on www and on the default server (`prod-server-cipher-order-and-dh-group`)
+  - on Ubuntu (the default OS arm) the key is read from /etc/ssl/private (`https-is-served-with-the-key-from-etc-ssl-private`)
   - on RedHat the key is read from /etc/pki/tls/private (`on-redhat-https-is-served-with-the-key-from-pki-tls-private`, `on-redhat-the-key-is-read-from-pki-tls-private`)
   - with the production parameters (prod run), requests to the www server show them in effect: the backend path suffix and set header, the ad-hoc and other-location headers, the https rewrite of a backend redirect, a slow backend waited for past the default, an unreachable one given up at the connect timeout, and TLS 1.2 accepted (`prod-an-echoing-backend-answers`, `prod-www-proxies-with-the-suffix-and-the-headers`, `prod-a-suffixed-request-is-passed-without-the-suffix-again`, `prod-a-backend-http-redirect-comes-back-as-https`, `prod-the-other-location-adds-its-header`, `prod-a-slow-backend-is-waited-for-past-the-default`, `prod-an-unreachable-backend-ends-at-the-connect-timeout`, `prod-tls-1-2-is-accepted-too`)
+  - proxy_send_timeout (prod, 122s) bounds the wait between two writes of a request to the backend (`prod-a-backend-that-stops-reading-ends-at-the-send-timeout`)
 - **Open rows:**
   - the parameters no production node sets (servers_create, enable_ssl, manage_ssl, redirects_external_location, additional_ssl_protocols, additional_ssl_ciphers, base_ssl_ciphers_prefix, base_ssl_ciphers_suffix, base_ssl_ecdh_curve, security_headers, redirects_external_prevented, redirects_external_whitelisted, server_default_create, ip_whitelist, use_compact_log_format, resolver) — why: parameter variants no production node uses — accepted gap (production does not use servers_create, enable_ssl, manage_ssl, redirects_external_location, additional_ssl_protocols, additional_ssl_ciphers, base_ssl_ciphers_prefix, base_ssl_ciphers_suffix, base_ssl_ecdh_curve, security_headers, redirects_external_prevented, redirects_external_whitelisted, server_default_create, ip_whitelist, use_compact_log_format, resolver)
-  - proxy_send_timeout (prod, 122s) bounds the wait between two writes of a request to the backend — why: the timeout acts only when nginx blocks writing a request body to a backend that stops reading; the class leaves client_max_body_size at nginx's 1m, and a body of at most 1 MB fits the loopback socket buffers, so nginx never waits to write and the timeout cannot elapse on this config — lifted by: capability: an implementation of a client_max_body_size above the loopback socket buffers in the class (its 1m default keeps every request body within them)
 
 ### nginx_frontend_domain
 
@@ -921,8 +930,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### nginx_static_domain
 
 - **Purpose:** Sets up nginx servers (vhosts) that serve a domain's static content from a local directory, with the class's redirect and TLS options, so requests for the domain get that content.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 1.
-- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
+- **Behaviour:** pass; node ubuntu; production machines: 1.
+- **Behaviour on 26.04:** pass — rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - nginx accepts the configuration, and plain HTTP for the domain is redirected to HTTPS keeping the path and query (`nginx-config-valid`, `http-redirects-to-https-same-host`)
@@ -938,8 +947,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### node_base
 
 - **Purpose:** The base of a generic Ubuntu server: hardened SSH (key-only, no root login, a fixed set of ciphers, MACs and key exchange), a default-drop firewall that admits SSH from the node's ACL and drops IPv6, base packages without unattended upgrades, the local tree with the server update scripts, restricted network tools, and time kept by NTP.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 58.
-- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
+- **Behaviour:** pass; node ubuntu; production machines: 58.
+- **Behaviour on 26.04:** pass — rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - every base component is applied together on an Ubuntu node (packages, monitoring scripts, SSH, firewall, IPv6 drop, local tree, lib64 link, apt scripts, restricted tools) (`the-base-components-are-all-applied`)
@@ -1008,7 +1017,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
   - pam_winbind requires membership of the listed groups, and the openvpn PAM file is installed (`pam-winbind-requires-the-group-and-openvpn-pam-installed`)
   - a domain user in a listed group logs in through PAM (login, the service openvpn_server's plugin uses) with the domain password, with the domain prefix and by the bare name (winbind use default domain); a wrong password and a domain user outside the listed groups are refused (`domain-users-for-the-login-checks`, `pam-logins-through-winbind`)
   - Kerberos: the default realm is the domain's realm (the NetBIOS name and the tld, upper-case as AD realms are), and the only realm stanza is the template's literal DOMAIN.LOCAL, so a Kerberos client finds the DC's KDC through DNS; kinit for a domain user without naming a realm gets a ticket, also with a lowercase tld parameter. Nothing in the class's login path uses Kerberos (security = domain joins over RPC; pam_winbind's krb5_auth stays off); the [logging] section is read by a KDC, which the node does not run (`kerberos-realms-against-the-dc`)
-  - host names also resolve through NetBIOS/WINS (nsswitch's hosts line ends in wins; smb.conf names the DC as the WINS server): the DC's NetBIOS name resolves through the wins source to the address DNS gives its FQDN, and an unknown name does not (`the-dc-name-resolves-through-wins`)
+  - host names also resolve through NetBIOS/WINS (nsswitch's hosts line ends in wins; smb.conf names the DC as the WINS server): the DC's bare NetBIOS name, which files and dns do not know, resolves through the node's hosts chain to the address DNS gives its FQDN, and an unknown name does not (`the-dc-name-resolves-through-wins`)
 - **Stand-in:** `p8test_domain_dns` — lifted by: a node on a network whose DNS (DHCP) serves the AD domain, as production's. Plan: accepted (Salatiel, 2026-11-27)
 - **Local changes:** #17: templates/openvpn/krb5.conf.erb:6: `default_realm = <%= @domain_netbios_name.upcase %>.<%= @domain_tld.upcase %>`, with an ERB comment (renders nothing);; #32: openvpn_domain.pp, the dependency list (baseline :12): on Ubuntu releases after 24.04, `ntpsec-ntpdate` replaces `ntpdate` in the list;
 
@@ -1072,8 +1081,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### packages_base
 
 - **Purpose:** The minimum package set of a generic node: the tools every node needs (monitoring plugins, ACLs, ecryptfs, the firewall's persistence, vim, wget, aptitude) installed and usable, package lists refreshed on every agent run, and supervisor, cloud-init and, by default, unattended upgrades removed.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 78.
-- **Behaviour on 26.04:** stale — the check file changed after its review; rhel, rhel-unattended: not run on this platform
+- **Behaviour:** finding — on-redhat-unattended-upgrades-are-turned-on-when-asked (variant rhel-unattended); node ubuntu; production machines: 78.
+- **Behaviour on 26.04:** pass — rhel, rhel-unattended: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the base tools are installed and usable (monitoring plugins, ACLs, ecryptfs, the firewall's persistence, vim, wget, aptitude) (`the-package-list-is-installed`, `the-tools-work`)
@@ -1082,6 +1091,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
   - the exec update-package-lists refreshes the lists before the packages are installed (`the-update-package-lists-exec-never-runs`)
   - unattended upgrades installed when asked (unattended_upgrades true) (`unattended-upgrades-installed-when-asked`, `unattended-upgrades-run-when-asked`, `on-redhat-dnf-automatic-installed-when-asked`, `on-redhat-unattended-upgrades-are-turned-on-when-asked`)
   - the RedHat branch (dnf makecache every run, extra_packages_el, the RedHat package list and dnf-automatic) (`on-redhat-the-package-list-and-dnf-automatic-absent`)
+- **Finding:** on-redhat-unattended-upgrades-are-turned-on-when-asked (variant rhel-unattended) (escalations/packages_base.behaviour.md)
 
 ### postfix_smtp_base
 
@@ -1119,7 +1129,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
   - another host cannot relay through the node (only mynetworks and authenticated clients may) (`another-host-cannot-relay-through-the-node`)
   - root's mail alias, rendered from root_email_alias and compiled (`root-alias-rendered-from-default`)
   - a non-default root alias, mynetworks, mydestination or size limit (per-node Hiera keys) (`on-redhat-the-per-node-values-reach-postfix`)
-  - the RedHat branch (cyrus-sasl-plain, /etc/ssl/certs/ca-bundle.crt) (`on-redhat-sasl-plain-and-the-ca-bundle`)
+  - the RedHat branch (cyrus-sasl-plain, /etc/ssl/certs/ca-bundle.crt), and with it a message sent on the RedHat node reaching the relayhost authenticated as the relay user over TLS (`on-redhat-sasl-plain-and-the-ca-bundle`, `on-redhat-the-peer-plays-the-relayhost`, `on-redhat-a-message-from-the-node-goes-to-the-relayhost`, `on-redhat-the-relayhost-received-it-authenticated-over-tls`)
 
 ### puppet_backup
 
@@ -1130,17 +1140,19 @@ What remains untested, and why: each open row (an outcome no check probes) under
 - **Proven:**
   - the backup script carries the values of the Hiera keys puppet::basedir and the like, and root's crontab runs it at 23:00 every day (`script-carries-the-puppet-hiera-values`, `cron-runs-it-at-2300`)
   - the backup directory the script writes into is there after the apply (`the-backup-directory-exists`)
+  - the backup directory and the archives a cron run writes are readable by root only (they hold the CA's key and the relay password; HQ 2026-12-19 (4) answer 3, local change 51) (`the-cron-run-leaves-the-directory-and-archive-root-only`)
   - a run writes a dated gzip tar of /etc/puppetlabs from which a file restores byte for byte (`aged-archives-are-planted`, `a-run-writes-a-restorable-gzip-tar`)
   - the run deletes the prefix's archives older than 9 full days and keeps newer ones and other prefixes' files (`aged-archives-are-planted`, `a-run-deletes-only-its-own-old-archives`)
   - a run that cannot write its archive fails loudly (non-zero exit, an error line on stderr and in syslog) and stops before retention, so no old archive is deleted (`a-failed-run-is-loud`)
 - **Open rows:**
   - cron itself firing at 23:00 — why: a run would have to wait for 23:00; the crontab entry is checked and the script it names is run by hand — lifted by: capability: a clock-controlled cron trigger inside a phase3 run
+- **Local changes:** #51: manifests/puppet_backup.pp (after the baseline's backup declaration, :15): two resource-collector overrides on this class's own resources of the shared define (manifests/backup.pp unchanged;
 
 ### puppet_boot_run
 
 - **Purpose:** Makes sure a machine runs the Puppet agent once during every boot: a oneshot systemd unit, enabled for the multi-user target, runs a script that waits for apt/dpkg locks, skips if another agent run is in progress, and runs the agent with a time limit.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: at most 2 (only where node_base's run_puppet_on_boot is turned on; it defaults off and 2 node statement(s) set it).
-- **Behaviour on 26.04:** stale — the check file changed after its review
+- **Behaviour:** pass; node ubuntu; production machines: at most 2 (only where node_base's run_puppet_on_boot is turned on; it defaults off and 2 node statement(s) set it).
+- **Behaviour on 26.04:** pass
 - **Tracker:** `[from: release-0.9.10; upstream defect fixed: ensure dropped]`
 - **Proven:**
   - the script and the unit are installed, and the unit is enabled for multi-user.target (not kept running) (`script-and-unit-installed`, `unit-enabled-for-boot`)
@@ -1211,8 +1223,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### rsyslog_client
 
 - **Purpose:** Forwards all of the node's local logs to a remote rsyslog server over TLS, authenticated with the node's Puppet certificate and CA, with the target optionally pinned in /etc/hosts.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu, peer ubuntu2; production machines: 76.
-- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
+- **Behaviour:** pass; node ubuntu, peer ubuntu2; production machines: 76.
+- **Behaviour on 26.04:** pass — rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the forwarding rule sends every facility and severity to the target over TLS with the node's certificate, key and CA, validating the server's certificate (`forwarding-rule-sends-everything-over-tls`, `tls-material-is-the-nodes-puppet-identity`)
@@ -1226,6 +1238,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
   - with ssldir_override, the class has rsyslog_base copy the node's CA, certificate and key from the directory given, byte for byte the node's Puppet identity (`options-copy-the-tls-files-from-the-ssldir-override`)
   - forwarding switches to the failover target while the first target is suspended (`failover-the-peer-runs-a-tls-log-server`, `with-the-first-target-down-lines-go-to-the-failover`, `the-failover-server-received-the-line-from-the-node`)
   - without forward_auth_log (the default; 35 production statements run on it) a line written to /var/log/auth.log is not forwarded, while syslog lines are (`failover-a-line-is-written-to-auth-log`, `failover-the-auth-log-line-is-not-forwarded-by-default`)
+  - when asked (install_check_script, ruled addition 2, HQ 2026-12-19 part B), the module's rsyslog-check.sh is installed in the bindir and reads the rendered forwarding rule; by default it is not installed (`by-default-no-check-script`, `checkscript-installed-and-reads-the-forwarding-rule`)
 - **Open rows:**
   - the auth.log ruleset's own failover action takes over while the first target is suspended, and the failover is reached under check_names — why: both paths need a failover target, which no production node sets: the failover run has forward_auth_log false, and the options run names check_names with a dead documentation failover address. Accepted by Salatiel (HQ 2026-12-03 ruling 3), no round 4. Lead for Phase 5, not observed: under x509/name the legacy $ActionSendStreamDriverPermittedPeer <target> (:17) stays in force for the legacy failover action (:23), so a failover whose certificate names only itself may be refused — accepted gap (production does not use failover)
 - **Local changes:** #22: templates/rsyslog/forward_simple.conf.epp:74 (baseline :75): the line `deleteStateOnFileMove="on"` is removed from the imfile input that forward_auth_log renders for /var/log/auth.log;
@@ -1243,6 +1256,9 @@ What remains untested, and why: each open row (an outcome no check probes) under
   - the per-host logs rotate daily at the rotation time, date-suffixed and uncompressed, and rsyslog reopens its files after the rotation (`logrotate-timer-override-active`, `host-logs-rotation-rule`, `a-rotation-reopens-the-host-log`)
   - rotated logs older than the active period are compressed and compressed logs older than the retention period are deleted, from root's cron at the retention time (`retention-script-and-cron`, `the-retention-script-compresses-and-deletes`)
   - another port, log root, active and retention periods and rotation and retention times (the parameters production sets) (`custom-listener-config`, `custom-tls-listener-on-the-port`, `custom-rotation-time-and-rule`, `custom-the-retention-script-keeps-to-the-custom-days`, `custom-retention-values-and-cron`, `custom-remote-message-lands-under-the-root`)
+  - when asked (manage_firewall, HQ 2026-12-15 (5) item 8), the listener's port is opened to the clients; by default the class opens nothing (`by-default-no-firewall-rule-and-no-apparmor-exception`, `firewall-the-listener-port-is-opened`)
+  - when asked (manage_apparmor, HQ 2026-12-15 (5) item 8), a log root outside /var/log gets rsyslog's AppArmor exception and messages land there; by default the class declares none (`by-default-no-firewall-rule-and-no-apparmor-exception`, `apparmor-the-exception-names-the-log-root`, `apparmor-remote-message-lands-under-the-root`)
+  - when asked (install_check_script, ruled addition 3, HQ 2026-12-19 part B), the module's rsyslog-check.sh is installed in the bindir and its server self-test passes; by default it is not installed (`by-default-no-check-script`, `checkscript-installed-and-its-self-test-passes`)
 - **Open rows:**
   - another session limit or connection-close notices (max_sessions, notify_on_connection_close) — why: parameter variants no production node uses (the fixture keeps the defaults) — accepted gap (production does not use max_sessions, notify_on_connection_close)
 
@@ -1254,8 +1270,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - sshd applies the allow block to the user from a whitelisted address and the deny block from any other (`allow-block-from-the-whitelist`, `deny-block-from-other-addresses`)
-  - from a whitelisted address the user transfers files with SFTP inside the jail, files get the umask, and the jail's root shows only the directory (`an-sftp-user-and-its-jail`, `sftp-works-in-the-jail-and-nothing-else`)
-  - the user gets no shell (a command is refused) and cannot log in from an address not whitelisted (`an-sftp-user-and-its-jail`, `sftp-works-in-the-jail-and-nothing-else`)
+  - from a whitelisted address the user transfers files with SFTP inside the jail, starts in the directory (a file put with a relative name lands there), files get the umask, and the jail's root shows only the directory (`an-sftp-user-and-its-jail`, `sftp-works-in-the-jail-and-nothing-else`)
+  - the user gets no shell (a command is refused), no TCP or X11 forwarding (both requests refused), and cannot log in from an address not whitelisted (`an-sftp-user-and-its-jail`, `sftp-works-in-the-jail-and-nothing-else`)
   - an empty whitelist (any address allowed, no deny block) and password authentication for the jail (`open-an-sftp-user-with-a-password`, `open-a-password-login-from-an-unlisted-address-reaches-the-jail`, `open-the-jail-from-any-address-with-passwords-and-no-deny-block`)
 
 ### ssh_secure
@@ -1298,8 +1314,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### ssl_nginx
 
 - **Purpose:** Installs a site's TLS key and certificate for nginx: the private key root-only and the certificate bundled with its intermediate in the form nginx reads, and restarts nginx whenever either changes.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 0.
-- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
+- **Behaviour:** pass; node ubuntu; production machines: 0.
+- **Behaviour on 26.04:** pass — rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the private key is installed root-only, and the bundle holds the certificate then the intermediate, the certificate matching the key (`private-key-installed-root-only`, `nginx-bundle-cert-then-intermediate`, `bundle-certificate-matches-the-key`)
@@ -1324,8 +1340,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### ssl_postfix
 
 - **Purpose:** Installs a site's TLS key and certificate for postfix: the private key root-only and the certificate bundled with its intermediate in the form postfix reads, and restarts postfix whenever either changes.
-- **Behaviour:** stale — the check file changed after its review; node ubuntu; production machines: 0.
-- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
+- **Behaviour:** pass; node ubuntu; production machines: 0.
+- **Behaviour on 26.04:** pass — rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the private key is installed root-only, and the bundle holds the certificate then the intermediate, the certificate matching the key (`private-key-installed-root-only`, `postfix-bundle-cert-then-intermediate`, `bundle-certificate-matches-the-key`)
@@ -1369,8 +1385,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### sysmon_base
 
 - **Purpose:** Installs the node-side Nagios checks a monitoring server runs: Puppet agent health, pending reboot, file handles, network connections, upgradable packages, bandwidth, disk write latency, OS version, TLS certificate expiry, CPU and memory. Each prints a Nagios status line with performance data and exits 0 (OK), 1 (WARNING), 2 (CRITICAL) or 3 (UNKNOWN).
-- **Behaviour:** stale — the check file changed after its review; node ubuntu, peer ubuntu2; production machines: 58.
-- **Behaviour on 26.04:** stale — the check file changed after its review; rhel: not run on this platform
+- **Behaviour:** pass; node ubuntu, peer ubuntu2; production machines: 58.
+- **Behaviour on 26.04:** pass — rhel: not run on this platform
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the checks are installed root-owned 0755 as the module's files (check_cpu.py from its template, run by the local python) (`the-checks-are-installed`)
@@ -1471,7 +1487,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
   - no ecryptfs passphrase is managed (the wrapper cannot pass myppsigs or myppwrapped) (`no-ecryptfs-passphrase-files`)
   - a key added out of band is purged by the next agent run (user_base's purge, behind the wrapper) (`an-out-of-band-key-is-planted`, `the-agent-run-purges-the-out-of-band-key`)
   - a login with the pushed key (`the-pushed-key-logs-in`, `another-key-is-refused`)
-  - the parameter variants the wrapper passes on (a group list, another home, a home mode, another shell) and the locked or keyless placeholders (`the-wrapper-passes-a-locked-hash-home-shell-and-groups`, `the-wrapper-passes-an-empty-key`)
+  - the parameter variants the wrapper passes on (a group list, another home, a home mode, another shell) and the locked or keyless placeholders (`the-wrapper-passes-a-locked-hash-home-shell-and-groups`, `locked-the-passed-parameters-in-effect`, `locked-the-given-key-does-not-log-in`, `the-wrapper-passes-an-empty-key`, `emptykey-no-key-logs-in-and-the-password-does`)
 - **Open rows:**
   - the empty-hash refusal behind the wrapper — why: a refusal at compile time (user_base's fail()), which ends a run APPLY_FAILED, never a check — lifted by: capability: a variant run whose expected outcome is a compile refusal
 
@@ -1484,11 +1500,11 @@ What remains untested, and why: each open row (an outcome no check probes) under
 - **Proven:**
   - the account exists with its own primary group, comment, home (created, owned by the user) and shell, and no other group with an empty list (`user-and-own-primary-group`, `no-supplementary-groups`, `home-created-and-owned`)
   - the given password hash is set, so the password logs in and a wrong one is refused (`password-hash-set`, `the-password-logs-in-and-a-wrong-one-is-refused`)
-  - a group list beginning with sudo (or wheel) keeps the user's own group as the primary one, with the listed groups as memberships (`sudogroup-a-list-beginning-with-sudo-keeps-the-own-group`)
+  - a group list beginning with sudo (or wheel) keeps the user's own group as the primary one, with the listed groups as memberships (`sudogroup-a-list-beginning-with-sudo-keeps-the-own-group`, `sudogroup-a-session-uses-the-listed-groups`)
   - the given key is pushed as the user's only authorized key, and a key added out of band is purged by the next agent run (`the-pushed-key-is-the-only-authorized-key`, `an-out-of-band-key-is-planted`, `the-agent-run-purges-the-out-of-band-key`)
   - a login with the pushed key (`the-pushed-key-logs-in`, `another-key-is-refused`)
-  - a locked hash or an empty key pushes an unusable key; a group list sets the primary group; another home, home mode or shell (`a-locked-hash-with-other-home-shell-and-groups`, `an-empty-key-pushes-an-unusable-key`)
-  - with ignorekey true (for encrypted homes) no key is pushed, so the account has no authorized key (`with-ignorekey-no-key-is-pushed`, `ecryptfs-with-ignorekey-no-key-is-written-into-the-home`)
+  - a locked hash or an empty key pushes an unusable key; a group list sets the primary group; another home, home mode or shell (`a-locked-hash-with-other-home-shell-and-groups`, `an-empty-key-pushes-an-unusable-key`, `locked-the-password-and-the-given-key-are-refused`, `locked-the-passed-home-shell-and-groups-in-effect`, `emptykey-no-key-logs-in-and-the-password-does`)
+  - with ignorekey true (for encrypted homes) no key is pushed, so the account has no authorized key (`with-ignorekey-no-key-is-pushed`, `ignorekey-the-given-key-does-not-log-in-and-the-password-does`, `ecryptfs-with-ignorekey-no-key-is-written-into-the-home`)
   - the ecryptfs branch (wrapped passphrase written from the .b64 file, with the HQ-ruled exec guard) (`ecryptfs-the-wrapped-passphrase-is-pushed`, `ecryptfs-the-login-password-unwraps-the-mount-passphrase`, `ecryptfs-the-pushed-passphrase-opens-the-home`, `ecryptfs-the-wrapped-passphrase-is-damaged-out-of-band`, `ecryptfs-the-agent-run-repairs-it`)
 - **Open rows:**
   - an empty password hash is refused, so no account is created without one — why: a refusal at compile time (fail()): a variant run whose apply is refused ends APPLY_FAILED, never a check; shown by test_class.sh --compile-only with myhash '' on 2026-11-19T17:23:25Z: COMPILE_FAILED, "Can't touch this - hash is empty! Where is the user database?" — lifted by: capability: a variant run whose expected outcome is a compile refusal
@@ -1496,8 +1512,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### user_desktop
 
 - **Purpose:** Defines a desktop user: an account with its own group and the desktop groups (cdrom, dip, plugdev, lp), its password and SSH key (through user_base), and the KDE screen-lock settings applied in the user's session (through user_kde_lock_screen).
-- **Behaviour:** stale — the check file changed after its review; node kubuntu; production machines: 0.
-- **Behaviour on 26.04:** stale — the check file changed after its review
+- **Behaviour:** pass; node kubuntu; production machines: 0.
+- **Behaviour on 26.04:** pass
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the given groups (mygrouplist) are prepended to the user's own group and the desktop groups, and the first given group becomes the primary group, unless it is sudo or wheel (then the user's own group stays primary) (`user-with-own-primary-group`, `desktop-groups`, `sudofirst-the-own-group-stays-primary`)
@@ -1510,8 +1526,8 @@ What remains untested, and why: each open row (an outcome no check probes) under
 ### user_desktop_sudoer
 
 - **Purpose:** Defines a desktop sudoer user: a desktop user (own group, desktop groups, password, SSH key, KDE screen lock) who is also in the admin groups adm and sudo, so the user can become root with the password.
-- **Behaviour:** stale — the check file changed after its review; node kubuntu; production machines: 0.
-- **Behaviour on 26.04:** stale — the check file changed after its review
+- **Behaviour:** pass; node kubuntu; production machines: 0.
+- **Behaviour on 26.04:** pass
 - **Tracker:** `[from: release-0.9.10]`
 - **Proven:**
   - the given groups (mygrouplist) are prepended to the user's own group, the desktop groups and the admin groups, and the first given group becomes the primary group, unless it is sudo or wheel (then the user's own group stays primary) (`user-with-own-primary-group`, `desktop-and-admin-groups`, `sudofirst-the-own-group-stays-primary`)
