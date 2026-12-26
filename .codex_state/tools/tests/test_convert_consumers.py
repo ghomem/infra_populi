@@ -265,3 +265,21 @@ def test_check_fails_on_a_class_named_like_a_node_and_quiet_never_prints_the_nam
     assert p.returncode == 0 and "p8testclash" not in p.stdout + p.stderr
     p = subprocess.run([sys.executable, str(TOOL), "check", str(tmp_path), "--quiet"], capture_output=True, text=True, env=env)
     assert p.returncode == 0, p.stdout
+
+
+def test_a_git_repositorys_own_data_is_never_touched_or_reported(tmp_path):
+    # HQ 2026-12-25 (3), batch 1's lab check: convert rewrote .git/logs/HEAD and COMMIT_EDITMSG of the nodes checkout
+    fixtures(tmp_path)
+    git = tmp_path / ".git" / "logs" / "refs" / "heads"
+    git.mkdir(parents=True)
+    old = "commit: include puppet_infrastructure::node_base\n"
+    for f in (tmp_path / ".git" / "COMMIT_EDITMSG", tmp_path / ".git" / "logs" / "HEAD", git / "master"):
+        f.write_text(old)
+    (tmp_path / ".git" / "puppet_infrastructure.d").mkdir()
+    p = run("check", str(tmp_path))
+    assert ".git" not in p.stdout
+    p = run("convert", str(tmp_path), "--to", "infra_populi")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert (tmp_path / ".git" / "COMMIT_EDITMSG").read_text() == old and (git / "master").read_text() == old
+    assert (tmp_path / ".git" / "puppet_infrastructure.d").is_dir() and ".git" not in p.stdout
+    assert "infra_populi::node_base" in (tmp_path / "nodes" / "p8test-web.pp").read_text()

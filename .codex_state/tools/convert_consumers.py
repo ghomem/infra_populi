@@ -52,12 +52,17 @@ def pairs(new: str) -> list[tuple[str, str]]:
 
 
 def walk(root: Path):
-    """Every path under root, deepest first (so a renamed directory's contents are renamed before it)."""
+    """Every path under root, deepest first (so a renamed directory's contents are renamed before it). A git
+    repository's own data (any .git directory) is never walked: its logs and messages are git's, not the site's
+    (HQ 2026-12-25 (3), batch 1's lab check: convert had rewritten logs/HEAD and COMMIT_EDITMSG)."""
     for d, dirs, files in os.walk(root, topdown=False, followlinks=False):
+        if ".git" in Path(d).relative_to(root).parts:
+            continue
         for f in files:
             yield Path(d) / f
         for s in dirs:
-            yield Path(d) / s
+            if s != ".git":
+                yield Path(d) / s
 
 
 def renamed(path: Path, new: str) -> Path:

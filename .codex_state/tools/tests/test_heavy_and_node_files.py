@@ -58,6 +58,8 @@ def sent(lab):
     "apt-get -y full-upgrade >/tmp/up.log 2>&1 &",
     "tmux new -d 'do-release-upgrade'",
     "echo now | at now",
+    "U=user1  # a comment\nnohup sleep 60 >/dev/null 2>&1",  # a comment ends at its line: the next line still counts
+    "nohup apt-get -y full-upgrade # (at most 20)",
 ])
 def test_a_command_that_detaches_on_the_lab_host_is_refused(lab, command):
     proc = lab.run([EXEC, "p8lab-kubuntu2604", command])
@@ -79,6 +81,7 @@ def test_a_script_on_stdin_that_detaches_is_refused(lab):
     "uptime; systemctl is-active rsyslog || true",
     "curl -s 'http://127.0.0.1/?a=1&b=2' &>/dev/null; echo $?",
     "journalctl -u batch-job --since today | tail -3",
+    "U=user1   # a new user's name (at most 20 letters and digits)",  # a comment's words run nothing
 ])
 def test_foreground_commands_run(lab, command):
     proc = lab.run([EXEC, "p8lab-kubuntu2604", command])

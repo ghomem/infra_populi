@@ -4513,3 +4513,16 @@ timeout the ruling allows raising; its test is updated.
 - **(4)** Salatiel approves the full pass (2026-12-25), as summarised in approval_report.md. Recorded in
   rules/salatiel_decisions.yml (`full_pass_approved`); the approval report shows it in its summary (approval_report.py
   `full_pass_lines`, with a test); tagged `full-pass-approved`. It does not pause the pass or change (3)'s order.
+
+## 2026-12-26 — two tool defects found by the wiki's batch 1 lab check (HQ 2026-12-25 (3))
+- **convert_consumers.py never walks a .git directory.** On the Moving page's run, `convert` rewrote three files of
+  the nodes checkout's own git data (logs/HEAD, logs/refs/heads/master, COMMIT_EDITMSG). Git kept working, but 3 of the
+  9 reported changes were git's. Now any .git directory is skipped, by `convert` and by `check`. Test:
+  test_a_git_repositorys_own_data_is_never_touched_or_reported.
+- **lab_exec.sh's detach guard leaves comments out** (hooks/lab_ssh_guard.py `detaches`). A page's values block was
+  refused because its comment "(at most 20)" read as the `at` command. A comment runs nothing; the next line still
+  counts, and so does a detach before a comment on the same line (tests in test_heavy_and_node_files.py).
+- **Also recorded from the same check, not changed:** the master installer's update path (`--ref`) on a master with a
+  relay asks for the relay password again. Without a terminal, `--answers <saved answers> --ref main` stops: "The relay
+  password is read from the terminal, and there is none". Updating the rehearsal master to main needed a terminal (a
+  pty, the lab's fake relay password). Before HQ decides on it, it is a candidate for the clean-up list.

@@ -22,9 +22,14 @@ NODES_DIR = "manifests/nodes"
 WRITES = re.compile(r">|\b(tee|cp|mv|install|rsync|sed\s+-i|perl\s+-p?i|rm|ln|truncate|dd|ed|ex|vi|vim|nano|cat\s*>)\b")
 
 
+# A shell comment: '#' at the start of a line or after a blank, to the end of the line. A comment runs nothing, so its
+# words never count (HQ 2026-12-25 (3), batch 1's lab check: a page's comment "(at most 20)" was read as `at`).
+COMMENT = re.compile(r"(^|[ \t])#[^\n]*", re.M)
+
+
 def detaches(text: str) -> str | None:
-    """The first detaching construct in a command or script, or None."""
-    m = DETACH.search(text)
+    """The first detaching construct in a command or script, or None. Comments are left out."""
+    m = DETACH.search(COMMENT.sub(r"\1", text))
     return (m.group(1) or "&").strip() if m else None
 
 
