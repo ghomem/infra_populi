@@ -49,6 +49,12 @@ outcomes:
     lifted_by: 'capability: an expected run-2 event per variant run (expected_run2_events is per class in the plan)'
     evidence: 'manifests/ssl_base.pp:94-97 at the baseline (notify { "WARNING: ..." }); {{SITE:harness}} RUN2_FORBIDDEN_RE
       matches "defined ''message'' as"; {{SITE:plan-file}} expected_run2_events for ssl_base is empty'
+- outcome: an agent run that replaces the private key reports none of it, in what it prints or in the report it sends
+    to the master (local change 57)
+  from: manifests/ssl_base.pp:85-92
+  checks:
+  - the-key-drifts
+  - the-agent-run-that-restores-the-key-reports-none-of-it
 variants:
 - name: letsencrypt
   why: letsencrypt_certificate true, which production sets (20 node statements, through the nginx frontends)
@@ -155,6 +161,30 @@ checks:
   expect:
     rc: 0
     stdout: \A0 0\nrestarted\n1\n\Z
+- id: the-agent-run-that-restores-the-key-reports-none-of-it
+  what: 'after the node''s agent run, the key is restored (the drift line gone, still a valid key) and that run replaced
+    its content, while the report the run sends (the node''s last-run report, which holds the messages the run prints)
+    carries no line of the key and not the drift line: no content diff of the key (local change 57)'
+  control: negative
+  derived_from:
+  - path: manifests/ssl_base.pp
+    lines: 85-92
+    text: 'source => $key_source,'
+  mutates: none beyond reading the key and the node's last-run report (declared mutating so it runs after the node's
+    agent run)
+  probe: |
+    true
+  effect: |
+    k=/etc/ssl/private/p8test.key; r=$(p8_agent lastrunreport)
+    echo "drift lines in the key: $(p8_count '^# p8test drift$' $k)"
+    openssl pkey -in $k -noout 2>/dev/null && echo valid-key
+    [ "$(grep -c -F "File[$k]/content" "$r")" -ge 1 ] && echo replaced-in-this-run
+    n=$(grep -c -F -f <(grep -v -e '^-----' -e '^#' -e '^$' $k) "$r"); echo "key lines in the report: ${n:-0}"
+    echo "drift lines in the report: $(p8_count 'p8test drift' "$r")"
+  expect:
+    rc: 0
+    stdout: '\Adrift lines in the key: 0\nvalid-key\nreplaced-in-this-run\nkey lines in the report: 0\ndrift lines in
+      the report: 0\n\Z'
 - id: the-bundle-drifts
   what: setup for the next check, the bundle alone changed by hand (as a renewal changes it), with nginx's process id and
     journal cursor noted

@@ -25,3 +25,4 @@
 # name as the class does (mysql-server, or mysql-server-<version> when one is set; the client the same) and the version
 # check takes any release version when none is set. The 26.04 runs of 2026-12-13 (overlay version 8.4) were
 # APPLY_FAILED: 26.04 has no mysql-server-8.4.
+# 2026-12-26, HQ 2026-12-26 (2) item 1 (finding 1): new checks the-tls-key-drifts (node_agent after it) and the-agent-run-that-restores-the-key-reports-none-of-it. An agent run that replaces the deployed key printed a content diff of it (`puppet agent -t`), and the report it sends (the master stores it) kept it; the check reads the node's last-run report after the node's agent run and prints counts only. Before the fix it must FAIL.

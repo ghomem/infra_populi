@@ -31,3 +31,4 @@
 # passed the default directory spelled differently, so the copies could not show their source. It now passes
 # /var/tmp/p8test-ssldir, a copy whose CA file ends with a marker (node fixture p8test_ssldir_copy, as rsyslog_client's
 # options run): the deployed CA ends with the marker, cert and key are the copy's, and the cert verifies against it.
+# 2026-12-26, HQ 2026-12-26 (2) item 1 (finding 1): new checks the-tls-key-copy-drifts (a node_agent anchor) and the-agent-run-that-restores-the-key-copy-reports-none-of-it, on the copy of the node's own Puppet key. An agent run that replaces the deployed key printed a content diff of it (`puppet agent -t`), and the report it sends (the master stores it) kept it; the check reads the node's last-run report after the node's agent run and prints counts only. Before the fix it must FAIL.

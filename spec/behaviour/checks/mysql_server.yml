@@ -28,6 +28,16 @@ outcomes:
   from: manifests/mysql_server.pp:44-52
   checks:
   - root-needs-the-password-and-defaults-are-gone
+- outcome: an agent run that replaces the private key reports none of it, in what it prints or in the report it sends
+    to the master (local change 58)
+  from: manifests/mysql_server.pp:90-96
+  checks:
+  - the-tls-key-drifts
+  - the-agent-run-that-restores-the-key-reports-none-of-it
+node_agent:
+  after: the-tls-key-drifts
+  why: the key's file resource replaces a changed key at the next agent run, and only that run's report shows what the run
+    printed about it
 checks:
 - id: mysql-not-mariadb-installed-and-running
   what: the Oracle MySQL server package of the configured version (version), or the release's own unversioned mysql-server when none is set, is installed (no MariaDB server), and its mysql service is active and enabled
@@ -175,6 +185,48 @@ checks:
   expect:
     rc: 0
     stdout: \Aroot:mysql 750\nroot:mysql 640\nroot:mysql 644\nroot:mysql 644\nkey-readable-by-mysql\n\Z
+- id: the-tls-key-drifts
+  what: setup for the next check, a comment line appended by hand to the deployed private key, so that the node's next agent
+    run replaces the key's content
+  control: negative
+  derived_from:
+  - path: manifests/mysql_server.pp
+    lines: 90-96
+    text: 'source  => "puppet:///extra_files/ssl/${ssl_key}",'
+  mutates: appends the line '# p8test drift' to the deployed key on the node
+  probe: |
+    k=/etc/mysql/ssl/p8test-key.pem
+    echo '# p8test drift' >> $k
+  effect: |
+    k=/etc/mysql/ssl/p8test-key.pem
+    p8_count '^# p8test drift$' $k
+  expect:
+    rc: 0
+    stdout: \A1\n\Z
+- id: the-agent-run-that-restores-the-key-reports-none-of-it
+  what: 'after the node''s agent run, the key is restored (the drift line gone, still a valid key) and that run replaced
+    its content, while the report the run sends (the node''s last-run report, which holds the messages the run prints)
+    carries no line of the key and not the drift line: no content diff of the key (local change 58)'
+  control: negative
+  derived_from:
+  - path: manifests/mysql_server.pp
+    lines: 90-96
+    text: 'source  => "puppet:///extra_files/ssl/${ssl_key}",'
+  mutates: none beyond reading the key and the node's last-run report (declared mutating so it runs after the node's
+    agent run)
+  probe: |
+    true
+  effect: |
+    k=/etc/mysql/ssl/p8test-key.pem; r=$(p8_agent lastrunreport)
+    echo "drift lines in the key: $(p8_count '^# p8test drift$' $k)"
+    openssl pkey -in $k -noout 2>/dev/null && echo valid-key
+    [ "$(grep -c -F "File[$k]/content" "$r")" -ge 1 ] && echo replaced-in-this-run
+    n=$(grep -c -F -f <(grep -v -e '^-----' -e '^#' -e '^$' $k) "$r"); echo "key lines in the report: ${n:-0}"
+    echo "drift lines in the report: $(p8_count 'p8test drift' "$r")"
+  expect:
+    rc: 0
+    stdout: '\Adrift lines in the key: 0\nvalid-key\nreplaced-in-this-run\nkey lines in the report: 0\ndrift lines in
+      the report: 0\n\Z'
 apply:
   resource_type: class
   node: ubuntu

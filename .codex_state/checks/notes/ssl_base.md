@@ -28,3 +28,4 @@
 # class puts in /etc/ssl/private; nginx reads keys as root, so the frontend classes are unaffected.
 # Correction (run 20261204T151511Z): /etc/ssl/private is 0700 root:root on the lab node (no ssl-cert package), not 0710;
 # the check compares the directory with the mode it found.
+# 2026-12-26, HQ 2026-12-26 (2) item 1 (finding 1): new check the-agent-run-that-restores-the-key-reports-none-of-it after the existing the-key-drifts (its node agent run). An agent run that replaces the deployed key printed a content diff of it (`puppet agent -t`), and the report it sends (the master stores it) kept it; the check reads the node's last-run report after the node's agent run and prints counts only. Before the fix it must FAIL.

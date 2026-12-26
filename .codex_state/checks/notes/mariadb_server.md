@@ -32,3 +32,4 @@
   the change (local changes #53 mariadb_server, #54 openvpn_server, #55 and #56 filesystem_apt).
 - certificate-files-owner-and-mode now expects the key root:mysql 640; new the-server-key-is-private-and-the-server-restarts-with-tls
   (nobody cannot read it; mariadb restarted, a TLS login reports Ssl_version).
+# 2026-12-26, HQ 2026-12-26 (2) item 1 (finding 1): new variant owncert (generate_certificates false: the site's own files from the server's extra_files/ssl/db, the lab master's throwaway set) with checks owncert-the-site-key-drifts (node_agent after it) and owncert-the-agent-run-that-restores-the-key-reports-none-of-it; apply.requires server for that mount. An agent run that replaces the deployed key printed a content diff of it (`puppet agent -t`), and the report it sends (the master stores it) kept it; the check reads the node's last-run report after the node's agent run and prints counts only. Before the fix it must FAIL.

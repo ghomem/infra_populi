@@ -49,3 +49,4 @@
   the change (local changes #53 mariadb_server, #54 openvpn_server, #55 and #56 filesystem_apt).
 - New the-server-key-is-private (root root 600, nobody cannot read it; mismatch: root reads it). The start with the key is
   shown by the existing after-a-reboot-a-client-connects-again.
+# 2026-12-26, HQ 2026-12-26 (2) item 1 (finding 1): new checks the-server-key-drifts (node_agent after it) and the-agent-run-that-restores-the-key-reports-none-of-it, before the reboot step. An agent run that replaces the deployed key printed a content diff of it (`puppet agent -t`), and the report it sends (the master stores it) kept it; the check reads the node's last-run report after the node's agent run and prints counts only. Before the fix it must FAIL.
