@@ -34,7 +34,7 @@ sudo install -o root -g puppet -m 0640 "$W/backups_key" "$D/backups_key"
 rm -rf "$W"
 ```
 
-The first Hashman command shows `INFO user backups created with initial password ...`; each ends with
+The first Hashman command shows `INFO user backups created with initial password ...`; each shows
 `INFO action success for user backups`.
 
 Then give the user a password of its own (nobody types it later, but until it has one, Puppet gives the account no SSH
@@ -148,12 +148,15 @@ Save and close the editor.
 
 ```bash
 sudo puppet agent -t
+sudo chown root:root /usr/bin/ssh; sudo chmod 0755 /usr/bin/ssh
 sudo -u backups /opt/infra-populi/bin/sync-node1.sh
 sudo ls /home/backups/in/node1.example.com
 ```
 
-The agent run ends with `Notice: Applied catalog in ... seconds` and no `Error:` line. The copy prints rsync's file list;
-the last command shows the node's files.
+The agent run ends with `Notice: Applied catalog in ... seconds` and no `Error:` line. The second line gives `ssh` back
+to every user: node_base's earlier runs left it `root:sudo 0750`, and `filesystem_security => false` stops restricting
+it without changing it back (without that line the copy fails with `rsync: [Receiver] Failed to exec ssh: Permission
+denied (13)`). The copy prints rsync's file list; the last command shows the node's files.
 
 ## Restore
 

@@ -127,7 +127,8 @@ After the agent run, the second command asks for app1's password and shows `app1
 - Clients connect with TLS (`--ssl`, or their driver's equivalent). The server's certificate is self-signed unless you
   give your own (`generate_certificates => false`, with the three files in
   `/etc/puppetlabs/puppet/extra_files/ssl/db/` on the master: `server-cert.pem`, `server-key.pem`, `ca.pem`).
-- The server's key, `/etc/mysql/certificates/server-key.pem`, is readable by every local user (mode 0644).
+- The server's key, `/etc/mysql/certificates/server-key.pem`, is readable by the server only (`root:mysql`, mode 0640),
+  also when you give your own.
 - The data stay in `/var/lib/mysql` on every release, also on Ubuntu 26.04, whose package would use
   `/var/lib/mariadb`. Backups and scripts on the node must use `/var/lib/mysql`.
 - A node statement that declares `infra_populi::mysql_server` with `root_pw`, `rw_user`, `rw_hash`, ... is a MariaDB

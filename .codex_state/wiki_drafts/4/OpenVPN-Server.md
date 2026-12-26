@@ -124,12 +124,32 @@ sudo openvpn --config ~/vpn.conf
 It asks for the user name and password, and shows `Initialization Sequence Completed`. Ctrl-C disconnects.
 NetworkManager's OpenVPN plugin takes the same settings (TAP device, password authentication, the CA).
 
+## Leave compression
+
+OpenVPN 2.6 and later discourage compression. Leave it in this order: **a client without compression passes no traffic
+through a server that still has `comp-lzo`** (it connects, then the server logs `Bad LZO decompression header byte`).
+
+1. Add this line to the master's Hiera, `/etc/puppetlabs/code/environments/production/data/common.yaml`:
+
+   ```yaml
+   infra_populi::openvpn_server::compression: 'compress migrate'
+   ```
+
+2. On the gateway, run its agent: `sudo puppet agent -t`. It shows `-comp-lzo` and `+compress migrate` for the
+   server's configuration, and the server restarts. Clients that still have `comp-lzo` are told not to compress
+   (`compress stub-v2`), and clients without it are accepted too: both pass traffic, and nothing is compressed.
+3. At your own pace, remove the `comp-lzo` and `allow-compression yes` lines from the clients' configurations (step 6).
+
+Tested with an OpenVPN 2.6.19 gateway (Ubuntu 24.04) and a 2.7.0 client (Ubuntu 26.04).
+
 ## Keep in mind
 
 - The server listens on the node's main address only (`networking.ip`), not on every address.
 - Users on the same VPN cannot reach each other (`client_isolation`); they reach the gateway's side and the internet.
-- With OpenVPN 2.6 the server receives compressed data but sends uncompressed data. Clients keep working.
-- The VPN's server key on the gateway, `/etc/openvpn/keys/server.key`, is readable by every local user (mode 0644).
+- With `comp-lzo` (the default) the server receives compressed data from OpenVPN 2.6 clients and sends uncompressed
+  data; with a 2.7 client nothing is compressed (2.7 has removed `allow-compression yes`). Clients keep working as long
+  as they keep `comp-lzo`: to drop it, see Leave compression.
+- The VPN's server key on the gateway, `/etc/openvpn/keys/server.key`, is readable by root only (mode 0600).
 
 ## If a step stops
 
@@ -151,6 +171,9 @@ NetworkManager's OpenVPN plugin takes the same settings (TAP device, password au
 | `client_isolation` | `true` | keep `true`: the class says `false` is not fully implemented yet |
 | `openvpn_reneg_sec` | `3600` | seconds between key renegotiations |
 | `openvpn_lan_iface`, `openvpn_bridge_iface` | `'lo:0'`, `'br0'` | the bridge's member and name |
+
+Set in Hiera only (network_vpn does not pass it): `infra_populi::openvpn_server::compression`, default `'comp-lzo'`;
+`'compress migrate'` to leave compression (see Leave compression); `'none'` writes no compression line.
 
 `infra_populi::network_dhcp` (class)
 

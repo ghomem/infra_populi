@@ -29,7 +29,7 @@ Then paste:
 
 ```bash
 [ -d "$INFRA/.git" ] || git clone https://github.com/ghomem/infra_populi.git "$INFRA"
-CONVERT="$INFRA/.codex_state/tools/convert_consumers.py"
+CONVERT="$INFRA/util/convert_consumers.py"
 python3 "$CONVERT" convert "$NODES" --dry-run
 ```
 
@@ -90,8 +90,9 @@ remove the declaration. On those machines, remove the nginx PPA's apt source by 
 Also check, outside this module:
 - **Monitoring and report tools** that match class names: `puppet_infrastructure::` is now `infra_populi::` in every
   catalog, report and PuppetDB.
-- **`filesystem::localdir`** in your Hiera: if it stays `/opt/puppet-infrastructure`, nothing moves. If you change it,
-  the old directory with its data (backups) stays on each machine, and the new one starts empty: move what you need.
+- **`filesystem::localdir`** in your Hiera: step 3 changed `/opt/puppet-infrastructure` to `/opt/infra-populi`. Set it
+  back to `/opt/puppet-infrastructure` and nothing moves. If you keep the new one, the old directory with its data
+  (backups) stays on each machine, and the new one starts empty: move what you need.
 - **Hashman's users** live on the old master: move them one by one ([[User management with hashman]], *Move a user to
   another master*).
 - **The old master's backups:** puppet_infrastructure's backup of /etc/puppetlabs (puppet_backup) reported success

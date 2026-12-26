@@ -33,7 +33,7 @@ sudo /opt/infra-populi/bin/pp_auth.sh unlock "$NEWUSER" "new desktop user"
 ```
 
 The first command shows `INFO user user1 created with initial password ...`: note that temporary password. Each
-command ends with `INFO action success for user user1`.
+command shows `INFO action success for user user1`.
 
 ## 3. On the desktop: create the user with an encrypted home
 
@@ -73,7 +73,7 @@ Then paste:
 sudo /opt/infra-populi/bin/pp_auth.sh setecryptfs "$NEWUSER" "$PPSIGS" "$PPWRAPPED"
 ```
 
-It ends with `INFO action success for user user1`.
+It shows `INFO action success for user user1`.
 
 ## 6. On the master: the person sets their password
 
@@ -93,8 +93,8 @@ with the new password.
 sudo /opt/infra-populi/bin/pp_auth.sh printinfo "$NEWUSER" | grep -E '^  infra_populi::user_desktop'
 ```
 
-You see two lines, `infra_populi::user_desktop { 'user1': ... ignorekey => true, myppsigs => ..., ... }` and the same
-with `user_desktop_sudoer` (for a user with sudo). Open the desktop's node statement:
+You see `INFO action success for user user1`, then two lines, `infra_populi::user_desktop { 'user1': ... ignorekey =>
+true, myppsigs => ..., ... }` and the same with `user_desktop_sudoer` (for a user with sudo). Open the desktop's node statement:
 
 ```bash
 sudo -u deployment nano "/home/deployment/nodes/$PROJECT/$NODENAME.pp"
@@ -128,6 +128,9 @@ opened again: start the user again (*If a step stops*) and restore their files f
 
 - **`adduser` refuses `--encrypt-home`, or says ecryptfs is missing:** install `ecryptfs-utils` on the desktop
   (`sudo apt-get install ecryptfs-utils`) and do step 3 again.
+- **Step 6 shows `Error: Unwrapping passphrase failed [-5]` and `ERROR action failure for user user1`, then asks
+  `Current password` again:** step 3 was given another password than the temporary one. Press Ctrl-C (the password
+  stays the temporary one) and start the desktop side again.
 - **Start the desktop side again** (a wrong password in step 3, say): on the desktop, paste the values block of step 3,
   then:
 

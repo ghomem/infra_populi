@@ -36,7 +36,7 @@ sudo /opt/infra-populi/bin/pp_auth.sh unlock "$RUNUSER" "agent runs from the mas
 sudo /opt/infra-populi/bin/pp_auth.sh unexpire "$RUNUSER"
 ```
 
-Each Hashman command ends with `INFO action success for user remcmd`. The temporary password `useradd` shows is not
+Each Hashman command shows `INFO action success for user remcmd`. The temporary password `useradd` shows is not
 needed: this account logs in with its key only.
 
 ### 3. On the master: declare the account on every machine

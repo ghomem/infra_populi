@@ -68,7 +68,8 @@ It shows `Turned on infra_populi::hashman_web in ...`, runs the agent, and ends 
 again.
 
 On Ubuntu 26.04, run the agent once more (`sudo puppet agent -t`): that run adds `http2 off;` to nginx's servers and
-reloads nginx; the next one changes nothing.
+reloads nginx; the next one changes nothing but apt's package lists (every agent run updates them:
+`Exec[apt_update]`).
 
 ## 4. On your computer: check
 

@@ -19,12 +19,13 @@ sudo /opt/infra-populi/bin/apt-update-surface.sh
 
 One line per package of the list: `package NAME VERSION has no update available (or was already updated)`,
 `package NAME updated to version VERSION`, or `package NAME not installed` (packages that are not on the node are
-never installed).
+never installed). A package that is updated also shows needrestart's lines before its own (`Running kernel seems to be
+up-to-date.`, `No services need to be restarted.`, ...).
 
 ## Ubuntu: the relevant updates
 
 Every night at 00:00 the node lists the packages with a security issue at or above the threshold (from Ubuntu's OVAL
-data). To see that list:
+data). To see that list (it is there after the first night, or once you make it now, below):
 
 ```bash
 cat /var/lib/apt-check-updates/list
@@ -36,7 +37,8 @@ To install them:
 sudo /opt/infra-populi/bin/apt-update-relevant.sh
 ```
 
-It prints one line per package, as the surface update does. To make the list again now (it takes several minutes):
+It prints one line per package, as the surface update does. To make the list now (it downloads Ubuntu's OVAL data
+first):
 
 ```bash
 sudo /opt/infra-populi/bin/apt-check-updates.sh High
@@ -68,9 +70,8 @@ versions it installed. `yum-update-dist.sh` installs every update. RHEL has no r
 
 ## Keep in mind
 
-- The default surface list names `libssl1.1`, which Ubuntu 24.04 and 26.04 do not have: the surface update does not
-  update their OpenSSL library. The relevant updates and `apt-update-dist.sh` do.
-- `relevant_updates_method => 0` on node_base installs no relevant-updates scripts, but the nightly job stays and calls
-  the missing `apt-check-updates.sh`.
+- The default surface lists name the release's OpenSSL library: `libssl3t64` from Ubuntu 24.04 on, `libssl1.1` before.
+- `relevant_updates_method => 0` on node_base installs no nightly job and none of the scripts that make the list
+  (`apt-check-updates.sh`); a machine that had the job loses it at its next agent run, and keeps the scripts it had.
 - On RHEL, `infra_populi::packages_base` with `unattended_upgrades => true` installs dnf-automatic without turning any
   of its timers on: nothing updates on its own.

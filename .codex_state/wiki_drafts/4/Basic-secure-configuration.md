@@ -74,7 +74,9 @@ sudo sshd -T | grep -E '^permitrootlogin '
 ```
 
 You see `-P INPUT DROP`, then `rate-limit rules: 0` with `ssh_strict => true` (`rate-limit rules: 1` without it), then
-`passwordauthentication no` and `permitrootlogin no`.
+`passwordauthentication no` and `permitrootlogin no`. Before each of the last two, `sshd -T` prints
+`/etc/ssh/sshd_config line 33: Deprecated option UsePrivilegeSeparation`: the class writes that option, and sshd
+ignores it.
 
 ## Keep in mind
 
@@ -90,7 +92,9 @@ You see `-P INPUT DROP`, then `rate-limit rules: 0` with `ssh_strict => true` (`
   its own rules (Docker) needs `firewall_strict_purge => false` with its rules' names in `firewall_ignore_patterns`.
 - node_base removes the packages `cloud-init`, `supervisor` and `unattended-upgrades`, and restricts `wget`, `curl`,
   `ssh`, `scp` and the other commands of `filesystem::restricted_cmds` (Hiera) to the `sudo` group (`wheel` on RHEL).
-  `filesystem_security => false` turns that restriction off for the node.
+  `filesystem_security => false` stops that restriction for the node, but a command it already restricted keeps its
+  `root:sudo 0750` until you give it back its mode (e.g. `sudo chown root:root /usr/bin/ssh; sudo chmod 0755
+  /usr/bin/ssh`).
 
 ## If a step stops
 

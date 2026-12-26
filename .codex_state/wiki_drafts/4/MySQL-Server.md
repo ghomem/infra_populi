@@ -31,7 +31,7 @@ D=/etc/puppetlabs/puppet/extra_files/ssl
 sudo install -o root -g puppet -m 0640 "$KEYFILE" "$D/$NODENAME-mysql.key"
 sudo install -o root -g puppet -m 0644 "$CERTFILE" "$D/$NODENAME-mysql.crt"
 sudo install -o root -g puppet -m 0644 "$CHAINFILE" "$D/$NODENAME-mysql-chain.crt"
-ls "$D" | grep -- "$NODENAME-mysql"
+sudo ls "$D" | grep -- "$NODENAME-mysql"
 ```
 
 You see the three file names.
@@ -120,7 +120,8 @@ It asks for app1's password and shows `app1@%`.
 - **A node moved from Ubuntu 24.04 to 26.04** goes from MySQL 8.0 to 8.4, which upgrades the data in place: back them
   up first, and remove `version` from the declaration. Accounts with the older password type
   (`mysql_native_password`) keep logging in: the class turns that plugin on after 24.04.
-- A client without TLS gets `ERROR 3159`. A client may verify the server with the CA chain of step 2
+- A client without TLS is refused: the users of `mysql_db` (which require TLS) get `ERROR 1045` (`Access denied`),
+  any other account `ERROR 3159` (insecure transport). A client may verify the server with the CA chain of step 2
   (`--ssl-mode=VERIFY_CA --ssl-ca=...`).
 - A node statement that declares `infra_populi::mysql_server` with `rw_user`, `rw_hash`, ... is a MariaDB server of the
   old module: see [[MariaDB Server]].

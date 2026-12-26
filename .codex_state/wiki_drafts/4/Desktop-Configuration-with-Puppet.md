@@ -36,7 +36,9 @@ Save and close the editor. **Do this before step 3:** without `log_target`, the 
 
 ## 3. Register the desktop
 
-Do steps 2 to 5 of [[Node Configuration]], with the desktop's command of step 2 (`--desktop`).
+Do steps 2 to 5 of [[Node Configuration]], with the desktop's command of step 2 (`--desktop`). Right after the
+reboot of step 4 the agent service makes its own run (about a minute): if step 5 shows `Run of Puppet configuration
+client already in progress; skipping`, wait a minute and run it again.
 
 ## 4. On the desktop: check
 
@@ -49,7 +51,8 @@ done
 ```
 
 You see `enabled` and `active` (the agent runs on its own), then `*.* @@logs.example.com:6514`, then, on GNOME,
-`uint32 300`, `true` and `uint32 0`: the session locks after 300 seconds idle, at once.
+`uint32 300`, `true` and `uint32 0`: the session locks after 300 seconds idle, at once. On Kubuntu, which has no
+dconf, the last three lines are `/usr/bin/dconf: No such file or directory`.
 
 ## Users
 

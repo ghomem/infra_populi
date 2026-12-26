@@ -35,7 +35,7 @@ sudo /opt/infra-populi/bin/pp_auth.sh unlock "$NEWUSER" "new user"
 ```
 
 The first command shows `INFO user user1 created with initial password ...`: that is the temporary password. Each
-command ends with `INFO action success for user user1`.
+command shows `INFO action success for user user1`.
 
 ### 3. The person sets their password
 
@@ -128,7 +128,7 @@ To unlock, with the same password as before (the text is the reason, kept in the
 sudo /opt/infra-populi/bin/pp_auth.sh unlock "$USERNAME" "back from leave"
 ```
 
-Each ends with `INFO action success for user user1`.
+Each shows `INFO action success for user user1`.
 
 ## Make a user choose a new password
 
@@ -150,7 +150,8 @@ On the old master, after the value block of *Lock or unlock a user* (on a puppet
 sudo /opt/infra-populi/bin/pp_auth.sh export "$USERNAME"
 ```
 
-It prints one long line of letters and digits. On the new master, edit the values, then paste them:
+Under `Export data for username: user1` it prints one long line (letters, digits, `+`, `/` and `=`). On the new master,
+edit the values, then paste them:
 
 ```bash
 USERNAME=user1
@@ -187,6 +188,14 @@ fails to compile.
 - **`ERROR action failure for user ...`:** the command did not change anything. Check the name (`pp_auth.sh
   listusers` shows every user) and the values, then paste the block again.
 - **`ERROR could not acquire a lock`:** another Hashman command is running. Wait a minute, then paste the block again.
+  If it still says so and no Hashman command is running, one that stopped left its lock behind (a reboot of the master
+  also clears it). This moves the lock aside, only when no Hashman command runs; then paste the block again:
+
+  ```bash
+  pgrep -af 'pp_auth[.]py' || sudo mv /tmp/pp_auth.lock "/tmp/pp_auth.lock.stale-$(date -u +%Y%m%dT%H%M%SZ)"
+  ```
+
+  If a Hashman command is running, `pgrep` prints its process number and `pp_auth.py`, and nothing is moved.
 - **No such file `/opt/infra-populi/bin/pp_auth.sh`:** your master's `filesystem::localdir` (in
   `/etc/puppetlabs/code/environments/production/data/common.yaml`) is another directory: use its `bin/pp_auth.sh`.
 - **The person cannot log in by SSH:** their password is still the temporary one (step 3), their key is not ssh-rsa,
