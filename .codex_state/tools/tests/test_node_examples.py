@@ -44,3 +44,25 @@ def test_every_example_compiles_on_the_lab_master():
     p = subprocess.run([str(TOOLS / "examples_compile.sh")], capture_output=True, text=True, timeout=1500)
     assert p.returncode == 0 and "FAIL " not in p.stdout, p.stdout[-3000:] + p.stderr[-1000:]
     assert p.stdout.count("\nOK ") + p.stdout.startswith("OK ") == len(examples())
+
+
+@LAB
+def test_letsencrypt_certificate_names_the_certificate_by_its_certificate_path():
+    """HQ 2026-12-26 (2) item 2 (finding 2, design a): the certbot command letsencrypt_certificate compiles names the
+    certificate (--cert-name, so certbot's lineage /etc/letsencrypt/live/<name>) by its certificate_path: for the wiki
+    page's wildcard, for one name under a name of its own, and (unchanged) for one name named after it."""
+    p = subprocess.run([str(TOOLS / "examples_compile.sh"), "--execs"], capture_output=True, text=True, timeout=1500)
+    lines = p.stdout.splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith("OK ") and " letsencrypt-test " in line)
+    execs = {}
+    for line in lines[start + 1:]:
+        if not line.startswith("  EXEC "):
+            break
+        title, _, command = line[len("  EXEC "):].partition("\t")
+        execs[title] = command
+    want = {"star.example.com": "--cert-name 'star.example.com' -d '*.example.com' -d 'example.com' ",
+            "www.example.com": "--cert-name 'www.example.com' -d 'www.example.com' ",
+            "www2": "--cert-name 'www2' -d 'www2.example.com' "}
+    for name, part in want.items():
+        command = execs.get(f"letsencrypt certonly {name}", "")
+        assert part in command, f"{name}: {command}"

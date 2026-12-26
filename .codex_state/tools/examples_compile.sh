@@ -6,7 +6,10 @@
 # against the repository's current module on the lab master, in a throwaway environment `p8examples` beside the
 # harness's `production` (never touched), and removes it at the end. Nothing is applied; no node is started.
 #
-#   .codex_state/tools/examples_compile.sh [--keep]     (--keep leaves the environment for a look; the next run replaces it)
+#   .codex_state/tools/examples_compile.sh [--keep] [--execs]
+#     --keep   leaves the environment for a look; the next run replaces it
+#     --execs  after each OK line, one `  EXEC <title><TAB><command>` line per Exec of the compiled catalog (HQ 2026-12-26
+#              (2) item 2: the certbot command letsencrypt_certificate compiles)
 #
 # The environment: modules/infra_populi = the working tree's manifests, templates, files, lib and metadata.json; the
 # third-party modules from production's modulepath (the lab Puppetfile's pins); manifests/ = the examples plus a stand-in
@@ -21,7 +24,14 @@ set -euo pipefail
 TOOLS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "${TOOLS}/../.." && pwd)"
 keep=""
-[[ "${1:-}" == "--keep" ]] && keep=1
+execs=0
+for a in "$@"; do
+  case "$a" in
+    --keep) keep=1 ;;
+    --execs) execs=1 ;;
+    *) echo "usage: $0 [--keep] [--execs]" >&2; exit 2 ;;
+  esac
+done
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -67,6 +77,7 @@ done
 remote="$work/remote.sh"
 {
   echo 'set -euo pipefail'
+  echo "EXECS=$execs"
   echo 'E=/etc/puppetlabs/code/environments/p8examples; W=$(mktemp -d)'
   echo 'rm -rf "$E"; mkdir -p "$E"'
   echo "base64 -d <<'P8_ENV_B64' | tar -C \"\$E\" -xzf -"
@@ -90,6 +101,9 @@ while IFS=$'\t' read -r file node; do
        --yamldir "$W" --render-as json > "$W/out" 2> "$W/err"; then
     n=$(/opt/puppetlabs/puppet/bin/ruby -rjson -e 's = File.read(ARGV[0]); i = s.index("{\"tags\""); puts(i ? JSON.parse(s[i..])["resources"].size : "?")' "$W/out")
     echo "OK $file $node $n resources"
+    if [[ "$EXECS" == 1 ]]; then
+      /opt/puppetlabs/puppet/bin/ruby -rjson -e 's = File.read(ARGV[0]); i = s.index("{\"tags\""); JSON.parse(s[i..])["resources"].each { |r| puts "  EXEC #{r["title"]}\t#{r.dig("parameters", "command")}" if r["type"] == "Exec" }' "$W/out"
+    fi
   else
     fail=1
     echo "FAIL $file $node"
