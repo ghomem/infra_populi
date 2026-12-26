@@ -1,0 +1,324 @@
+{
+ "class": "mariadb_server",
+ "at": "20261226T052021Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "insecure-transport-refused: :52 sets require_secure_transport ON; the probe logs root in over TCP with --ssl (connected) and --skip-ssl (refused), and the mismatch varies only the first login's transport to --skip-ssl, which must flip tls=connected",
+  "the-data-directory-is-initialised-and-served: :158 declares class mysql::server (with mariadb-server, :159), which installs and initialises the server; the probe reads /var/lib/mysql/mysql owned mysql:mysql, @@datadir /var/lib/mysql/ and rows in mysql.global_priv, the data directory the server initialises and serves",
+  "the-users-log-in-with-their-grants: :149 grants ro SELECT, SHOW VIEW on *.* to ro_user@%; the action logs both users in over TLS (CURRENT_USER p8test_mrw@%/p8test_mro@%), a wrong password gives 1045, ro CREATE DATABASE is refused 1044 (no CREATE in SELECT/SHOW VIEW) while rw (ALL, :139) creates and drops one; the effect reads the answers file, not the action's output",
+  "purpose covered: Purpose matches the header comments (:1-12) and baseline code: a MariaDB server with root local only and two ed25519 users from any host over TLS only, with certificates generated from Hiera. Checks test it in effect: server running with the override options, ed25519 active, TCP without TLS refused, root only @localhost and no anonymous user, key matches certificate, subject from Hiera, key root:mysql 0640 unreadable by nobody with the server restarting and serving TLS (local change #53), log dir mysql:adm 0755, both users ed25519 + ssl_type ANY, logins and grants in effect (ro reads table/view, cannot insert, GRANT OPTION), and a login from the peer host over TLS with plain refused. Local changes #46/#47/#50 are covered by the data directory initialised and served, the datadir variant (moved /srv/p8test-mariadb served; AppArmor arm taken; on 24.04 the profile did not block it per row #50, its distinguishing effect shows on 26.04) and the existing-db variant (guard holds, row, checksum and account intact). OS arms: 18.04 client package is an honest open row (ubuntu1804 planned, no snapshot in nodes.yml); else arm, Debian init arm and AppArmor arm exercised. Parameters all shown in effect. Left out honestly: generate_certificates false (extra_files branch, incl. #53's key resource there), custom mariadb options, single/no user: accepted_gap, production sets none. Reviewer run 20261226T051421Z ALL_PASS, base and both variants."
+ ],
+ "review_s": 360.7,
+ "check_file_sha256": "695efb82ec0f3723e827b36cdaf449cff317c4d453ca6760804023feef9bfed7",
+ "content_sha256": "695efb82ec0f3723e827b36cdaf449cff317c4d453ca6760804023feef9bfed7",
+ "reviewer_result": "20261226T051421Z-reviewer",
+ "author_result": "20261226T030640Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "36276b7c-24c0-451d-8eb8-54cc639914a7",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "revert_metrics": {
+    "node": "ubuntu",
+    "snapshot": "P8NODE_BASELINE_GREEN_v7",
+    "total_s": 24.426,
+    "master_check_s": 0.664,
+    "poweroff_s": 0.148,
+    "restore_s": 0.685,
+    "boot_to_ssh_s": 14.337,
+    "apt_update_s": 8.248,
+    "verify_s": 0.344,
+    "nic1_rx_bytes": 725871,
+    "boot_wait_s": 0.081,
+    "boot_state": "running",
+    "apt_mirror": "primary",
+    "apt_proxy": "http://192.168.56.27:3142",
+    "cache_started": false,
+    "apt_bad_inrelease": []
+   },
+   "boot_id_at_end": "36276b7c-24c0-451d-8eb8-54cc639914a7",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "45e6ad35-4372-4c36-b7c0-cc28157c8d31",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "revert_metrics": {
+    "node": "ubuntu2",
+    "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+    "total_s": 27.82,
+    "master_check_s": 0.326,
+    "poweroff_s": 0.139,
+    "restore_s": 0.672,
+    "boot_to_ssh_s": 14.413,
+    "apt_update_s": 11.913,
+    "verify_s": 0.357,
+    "nic1_rx_bytes": 727550,
+    "boot_wait_s": 0.066,
+    "boot_state": "running",
+    "apt_mirror": "primary",
+    "apt_proxy": "http://192.168.56.27:3142",
+    "cache_started": false,
+    "apt_bad_inrelease": []
+   },
+   "boot_id_at_end": "45e6ad35-4372-4c36-b7c0-cc28157c8d31",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [
+  {
+   "path": "manifests/mariadb_server.pp",
+   "lines": "69-71",
+   "arm": "if $major_release == '18.04'",
+   "taken_on": [
+    "ubuntu1804"
+   ],
+   "status": "named by an open row",
+   "by": [
+    "open row: on Ubuntu 18.04 the client package for ed25519 logins is libmariadbclient18 (every other r"
+   ]
+  },
+  {
+   "path": "manifests/mariadb_server.pp",
+   "lines": "72-75",
+   "arm": "else",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "rhel9",
+    "ubuntu",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check the-users-log-in-with-their-grants (base run on ubuntu)"
+   ]
+  },
+  {
+   "path": "manifests/mariadb_server.pp",
+   "lines": "197-204",
+   "arm": "if $facts['os']['family'] == 'Debian'",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": []
+  },
+  {
+   "path": "manifests/mariadb_server.pp",
+   "lines": "211-228",
+   "arm": "if $facts['os']['family'] == 'Debian' and $apparmor_datadir !~ /^\\/var\\/lib\\/(mysql|mariadb)(\\/|$)/",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "local change (current code; its row in rules/local_changes.md)",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "root_pw",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: mariadb-server-installed-and-running",
+    "effect: server-runs-the-override-options",
+    "effect: ed25519-plugin-active",
+    "effect: insecure-transport-refused",
+    "effect: the-users-are-ed25519-and-require-tls",
+    "effect: the-users-log-in-with-their-grants",
+    "effect: the-grants-take-effect"
+   ]
+  },
+  {
+   "param": "rw_user",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-users-are-ed25519-and-require-tls",
+    "effect: the-users-log-in-with-their-grants",
+    "effect: the-grants-take-effect"
+   ]
+  },
+  {
+   "param": "rw_hash",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-users-are-ed25519-and-require-tls",
+    "effect: the-users-log-in-with-their-grants",
+    "effect: the-grants-take-effect"
+   ]
+  },
+  {
+   "param": "ro_user",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-users-are-ed25519-and-require-tls",
+    "effect: the-users-log-in-with-their-grants",
+    "effect: the-grants-take-effect"
+   ]
+  },
+  {
+   "param": "ro_hash",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: the-users-are-ed25519-and-require-tls",
+    "effect: the-users-log-in-with-their-grants",
+    "effect: the-grants-take-effect"
+   ]
+  },
+  {
+   "param": "custom_mysqld_configs",
+   "run": "datadir",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "effect: a-moved-data-directory-is-initialised-and-served"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/mariadb_server.pp:69-71",
+   "tool_status": "named by an open row",
+   "entry": {
+    "row": "on Ubuntu 18.04 the client package for ed25519 logins is libmariadbclient18 (every other release takes libmariadb3, shown in effect by the-users-log-in-with-their-grants)"
+   }
+  },
+  {
+   "item": "branch manifests/mariadb_server.pp:72-75",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "on 24.04 (else arm, libmariadb3) the mysql client logs in as the ed25519 users over TLS (p8test_mrw@%, p8test_mro@%), which needs the client-side ed25519 plugin the arm's package provides"
+   }
+  },
+  {
+   "item": "branch manifests/mariadb_server.pp:197-204",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "the-data-directory-is-initialised-and-served",
+    "observes": "the Debian arm's data-directory initialisation outcome: /var/lib/mysql/mysql owned mysql:mysql, @@datadir /var/lib/mysql/ and system tables served (on 24.04 the package initialised it and the arm's guard held; the guard's not-touching side is shown by an-existing-database-is-left-intact)"
+   }
+  },
+  {
+   "item": "branch manifests/mariadb_server.pp:211-228",
+   "tool_status": "local change (current code; its row in rules/local_changes.md)",
+   "entry": {
+    "check": "a-moved-data-directory-is-initialised-and-served",
+    "observes": "the datadir variant (datadir /srv/p8test-mariadb, outside /var/lib/mysql, so the arm is taken on ubuntu): mariadbd initialises and serves from /srv/p8test-mariadb/ (mysql owned, system tables served) with the arm's AppArmor local rule in place"
+   }
+  },
+  {
+   "item": "param base root_pw",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "insecure-transport-refused",
+    "observes": "root logs in over TCP with TLS using the root password the module set from root_pw (and is refused without TLS)"
+   }
+  },
+  {
+   "item": "param base rw_user",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "p8test_mrw logs in over TLS as p8test_mrw@% and creates/drops a database (ALL)"
+   }
+  },
+  {
+   "item": "param base rw_hash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "p8test_mrw logs in with the password whose ed25519 hash rw_hash set; a wrong password is refused with ERROR 1045"
+   }
+  },
+  {
+   "item": "param base ro_user",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-grants-take-effect",
+    "observes": "p8test_mro reads a table and a view definition, its INSERT is refused (1142), it passes on SELECT but not INSERT"
+   }
+  },
+  {
+   "item": "param base ro_hash",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-users-log-in-with-their-grants",
+    "observes": "p8test_mro logs in over TLS with the password whose ed25519 hash ro_hash set (CURRENT_USER p8test_mro@%)"
+   }
+  },
+  {
+   "item": "param datadir custom_mysqld_configs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-moved-data-directory-is-initialised-and-served",
+    "observes": "the server runs with @@datadir /srv/p8test-mariadb/ as custom_mysqld_configs set, the directory holding mysql-owned system tables that are served"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
