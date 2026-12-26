@@ -40,8 +40,34 @@ CHANGED = "CHANGED "
 SILENT = "Run-2 report, changed with no console event (log level below notice): "
 
 
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+DIFF_BODY = re.compile(r"^[-+ @\\]")
+
+
+def withhold_diffs(text: str) -> str:
+    """The output with each file content diff Puppet printed (`puppet agent -t` shows them) replaced by one line naming
+    its length: a diff of a file the class manages may carry what the file holds (a private key), and a record keeps
+    the output's tail. A diff is a `--- ` line followed by a `+++ ` line, then its hunks (lines starting with `@`, `+`,
+    `-`, a space or a backslash); colour codes are ignored. The notices around it stay."""
+    lines = text.split("\n")
+    out, i = [], 0
+    plain = [ANSI.sub("", line) for line in lines]
+    while i < len(lines):
+        if plain[i].startswith("--- ") and i + 1 < len(lines) and plain[i + 1].startswith("+++ "):
+            j = i + 2
+            while j < len(lines) and DIFF_BODY.match(plain[j]):
+                j += 1
+            out.append(f"[diff of {j - i} lines withheld]")
+            i = j
+            continue
+        out.append(lines[i])
+        i += 1
+    return "\n".join(out)
+
+
 def agent_result(rc: int, out: str, err: str = "") -> dict:
-    """One run: its exit code (an `AGENT_RC=<n>` line in the output wins), its events and the errors it logged."""
+    """One run: its exit code (an `AGENT_RC=<n>` line in the output wins), its events and the errors it logged. The
+    tail it keeps has every file diff withheld (withhold_diffs)."""
     m = re.search(r"AGENT_RC=(\d+)", out)
     lines = out.splitlines()
     logged = [line.strip() for line in lines if EVENT.search(line) and not line.startswith(CHANGED)]
@@ -50,7 +76,7 @@ def agent_result(rc: int, out: str, err: str = "") -> dict:
     silent = [f"{CHANGED}{ref}" for ref in changed if not any(f"/{ref}/" in l or f"/{ref}:" in l for l in logged)]
     return {"rc": int(m.group(1)) if m else rc, "events": logged + silent,
             "errors": [line.strip()[:300] for line in lines if ERROR.match(line)],
-            "tail": (out + err)[-1500:]}
+            "tail": withhold_diffs(out + err)[-1500:]}
 
 
 def _matcher(expected: list[str]):

@@ -110,3 +110,31 @@ def test_an_unqualified_ref_needs_no_run_3():
 def test_four_runs_are_bad_input():
     rc, v = cli([(2, APPLIED)] * 4)
     assert rc == 2 and not v["green"]
+
+
+# A file content diff as `puppet agent -t` prints it (colour on), whose lines stand for a secret: the record's tail
+# withholds it.
+KEY_DIFF = ("\x1b[mNotice: /Stage[main]/X/File[/etc/p8test/k.pem]/content: \n"
+            "--- /etc/p8test/k.pem\t2026-12-26 10:00:00.000000000 +0000\n"
+            "+++ /tmp/puppet-file20261226-1-abc\t2026-12-26 10:01:00.000000000 +0000\n"
+            "@@ -1 +1,3 @@\n"
+            "-p8test-placeholder\n"
+            "+p8test-secret-first\n"
+            "+p8test-secret-middle\n"
+            "+p8test-secret-last\n"
+            "\\ No newline at end of file\x1b[0m\n"
+            "\x1b[mNotice: /Stage[main]/X/File[/etc/p8test/k.pem]/content: content changed '{sha256}aa' to '{sha256}bb'"
+            "\x1b[0m\n")
+
+
+def test_the_tail_withholds_a_file_diff_and_keeps_the_notices():
+    r = g.agent_result(0, KEY_DIFF + APPLIED + "AGENT_RC=2\n")
+    assert "p8test-secret" not in r["tail"] and "placeholder" not in r["tail"]
+    assert "[diff of 8 lines withheld]" in r["tail"]
+    assert "content changed '{sha256}aa' to '{sha256}bb'" in r["tail"] and "Applied catalog" in r["tail"]
+    assert r["rc"] == 2 and len(r["events"]) == 2  # the events are the notices, as before
+
+
+def test_output_without_a_diff_is_kept_as_it_is():
+    out = CHANGE + "--- not a diff header\n" + APPLIED + "AGENT_RC=2\n"
+    assert g.withhold_diffs(out) == out and g.agent_result(0, out)["tail"] == out
