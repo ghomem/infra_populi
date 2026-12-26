@@ -1,4 +1,4 @@
-# Puppet 8 migration: release-0.9.10 manifest, plus local changes (policy B; rules/local_changes.md): #24: a custom apt_surface_list is joined with spaces, as the default lists are, so the surface script gets package names; #29: openscap-scanner is installed on Ubuntu 24.04 and every later release (26.04 has no libopenscap8), libopenscap8 before 24.04 as at the baseline.
+# Puppet 8 migration: release-0.9.10 manifest, plus local changes (policy B; rules/local_changes.md): #24: a custom apt_surface_list is joined with spaces, as the default lists are, so the surface script gets package names; #29: openscap-scanner is installed on Ubuntu 24.04 and every later release (26.04 has no libopenscap8), libopenscap8 before 24.04 as at the baseline; #55: the surface lists name libssl3t64 (the OpenSSL library on 24.04 and 26.04) from 24.04 on; #56: relevant_updates_method 0 removes the apt_check_updates job.
 # Module dependency: puppetlabs-cron_core 1.3.0 (vendored with Puppet 8.24.2).
 ### Purpose ########
 # This class provides helper scripts for apt based system updates
@@ -32,8 +32,11 @@ class infra_populi::filesystem_apt (
   }
 
   # security surface default lists
+  # Local change #55: the release's OpenSSL library package, measured on the lab's 24.04 and 26.04 (libssl.so.3 is in
+  # libssl3t64 on both); releases before 24.04 keep the baseline's name
+  $libssl_pkg = versioncmp($facts['os']['release']['major'], '24.04') >= 0 ? { true => 'libssl3t64', default => 'libssl1.1' }
   $apt_surface_server = ['openssh-server', 'openssh-client', 'openssh-sftp-server',
-                         'openssl', 'libssl1.1',
+                         'openssl', $libssl_pkg,
                          'libudev1', 'ca-certificates',
                          'vim', 'vim-runtime', 'vim-common',
                          'coreutils', 'gzip', 'less', 'multitail',
@@ -43,7 +46,7 @@ class infra_populi::filesystem_apt (
                          'rsyslog', 'rsyslog-gnutls', ]
 
   $apt_surface_desktop = ['openssh-server', 'openssh-client', 'openssh-sftp-server',
-                          'openssl', 'libssl1.1',
+                          'openssl', $libssl_pkg,
                           'libudev1', 'ca-certificates',
                           'vim', 'vim-runtime', 'vim-common',
                           'coreutils', 'gzip', 'less', 'multitail',
@@ -171,7 +174,10 @@ class infra_populi::filesystem_apt (
   # because the execution is slow we have a cronjob that keeps the update list available for priorities >= $prio_threshold
   # this will allow integration with monitoring systems
 
+  # Local change #56: with relevant_updates_method 0 there is no apt-check-updates.sh, so the job is removed (also from a
+  # machine that had it)
   cron { 'apt_check_updates':
+  ensure   => $relevant_updates_method ? { 0 => 'absent', default => 'present' },
   command  => "${localdir}/bin/apt-check-updates.sh ${prio_threshold}",
   user     => root,
   monthday => '*',
