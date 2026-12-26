@@ -86,3 +86,4 @@
 #   source. It now passes /var/tmp/p8test-ssldir, a copy of the node's ssldir whose CA file ends with a marker comment
 #   (node fixture p8test_ssldir_copy, in the suite and the engine); the deployed CA file ends with the marker and the
 #   cert and key are the copy's, and the run's TLS sessions use them.
+# 2026-12-26, D (the six set texts accepted after E, HQ 2026-12-25): filesystem_base is the class's required base in the plan (as rsyslog_server's), so every run applies it with the class, as node_base does in production; the failover run's node fixture p8test_site_bindir (the bindir stand-in it named as lifted by exactly this) is dropped and removed.
