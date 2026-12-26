@@ -15,7 +15,7 @@ their latest results and reviews, rules/local_changes.md, escalations). Do not e
 - Behaviour on 26.04 (its own runs and reviews; HQ 2026-12-02 ruling 4): 1 deferred, 2 finding, 2 not-run, 85 pass.
 - Re-verification after the rename (HQ review of the behaviour suite, ruling 9): 90 rename reviews, 90 PASS, 0 FAIL; re-run by the reviewer: 34 (24 whose node-visible names changed, 10 drawn at random). Of the passes, 1 with a check environment-lifted (HQ 2026-11-29 ruling 1): filesystem_apt.
 - Open rows (outcomes no check probes): 75 in 54 classes.
-- Stand-ins: 7. Local changes: 51 (in 34 classes).
+- Stand-ins: 7. Local changes: 55 (in 34 classes).
 
 ## For Salatiel's decision
 
@@ -122,7 +122,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | dns_client | 58 | ubuntu | pass | pass | 5 | 0 |  |  |  |
 | docker_container | 13 | ubuntu + ubuntu2 | pass | pass | 9 | 2 |  |  |  |
 | extra_packages_el | RedHat-only (the fleet's RHEL servers are not counted by name) | rhel9 | pass | not-run | 3 | 1 |  |  |  |
-| filesystem_apt | at most 58 (the non-RedHat branch; the RHEL servers are not subtracted) | ubuntu | pass | pass | 8 | 3 |  |  | #24, #29 |
+| filesystem_apt | at most 58 (the non-RedHat branch; the RHEL servers are not subtracted) | ubuntu | pass | pass | 8 | 3 |  |  | #24, #29, #55, #56 |
 | filesystem_base | 58 | ubuntu | pass | pass | 8 | 0 |  |  | #49 |
 | filesystem_base_desktop | 20 | ubuntu | pass | pass | 4 | 0 |  |  |  |
 | filesystem_lib64 | at most 58 (the non-RedHat branch; the RHEL servers are not subtracted) | ubuntu | pass | pass | 2 | 0 |  |  |  |
@@ -148,7 +148,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | letsencrypt_certificate | 0 | ubuntu | deferred | deferred | 0 | 0 | yes |  |  |
 | linux_policies_common | 0 | ubuntu | pass | pass | 3 | 1 |  |  |  |
 | linux_policies_user | 0 | kubuntu | pass | pass | 4 | 1 |  |  | #38 |
-| mariadb_server | 0 | ubuntu + ubuntu2 | pass | pass | 8 | 2 |  |  | #46, #47, #50 |
+| mariadb_server | 0 | ubuntu + ubuntu2 | pass | pass | 8 | 2 |  |  | #46, #47, #50, #53 |
 | mount_shares_desktop | 0 | gnome + ubuntu2 | pass | pass | 3 | 3 |  |  |  |
 | mysql_db | 0 | ubuntu + ubuntu2 | pass | pass | 5 | 1 |  |  |  |
 | mysql_server | 1 | ubuntu | pass | pass | 5 | 0 |  |  | #44, #45 |
@@ -167,7 +167,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 | node_base_domain_desktop | 0 | ubuntu | pass | pass | 7 | 0 |  |  | #34 |
 | openvpn_domain | 0 | ubuntu + dc | pass | pass | 6 | 0 | yes |  | #17, #32 |
 | openvpn_nm_connection | 0 | gnome + ubuntu2 | pass | pass | 4 | 1 | yes |  | #39 |
-| openvpn_server | 3 | ubuntu + ubuntu2 | finding | finding | 12 | 1 | yes | yes | #7, #25 |
+| openvpn_server | 3 | ubuntu + ubuntu2 | finding | finding | 13 | 1 | yes | yes | #7, #25, #54 |
 | openvpn_set_vpn_passwd_file | 0 | kubuntu + ubuntu2 | pass | pass | 5 | 1 |  |  | #21 |
 | packages_base | 78 | ubuntu | finding | pass | 6 | 0 |  | yes |  |
 | postfix_smtp_base | 0 | ubuntu + ubuntu2 | pass | pass | 11 | 2 |  |  | #33 |
@@ -325,17 +325,17 @@ What remains untested, and why: each open row (an outcome no check probes) under
 - **Proven:**
   - the update scripts are installed (wrapper, surface, kernel, full, relevant updates) and openscap is available for the relevant-updates job (`helper-scripts-installed`)
   - the wrapper updates an installed package and never installs a missing one (`the-wrapper-never-installs-a-missing-package`, `the-wrapper-upgrades-an-installed-package-with-an-update`)
-  - the surface script updates the server surface list (server_mode true) through the wrapper (`surface-list-and-daily-job`, `the-surface-script-updates-an-outdated-surface-package`)
+  - the surface script updates the server surface list (server_mode true) through the wrapper (`surface-list-and-daily-job`, `the-surface-script-updates-an-outdated-surface-package`, `the-surface-list-names-the-installed-openssl-library`)
   - a daily job lists the relevant (High and above) security updates from Canonical's OVAL data, and the relevant-updates script installs them (`surface-list-and-daily-job`, `the-high-job-leaves-medium-updates-out`, `the-daily-job-lists-relevant-updates`, `the-job-s-list-is-installed-by-the-relevant-updates-script`, `the-relevant-updates-on-the-list-get-installed`)
   - the kernel script brings the kernel metapackage up to date (`the-kernel-script-brings-the-kernel-metapackage-up-to-date`)
   - the full update script leaves nothing to upgrade (`the-full-update-script-leaves-nothing-to-upgrade`)
   - the desktop variant (server_mode false): the desktop surface list and the compatibility link (`the-desktop-surface-list-and-link`, `the-desktop-surface-script-updates-the-desktop-list-only`)
-  - the parameter variants: relevant_updates_method 0 (no relevant-updates script), relevant_updates_no_kernel true and a custom apt_surface_list (`method-0-installs-no-relevant-updates-script`, `no-kernel-and-a-custom-surface-list`, `the-no-kernel-job-lists-no-kernel-package`)
+  - the parameter variants: relevant_updates_method 0 (no relevant-updates script), relevant_updates_no_kernel true and a custom apt_surface_list (`method-0-installs-no-relevant-updates-script`, `method-0-a-machine-that-had-the-job-loses-it`, `method-0-has-no-relevant-updates-job`, `no-kernel-and-a-custom-surface-list`, `the-no-kernel-job-lists-no-kernel-package`)
 - **Open rows:**
   - on Ubuntu before 24.04 the openscap package is libopenscap8 (the else arm of local change 29; at the baseline the else arm of the 24.04 test) — why: no lab node runs Ubuntu before 24.04; the planned kind ubuntu2204 is an inventory entry, not built (HQ 2026-12-12 ruling 5). By version number alone RHEL 9 would take the arm too, but no composite declares this apt class on RedHat (node_base declares it only outside its RedHat branch) — lifted by: ubuntu2204
   - the parameter variants production does not use, in effect beyond their rendering (relevant_updates_method 0, relevant_updates_no_kernel true, a custom apt_surface_list) — why: parameter variants no production node statement uses; Salatiel accepted them as gaps (HQ 2026-12-09 ruling 5) — accepted gap (production does not use relevant_updates_method, relevant_updates_no_kernel, apt_surface_list)
   - the Hiera variants prio_threshold, checkhour and checkmin (the daily job's priority and time) — why: the daily job's priority and time come from Hiera keys (per node or global), which a variant run does not vary — lifted by: capability: a Hiera variant per run (phase3.py variants vary the node kind and the class's params fixture)
-- **Local changes:** #24: filesystem_apt.pp, the else branch of the surface-list selection (baseline :60): a custom `apt_surface_list` is joined with spaces (`join($apt_surface_list, " ")`), as the server and desktop lists already are (baseline :54, :56), with a one-line comment;; #29: filesystem_apt.pp, the openscap package (baseline :123-128): `if $major_release == '24.04'` becomes `if versioncmp($major_release, '24.04') >= 0`, so Ubuntu 24.04 and every later release install openscap-scanner;
+- **Local changes:** #24: filesystem_apt.pp, the else branch of the surface-list selection (baseline :60): a custom `apt_surface_list` is joined with spaces (`join($apt_surface_list, " ")`), as the server and desktop lists already are (baseline :54, :56), with a one-line comment;; #29: filesystem_apt.pp, the openscap package (baseline :123-128): `if $major_release == '24.04'` becomes `if versioncmp($major_release, '24.04') >= 0`, so Ubuntu 24.04 and every later release install openscap-scanner;; #55: manifests/filesystem_apt.pp (baseline :33-41): the server and desktop surface lists name the release's OpenSSL library package, libssl3t64 from Ubuntu 24.04 on (measured 2026-12-26 on the lab's 24.04.5 and 26.04.1: /usr/lib/x86_64-linux-gnu/libssl.so.3 is in libssl3t64), libssl1.1 before 24.04 as at the baseline.; #56: manifests/filesystem_apt.pp (baseline :163-176): the cron apt_check_updates is absent with relevant_updates_method 0, which installs no apt-check-updates.sh, and present otherwise;
 
 ### filesystem_base
 
@@ -721,7 +721,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 - **Proven:**
   - MariaDB runs with the class's TLS files, required secure transport, the ed25519 plugin and a bind on every address (`mariadb-server-installed-and-running`, `server-runs-the-override-options`, `ed25519-plugin-active`, `insecure-transport-refused`)
   - root is local only and no anonymous user remains (`root-is-local-only-and-no-anonymous-user`)
-  - the class generates the server certificate from Hiera's subject data and deploys key, certificate and CA (`server-key-matches-certificate`, `certificate-subject-from-hiera`, `certificate-files-owner-and-mode`)
+  - the class generates the server certificate from Hiera's subject data and deploys key, certificate and CA (`server-key-matches-certificate`, `certificate-subject-from-hiera`, `certificate-files-owner-and-mode`, `the-server-key-is-private-and-the-server-restarts-with-tls`)
   - the log directory has the class's owner and mode (`log-directory-attributes`)
   - the rw and ro users exist for any host with ed25519 and required TLS; they log in over TLS, rw with every privilege, ro read-only (it reads tables and view definitions and cannot write); each may pass its own privileges on (GRANT OPTION) (`the-users-are-ed25519-and-require-tls`, `the-users-log-in-with-their-grants`, `the-grants-take-effect`)
   - another host logs in over the network with TLS, and without TLS is refused (`another-host-logs-in-over-tls`)
@@ -730,7 +730,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 - **Open rows:**
   - on Ubuntu 18.04 the client package for ed25519 logins is libmariadbclient18 (every other release takes libmariadb3, shown in effect by the-users-log-in-with-their-grants) — why: no lab node runs Ubuntu 18.04; the planned kind ubuntu1804 is an inventory entry, not built (HQ 2026-12-12 ruling 5) — lifted by: ubuntu1804
   - other custom mysqld or mariadb options, certificates not generated, a single user or none — why: parameter variants no production node uses (the fixture: generated certificates, both users, no custom options; the datadir variant sets custom_mysqld_configs to move the data directory only) — accepted gap (production does not use custom_mysqld_configs, custom_mariadb_configs, generate_certificates, ro_user, rw_user)
-- **Local changes:** #46: manifests/mariadb_server.pp (after baseline :176): on the Debian family an exec initialises /var/lib/mysql as the mysql user (`systemctl stop mariadb;; #47: manifests/mariadb_server.pp (#46's exec, after baseline :176): the data directory it initialises, guards and orders itself before is `$datadir = $mysql::server::_options['mysqld']['datadir']`, the directory the merged options give and the title puppetlabs-mysql 17.3.0's installdb gives its Mysql_datadir (installdb.pp:12, 40), in place of the literal /var/lib/mysql;; #50: manifests/mariadb_server.pp (after #47's exec) and a new templates/mariadb/apparmor-local.epp: on the Debian family, when the data directory the merged options give (#47's `$datadir`, trailing slashes removed) is outside /var/lib/mysql and /var/lib/mariadb, the class writes /etc/apparmor.d/local/mariadbd (`<datadir>/ r,` and `<datadir>/** rwk,`) and reloads the profile (`apparmor_parser -r /etc/apparmor.d/mariadbd`, refreshonly, only where the package ships the profile) before #47's initialisation and the service;
+- **Local changes:** #46: manifests/mariadb_server.pp (after baseline :176): on the Debian family an exec initialises /var/lib/mysql as the mysql user (`systemctl stop mariadb;; #47: manifests/mariadb_server.pp (#46's exec, after baseline :176): the data directory it initialises, guards and orders itself before is `$datadir = $mysql::server::_options['mysqld']['datadir']`, the directory the merged options give and the title puppetlabs-mysql 17.3.0's installdb gives its Mysql_datadir (installdb.pp:12, 40), in place of the literal /var/lib/mysql;; #50: manifests/mariadb_server.pp (after #47's exec) and a new templates/mariadb/apparmor-local.epp: on the Debian family, when the data directory the merged options give (#47's `$datadir`, trailing slashes removed) is outside /var/lib/mysql and /var/lib/mariadb, the class writes /etc/apparmor.d/local/mariadbd (`<datadir>/ r,` and `<datadir>/** rwk,`) and reloads the profile (`apparmor_parser -r /etc/apparmor.d/mariadbd`, refreshonly, only where the package ships the profile) before #47's initialisation and the service;; #53: manifests/mariadb_server.pp: the server key server-key.pem is root:mysql 0640, readable by the server (mysql) only: in the extra_files branch its file resource gets group mysql and mode 0640 (baseline :115-120, 0644 root:root), and in the generate_certificates branch a file resource after the exec sets the same owner, group and mode on the key the script deployed 0644 (templates/mariadb/deploy_self_signed_certificates.sh.erb:20-21 unchanged), also on a machine that has it already;
 
 ### mount_shares_desktop
 
@@ -1047,6 +1047,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
 - **Proven:**
   - the server's own resolver on the bridge uses push_dns_server (the br0 stanza's dns-nameservers, through ifupdown's resolved hook) (`the-bridge-hands-its-dns-server-to-resolved`, `other-the-bridge-hands-its-dns-server-to-resolved`)
   - the server listens on UDP 1194 at the bound address with the bridged tap0, the pool, PAM auth and the renegotiation interval (`server-listens-on-the-bound-address`, `server-config-rendered`)
+  - the server's private key is readable by root only (local change 54), and the server still starts with it (`the-server-key-is-private`, `after-a-reboot-a-client-connects-again`)
   - the server's unit is enabled, so the VPN server comes back at boot (`server-unit-enabled-at-boot`)
   - after a reboot the bridge and the server are back, and a client connects again and reaches the server's LAN side (`the-stand-in-primary-interface-comes-back-at-boot`, `after-a-reboot-the-bridge-and-the-server-are-back`, `after-a-reboot-a-client-connects-again`)
   - the data channel is LZO-compressed in both directions (comp-lzo, the default) (`the-data-channel-is-compressed-both-ways`)
@@ -1061,7 +1062,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
   - force_ifupdown true — why: a parameter variant no production node uses (the fixture keeps the default, false) — accepted gap (production does not use force_ifupdown)
 - **Stand-in:** `p8test_dhcp_primary` — lifted by: a dedicated real NIC the class may take over as its primary interface (an extra VirtualBox NIC on a gateway node; HQ batch-8 ruling 3). Plan: accepted (Salatiel, 2026-11-27)
 - **Finding:** the-data-channel-is-compressed-both-ways (escalations/openvpn_server.behaviour.md)
-- **Local changes:** #7: `$data_ciphers = join(unique(['AES-256-GCM', 'AES-128-GCM', 'CHACHA20-POLY1305', $cipher]), ':')` (openvpn_server.pp:157-159, with a two-line comment) and `'data-ciphers' => $data_ciphers` added to the server's custom_options (:185;; #25: openvpn_server.pp: `compression => $compression` (baseline :166) gets `'none'` mapped to undef, with a two-line comment;
+- **Local changes:** #7: `$data_ciphers = join(unique(['AES-256-GCM', 'AES-128-GCM', 'CHACHA20-POLY1305', $cipher]), ':')` (openvpn_server.pp:157-159, with a two-line comment) and `'data-ciphers' => $data_ciphers` added to the server's custom_options (:185;; #25: openvpn_server.pp: `compression => $compression` (baseline :166) gets `'none'` mapped to undef, with a two-line comment;; #54: manifests/openvpn_server.pp: the server's private key ${openvpn_keys_dir}/server.key is mode 0600 (baseline :148-152, 0644), root:root as before;
 
 ### openvpn_set_vpn_passwd_file
 
@@ -1553,7 +1554,7 @@ What remains untested, and why: each open row (an outcome no check probes) under
   - a user who turns the lock off in the live session gets it back on the next agent run, and the session locks (`the-user-turns-the-lock-off`, `the-agent-run-turns-the-lock-back-on`)
   - another timeout or grace (the default five minutes among them) (`timing-the-user-logs-in`, `timing-the-settings-reach-the-users-kscreenlockerrc`)
 - **Open rows:**
-  - the grace period (0 seconds) takes effect, so input right after the lock does not unlock without a password — why: the grace only matters when input reaches the locked session, and a run sends no keyboard or mouse input — lifted by: capability: input injection into the node's desktop session inside a phase3 run
+  - the grace period (0 seconds by default, 30 seconds in the timing run) takes effect, so input right after the lock does not unlock without a password, and within the 30 s grace it does — why: the grace only matters when input reaches the locked session, and a run sends no keyboard or mouse input — lifted by: capability: input injection into the node's desktop session inside a phase3 run
   - the session locks on resume — why: needs the node to suspend and resume inside a run — lifted by: capability: a suspend and resume of the class's node inside a phase3 run
 
 ### user_kde_lock_screen_common
