@@ -2,6 +2,7 @@
 and without touching the machine (every path tested here stops before any change). Installs are tested in the lab
 (the foolproofing pass, item 6)."""
 import os
+import re
 import subprocess
 
 import pytest
@@ -62,4 +63,32 @@ def test_a_pending_request_of_this_node_is_kept_on_a_rerun():
     # master rehearsal pass 1: a rerun wiped the key whose request the master was about to sign
     text = open(SCRIPT).read()
     keep = text.index('[ -f "$SSLDIR/certificate_requests/${NODENAME}.pem" ]')
-    assert keep < text.index('run_cmd "rm -rf $SSLDIR"')
+    assert keep < text.index("    set_aside_ssldir\n")
+
+
+def set_aside(ssldir, tmp_path):
+    """Runs the script's own set_aside_ssldir (its text, cut from the script) with run_cmd and print_warning stubbed."""
+    text = open(SCRIPT).read()
+    fn = re.search(r"^set_aside_ssldir \(\) \{\n.*?^\}\n", text, re.M | re.S).group(0)
+    script = ('run_cmd () { bash -c "$1"; }\nprint_warning () { echo "WARN $1"; }\n'
+              f'SSLDIR={ssldir}\nMASTER=puppet.example.com\n{fn}set_aside_ssldir\n')
+    return subprocess.run(["bash", "-c", script], capture_output=True, text=True, cwd=tmp_path)
+
+
+def test_an_earlier_ssl_directory_is_moved_aside_under_a_dated_name_never_deleted(tmp_path):
+    # HQ 2026-12-26 (2) item 4: going back to the earlier master needs its certificate and key
+    assert 'rm -rf $SSLDIR' not in open(SCRIPT).read()
+    ssl = tmp_path / "ssl"
+    (ssl / "certs").mkdir(parents=True)
+    (ssl / "certs" / "node1.pem").write_text("p8test earlier certificate\n")
+    p = set_aside(ssl, tmp_path)
+    assert p.returncode == 0 and not ssl.exists()
+    aside = [d for d in tmp_path.iterdir() if d.name.startswith("ssl.before-")]
+    assert len(aside) == 1 and re.fullmatch(r"ssl\.before-\d{8}T\d{6}Z", aside[0].name)
+    assert (aside[0] / "certs" / "node1.pem").read_text() == "p8test earlier certificate\n"
+    assert f"WARN This machine's earlier ssl directory is now {aside[0]} " in p.stdout
+
+
+def test_without_an_ssl_directory_nothing_is_moved(tmp_path):
+    p = set_aside(tmp_path / "ssl", tmp_path)
+    assert p.returncode == 0 and p.stdout == "" and not [d for d in tmp_path.iterdir() if d.name.startswith("ssl")]

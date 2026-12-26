@@ -238,14 +238,24 @@ run_cmd "systemctl stop puppet; systemctl disable puppet" "Stopping the agent se
 # 7) CERTIFICATE AND FIRST RUN
 ###############################################################################
 
+# An ssl directory already there (a certificate from another master, another name, an image's leftovers) is moved
+# aside under a dated name, never deleted: going back to the earlier master needs its certificate and key.
+set_aside_ssldir () {
+    [ -e "$SSLDIR" ] || return 0
+    local aside
+    aside="${SSLDIR}.before-$(date -u +%Y%m%dT%H%M%SZ)"
+    run_cmd "mv $SSLDIR $aside" "Moving the earlier ssl directory aside failed"
+    print_warning "This machine's earlier ssl directory is now $aside (its certificate and key, kept for going back); a new one is made for $MASTER."
+}
+
 print_status "Asking $MASTER for a certificate..."
 CERTFILE="$SSLDIR/certs/${NODENAME}.pem"
 # A request of this node that the master has not signed yet (an earlier run, interrupted while it waited) is kept: its
-# key is the one the master signs. Anything else (a certificate already, another name, an image's leftovers) goes.
+# key is the one the master signs. Anything else is moved aside (set_aside_ssldir).
 if [ -f "$SSLDIR/private_keys/${NODENAME}.pem" ] && [ ! -f "$CERTFILE" ] && [ -f "$SSLDIR/certificate_requests/${NODENAME}.pem" ]; then
     print_warning "Keeping this node's pending certificate request from an earlier run (the master signs that one)."
 else
-    run_cmd "rm -rf $SSLDIR" "Removing an old certificate failed"
+    set_aside_ssldir
 fi
 asked=no
 BOOTSTRAP="$(mktemp)"
