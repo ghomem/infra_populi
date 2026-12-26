@@ -1,4 +1,4 @@
-# Puppet 8 migration: the module owns openvpn-server@infra_populi (duplicate service dropped, notifies retargeted); local change #7: the class's cipher in data-ciphers; local change #25: compression 'none' leaves the directive out; ifupdown and bridge-utils through ensure_packages (shared with network_dhcp).
+# Puppet 8 migration: the module owns openvpn-server@infra_populi (duplicate service dropped, notifies retargeted); local change #7: the class's cipher in data-ciphers; local change #25: compression 'none' leaves the directive out; ifupdown and bridge-utils through ensure_packages (shared with network_dhcp); local change #54: the server key is 0600.
 # Module dependencies: puppet-network 2.2.1; puppet-openvpn 12.0.0; thias-sysctl 1.0.8; puppetlabs-stdlib 9.7.0 (ensure_packages).
 ### Purpose ########
 # Configure a server running ubuntu as a OpenVPN server
@@ -141,8 +141,9 @@ class infra_populi::openvpn_server (
         notify => Service['openvpn-server@infra_populi'],
     }
 
+    # Local change #54: the server's private key readable by root only (OpenVPN reads it as root; persist_key keeps it)
     file {"${openvpn_keys_dir}/server.key":
-        mode   => '0644',
+        mode   => '0600',
         owner  => 'root',
         group  => 'root',
         source => "puppet:///extra_files/${openvpn_keys_subdir}/server.key",
