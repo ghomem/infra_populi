@@ -1,0 +1,116 @@
+{
+ "schema": 1,
+ "class": "filesystem_apt",
+ "verdict": "FAIL",
+ "reviewer": "reviewer-v2",
+ "reviewed_at": "2026-12-26T04:46:03Z",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "migrate_commit": "859d4808ae19",
+ "migrate_subject": "P8: migrate infra_populi::filesystem_apt",
+ "checks": {
+  "git": {
+   "status": "ok",
+   "detail": "migrate commit 859d4808ae19; 4 commits since"
+  },
+  "scope": {
+   "status": "ok",
+   "detail": "2 files, all within scope"
+  },
+  "provenance": {
+   "status": "ok",
+   "detail": "re-migration: the newest migrate commit replaced earlier migrated content that differed from the baseline in ['manifests/filesystem_apt.pp']; DIFF A is judged in full"
+  },
+  "comments_preserved": {
+   "status": "ok",
+   "detail": "no baseline comment line removed"
+  },
+  "records": {
+   "status": "fail",
+   "detail": [
+    "local change #56: check its setup method-0-a-machine-that-had-the-job-loses-it (new) did not pass in 20261226T033720Z-author.json",
+    "local change #56: check its setup method-0-a-machine-that-had-the-job-loses-it (new) did not pass in the latest result 20261226T033720Z-author.json on the current code"
+   ]
+  },
+  "header_modules": {
+   "status": "ok",
+   "detail": "claims [('puppetlabs-cron_core', '1.3.0')] match the master"
+  },
+  "syntax": {
+   "status": "ok",
+   "detail": "parses; no lint finding beyond the baseline's"
+  },
+  "idempotent": {
+   "status": "ok",
+   "detail": "GREEN; run 1 27 catalog events; run 2: 1 event(s) only from expected_run2_events Exec[apt_update] Exec[dnf-makecache] [own: none; inherited: Exec[apt_update] via packages_base, Exec[dnf-makecache] via packages_base] (judge the header justification); COVERAGE infra_populi::filesystem_apt: 10 concrete resources (+0 defined-type instances)"
+  },
+  "fixtures": {
+   "status": "ok",
+   "detail": "no real NIC ['enp0s3', 'enp0s8'] or account in titles/params"
+  }
+ },
+ "faithful": {
+  "status": "ok",
+  "evidence": [
+   "DIFF A :1-2: migration header (purpose with local changes #24 #29 #55 #56, puppetlabs-cron_core 1.3.0 matching the master); comment only",
+   "DIFF A @@-31 / @@-42 (local change #55): $libssl_pkg = versioncmp($facts['os']['release']['major'], '24.04') >= 0 ? libssl3t64 : libssl1.1, replacing the literal 'libssl1.1' at baseline :34 and :44 in both surface lists; releases before 24.04 keep the baseline name; exactly row #55, minimal, with a 2-line comment",
+   "DIFF A @@-58 (local change #24): baseline :60 $_apt_surface_list = $apt_surface_list becomes join($apt_surface_list, \" \"), as baseline :55/:57 do for the default lists; exactly row #24 plus a one-line comment",
+   "DIFF A @@-118 (local change #29): baseline :120 $major_release == '24.04' becomes versioncmp($major_release, '24.04') >= 0; else arm with comment '# 20.04 and 22.04' and libopenscap8 unchanged; exactly row #29",
+   "DIFF A @@-168 (local change #56): cron apt_check_updates gains ensure => $relevant_updates_method ? { 0 => 'absent', default => 'present' }; baseline :113-114 installs no apt-check-updates.sh with method 0 (and method values other than 0/2 fail() at :159), so the job is removed only where its script never exists; command/user/schedule unchanged; exactly row #56, minimal, with a 2-line comment",
+   "DIFF B (859d4808) adds only #55 and #56 and the header update on top of the earlier migrated content (#24, #29); no other hunk; no baseline comment removed",
+   "idempotent: run-2 event Exec[apt_update] is inherited from packages_base, whose header justification I checked against its code: class { 'apt': update => { frequency => 'always' } } (upstream design, packages_base.pp, comment 'needed to make sure apt-get update ... runs on each puppet run'); filesystem_apt declares no own run-2 event",
+   "records: in 20261226T033720Z-author.json the setup check method-0-a-machine-that-had-the-job-loses-it ran in variant method0 and passed after apply (stdout 'surface script installed', '1'); row #56 names it '(new)' without its variant, so the tool looked for it in the base run; the records failure stands as the tool reports it until the row names the variant"
+  ]
+ },
+ "justify_run1": null,
+ "diff_summary": {
+  "added": 14,
+  "removed": 4,
+  "non_comment_changes": 10,
+  "header_only": false
+ },
+ "header": [
+  "# Puppet 8 migration: release-0.9.10 manifest, plus local changes (policy B; rules/local_changes.md): #24: a custom apt_surface_list is joined with spaces, as the default lists are, so the surface script gets package names; #29: openscap-scanner is installed on Ubuntu 24.04 and every later release (26.04 has no libopenscap8), libopenscap8 before 24.04 as at the baseline; #55: the surface lists name libssl3t64 (the OpenSSL library on 24.04 and 26.04) from 24.04 on; #56: relevant_updates_method 0 removes the apt_check_updates job.",
+  "# Module dependency: puppetlabs-cron_core 1.3.0 (vendored with Puppet 8.24.2)."
+ ],
+ "harness": {
+  "rc": 0,
+  "run1_catalog_events": 27,
+  "coverage": [
+   "COVERAGE infra_populi::filesystem_apt: 10 concrete resources (+0 defined-type instances)"
+  ],
+  "revert": {
+   "node": "ubuntu",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "total_s": 23.505,
+   "master_check_s": 0.323,
+   "poweroff_s": 0.154,
+   "restore_s": 0.712,
+   "boot_to_ssh_s": 13.925,
+   "apt_update_s": 8.017,
+   "verify_s": 0.374,
+   "nic1_rx_bytes": 726030,
+   "boot_wait_s": 0.075,
+   "boot_state": "running",
+   "apt_mirror": "primary",
+   "apt_proxy": "http://192.168.56.27:3142",
+   "cache_started": false,
+   "apt_bad_inrelease": []
+  },
+  "log": ".codex_state/logs/reviews/filesystem_apt.20261226T044313Z.harness.log",
+  "revert_first": true,
+  "node_fresh": true,
+  "run2_expected_events": "RUN2_EXPECTED_EVENTS: 1 from Exec[apt_update] Exec[dnf-makecache] [own: none; inherited: Exec[apt_update] via packages_base, Exec[dnf-makecache] via packages_base] (plan",
+  "node_stopped": {
+   "kind": "ubuntu",
+   "rc": 0
+  }
+ },
+ "pregate_versions": {
+  "baseline": "release-0.9.10 (cf477c6)",
+  "python": "3.14.4",
+  "puppet": "8.34.0",
+  "puppet-lint": "4.3.0",
+  "ruby": "3.2.11"
+ },
+ "node": "ubuntu"
+}
