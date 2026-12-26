@@ -1,0 +1,177 @@
+{
+ "class": "nginx_base",
+ "at": "20261226T114517Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "on-redhat-dh-group-2048-bits-not-world-readable: nginx_base.pp:36 sets dh_params_bits = 2048 under the defaults fixture and :142 runs openssl dhparam with that size then chmod u=rw,g=r,o=; the probe reads the group's bit count (2048) and mode 640 from the generated file, exactly what those lines produce (rhel variant: not run on this platform)",
+  "on-redhat-nginx-comes-from-the-distribution: nginx_base.pp:78 manage_repo => false keeps puppet-nginx from adding the nginx.org repository; the probe counts nginx.org in /etc/yum.repos.d (0) and reads the installed package's vendor (Red Hat), the distribution package that line implies (rhel variant: not run on this platform)",
+  "on-redhat-the-server-header-names-no-version: nginx_base.pp:84 server_tokens => 'off' keeps the version out of the Server header; the action adds a 127.0.0.1:81 server (declared in mutates: the file and the reload) because the class's nginx.conf has no default server, and the read-only effect is the response's Server header, expected 'nginx' with no version: nginx's result, not the action's output (rhel variant: not run on this platform)",
+  "purpose covered: Purpose matches the header comments and baseline code (nginx_base.pp:1-2, 63-145): distribution nginx with a valid configuration, auto workers, server_tokens off, the main/compact log formats, the private 2048-bit DH group, the ad-hoc file and my_configs. On ubuntu2604 my run ALL_PASS on base, stream and custom: nginx -t passes, a dynamic module (libnginx-mod-stream) is loaded once with nginx running, the Server header answers 'nginx' with no version (mismatch with nginx -v's version appended fails), nginx is the Ubuntu archive's version with no nginx.org source, the DH group is 2048 bits mode 640, the ad-hoc file is absent by default; stream: the stream block logs nothing and a stream server in it proxies TCP; custom: a 22 MB body gets 413 and a 20 MB one does not (ad_hoc_configs in force), and 768 x workers + 64 connections are held without the 'worker_connections are not enough' alert (my_configs worker_connections 2048 in force; I read on the master that puppet-nginx 8.4.0 renders no worker_connections by default, init.pp:376, nginx.conf.erb:49-51, so nginx's built-in 512 would not hold them). OS branches: the Ubuntu arm (101-106) is exercised by the ubuntu2604 base and stream runs; the RedHat arm (106-110) is taken only on rhel9, which ubuntu2604 does not map: not run on this platform, neither passed nor a gap here. Parameters: my_configs (stream and custom runs) and ad_hoc_configs (custom run) are shown in effect as above. Uncovered row: log_formats_additional and dh_params_bits are accepted gaps, parameter variants no production node sets; nothing the lab can test hides behind them."
+ ],
+ "review_s": 379.2,
+ "check_file_sha256": "b987a1110b9f1593deb9c6966fd2eff3f519d6314faf5767eab29e165858043b",
+ "content_sha256": "b987a1110b9f1593deb9c6966fd2eff3f519d6314faf5767eab29e165858043b",
+ "reviewer_result": "20261226T113858Z-reviewer",
+ "author_result": "20261226T085145Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu2604",
+   "dest": "p8lab-ubuntu2604",
+   "boot_id": "5fd1b9e2-13b0-4ce2-90ba-ad5df2045406",
+   "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+   "apt_mirror": "primary",
+   "revert_metrics": {
+    "node": "ubuntu2604",
+    "snapshot": "P8LAB_UBUNTU2604_BASELINE_v3",
+    "total_s": 26.393,
+    "master_check_s": 0.69,
+    "poweroff_s": 0.136,
+    "restore_s": 0.659,
+    "boot_to_ssh_s": 17.253,
+    "apt_update_s": 7.299,
+    "verify_s": 0.356,
+    "nic1_rx_bytes": 509989,
+    "boot_wait_s": 0.063,
+    "boot_state": "running",
+    "apt_mirror": "primary",
+    "apt_proxy": "http://192.168.56.27:3142",
+    "cache_started": false,
+    "apt_bad_inrelease": []
+   },
+   "set_kind": "ubuntu",
+   "boot_id_at_end": "5fd1b9e2-13b0-4ce2-90ba-ad5df2045406",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [
+  "rhel"
+ ],
+ "os_branches": [
+  {
+   "path": "manifests/nginx_base.pp",
+   "lines": "101-106",
+   "arm": "if ( $facts['os']['name'] == 'Ubuntu' )",
+   "taken_on": [
+    "dc",
+    "gnome",
+    "gnome2604",
+    "inst2404",
+    "inst2604",
+    "kubuntu",
+    "kubuntu2604",
+    "puppetserver",
+    "puppetserver2604",
+    "ubuntu",
+    "ubuntu1804",
+    "ubuntu2",
+    "ubuntu2204",
+    "ubuntu2604",
+    "ubuntu2604s"
+   ],
+   "status": "exercised",
+   "by": [
+    "exercised: check nginx-config-valid (base run on ubuntu2604)",
+    "exercised: check a-dynamic-module-is-loaded-once-and-nginx-runs (base run on ubuntu2604)",
+    "exercised: check with-stream-enabled-the-stream-block-logs-nothing (stream run on ubuntu2604)",
+    "exercised: check stream-a-stream-server-in-the-block-proxies-tcp (stream run on ubuntu2604)"
+   ]
+  },
+  {
+   "path": "manifests/nginx_base.pp",
+   "lines": "106-110",
+   "arm": "else",
+   "taken_on": [
+    "rhel9"
+   ],
+   "status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "by": []
+  }
+ ],
+ "variant_params": [
+  {
+   "param": "my_configs",
+   "run": "stream",
+   "production": "9",
+   "status": "effect shown",
+   "by": [
+    "state: with-stream-enabled-the-stream-block-logs-nothing",
+    "effect: stream-a-stream-server-in-the-block-proxies-tcp"
+   ]
+  },
+  {
+   "param": "my_configs",
+   "run": "custom",
+   "production": "9",
+   "status": "effect shown",
+   "by": [
+    "rendering: my-configs-and-ad-hoc-lines-reach-nginx",
+    "effect: custom-a-body-over-the-ad-hoc-limit-is-refused",
+    "effect: custom-more-connections-than-the-default-allows-are-held"
+   ]
+  },
+  {
+   "param": "ad_hoc_configs",
+   "run": "custom",
+   "production": "1",
+   "status": "effect shown",
+   "by": [
+    "rendering: my-configs-and-ad-hoc-lines-reach-nginx",
+    "effect: custom-a-body-over-the-ad-hoc-limit-is-refused",
+    "effect: custom-more-connections-than-the-default-allows-are-held"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "branch manifests/nginx_base.pp:101-106",
+   "tool_status": "exercised",
+   "entry": {
+    "check": "nginx-config-valid",
+    "observes": "on the ubuntu2604 base run the Ubuntu arm's class nginx (after Exec['apt_update']) installs nginx and its rendered configuration passes nginx -t; nginx-comes-from-the-ubuntu-archive and the-server-header-names-no-version show the installed, answering nginx of that arm"
+   }
+  },
+  {
+   "item": "branch manifests/nginx_base.pp:106-110",
+   "tool_status": "not run on this platform (taken only on rhel9, which it does not map; HQ 2026-12-02 ruling 4: judged on the platform whose kinds take it)",
+   "entry": {
+    "not_on_platform": true
+   }
+  },
+  {
+   "item": "param stream my_configs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "stream-a-stream-server-in-the-block-proxies-tcp",
+    "observes": "with my_configs stream true, a stream server dropped into the included conf.stream.d proxies a TCP line to a local echo service and the echo comes back through nginx (the stream block works), beside with-stream-enabled-the-stream-block-logs-nothing reading access_log off in it"
+   }
+  },
+  {
+   "item": "param custom my_configs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-more-connections-than-the-default-allows-are-held",
+    "observes": "worker_connections 2048 in force: 768 x workers + 64 connections, more than the built-in 512 per worker allows (puppet-nginx 8.4.0 renders no worker_connections by default: init.pp:376 undef, nginx.conf.erb:49-51, read on the master), are held and nginx logs no 'worker_connections are not enough' and still serves"
+   }
+  },
+  {
+   "item": "param custom ad_hoc_configs",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "custom-a-body-over-the-ad-hoc-limit-is-refused",
+    "observes": "the ad-hoc line client_max_body_size 21m in conf.d/infra_populi.conf is in force: a 22 MB body gets 413, a 20 MB body does not (the 1m default would refuse both)"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
