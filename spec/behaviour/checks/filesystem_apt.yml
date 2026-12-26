@@ -22,6 +22,7 @@ outcomes:
   checks:
   - surface-list-and-daily-job
   - the-surface-script-updates-an-outdated-surface-package
+  - the-surface-list-names-the-installed-openssl-library
 - outcome: a daily job lists the relevant (High and above) security updates from Canonical's OVAL data, and the relevant-updates
     script installs them
   from: manifests/filesystem_apt.pp:102-190
@@ -49,6 +50,8 @@ outcomes:
   from: manifests/filesystem_apt.pp:12-18, 52-61, 113-176
   checks:
   - method-0-installs-no-relevant-updates-script
+  - method-0-a-machine-that-had-the-job-loses-it
+  - method-0-has-no-relevant-updates-job
   - no-kernel-and-a-custom-surface-list
   - the-no-kernel-job-lists-no-kernel-package
 - outcome: on Ubuntu before 24.04 the openscap package is libopenscap8 (the else arm of local change 29; at the baseline
@@ -81,6 +84,9 @@ outcomes:
       fixture)'
     evidence: '{{SITE:engine-runner}} variant_problems (2026-11-23): a variant takes node and/or params only; the lab Hiera
       on the master is the same for every run'
+node_agent:
+  after: method-0-a-machine-that-had-the-job-loses-it
+  why: a machine that had the relevant-updates job loses it only at an agent run after it had it (local change 56)
 variants:
 - name: desktop
   why: server_mode false, which node_base_desktop and node_base_domain_desktop pass to this class (composites)
@@ -147,8 +153,22 @@ checks:
   expect:
     rc: 0
     stdout: \AUPDATE_CMD={{LOCALDIR}}/bin/apt-update-pkg\.sh\nSURFACE="openssh-server openssh-client openssh-sftp-server openssl
-      libssl1\.1 libudev1 ca-certificates vim vim-runtime vim-common coreutils gzip less multitail util-linux openvpn nginx-core
+      libssl3t64 libudev1 ca-certificates vim vim-runtime vim-common coreutils gzip less multitail util-linux openvpn nginx-core
       nginx-extras postfix dovecot-core rsyslog rsyslog-gnutls"\n0 0 \* \* \* {{LOCALDIR}}/bin/apt-check-updates\.sh High\n\Z
+- id: the-surface-list-names-the-installed-openssl-library
+  what: 'the server surface list names the package that holds this release''s OpenSSL library (libssl.so.3), so the surface
+    update reaches it (local change 55: the baseline names libssl1.1, which 24.04 and 26.04 do not have)'
+  control: negative
+  derived_from:
+  - path: manifests/filesystem_apt.pp
+    lines: 33-41
+    text: '''openssl'', ''libssl1.1'','
+  probe: |
+    owner=$(dpkg -S /usr/lib/x86_64-linux-gnu/libssl.so.3 | cut -d: -f1)
+    sed -n 's/^SURFACE="\(.*\)"$/\1/p' {{LOCALDIR}}/bin/apt-update-surface.sh | tr ' ' '\n' | grep -x "$owner" | sed 's/^/listed: /'
+  expect:
+    rc: 0
+    stdout: '\Alisted: libssl3t64\n\Z'
 - id: the-wrapper-never-installs-a-missing-package
   what: asked to update a package that is not installed (cowsay), the wrapper refuses and installs nothing
   control: negative
@@ -492,6 +512,46 @@ checks:
   expect:
     rc: 0
     stdout: \Asurface script installed\nget-relevant-updates-list absent\napt-check-updates\.sh absent\n\Z
+- id: method-0-a-machine-that-had-the-job-loses-it
+  variant: method0
+  what: 'a machine that had the relevant-updates job (the line a method 2 run writes) loses it at its next agent run with
+    relevant_updates_method 0: setup for method-0-has-no-relevant-updates-job (local change 56: the baseline kept the cron in
+    every method)'
+  control: negative
+  derived_from:
+  - path: manifests/filesystem_apt.pp
+    lines: 163-176
+    text: command  => "${localdir}/bin/apt-check-updates.sh ${prio_threshold}",
+  mutates: 'on the node: adds the job to root''s crontab as a method 2 run writes it (`# Puppet Name: apt_check_updates`, then
+    `0 0 * * * {{LOCALDIR}}/bin/apt-check-updates.sh High`) when it is not there; the agent runs once more after it (node_agent)'
+  probe: |
+    if ! crontab -l -u root 2>/dev/null | grep -q '^# Puppet Name: apt_check_updates$'; then
+      { crontab -l -u root 2>/dev/null; printf '# Puppet Name: apt_check_updates\n0 0 * * * {{LOCALDIR}}/bin/apt-check-updates.sh High\n'; } | crontab -u root -
+    fi
+  effect: |
+    test -x {{LOCALDIR}}/bin/apt-update-surface.sh && echo "surface script installed"
+    crontab -l -u root 2>/dev/null | grep -c 'apt-check-updates' || true
+  expect:
+    rc: 0
+    stdout: \Asurface script installed\n1\n\Z
+- id: method-0-has-no-relevant-updates-job
+  variant: method0
+  what: with relevant_updates_method 0 root's crontab has no relevant-updates job, also after the agent ran on a machine that
+    had it (the line the setup check added is gone)
+  control: negative
+  derived_from:
+  - path: manifests/filesystem_apt.pp
+    lines: 113-116
+    text: if ($relevant_updates_method == 0) {
+  mutates: nothing (it reads root's crontab after the node's extra agent run)
+  probe: |
+    true
+  effect: |
+    test -x {{LOCALDIR}}/bin/apt-update-surface.sh && echo "surface script installed"
+    crontab -l -u root 2>/dev/null | grep -c 'apt-check-updates' || true
+  expect:
+    rc: 0
+    stdout: \Asurface script installed\n0\n\Z
 - id: no-kernel-and-a-custom-surface-list
   variant: custom
   what: with relevant_updates_no_kernel true the daily job's script sets NO_KERNEL=1 (it passes --no-kernel), and with a custom

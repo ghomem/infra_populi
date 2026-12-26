@@ -26,3 +26,9 @@
 # (ERROR 1045, access denied, the user's REQUIRE SSL). MariaDB 11.8 (26.04) refuses it earlier, at the transport, as
 # require_secure_transport demands (ERROR 3159, run 20261214T172757Z). Both are the refusal the outcome names; the
 # expectation takes either. The TLS login and its answer are unchanged.
+
+## 2026-12-26 — HQ 2026-12-26 items 4-6: the before checks of a policy B change
+- Changed for HQ 2026-12-26 (items 4-6). The new or changed checks fail on today's code (the before run), then pass after
+  the change (local changes #53 mariadb_server, #54 openvpn_server, #55 and #56 filesystem_apt).
+- certificate-files-owner-and-mode now expects the key root:mysql 640; new the-server-key-is-private-and-the-server-restarts-with-tls
+  (nobody cannot read it; mariadb restarted, a TLS login reports Ssl_version).

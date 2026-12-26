@@ -43,3 +43,9 @@
 # observed it. Measured on p8lab-ubuntu2604 after an apply: `resolvectl dns br0` gives `Link 6 (br0): 8.8.8.8`. New
 # checks for the base run (8.8.8.8, the default) and the other run (9.9.9.9). The compression finding, known and
 # accepted, is unchanged on OpenVPN 2.7.0.
+
+## 2026-12-26 — HQ 2026-12-26 items 4-6: the before checks of a policy B change
+- Changed for HQ 2026-12-26 (items 4-6). The new or changed checks fail on today's code (the before run), then pass after
+  the change (local changes #53 mariadb_server, #54 openvpn_server, #55 and #56 filesystem_apt).
+- New the-server-key-is-private (root root 600, nobody cannot read it; mismatch: root reads it). The start with the key is
+  shown by the existing after-a-reboot-a-client-connects-again.

@@ -27,6 +27,11 @@ outcomes:
   checks:
   - server-listens-on-the-bound-address
   - server-config-rendered
+- outcome: the server's private key is readable by root only (local change 54), and the server still starts with it
+  from: manifests/openvpn_server.pp:144-150
+  checks:
+  - the-server-key-is-private
+  - after-a-reboot-a-client-connects-again
 - outcome: the server's unit is enabled, so the VPN server comes back at boot
   from: manifests/openvpn_server.pp:117-121
   checks:
@@ -168,6 +173,28 @@ checks:
     rc: 0
     stdout: \Adev tap0\nserver-bridge 192\.0\.2\.1 255\.255\.255\.0 192\.0\.2\.100 192\.0\.2\.150\nplugin /usr/lib/openvpn/openvpn-plugin-auth-pam\.so
       "login"\nreneg-sec 3600\nverify-client-cert none\n\Z
+- id: the-server-key-is-private
+  what: 'the server''s private key is root:root 0600 and another local user (nobody) cannot read it (local change 54: the
+    baseline''s 0644 let any local user read it); the server still starts with it (after-a-reboot-a-client-connects-again)'
+  control: negative
+  derived_from:
+  - path: manifests/openvpn_server.pp
+    lines: 148-152
+    text: source => "puppet:///extra_files/${openvpn_keys_subdir}/server.key",
+  probe: |
+    k=/etc/openvpn/keys/server.key
+    stat -c '%U %G %a' $k
+    runuser -u nobody -- cat $k >/dev/null 2>&1 && echo "nobody reads the key" || echo "nobody cannot read the key"
+  mismatch:
+    varies: 'only the reader (root, the owner, instead of nobody): root reads the key, so "nobody cannot read the key" must not
+      come back'
+    probe: |
+      k=/etc/openvpn/keys/server.key
+      stat -c '%U %G %a' $k
+      cat $k >/dev/null 2>&1 && echo "nobody reads the key" || echo "nobody cannot read the key"
+  expect:
+    rc: 0
+    stdout: \Aroot root 600\nnobody cannot read the key\n\Z
 - id: server-unit-enabled-at-boot
   what: the server's systemd unit is enabled (it starts at boot) and active
   control: negative

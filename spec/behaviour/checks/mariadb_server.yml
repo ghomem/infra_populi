@@ -24,6 +24,7 @@ outcomes:
   - server-key-matches-certificate
   - certificate-subject-from-hiera
   - certificate-files-owner-and-mode
+  - the-server-key-is-private-and-the-server-restarts-with-tls
 - outcome: the log directory has the class's owner and mode
   from: manifests/mariadb_server.pp:168-174
   checks:
@@ -243,7 +244,8 @@ checks:
     rc: 0
     stdout: \Asubject=C=PT, ST=Lisbon, L=Lisbon, O=My Company, OU=IT, CN=example\.com, emailAddress=user@example\.com\n\Z
 - id: certificate-files-owner-and-mode
-  what: the three deployed files are root:root 0644
+  what: 'the CA and the server certificate are root:root 0644, and the server key root:mysql 0640 (local change 53: the
+    baseline''s 0644 let any local user read it)'
   control: negative
   derived_from:
   - path: templates/mariadb/deploy_self_signed_certificates.sh.erb
@@ -254,7 +256,30 @@ checks:
   expect:
     rc: 0
     stdout: \A/etc/mysql/certificates/ca\.pem root root 644\n/etc/mysql/certificates/server-cert\.pem root root 644\n/etc/mysql/certificates/server-key\.pem
-      root root 644\n\Z
+      root mysql 640\n\Z
+- id: the-server-key-is-private-and-the-server-restarts-with-tls
+  what: 'another local user (nobody) cannot read the server''s private key, and MariaDB, restarted, reads it and serves TLS:
+    a TCP login over TLS reports its TLS version'
+  control: negative
+  derived_from:
+  - path: templates/mariadb/deploy_self_signed_certificates.sh.erb
+    lines: 20-21
+    text: chmod 644 <%= @ssl_dir %>*
+  - path: manifests/mariadb_server.pp
+    lines: '50'
+    text: '''ssl-key''                  => "${ssl_dir}/server-key.pem",'
+  mutates: 'on the node: restarts the mariadb service'
+  probe: |
+    systemctl restart mariadb
+  effect: |
+    k=/etc/mysql/certificates/server-key.pem
+    test -s $k || exit 1
+    runuser -u nobody -- cat $k >/dev/null 2>&1 && echo "nobody reads the key" || echo "nobody cannot read the key"
+    systemctl is-active mariadb
+    mysql --protocol=TCP -h 127.0.0.1 --ssl -NB -e "SHOW SESSION STATUS LIKE 'Ssl_version'" | cut -f1
+  expect:
+    rc: 0
+    stdout: \Anobody cannot read the key\nactive\nSsl_version\n\Z
 - id: log-directory-attributes
   what: /var/log/mysql is a directory owned by mysql:adm with mode 0755
   control: negative

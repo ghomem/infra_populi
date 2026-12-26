@@ -82,3 +82,11 @@ packages that are on hold, as it subtracts phased ones.
 The previous review (20261223T173853Z) failed on uplink timeouts. The kernel script hit the 600 s probe limit while
 downloading. Before the rerun, the cache was warmed with the reverted node's `apt-get -d dist-upgrade`: 122 packages,
 259 MiB, 1159 s.
+
+## 2026-12-26 — HQ 2026-12-26 items 4-6: the before checks of a policy B change
+- Changed for HQ 2026-12-26 (items 4-6). The new or changed checks fail on today's code (the before run), then pass after
+  the change (local changes #53 mariadb_server, #54 openvpn_server, #55 and #56 filesystem_apt).
+- Item 5: surface-list-and-daily-job's list expects libssl3t64 (measured 2026-12-26 on 24.04.5 and 26.04.1:
+  `dpkg -S /usr/lib/x86_64-linux-gnu/libssl.so.3` -> libssl3t64); new the-surface-list-names-the-installed-openssl-library.
+- Item 6 (variant method0): method-0-a-machine-that-had-the-job-loses-it plants the job as a method 2 run writes it, the
+  node's agent runs once more (node_agent), and method-0-has-no-relevant-updates-job finds no job.
