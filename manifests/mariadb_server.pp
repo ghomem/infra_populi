@@ -1,4 +1,4 @@
-# Puppet 8 migration: guard certificate generation; preserve /var/log/mysql via the module's resource; plus three local changes (policy B; rules/local_changes.md #46, #47, #50): the class initialises its data directory as the mysql user when it holds no database (HQ 2026-12-14 (3) ruling 1), the directory the merged options give, so a moved datadir is followed (HQ 2026-12-15 (3) ruling 2). A data directory outside the paths Ubuntu's mariadbd AppArmor profile allows gets the profile's local rule (HQ 2026-12-15 (5) item 5).
+# Puppet 8 migration: guard certificate generation; preserve /var/log/mysql via the module's resource; plus four local changes (policy B; rules/local_changes.md #46, #47, #50, #53): the class initialises its data directory as the mysql user when it holds no database (HQ 2026-12-14 (3) ruling 1), the directory the merged options give, so a moved datadir is followed (HQ 2026-12-15 (3) ruling 2). A data directory outside the paths Ubuntu's mariadbd AppArmor profile allows gets the profile's local rule (HQ 2026-12-15 (5) item 5). The server key is root:mysql 0640, readable by the server only (#53, HQ 2026-12-26 item 4).
 # Module dependencies: puppetlabs-mysql 17.3.0; puppetlabs-stdlib 9.7.0.
 # Expected run-2 events: Notify[Produced configs: *] — the baseline debug notify reports the generated configuration on every run.
 # This class creates:
@@ -105,6 +105,15 @@ class infra_populi::mariadb_server (
       require => File[ "$bindir/deploy_self_signed_certificates.sh" ]
     }
 
+    # Local change #53: the server key readable by the server only (root:mysql 0640), also where the script deployed it
+    # 0644 before; the mysql group comes with the server package
+    file { "$ssl_dir/server-key.pem":
+      owner   => root,
+      group   => mysql,
+      mode    => '0640',
+      require => [ Exec["generate the ssl certificates, sign them and deploy them at $ssl_dir"], Package['mysql-server'] ],
+    }
+
   }
   else {
 
@@ -116,12 +125,13 @@ class infra_populi::mariadb_server (
         require => File[ $ssl_dir ]
       }
 
+      # Local change #53: root:mysql 0640, readable by the server only
       file { "$ssl_dir/server-key.pem":
         source  => 'puppet:///extra_files/ssl/db/server-key.pem',
         owner   => root,
-        group   => root,
-        mode    => '0644',
-        require => File[ $ssl_dir ]
+        group   => mysql,
+        mode    => '0640',
+        require => [ File[ $ssl_dir ], Package['mysql-server'] ],
       }
 
       file { "$ssl_dir/ca.pem":
