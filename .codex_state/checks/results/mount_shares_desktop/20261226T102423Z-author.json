@@ -1,0 +1,289 @@
+{
+ "class": "mount_shares_desktop",
+ "role": "author",
+ "at": "20261226T102423Z",
+ "platform": null,
+ "runner": "a33f14df",
+ "baseline": "release-0.9.10 (cf477c6)",
+ "check_file_sha256": "04268a2ff5cd9ef1b1c1c7fc5061144552d4255c279630d5b20893f4066c935d",
+ "content_sha256": "04268a2ff5cd9ef1b1c1c7fc5061144552d4255c279630d5b20893f4066c935d",
+ "valid": true,
+ "problems": [],
+ "clean": [
+  {
+   "id": "scripts-on-the-desktop-root-owned-executable",
+   "control": "negative",
+   "rc": 1,
+   "passed": false,
+   "stdout": "",
+   "stderr": "stat: cannot statx '/home/p8testuser/Desktop/shares-mount.sh': No such file or directory\nstat: cannot statx '/home/p8testuser/Desktop/shares-unmount.sh': No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "scripts-render-the-share-and-options",
+   "control": "negative",
+   "rc": 2,
+   "passed": false,
+   "stdout": "",
+   "stderr": "grep: /home/p8testuser/Desktop/shares-mount.sh: No such file or directory\ngrep: /home/p8testuser/Desktop/shares-mount.sh: No such file or directory\ngrep: /home/p8testuser/Desktop/shares-mount.sh: No such file or directory\ngrep: /home/p8testuser/Desktop/shares-mount.sh: No such file or directory\ngrep: /home/p8testuser/Desktop/shares-mount.sh: No such file or directory\ngrep: /home/p8testuser/Desktop/shares-unmount.sh: No such file or directory\n",
+   "ok": true
+  },
+  {
+   "id": "the-server-serves-the-test-share",
+   "control": "negative",
+   "rc": 4,
+   "passed": false,
+   "stdout": "0\ninactive\n",
+   "stderr": "",
+   "host": "peer",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "a-wrong-password-does-not-mount",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "not-mounted\n",
+   "stderr": "grep: /tmp/p8test-kdialog-bad.calls: No such file or directory\ngrep: /tmp/p8test-kdialog-bad.calls: No such file or directory\ngrep: /tmp/p8test-mount-bad.out: No such file or directory\ntail: cannot open '/tmp/p8test-mount-bad.out' for reading: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-mount-script-mounts-the-share",
+   "control": "negative",
+   "rc": 0,
+   "passed": false,
+   "stdout": "0\nfile manager not started\n",
+   "stderr": "tail: cannot open '/tmp/p8test-mount.out' for reading: No such file or directory\nstat: cannot statx '/tmp/p8testuser/mnt-manual': No such file or directory\nrunuser: user p8testuser does not exist or the user entry does not contain all the required fields\ngrep: /tmp/p8test-kdialog-ok.calls: No such file or directory\ngrep: /tmp/p8test-kdialog-ok.calls: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  },
+  {
+   "id": "the-unmount-script-unmounts-it",
+   "control": "negative",
+   "rc": 2,
+   "passed": false,
+   "stdout": "",
+   "stderr": "grep: /tmp/p8test-kdialog-umount.calls: No such file or directory\n",
+   "mutating": true,
+   "action": null,
+   "ok": true
+  }
+ ],
+ "apply": {
+  "rc": 0,
+  "green": true,
+  "node_fresh": true,
+  "agent_timeout_s": null,
+  "tail": "ined content as '{sha256}79dc04160c57c087d8c7dcda8b5acc9e8680a933aead49c73b9bea807177998d'\u001b[0m\n\u001b[mNotice: /Stage[main]/Main/Node[p8lab-gnome]/Infra_populi::Mount_shares_desktop[p8testuser]/File[/home/p8testuser/Desktop/shares-unmount.sh]/ensure: defined content as '{sha256}2ea7aa9b52c90160d618e493aeffc333a3776dedc95ebf5347e29e46849d6e21'\u001b[0m\n\u001b[mNotice: Applied catalog in 2.78 seconds\u001b[0m\nRUN1_EVENTS: 5 catalog, 1 pluginsync (rc 2; node NOT reverted first)\n\u001b[0;32mInfo: Refreshing CA certificate\u001b[0m\n\u001b[0;32mInfo: CA certificate is unmodified, using existing CA certificate\u001b[0m\n\u001b[0;32mInfo: Using environment 'production'\u001b[0m\n\u001b[0;32mInfo: Retrieving pluginfacts\u001b[0m\n\u001b[0;32mInfo: Retrieving plugin\u001b[0m\n\u001b[0;32mInfo: Loading facts\u001b[0m\n\u001b[mNotice: Requesting catalog from puppet8master.example.com:8140 (192.168.56.10)\u001b[0m\n\u001b[mNotice: Catalog compiled by puppet8master\u001b[0m\n\u001b[0;32mInfo: Caching catalog for p8lab-gnome\u001b[0m\n\u001b[0;32mInfo: Applying configuration version '1798280783'\u001b[0m\n\u001b[mNotice: Applied catalog in 0.07 seconds\u001b[0m\nCOVERAGE infra_populi::mount_shares_desktop: 2 concrete resources (+1 defined-type instances)\n  Infra_populi::Mount_shares_desktop[p8testuser]\n  File[/home/p8testuser/Desktop/shares-mount.sh]\n  File[/home/p8testuser/Desktop/shares-unmount.sh]\nGREEN: run 2 exited 0 with no change events (gate v2).\nGREEN_STAMP mount_shares_desktop 6bed52707188\n\nNODE_FRESH: yes (boot 5446ced0 of the latest revert, no agent run since)\nGREEN: run 2 exited 0 with no change events (gate v2).\n\n"
+ },
+ "applied": [
+  {
+   "id": "scripts-on-the-desktop-root-owned-executable",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "root root 755 /home/p8testuser/Desktop/shares-mount.sh\nroot root 755 /home/p8testuser/Desktop/shares-unmount.sh\n",
+   "stderr": ""
+  },
+  {
+   "id": "scripts-render-the-share-and-options",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "1\n1\n1\n1\n1\n1\n",
+   "stderr": ""
+  },
+  {
+   "id": "the-server-serves-the-test-share",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "1\nactive\n",
+   "stderr": "",
+   "host": "peer",
+   "mutating": true,
+   "action": {
+    "mutates": "on the peer: installs samba, creates the local account p8testuser (no login shell) with the fake Samba password p8test-share-not-a-secret, adds a read-only share [p8share] at /srv/p8share holding p8test-share.txt, restarts smbd",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "a-wrong-password-does-not-mount",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "1\n1\n1\nrc 1\nnot-mounted\n",
+   "stderr": "",
+   "mutating": true,
+   "action": {
+    "mutates": "installs a kdialog stand-in, /usr/local/lib/p8test-shares/bin/kdialog (root, 0755), that appends each call's arguments to /tmp/p8test-kdialog-<tag>.calls and answers --password with /usr/local/lib/p8test-shares/answer (the dialog's window is kdialog's job, the class's is to ask it and use the answer); writes that answer (a wrong password) and the tag (bad); installs cifs-utils (mount.cifs, which desktop installs carry); adds the fixture sudoers drop-in /etc/sudoers.d/p8test-shares (0440) letting p8testuser run exactly the template's sudo commands (mount.cifs, umount) without a password, as a desktop user's own sudo rights would; runs the mount script as p8testuser with no $PASSWORD and the stand-in first on PATH; output in /tmp/p8test-mount-bad.out",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "the-mount-script-mounts-the-share",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "rc 0\ncifs\np8testuser 700\np8test share content\n1\n/tmp/p8testuser/mnt-manual\n1\n0\n",
+   "stderr": "",
+   "mutating": true,
+   "action": {
+    "mutates": "sets the kdialog stand-in's answer to the right password and its tag to ok; installs a dolphin stand-in, /usr/local/lib/p8test-shares/bin/dolphin (root, 0755), that writes its arguments to /tmp/p8test-explorer.args (the file manager's window is dolphin's job, the class's is to start it on the mounts); runs the mount script as p8testuser with no $PASSWORD and that directory first on PATH (its sudo mounts the share; sudo logs to the journal and /var/log/auth.log); output in /tmp/p8test-mount.out",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "the-unmount-script-unmounts-it",
+   "control": "negative",
+   "rc": 0,
+   "passed": true,
+   "stdout": "unmounted\n1\n",
+   "stderr": "",
+   "mutating": true,
+   "action": {
+    "mutates": "sets the kdialog stand-in's tag to umount; runs the unmount script as p8testuser with the stand-in first on PATH (its sudo unmounts the share; sudo logs to the journal and /var/log/auth.log)",
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  }
+ ],
+ "findings": [],
+ "not_run": [],
+ "outcome": "ALL_PASS",
+ "node": "gnome",
+ "nodes": {
+  "node": {
+   "kind": "gnome",
+   "dest": "p8lab-gnome",
+   "boot_id": "5446ced0-1796-4c43-a091-b220c5d32569",
+   "snapshot": "P8LAB_GNOME_BASELINE_v3",
+   "apt_mirror": "primary",
+   "revert_metrics": {
+    "node": "gnome",
+    "snapshot": "P8LAB_GNOME_BASELINE_v3",
+    "total_s": 29.897,
+    "master_check_s": 0.348,
+    "poweroff_s": 0.152,
+    "restore_s": 0.721,
+    "boot_to_ssh_s": 17.401,
+    "apt_update_s": 10.916,
+    "verify_s": 0.359,
+    "nic1_rx_bytes": 722207,
+    "boot_wait_s": 5.715,
+    "boot_state": "running",
+    "apt_mirror": "primary",
+    "apt_proxy": "http://192.168.56.27:3142",
+    "cache_started": false,
+    "apt_bad_inrelease": []
+   },
+   "boot_id_at_end": "5446ced0-1796-4c43-a091-b220c5d32569",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "80117731-6804-4d2d-806d-e57142121117",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "revert_metrics": {
+    "node": "ubuntu2",
+    "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+    "total_s": 38.009,
+    "master_check_s": 0.334,
+    "poweroff_s": 0.148,
+    "restore_s": 0.652,
+    "boot_to_ssh_s": 21.444,
+    "apt_update_s": 15.065,
+    "verify_s": 0.366,
+    "nic1_rx_bytes": 726633,
+    "boot_wait_s": 0.086,
+    "boot_state": "running",
+    "apt_mirror": "primary",
+    "apt_proxy": "http://192.168.56.27:3142",
+    "cache_started": false,
+    "apt_bad_inrelease": []
+   },
+   "boot_id_at_end": "80117731-6804-4d2d-806d-e57142121117",
+   "fresh": true
+  }
+ },
+ "peer": "ubuntu2",
+ "laptop_memory": {
+  "min_available_mb": 8843,
+  "min_swap_free_mb": 0,
+  "samples": 86,
+  "every_s": 2.0,
+  "floor_mb": 3072
+ },
+ "manifest_sha256": "fba5a838b1f8b4382ee8d1b5b40aafac5600dad5396e9ba7e2aab3f3db3915cd",
+ "outcomes": [
+  {
+   "outcome": "the mount and unmount scripts are on the user's Desktop, root-owned and executable, rendered with the shares and options",
+   "checks": [
+    "scripts-on-the-desktop-root-owned-executable",
+    "scripts-render-the-share-and-options"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "run as the user, the mount script asks for the password in a kdialog box (none is given), mounts the share with the answer, private to the user, with the server's files readable, and opens the file manager on the mounts (explorer, the class default); a wrong answer mounts nothing, shows the error box and fails",
+   "checks": [
+    "the-server-serves-the-test-share",
+    "the-mount-script-mounts-the-share",
+    "a-wrong-password-does-not-mount"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "the unmount script unmounts the shares it lists and says so in a message box",
+   "checks": [
+    "the-unmount-script-unmounts-it"
+   ],
+   "passed": true
+  },
+  {
+   "outcome": "run a second time while its share is mounted, the mount script says the share is already mounted and leaves it as it is",
+   "uncovered": {
+    "why": "the set runs the mount script once, on a share that is not mounted; the review of 2026-12-13 (24.04) named this path as one the lab can exercise by running the script twice",
+    "accepted": "Salatiel, HQ 2026-12-13 ruling 5: accepted as a gap, left untested; the class is not used in production",
+    "evidence": "diagnosis/fleet_variant_usage.md: no production node statement declares mount_shares_desktop"
+   }
+  },
+  {
+   "outcome": "a share with a domain mounts with that domain, and a share with no cifs_version mounts with CIFS 1.0",
+   "uncovered": {
+    "why": "share data variants the fixture does not use: its one share has no domain and cifs_version 3.0 (the review of 2026-12-13 named both)",
+    "accepted_gap": [
+     "shares"
+    ],
+    "evidence": "diagnosis/fleet_variant_usage.md: no production node statement declares mount_shares_desktop, so no production share list sets either"
+   }
+  },
+  {
+   "outcome": "symlinks to the mounts, and the cache and delay options",
+   "uncovered": {
+    "why": "parameter variants no production node uses (the fixture keeps the defaults)",
+    "accepted_gap": [
+     "symlinks",
+     "cache",
+     "delay"
+    ],
+    "evidence": "diagnosis/fleet_variant_usage.md (2026-11-23): no production node statement sets symlinks, cache or delay, and no class of the repository sets them on mount_shares_desktop"
+   }
+  }
+ ],
+ "duration_s": 170.1
+}
