@@ -1,0 +1,179 @@
+{
+ "class": "firewall_secure",
+ "at": "20261226T132724Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "after-a-reboot-the-rules-are-back: lines 49-50 declare INPUT and FORWARD policy drop; the probe reads the policies after a real boot (INPUT/FORWARD DROP, OUTPUT ACCEPT left at its default), plus the whitelist and 110-117 rule counts and saved==running, which is what the firewall module's persistence must restore",
+  "new-connections-stop-at-fifteen-a-minute: lines 97-98 set recent (113) then update with rseconds 60 / rhitcount 15 and drop (114); since 113 adds the hit before 114 counts it, the 15th new connection within 60 s is the first dropped, so 14 in then dropped; one connect per 3.5 s stays under the 20/min overall limit (116) after the 61 s refill, so only 114 can cause the cut",
+  "a-service-the-firewall-does-not-allow-is-listening: a setup check citing lines 49-50 (INPUT policy drop): it starts a listener on 8888, which no rule allows, so that another-host-gets-icmp-and-ssh-but-not-other-ports can show the policy dropping it and loopback-reaches-a-local-service can show rule 001 admitting it; its effect is ss's listening socket, not the action's output",
+  "purpose covered: The purpose (base firewall from the header lines 1-3 and the code) is tested in effect from the peer and on the node: INPUT drop shown by a listening 8888 being dropped from the peer while ICMP and SSH get in, loopback (001) reaching it locally, the whitelist (Hiera list + acl) bypassing the limits (20/20 burst from the acl address vs 5/20 unlisted), the three SSH limits each shown by traffic and rule counters (overall 20/min burst 5, connlimit 8, recent 15/60 s), purge of an unmanaged rule at the next agent run, the flush script clearing everything and the agent run rebuilding it, persistence across a real reboot, and the strict (netns listed vs unlisted source, no rate-limit chain) and keep (ignore_patterns kept, other purged) variants that production sets. Rule 003 (related/established) is not its own row, but every node agent run after apply (8140 replies through INPUT drop) and the held SSH sessions depend on it. FORWARD drop is read as policy state only; the node does not forward, so there is nothing to forward through it without changing the node. Rule 002 is honestly uncovered: a 127.0.0.0/8 destination from another interface is dropped by the kernel before INPUT (measured evidence cited), lifted by a capability. ssh_port is set by no run (default 22). OS BRANCHES: none. Parameters acl (base, strict), strict, strict_purge, ignore_patterns all shown in effect by checks of the runs that set them. My reviewer run: every negative failed clean, every check passed applied, both variants ALL_PASS, no findings."
+ ],
+ "review_s": 694.7,
+ "check_file_sha256": "ed926d2db9e3daeb2434a2dabfe7b7d4387db12a18daad5abe879768f7ee600d",
+ "content_sha256": "ed926d2db9e3daeb2434a2dabfe7b7d4387db12a18daad5abe879768f7ee600d",
+ "reviewer_result": "20261226T131550Z-reviewer",
+ "author_result": "20261226T091817Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "ubuntu",
+   "dest": "puppet8node",
+   "boot_id": "eec0aeb0-2c69-41d5-a919-903f669a1df1",
+   "snapshot": "P8NODE_BASELINE_GREEN_v7",
+   "apt_mirror": "primary",
+   "revert_metrics": {
+    "node": "ubuntu",
+    "snapshot": "P8NODE_BASELINE_GREEN_v7",
+    "total_s": 24.715,
+    "master_check_s": 0.627,
+    "poweroff_s": 0.148,
+    "restore_s": 0.648,
+    "boot_to_ssh_s": 14.737,
+    "apt_update_s": 8.196,
+    "verify_s": 0.359,
+    "nic1_rx_bytes": 726087,
+    "boot_wait_s": 0.087,
+    "boot_state": "running",
+    "apt_mirror": "primary",
+    "apt_proxy": "http://192.168.56.27:3142",
+    "cache_started": false,
+    "apt_bad_inrelease": []
+   },
+   "boot_id_at_end": "09b90ec8-60f7-4a74-8a4a-0fb9bf9951fd",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "33be82ce-2374-416c-9fc4-e9c559e3b261",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "revert_metrics": {
+    "node": "ubuntu2",
+    "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+    "total_s": 27.604,
+    "master_check_s": 0.329,
+    "poweroff_s": 0.177,
+    "restore_s": 0.727,
+    "boot_to_ssh_s": 13.533,
+    "apt_update_s": 12.473,
+    "verify_s": 0.365,
+    "nic1_rx_bytes": 727050,
+    "boot_wait_s": 0.066,
+    "boot_state": "running",
+    "apt_mirror": "primary",
+    "apt_proxy": "http://192.168.56.27:3142",
+    "cache_started": false,
+    "apt_bad_inrelease": []
+   },
+   "boot_id_at_end": "33be82ce-2374-416c-9fc4-e9c559e3b261",
+   "fresh": true
+  }
+ },
+ "platform": null,
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "acl",
+   "run": "base",
+   "production": "41",
+   "status": "effect shown",
+   "by": [
+    "state: whitelist-is-the-hiera-list-plus-the-acl",
+    "effect: a-whitelisted-host-is-not-limited"
+   ]
+  },
+  {
+   "param": "acl",
+   "run": "strict",
+   "production": "41",
+   "status": "effect shown",
+   "by": [
+    "effect: strict-mode-admits-a-listed-source-and-drops-an-unlisted-one"
+   ]
+  },
+  {
+   "param": "strict",
+   "run": "strict",
+   "production": "41",
+   "status": "effect shown",
+   "by": [
+    "state: strict-mode-has-no-rate-limit-only-the-whitelist",
+    "effect: strict-mode-admits-a-listed-source-and-drops-an-unlisted-one"
+   ]
+  },
+  {
+   "param": "strict_purge",
+   "run": "keep",
+   "production": "14",
+   "status": "effect shown",
+   "by": [
+    "effect: keep-two-unmanaged-rules-are-planted",
+    "effect: keep-the-agent-run-keeps-the-matching-rule"
+   ]
+  },
+  {
+   "param": "ignore_patterns",
+   "run": "keep",
+   "production": "14",
+   "status": "effect shown",
+   "by": [
+    "effect: keep-two-unmanaged-rules-are-planted",
+    "effect: keep-the-agent-run-keeps-the-matching-rule"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base acl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "a-whitelisted-host-is-not-limited",
+    "observes": "a burst of 20 new SSH connections from the peer's second address (in the acl) all get through, while the same burst from the unlisted primary address is cut to 5: the acl entry's rule 100 accepts it before any limit"
+   }
+  },
+  {
+   "item": "param strict acl",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "strict-mode-admits-a-listed-source-and-drops-an-unlisted-one",
+    "observes": "in strict mode a TCP connect to port 22 from 192.0.2.3 (in the variant's acl) gets in, from the unlisted 192.0.2.2 is dropped"
+   }
+  },
+  {
+   "item": "param strict strict",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "strict-mode-admits-a-listed-source-and-drops-an-unlisted-one",
+    "observes": "with strict true an unlisted source's SSH connect is dropped outright (no rate-limited path), only the listed source gets in"
+   }
+  },
+  {
+   "item": "param keep strict_purge",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "keep-the-agent-run-keeps-the-matching-rule",
+    "observes": "with strict_purge false and an ignore pattern, the next agent run keeps the hand-added rule matching the pattern (kept: 1), which the base run's purge removes"
+   }
+  },
+  {
+   "item": "param keep ignore_patterns",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "keep-the-agent-run-keeps-the-matching-rule",
+    "observes": "the hand-added rule commented p8test-keep-me (matching the pattern p8test-keep) survives the agent run while p8test-other is purged by the chain purge"
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
