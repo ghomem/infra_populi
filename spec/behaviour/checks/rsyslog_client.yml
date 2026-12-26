@@ -434,7 +434,7 @@ checks:
     text: source  => "${ssldir}/private_keys/${certname}.pem",
   probe: |
     c=$(hostname); o=/var/tmp/p8test-ssldir; t=/etc/rsyslog.d/tls
-    python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); [print(r["title"], r["parameters"].get("source")) for r in d["resources"] if r["type"] == "File" and r["title"].startswith("/etc/rsyslog.d/tls/")]' "$(p8_agent client_datadir)/catalog/$c.json" | sed "s/$c/NODE/g" | sort
+    python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); [print(r["title"], r["parameters"].get("source")) for r in d["resources"] if r["type"] == "File" and r["title"].startswith("/etc/rsyslog.d/tls/")]' "$(p8_agent client_datadir)/catalog/$c.json" | sed "s/$c/NODE/g" | LC_ALL=C sort
     tail -n1 $t/ca.pem
     cmp -s $o/certs/ca.pem $t/ca.pem && cmp -s $o/certs/$c.pem $t/$c.pem && cmp -s $o/private_keys/$c.pem $t/$c.key && echo same-as-the-override
   expect:
@@ -508,7 +508,7 @@ checks:
     sleep 5
   effect: |
     grep -E '^\$ActionSendStreamDriver(AuthMode|PermittedPeer) ' /etc/rsyslog.d/40-forward.conf | sed -E 's/ +/ /g'
-    ss -tnpH state established '( dport = :10514 )' | grep rsyslogd | awk '{print $4}' | sort -u
+    ss -tnpH state established '( dport = :10514 )' | grep rsyslogd | awk '{print $4}' | LC_ALL=C sort -u
   expect:
     rc: 0
     stdout: \A\$ActionSendStreamDriverAuthMode x509/name\n\$ActionSendStreamDriverPermittedPeer {{PEER_NAME|re}}\n{{PEER_ADDR|re}}:10514\n\Z
@@ -695,7 +695,7 @@ checks:
     grep -E '^(\*\.\*|\$ActionExecOnlyWhenPreviousIsSuspended)' /etc/rsyslog.d/40-forward.conf | sed -E 's/ +/ /g'
     getent hosts p8test-dead.invalid | awk '{print $1}'
     ss -ltnH 'sport = :6514' | wc -l
-    ss -tnpH state established '( dport = :6514 )' | grep rsyslogd | awk '{print $4}' | sed 's/:6514$//' | sort -u
+    ss -tnpH state established '( dport = :6514 )' | grep rsyslogd | awk '{print $4}' | sed 's/:6514$//' | LC_ALL=C sort -u
   expect:
     rc: 0
     stdout: \A\*\.\* @@p8test-dead\.invalid:6514\n\$ActionExecOnlyWhenPreviousIsSuspended on\n\*\.\* @@{{PEER_NAME|re}}:6514\n\$ActionExecOnlyWhenPreviousIsSuspended
@@ -813,7 +813,7 @@ checks:
     logger -t p8test-rsyslog p8test-rsyslog-rhel-token
     sleep 5
   effect: |
-    ss -tnpH state established '( dport = :6514 )' | grep rsyslogd | awk '{print $4}' | sed 's/:6514$//' | sort -u
+    ss -tnpH state established '( dport = :6514 )' | grep rsyslogd | awk '{print $4}' | sed 's/:6514$//' | LC_ALL=C sort -u
   expect:
     rc: 0
     stdout: \A{{PEER_ADDR|re}}\n\Z
