@@ -1,0 +1,151 @@
+{
+ "class": "mount_shares_desktop",
+ "at": "20261226T145449Z",
+ "verdict": "PASS",
+ "checks": {
+  "reviewer_run": "ok",
+  "author_run": "ok",
+  "reproduced": "ok",
+  "derived_from": "ok",
+  "nodes_fresh": "ok",
+  "purpose": "ok",
+  "coverage": "ok"
+ },
+ "evidence": [
+  "the-mount-script-mounts-the-share (shares.sh.erb:8): MDIR=\"/tmp/$USER/mnt-manual\" with USER=p8testuser puts the mount at /tmp/p8testuser/mnt-manual/p8share; the probe reads findmnt there (cifs), the dir owner/mode (p8testuser 700, from mkdir by the user and chmod 700 at :93) and the explorer argument /tmp/p8testuser/mnt-manual (:163-164), all what the lines produce",
+  "a-wrong-password-does-not-mount (shares.sh.erb:129): kdialog --title \"$MYTITLE\" --error \"$MSGERROR //$SERVER/$SHARE on $TDIR.\" with MSGERROR 'Error mounting shared folder ' gives the double space the expected stand-in call line carries; with exit 1 at :130 and nothing mounted, the expect matches the code",
+  "scripts-on-the-desktop-root-owned-executable (mount_shares_desktop.pp:16-19): the unmount script file is declared mode 0755 owner root group root under /home/<username>/Desktop; stat expects root root 755 for both scripts at /home/p8testuser/Desktop, exactly that",
+  "purpose covered: Purpose (two Desktop scripts that mount/unmount the user's CIFS shares under /tmp with the user's own credentials, asking the password via kdialog) matches the header and the baseline manifest/templates. On gnome2604 with the ubuntu2 Samba peer the checks run the real scripts as p8testuser: password asked via kdialog stand-in, right answer mounts cifs private to the user (nobody denied), file manager started on MDIR, wrong answer shows the error box, exits 1, mounts nothing; unmount script unmounts and shows its msgbox; file ownership/mode and rendering checked too. Left out, honestly as rows: the already-mounted rerun path (HQ 2026-12-13 ruling 5 accepted gap, class unused in production), domain/no-cifs_version share variants and symlinks/cache/delay parameter variants (accepted_gap, production 0). OS BRANCHES: none (the template's DISTRIB_RELEASE test is overridden by VERIFYSUDO=true on every call). Parameters: username and shares shown in effect by the-mount-script-mounts-the-share; symlinks set only to its default False and set by no production node (production_unset)."
+ ],
+ "review_s": 210.9,
+ "check_file_sha256": "04268a2ff5cd9ef1b1c1c7fc5061144552d4255c279630d5b20893f4066c935d",
+ "content_sha256": "04268a2ff5cd9ef1b1c1c7fc5061144552d4255c279630d5b20893f4066c935d",
+ "reviewer_result": "20261226T145119Z-reviewer",
+ "author_result": "20261226T102714Z-author",
+ "findings": [],
+ "nodes": {
+  "node": {
+   "kind": "gnome2604",
+   "dest": "p8lab-gnome2604",
+   "boot_id": "5c7b5512-42ac-4acd-a4e7-0c5169995713",
+   "snapshot": "P8LAB_GNOME2604_BASELINE_v4",
+   "apt_mirror": "primary",
+   "revert_metrics": {
+    "node": "gnome2604",
+    "snapshot": "P8LAB_GNOME2604_BASELINE_v4",
+    "total_s": 29.415,
+    "master_check_s": 0.677,
+    "poweroff_s": 0.193,
+    "restore_s": 0.681,
+    "boot_to_ssh_s": 19.101,
+    "apt_update_s": 8.399,
+    "verify_s": 0.364,
+    "nic1_rx_bytes": 499664,
+    "boot_wait_s": 6.317,
+    "boot_state": "running",
+    "apt_mirror": "primary",
+    "apt_proxy": "http://192.168.56.27:3142",
+    "cache_started": false,
+    "apt_bad_inrelease": []
+   },
+   "set_kind": "gnome",
+   "boot_id_at_end": "5c7b5512-42ac-4acd-a4e7-0c5169995713",
+   "fresh": true
+  },
+  "peer": {
+   "kind": "ubuntu2",
+   "dest": "p8lab-ubuntu2",
+   "boot_id": "20851b47-0d55-4a81-be81-1044a4dc0acb",
+   "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+   "apt_mirror": "primary",
+   "revert_metrics": {
+    "node": "ubuntu2",
+    "snapshot": "P8LAB_UBUNTU2_BASELINE_v4",
+    "total_s": 29.439,
+    "master_check_s": 0.325,
+    "poweroff_s": 0.166,
+    "restore_s": 0.69,
+    "boot_to_ssh_s": 14.601,
+    "apt_update_s": 13.284,
+    "verify_s": 0.373,
+    "nic1_rx_bytes": 727013,
+    "boot_wait_s": 0.118,
+    "boot_state": "running",
+    "apt_mirror": "primary",
+    "apt_proxy": "http://192.168.56.27:3142",
+    "cache_started": false,
+    "apt_bad_inrelease": []
+   },
+   "boot_id_at_end": "20851b47-0d55-4a81-be81-1044a4dc0acb",
+   "fresh": true
+  }
+ },
+ "platform": "ubuntu2604",
+ "not_run": [],
+ "os_branches": [],
+ "variant_params": [
+  {
+   "param": "username",
+   "run": "base",
+   "production": "0",
+   "status": "rendering only",
+   "by": [
+    "rendering: scripts-on-the-desktop-root-owned-executable",
+    "rendering: scripts-render-the-share-and-options"
+   ]
+  },
+  {
+   "param": "shares",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: scripts-on-the-desktop-root-owned-executable",
+    "rendering: scripts-render-the-share-and-options",
+    "effect: the-server-serves-the-test-share",
+    "effect: a-wrong-password-does-not-mount",
+    "effect: the-mount-script-mounts-the-share",
+    "effect: the-unmount-script-unmounts-it"
+   ]
+  },
+  {
+   "param": "symlinks",
+   "run": "base",
+   "production": "0",
+   "status": "effect shown",
+   "by": [
+    "rendering: scripts-on-the-desktop-root-owned-executable",
+    "rendering: scripts-render-the-share-and-options",
+    "effect: the-server-serves-the-test-share",
+    "effect: a-wrong-password-does-not-mount",
+    "effect: the-mount-script-mounts-the-share"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "item": "param base username",
+   "tool_status": "rendering only",
+   "entry": {
+    "check": "the-mount-script-mounts-the-share",
+    "observes": "the script the define placed under /home/p8testuser/Desktop (username -> desktop_dir) is run from there by p8testuser and mounts the share; the path is the effect of username"
+   }
+  },
+  {
+   "item": "param base shares",
+   "tool_status": "effect shown",
+   "entry": {
+    "check": "the-mount-script-mounts-the-share",
+    "observes": "the fixture's one share (//192.168.56.24/p8share, vers 3.0) is mounted as cifs under /tmp/p8testuser/mnt-manual/p8share and its file read by the user"
+   }
+  },
+  {
+   "item": "param base symlinks",
+   "tool_status": "effect shown",
+   "entry": {
+    "production_unset": true
+   }
+  }
+ ],
+ "coverage_gaps": []
+}
