@@ -34,3 +34,4 @@
 # cron's own command, run as p8testsync, mirrors from p8test.example.invalid:2222 at full speed into the user's files.
 # The account p8testsync comes from the node fixture p8test_sync_user (applied before the class): the cron resource needs
 # its user to exist at apply time.
+# 2026-12-26, D (the six set texts accepted after E, HQ 2026-12-25): no-limit-another-port-and-local-user's 'what' still said localuser nobody; the other fixture's localuser is p8testsync since 2026-12-04 (reviewer notes 20261222T063852Z, 20261223T093356Z). Text only.

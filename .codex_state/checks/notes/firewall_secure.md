@@ -22,4 +22,5 @@
 # namespace behind a veth pair, from that listed address and from an unlisted one (192.0.2.2; RFC 5737 addresses).
   # 2026-11-18 authoring correction (run 2, 20261118T104207Z): the expectation still listed two addresses after the
   # fixture's acl gained the peer's second address; it now lists all three. The behaviour is unchanged.
+# 2026-12-26, D (the six set texts accepted after E, HQ 2026-12-25): held-connections-stop-at-eight's action takes 61 + 10 x 4 + 1 + 50 s plus the connection set-ups, past its 150 s timeout (rc 124 in the final hold, after held.txt was written: reviewer note 20261222T215545Z); timeout 200. Nothing judged changes.
 ```

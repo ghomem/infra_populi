@@ -27,3 +27,4 @@
 # and two share-data variants, Salatiel accepts the already-mounted path as a gap (the class is not used in production):
 # an open row with `accepted:`. The share-data variants (a share's domain; an empty cifs_version, 1.0) are an accepted
 # gap of the shares parameter, for Salatiel's acceptance. No check changes; one re-review.
+# 2026-12-26, D (the six set texts accepted after E, HQ 2026-12-25): the-server-serves-the-test-share's peer action (apt-get install samba) ran past the default 120 s once (reviewer run 20261223T014115Z, rc 124, smbd inactive); timeout 300. Nothing judged changes.

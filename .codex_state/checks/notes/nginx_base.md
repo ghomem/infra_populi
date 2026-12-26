@@ -29,3 +29,4 @@
 #   768 x workers + 64 connections are held with no "worker_connections are not enough" (worker_connections 2048; the
 #   default 768 per worker cannot hold that many in all, whatever the spread across workers), and nginx still serves;
 # - stream: a stream server dropped into conf.stream.d (which the stream block includes) proxies TCP after a reload.
+# 2026-12-26, D (the six set texts accepted after E, HQ 2026-12-25): custom-more-connections-than-the-default-allows-are-held's 'what' named the default as 768 per worker; puppet-nginx 8.4.0 renders no worker_connections without my_configs (init.pp:376 undef, nginx.conf.erb:49), so nginx's built-in 512 applies (reviewer note 20261221T230425Z). Text only; 768 x workers + 64 still exceeds it.

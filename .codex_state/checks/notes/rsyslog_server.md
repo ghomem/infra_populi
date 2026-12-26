@@ -28,3 +28,4 @@
 # create the log root; the AppArmor exception alone does not make it writable. The operator prepares that directory
 # (the old page's mounted volume); the variant gets it from node fixture p8test_log_root_dir (syslog:adm 0755), and the
 # page says so (authoring correction 3: the fixture stood for less than the operator's step).
+# 2026-12-26, D (the six set texts accepted after E, HQ 2026-12-25): apparmor-the-exception-names-the-log-root's 'what' said the loaded profile is reloaded, but its probe reads only the file (reviewer note 20261224T184132Z); the 'what' now names the check that shows the reload's effect. Text only.
