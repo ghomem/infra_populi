@@ -68,7 +68,9 @@ def wrapper_clone(tmp_path, lab):
     subprocess.run(["git", "clone", "-q", str(REPO), str(work)], check=True)
     git(work, "config", "user.email", "t@example.invalid")
     git(work, "config", "user.name", "t")
-    for src in [*TOOLS.glob("*.py"), *TOOLS.glob("*.sh"), TOOLS / "codex_migrate_class", TOOLS / "pre-commit",
+    # util/*.py too: the engine's module_name.py loads util/module_name.py (HQ 2026-12-26 item 11)
+    for src in [*TOOLS.glob("*.py"), *TOOLS.glob("*.sh"), *(REPO / "util").glob("*.py"), TOOLS / "codex_migrate_class",
+                TOOLS / "pre-commit",
                 REPO / ".codex_state/rules/advisor_only.txt", REPO / ".codex_state/rules/CODEX_RUNBOOK.md",
                 REPO / ".codex_state/lab/nodes.yml"]:  # the inventory the tools validate travels with them
         dst = work / src.relative_to(REPO)

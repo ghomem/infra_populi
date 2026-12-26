@@ -25,8 +25,10 @@ def clone(tmp_path, lab):
     subprocess.run(["git", "clone", "-q", str(REPO), str(work)], check=True)
     git(work, "config", "user.email", "t@example.invalid")
     git(work, "config", "user.name", "t")
-    for src in [*TOOLS.glob("*.py"), *TOOLS.glob("*.sh")]:
+    # util/*.py too: the engine's module_name.py loads util/module_name.py (HQ 2026-12-26 item 11)
+    for src in [*TOOLS.glob("*.py"), *TOOLS.glob("*.sh"), *(REPO / "util").glob("*.py")]:
         dst = work / src.relative_to(REPO)
+        dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_bytes(src.read_bytes())
         dst.chmod(src.stat().st_mode)
     git(work, "add", "-A")

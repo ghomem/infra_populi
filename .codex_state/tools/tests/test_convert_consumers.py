@@ -5,7 +5,7 @@ import sys
 
 from conftest import TOOLS
 
-TOOL = str(TOOLS / "convert_consumers.py")
+TOOL = str(TOOLS.parents[1] / "util" / "convert_consumers.py")  # shipped in util/ (HQ 2026-12-26 item 11)
 
 
 def run(*args):
@@ -199,7 +199,7 @@ FW = """node 'p8test-node' {
 
 
 def test_firewall_action_becomes_jump_inside_firewall_bodies_only(tmp_path):
-    sys.path.insert(0, str(TOOLS))
+    sys.path.insert(0, str(TOOLS.parents[1] / "util"))
     import convert_consumers as cc
     (tmp_path / "n.pp").write_text(FW)
     assert len(cc.firewall_problems(tmp_path)) == 2
@@ -237,7 +237,7 @@ class p8testother {}
 
 
 def test_a_class_named_like_a_node_statement_becomes_name_config_and_the_node_stays(tmp_path):
-    sys.path.insert(0, str(TOOLS))
+    sys.path.insert(0, str(TOOLS.parents[1] / "util"))
     import convert_consumers as cc
     (tmp_path / "nodes.pp").write_text(CLASH)
     (tmp_path / "defs.pp").write_text(DEFS)

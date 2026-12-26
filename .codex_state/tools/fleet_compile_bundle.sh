@@ -44,7 +44,7 @@ trap 'rm -f "$remote"' EXIT
   echo 'tar -C "$root/bundle" -xzf "$root/bundle.tar.gz" --no-same-owner; rm -f "$root/bundle.tar.gz"'
   for f in convert_consumers.py module_name.py; do
     echo "cat > \"\$root/tools/${f}\" <<'P8_TOOL_EOF'"
-    cat "${TOOLS}/${f}"
+    cat "${TOOLS}/../../util/${f}"
     echo "P8_TOOL_EOF"
   done
   echo 'cat "$root/bundle/summary.txt"'

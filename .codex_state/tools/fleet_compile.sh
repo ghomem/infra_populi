@@ -156,7 +156,7 @@ print(f"Splunk keys: {len(splunk)} lookup form(s) get placeholder values on the 
 # HQ 2026-12-19 (5) item 4 (cutover row 26): a top-level class named like a node statement is renamed by adding
 # `_config` (convert_consumers.py's node-class rule), never the node statement; done before the stand-ins, so the
 # renamed class gets one like any site class defined outside the copied files
-sys.path.insert(0, str(repo / ".codex_state" / "tools"))
+sys.path.insert(0, str(repo / "util"))
 import convert_consumers  # noqa: E402
 convert_consumers.QUIET = True
 _root = env / "manifests"
@@ -236,7 +236,7 @@ print(f"node files: {len(nodes)}; common.pp: {scrubbed} secret-looking value(s) 
       f"{len(clashing)} class(es) named like a node statement left without a stand-in")
 PY
 
-conv=(env P8_MODULE_NAME=infra_populi python3 "${TOOLS}/convert_consumers.py")
+conv=(env P8_MODULE_NAME=infra_populi python3 "${TOOLS}/../../util/convert_consumers.py")
 for d in "$env/manifests" "$env/modules/meaningful_puppet"; do
   "${conv[@]}" convert "$d" --to infra_populi --quiet | sed "s#${work}/env/##"
   if ! "${conv[@]}" check "$d" --quiet | sed "s#${work}/env/##"; then

@@ -4526,3 +4526,26 @@ timeout the ruling allows raising; its test is updated.
   relay asks for the relay password again. Without a terminal, `--answers <saved answers> --ref main` stops: "The relay
   password is read from the terminal, and there is none". Updating the rehearsal master to main needed a terminal (a
   pty, the lab's fake relay password). Before HQ decides on it, it is a candidate for the clean-up list.
+
+## 2026-12-26 — HQ 2026-12-26: Salatiel's review of the 24 drafts; items 3 and 11 done
+- **The ruling (HQ 2026-12-26), in short.**
+  - Every section of the 24 drafts is good. It does not pause the pass.
+  - Pages (no lab): the Node page sends desktops to the Desktop page first; User management says what to do with a lock
+    left behind; the Hiera reference says when to use it and that some required keys are read on one branch only.
+  - Code, policy B through the gate on both platforms:
+    - (4) mariadb_server's and openvpn_server's private keys not readable by other local users;
+    - (5) filesystem_apt's surface lists name each release's OpenSSL library package, measured per lab platform;
+    - (6) filesystem_apt with relevant_updates_method 0 removes the apt_check_updates cron.
+    Then the MariaDB, OpenVPN and Security Updates lines.
+  - VPN compression (7-9): three tests, no code change, then documentation row 6 corrected.
+  - No new scripts; the script notes are closed (10). convert_consumers.py ships in util/ (11).
+  - Proposals only (12-14): moving a Puppet 5 machine; the /opt paths; the branch for converted node files.
+  - Waiting on Salatiel (15-16): the first release branch; the HTTPS credential test (prepared, he types).
+- **Item 3 done:** wiki_pages.py's Hiera page opens with when to use it, and its legend says that some required keys
+  are read on one branch only (test_wiki_pages.py).
+- **Item 11 done:** convert_consumers.py and module_name.py moved to util/, the one source of each.
+  - .codex_state/tools/module_name.py is now a loader of util/module_name.py, so every engine tool that imports it or
+    runs it is unchanged.
+  - fleet_compile.sh and fleet_compile_bundle.sh call util/; rename_scope.txt names the new paths; the tests are kept,
+    with the tool's new path.
+  - The Moving page's draft calls `$INFRA/util/convert_consumers.py`.
