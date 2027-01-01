@@ -1,6 +1,11 @@
-### Purpose ########
-# This class provides basic filesystem definitions for all desktop machines
-class puppet_infrastructure::filesystem_base_desktop (
+# @summary The base directories of a desktop machine.
+#
+# Creates the directories of the Hiera keys filesystem::localdir, bindir and etcdir, and with customize_syslog_mode
+# sets /var/log/syslog to syslog:adm with $syslog_mode on every OS. Does not go with infra_populi::filesystem_base
+# (same directories).
+#
+# Module dependencies: none.
+class infra_populi::filesystem_base_desktop (
   # Notice rsyslog may set different permissions when creating the syslog file
   # but then they will be changed by puppet
   Boolean $customize_syslog_mode = false,

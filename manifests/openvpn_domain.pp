@@ -1,4 +1,11 @@
-class puppet_infrastructure::openvpn_domain (
+# @summary Joins the node to a domain with Samba and winbind, limiting domain logins to the listed groups.
+#
+# Installs Samba, winbind and Kerberos packages, writes the Samba, Kerberos, NSS and winbind PAM settings (membership of
+# the listed groups required) and the PAM service openvpn, and joins the domain while join_user does not resolve.
+# Needs an apt-based system.
+#
+# Module dependencies: none.
+class infra_populi::openvpn_domain (
   String $join_user,
   String $join_password,
   String $domain_hostname,
@@ -8,7 +15,13 @@ class puppet_infrastructure::openvpn_domain (
   Array[String] $groups,
 ){
 
-  $dependencies       = ['samba','winbind','krb5-user','libnss-winbind','libpam-winbind','cifs-utils','ntpdate']
+  $hostname           = $facts['networking']['hostname']
+  # Ubuntu after 24.04 has no ntpdate; ntpsec-ntpdate replaces it and installs the same command
+  $ntpdate_pkg        = ($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? {
+    true    => 'ntpsec-ntpdate',
+    default => 'ntpdate',
+  }
+  $dependencies       = ['samba','winbind','krb5-user','libnss-winbind','libpam-winbind','cifs-utils',$ntpdate_pkg]
   $domain_script_path = '/root'
 
   $prefixed_groups        = $groups.map | $group | { "${domain_netbios_name}${winbind_separator}${group}" }
@@ -24,7 +37,7 @@ class puppet_infrastructure::openvpn_domain (
     mode    => '0644',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/openvpn/smb.conf.erb'),
+    content => template('infra_populi/openvpn/smb.conf.erb'),
     require => Package[$dependencies],
   }
 
@@ -33,7 +46,7 @@ class puppet_infrastructure::openvpn_domain (
     mode    => '0644',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/openvpn/pam_winbind.conf.erb'),
+    content => template('infra_populi/openvpn/pam_winbind.conf.erb'),
     require => Package[$dependencies],
   }
 
@@ -42,7 +55,7 @@ class puppet_infrastructure::openvpn_domain (
     mode    => '0644',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/openvpn/krb5.conf.erb'),
+    content => template('infra_populi/openvpn/krb5.conf.erb'),
     require => Package[$dependencies],
   }
 
@@ -51,7 +64,7 @@ class puppet_infrastructure::openvpn_domain (
     mode    => '0644',
     owner   => 'root',
     group   => 'root',
-    source  => 'puppet:///modules/puppet_infrastructure/openvpn/nsswitch.conf',
+    source  => 'puppet:///modules/infra_populi/openvpn/nsswitch.conf',
     require => Package[$dependencies],
   }
 
@@ -60,7 +73,7 @@ class puppet_infrastructure::openvpn_domain (
     mode    => '0644',
     owner   => 'root',
     group   => 'root',
-    source  => 'puppet:///modules/puppet_infrastructure/openvpn/openvpn_pam',
+    source  => 'puppet:///modules/infra_populi/openvpn/openvpn_pam',
     require => Package[$dependencies],
   }
 
@@ -77,7 +90,7 @@ class puppet_infrastructure::openvpn_domain (
     mode    => '0774',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/openvpn/join-domain.sh.erb'),
+    content => template('infra_populi/openvpn/join-domain.sh.erb'),
     require => Package[$dependencies],
   }
 

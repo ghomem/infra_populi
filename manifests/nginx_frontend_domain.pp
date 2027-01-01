@@ -1,24 +1,11 @@
-### Purpose ########
-# Here 'domain' denotes this define type can be used to
-# set up a set of servers (aka vhosts in apache) for a given domain
-# in a nginx node (and can be declared multiple times to repeat for
-# multiple domains)
-### Outputs ########
-# - configured and running nginx servers (see which ones in the code below)
-# for the given domain
-### Inputs #########
-# - the bundled certificate and key should be in the expected input location
-# (we can use our ssl_nginx class for that)
-### Dependencies ###
-# - nginx must be installed and a custom DH group created in the expected
-# location (you can use our nginx_base class for this)
-# - you will need a certificate and key for the needed domains (e.g. www.domain)
-# WARNING: from release 1.1.48 this class depends on module puppet-nginx (v2.1.1)
-### Warnings ###
-# Issue#16 We don't setup a default server in this defined type (currently you
-# can use nginx_frontend class for that)
-
-define puppet_infrastructure::nginx_frontend_domain (
+# @summary Defines one nginx HTTPS frontend for a domain: HTTP redirects to HTTPS, and HTTPS proxies to its backends.
+#
+# Declares a backend group of backend_hosts_and_ports and up to four servers (HTTP and HTTPS, naked and www) with the
+# certificate of frontend_sslprefix. Requires nginx_base; at most one per domain, counting nginx_frontend's. Every
+# agent run reports one notify message.
+#
+# Module dependencies: puppet-nginx, puppetlabs-stdlib.
+define infra_populi::nginx_frontend_domain (
   # To remove a frontend, set the servers_create parameter to false
   # so that all servers are removed, which right now can be up to 4 servers:
   # http naked domain, https naked domain, http www domain, https www domain.
@@ -244,7 +231,8 @@ define puppet_infrastructure::nginx_frontend_domain (
                               server => $element_split[0],
                               # we need to sum a zero here so we can cast this variable to integer
                               # reference: https://puppet.com/docs/puppet/5.5/lang_data_number.html#converting-strings-to-numbers
-                              port   => $element_split[1] + 0,
+                              # Puppet 8 requires an explicit Integer conversion instead of adding zero.
+                              port   => Integer($element_split[1]),
                             },
                           }
       $previous_return.merge($new_hash_element)
@@ -262,10 +250,10 @@ define puppet_infrastructure::nginx_frontend_domain (
   }
 
   # includes the nginx_base class, can get overriden
-  require Class[ 'puppet_infrastructure::nginx_base' ]
+  require Class[ 'infra_populi::nginx_base' ]
 
   # This removes the default nginx config file from the package
-  include puppet_infrastructure::nginx_default_removal
+  include infra_populi::nginx_default_removal
 
   # Different OS families (can) require different locations for cert and/or
   # private directories
@@ -328,7 +316,7 @@ define puppet_infrastructure::nginx_frontend_domain (
   }
 
   if ( $manage_ssl ) {
-    puppet_infrastructure::ssl_nginx_domain { $frontend_sslprefix:
+    infra_populi::ssl_nginx_domain { $frontend_sslprefix:
       sslprefix               => $frontend_sslprefix,
       letsencrypt_certificate => $letsencrypt_certificate,
     }
@@ -495,7 +483,7 @@ define puppet_infrastructure::nginx_frontend_domain (
       # separate ssl server just for redirection of naked ssl requests
       nginx::resource::server { "https_${domain}":
         ensure                    => $servers_ensure,
-        require                   => Puppet_infrastructure::Ssl_nginx_domain[$frontend_sslprefix],
+        require                   => Infra_populi::Ssl_nginx_domain[$frontend_sslprefix],
         server_name               => [ $domain ],
         listen_port               => 443,
         location_allow            => $allow,
@@ -674,7 +662,7 @@ define puppet_infrastructure::nginx_frontend_domain (
     $http_protocol = 'https'
     $listen_port = 443
     $ssl = true
-    $server_require = Puppet_infrastructure::Ssl_nginx_domain[$frontend_sslprefix]
+    $server_require = Infra_populi::Ssl_nginx_domain[$frontend_sslprefix]
   } else {
     $http_protocol = 'http'
     $listen_port = 80

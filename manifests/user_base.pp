@@ -1,7 +1,11 @@
-### Purpose ########
-# This defined type provides a wrapper with added features for a system user
-# It is a base defined type for other classes to use.
-define puppet_infrastructure::user_base( $myname = 'Dummy Dummier', $myhash = '', $mykey = 'dummykey', $mygrouplist = [ ], $ignorekey = false, $myppsigs = '', $myppwrapped = '', $myhome = '', String $myhomemode = '', String $user_shell = '/bin/bash') {
+# @summary Defines one login account with its own group, password hash and SSH key: the base of the other user defines.
+#
+# Creates the user and a same-named group; the primary group is the first of mygrouplist unless that is sudo or wheel.
+# Pushes one SSH key: mykey, or a random placeholder when the hash is locked or mykey is empty (none with ignorekey);
+# optionally sets the home's mode and installs an ecryptfs wrapped passphrase. An empty myhash fails the compile.
+#
+# Module dependencies: puppetlabs-stdlib.
+define infra_populi::user_base( $myname = 'Dummy Dummier', $myhash = '', $mykey = 'dummykey', $mygrouplist = [ ], $ignorekey = false, $myppsigs = '', $myppwrapped = '', $myhome = '', String $myhomemode = '', String $user_shell = '/bin/bash') {
 
   $myusername = $title
 
@@ -127,6 +131,7 @@ define puppet_infrastructure::user_base( $myname = 'Dummy Dummier', $myhash = ''
 
     exec { "${ecryptdir}/wrapped-passphrase":
     command => "cat ${ecryptdir}/wrapped-passphrase.b64 |base64 -d > ${ecryptdir}/wrapped-passphrase",
+    unless  => "sh -c \"base64 -d < ${ecryptdir}/wrapped-passphrase.b64 | cmp -s - ${ecryptdir}/wrapped-passphrase\"",
     user    => $myusername,
     path    => [ '/usr/local/bin/', '/bin/', '/usr/bin/' ],
     require => File[ "${ecryptdir}/wrapped-passphrase.b64" ],

@@ -1,6 +1,11 @@
-### Purpose ########
-# This class provides basic desirable properties of a generic Ubuntu node
-class puppet_infrastructure::node_base ( Boolean $password_authentication                  = false,
+# @summary The base profile of a generic server node (Debian or RedHat family).
+#
+# Declares packages_base, sysmon_base, ssh_secure, firewall_secure (or firewall_secure_extra), firewall_ipv6_drop,
+# filesystem_base, filesystem_sec, dns_client and ntp (chrony on RedHat); needs the Hiera keys filesystem::restricted_*.
+# Not with node_base_desktop or node_base_domain_desktop. Every agent run reports one apt update or dnf makecache.
+#
+# Module dependencies: puppetlabs-ntp, puppet-chrony.
+class infra_populi::node_base ( Boolean $password_authentication                  = false,
                                   Boolean $ssh_strict                               = false,
                                   Array $ssh_acl                                    = [],
                                   Boolean $customize_syslog_mode                    = false,
@@ -49,14 +54,14 @@ class puppet_infrastructure::node_base ( Boolean $password_authentication       
 
   $os_family = $facts['os']['family']
 
-  class { 'puppet_infrastructure::packages_base':
+  class { 'infra_populi::packages_base':
     unattended_upgrades => false,
   }
-  class { 'puppet_infrastructure::sysmon_base':
-    require => Class['puppet_infrastructure::packages_base']
+  class { 'infra_populi::sysmon_base':
+    require => Class['infra_populi::packages_base']
   }
 
-  class { 'puppet_infrastructure::ssh_secure': password_authentication => $password_authentication, root_login => $ssh_allow_root_login, port => $ssh_port, host_keys => $host_keys, kex_algorithm => $kex_algorithm, ciphers => $ciphers, macs => $macs}
+  class { 'infra_populi::ssh_secure': password_authentication => $password_authentication, root_login => $ssh_allow_root_login, port => $ssh_port, host_keys => $host_keys, kex_algorithm => $kex_algorithm, ciphers => $ciphers, macs => $macs}
 
   if $os_family == 'RedHat' {
 
@@ -77,7 +82,7 @@ class puppet_infrastructure::node_base ( Boolean $password_authentication       
 
 
   if ($firewall_secure_extra){
-    class { 'puppet_infrastructure::firewall_secure_extra':
+    class { 'infra_populi::firewall_secure_extra':
       strict                   => $ssh_strict,
       acl                      => $ssh_acl,
       anti_ddos                => $anti_ddos,
@@ -98,20 +103,20 @@ class puppet_infrastructure::node_base ( Boolean $password_authentication       
     }
   }
   else {
-    class { 'puppet_infrastructure::firewall_secure': strict => $ssh_strict, acl => $ssh_acl, strict_purge => $firewall_strict_purge, ignore_patterns => $firewall_ignore_patterns, ssh_port => $ssh_port }
+    class { 'infra_populi::firewall_secure': strict => $ssh_strict, acl => $ssh_acl, strict_purge => $firewall_strict_purge, ignore_patterns => $firewall_ignore_patterns, ssh_port => $ssh_port }
   }
   
-  include puppet_infrastructure::firewall_ipv6_drop
-  class { 'puppet_infrastructure::filesystem_base':
+  include infra_populi::firewall_ipv6_drop
+  class { 'infra_populi::filesystem_base':
     customize_syslog_mode => $customize_syslog_mode,
     syslog_mode           => $syslog_mode,
   }
 
   if $os_family == 'RedHat' {
-    include puppet_infrastructure::filesystem_yum
+    include infra_populi::filesystem_yum
   } else {
-    include puppet_infrastructure::filesystem_lib64
-    class { 'puppet_infrastructure::filesystem_apt':
+    include infra_populi::filesystem_lib64
+    class { 'infra_populi::filesystem_apt':
       apt_surface_list           => $apt_surface_list,
       server_mode                => true,
       relevant_updates_method    => $relevant_updates_method,
@@ -129,7 +134,7 @@ class puppet_infrastructure::node_base ( Boolean $password_authentication       
   }
 
   if $filesystem_security {
-    puppet_infrastructure::filesystem_sec { 'filesystem_sec': restricted_cmds => $restricted_cmds, restricted_group => $restricted_group , restricted_mode => $restricted_mode }
+    infra_populi::filesystem_sec { 'filesystem_sec': restricted_cmds => $restricted_cmds, restricted_group => $restricted_group , restricted_mode => $restricted_mode }
   }
 
   if $facts['os']['family'] == 'RedHat' {
@@ -147,6 +152,13 @@ class puppet_infrastructure::node_base ( Boolean $password_authentication       
     }
   } else {
     # For non-RHEL systems, use NTP
+    # REMOVE when puppetlabs-ntp ships data for Ubuntu releases after
+    # 24.04 (11.2.0 and 11.2.1 have Ubuntu-24.04.yaml only; on a later release the module falls back to its Debian
+    # default, the package `ntp`, which Ubuntu 26.04 does not ship). The values are the module's Ubuntu-24.04.yaml.
+    $ntp_release_params = ($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? {
+      true    => { 'package_name' => ['ntpsec'], 'config' => '/etc/ntpsec/ntp.conf' },
+      default => {},
+    }
     if $custom_ntp {
       if $ntp_servers.empty {
         fail('$ntp_servers must be passed if setting custom NTP.')
@@ -154,17 +166,20 @@ class puppet_infrastructure::node_base ( Boolean $password_authentication       
 
       class { 'ntp':
         servers => $ntp_servers,
+        *       => $ntp_release_params,
       }
-    } else {
+    } elsif $ntp_release_params.empty {
       include ::ntp
+    } else {
+      class { 'ntp': * => $ntp_release_params }
     }
   }
 
   if ($run_puppet_on_boot){
-    include puppet_infrastructure::puppet_boot_run
+    include infra_populi::puppet_boot_run
   }
 
-  class { 'puppet_infrastructure::dns_client':
+  class { 'infra_populi::dns_client':
     nameservers => $nameservers,
   }
 

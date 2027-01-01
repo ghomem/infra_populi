@@ -1,5 +1,11 @@
-# Adds an AppArmor local exception for rsyslog to write to a custom log path.
-class puppet_infrastructure::rsyslog_apparmor_exception (
+# @summary Lets the AppArmor-confined rsyslogd write logs under logs_dir.
+#
+# Writes rsyslogd's AppArmor local include granting logs_dir, reloads the rsyslogd profile and restarts rsyslog. Needs
+# Service['rsyslog'] (infra_populi::rsyslog_base). infra_populi::rsyslog_server declares this class itself on Debian
+# nodes when manage_apparmor is true and its log_root is outside /var/log: do not declare it again then.
+#
+# Module dependencies: puppetlabs-stdlib.
+class infra_populi::rsyslog_apparmor_exception (
   Stdlib::Absolutepath $logs_dir,
 ) {
 

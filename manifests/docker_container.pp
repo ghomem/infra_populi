@@ -1,4 +1,11 @@
-define puppet_infrastructure::docker_container (
+# @summary Defines one Docker container, run from an image, with its app port published on 127.0.0.1 only.
+#
+# Pulls $image at $tag or $digest, logs in to its registry when $username and $token are given, creates the named
+# volumes of $volumes and runs the container named by the title. Needs Class['docker'] declared elsewhere when it
+# creates a volume. Does not go with another docker_container of the same $image (both declare docker::image).
+#
+# Module dependencies: puppetlabs-docker.
+define infra_populi::docker_container (
   $image,
   $app_port = '',
   $host_port = '',

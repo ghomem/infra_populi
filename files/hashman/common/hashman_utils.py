@@ -60,8 +60,12 @@ def notif_email(email_from, email_to, username, action, result, extra_msg=''):
 def sign_OpenSSL(message, privkey, digest="sha512"):
     input_fp = open(privkey, 'r')
     PEM = input_fp.read()
-    key = OpenSSL.crypto.load_privatekey(OpenSSL.crypto.FILETYPE_PEM, PEM)
-    hash = OpenSSL.crypto.sign(key, message, digest)
+    # Local change #41: pyOpenSSL 25 (Ubuntu 26.04) no longer has crypto.sign; cryptography, which pyOpenSSL is built
+    # on, makes the same PKCS#1 v1.5 signature (byte for byte, measured on 24.04 against crypto.sign)
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+    key = serialization.load_pem_private_key(PEM.encode(), password=None)
+    hash = key.sign(message, padding.PKCS1v15(), getattr(hashes, digest.upper())())
 
     input_fp.close()
     return base64.b64encode(hash)

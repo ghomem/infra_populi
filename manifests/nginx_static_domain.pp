@@ -1,19 +1,11 @@
-### Purpose ########
-# Here 'domain' denotes this define type can be used to
-# set up a set of servers (aka vhosts in apache) for a given domain in a nginx
-# node (and can be declared multiple times to repeat for multiple domains)
-### Outputs ########
-# - configured and running nginx servers (see which ones in the code below) for
-# the given domain
-### Inputs #########
-# - the bundled certificate and key should be in the expected input location
-# (we can use our ssl_nginx class for that)
-### Dependencies #######
-# - nginx must be installed and a custom DH group created in the expected location (you can use our nginx_base class for this)
-# - you will need a certificate and key for the needed domains if you intend to serve https
-# For more documentation, read the comments in nginx_frontend_domain, and the wiki:
-# https://bitbucket.org/asolidodev/puppet_infrastructure/wiki/NGINX%20Static%20server
-define puppet_infrastructure::nginx_static_domain (
+# @summary Defines the nginx servers (vhosts) that serve one domain's static files from a local directory.
+#
+# Serves www_root over HTTP, or HTTPS when ssl is true, with optional redirects (to HTTPS, to www) and default server;
+# includes infra_populi::nginx_base. HTTPS needs the static_sslprefix certificate and key in place, or manage_ssl to
+# install them.
+#
+# Module dependencies: puppet-nginx, puppetlabs-stdlib.
+define infra_populi::nginx_static_domain (
   String $domain,
   # The directory from which the files are served
   String $www_root,
@@ -55,10 +47,10 @@ define puppet_infrastructure::nginx_static_domain (
 ) {
 
   # includes the nginx_base class, can get overriden
-  require Class[ 'puppet_infrastructure::nginx_base' ]
+  require Class[ 'infra_populi::nginx_base' ]
 
   # This removes the default nginx config file from the package
-  include puppet_infrastructure::nginx_default_removal
+  include infra_populi::nginx_default_removal
 
   case $::facts['os']['family'] {
     'RedHat': {
@@ -76,7 +68,7 @@ define puppet_infrastructure::nginx_static_domain (
       fail('manage_ssl can only be true when ssl is true and static_sslprefix has a value!')
     }
     else {
-      puppet_infrastructure::ssl_nginx_domain { $static_sslprefix:
+      infra_populi::ssl_nginx_domain { $static_sslprefix:
         sslprefix               => $static_sslprefix,
         letsencrypt_certificate => $letsencrypt_certificate,
       }

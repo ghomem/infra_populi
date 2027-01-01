@@ -1,18 +1,11 @@
-### Purpose ########
-# This defined type composes the <USERNAME>.sh script to execute the policies of a specific user
-
-### Inputs ########
-# - the user name 
-# - an array of strings with the policies to be executed by the given user
-
-### Outputs ########
-# - a file with the linux policies available in:
-# /usr/local/AS/linux-policies/USER/<USERNAME>.sh
-
-### Dependencies ###
-# classes: puppet_infrastructure::linux_policies_common
-
-define puppet_infrastructure::linux_policies_user (
+# @summary Defines one user's Linux policy script and runs it as that user while they are logged in.
+#
+# Builds <filesystem::localdir>/linux-policies/USER/<username>.sh from the policies lines and runs it as the user
+# through the common runner while logind shows them active or online. Needs linux_policies_common and an existing user.
+# Every agent run reports the rebuild of its temporary script and, while the user is logged in, the policy run.
+#
+# Module dependencies: puppetlabs-stdlib.
+define infra_populi::linux_policies_user (
   # the user name
   $username,
   # an array of strings providing the policies to be executed by this user
@@ -39,7 +32,7 @@ define puppet_infrastructure::linux_policies_user (
                         # couple of lines of noise in the agent run, this setting should
                         # do no harm for this particular file, because it's just a
                         # temporary file.
-    content   => template('puppet_infrastructure/linux-policies/puppet_header.sh.erb')
+    content   => template('infra_populi/linux-policies/puppet_header.sh.erb')
   }
 
   #Add the policies to <username>.sh.tmp for this particular user
@@ -70,6 +63,8 @@ define puppet_infrastructure::linux_policies_user (
   #Execute the policies on agent run if the user is logged in
   exec { "Execute linux policies for: ${username}" :
     command     => "${policies_script_exec} puppet-agent",
+    # The script's login check, read from logind as the script now does (who prints UIDs on 26.04).
+    onlyif      => "/usr/bin/loginctl show-user ${username} -p State --value 2>/dev/null | /bin/grep -qx -e active -e online",
     user        => $username,
     environment => [ "HOME=/home/${username}" ],
   }

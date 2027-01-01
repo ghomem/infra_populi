@@ -1,6 +1,11 @@
-### Purpose ########
-# This defined type is a helper that besides ensuring a config file also runs postmap when needed.
-define puppet_infrastructure::postfix_smtp_base_config_file (
+# @summary Defines one Postfix lookup table: writes the file from its template and rebuilds the table when it changes.
+#
+# The title is the table's absolute path; the content is the template postfix_smtp_base/<basename>.erb. A change runs
+# postmap and restarts postfix. Needs Package['postfix'] and Service['postfix'] in the catalog
+# (infra_populi::postfix_smtp_base declares both).
+#
+# Module dependencies: puppetlabs-stdlib.
+define infra_populi::postfix_smtp_base_config_file (
 ) {
   # Create a postfix hash config file and hash it
 
@@ -13,7 +18,7 @@ define puppet_infrastructure::postfix_smtp_base_config_file (
     subscribe => Package['postfix'],
     # Ensure the exec is run
     notify    => [Exec["hash ${name}"], ],
-    content   => template("puppet_infrastructure/postfix_smtp_base/${hash_template_name}.erb"),
+    content   => template("infra_populi/postfix_smtp_base/${hash_template_name}.erb"),
     # Ensure it's owned by root:root
     owner     => 'root',
     group     => 'root',

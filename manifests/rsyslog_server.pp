@@ -1,8 +1,11 @@
-# Configure a node as the central rsyslog listener.
-# Receives local and remote logs over TLS, stores them under a host-based tree,
-# and manages rotation and retention for those files.
-
-class puppet_infrastructure::rsyslog_server (
+# @summary Makes a node the central rsyslog server, receiving logs over TLS and storing them per host.
+#
+# Includes infra_populi::rsyslog_base and adds a TLS listener for clients with a certificate the Puppet CA signed,
+# writing <log_root>/hosts/<host>/<program>.log; sets their daily rotation and a daily cron job for their retention.
+# Needs Hiera filesystem::bindir. Optional, off by default: a firewall rule, an AppArmor exception, a check script.
+#
+# Module dependencies: puppetlabs-firewall.
+class infra_populi::rsyslog_server (
   Integer $port                       = 6514,
   String  $log_root                   = '/var/log',
   Integer $active_days                = 7,
@@ -13,17 +16,38 @@ class puppet_infrastructure::rsyslog_server (
   Integer[0, 59] $retention_minute    = 17,
   Integer $max_sessions               = 2000,
   Boolean $notify_on_connection_close = false,
+  Boolean $manage_firewall            = false,
+  Boolean $manage_apparmor            = false,
+  Boolean $install_check_script       = false,
 ) {
 
   # Reuse the shared rsyslog setup for package install, TLS material and service management.
-  include puppet_infrastructure::rsyslog_base
+  include infra_populi::rsyslog_base
+
+  # Opt-in, off by default. The rule a node file declared by hand before (the wiki's
+  # `firewall { '201 accept rsyslog': ... }`), under the same title: a node that turns this on drops its own rule.
+  if $manage_firewall {
+    firewall { '201 accept rsyslog':
+      proto => 'tcp',
+      dport => $port,
+      jump  => 'accept',
+    }
+  }
+
+  # Opt-in, off by default. Ubuntu's rsyslogd profile lets it write under /var/log only; a
+  # log_root elsewhere needs rsyslog_apparmor_exception, which a node file declared by hand before (it then drops it).
+  if $manage_apparmor and $facts['os']['family'] == 'Debian' and $log_root !~ /^\/var\/log(\/|$)/ {
+    class { 'infra_populi::rsyslog_apparmor_exception':
+      logs_dir => $log_root,
+    }
+  }
 
   $certname = $trusted['certname']
   $bindir   = lookup('filesystem::bindir')
 
   # Render the TLS listener config and restart rsyslog if it changes.
   file { '/etc/rsyslog.d/30-listener.conf':
-    content => epp('puppet_infrastructure/rsyslog/listener_simple.conf.epp', {
+    content => epp('infra_populi/rsyslog/listener_simple.conf.epp', {
       port                       => $port,
       certname                   => $certname,
       log_root                   => $log_root,
@@ -56,7 +80,7 @@ class puppet_infrastructure::rsyslog_server (
     owner   => 'root',
     group   => 'root',
     mode    => '0644',
-    content => epp('puppet_infrastructure/rsyslog/logrotate.timer.override.epp', {
+    content => epp('infra_populi/rsyslog/logrotate.timer.override.epp', {
       rotation_hour   => $rotation_hour,
       rotation_minute => $rotation_minute,
     }),
@@ -81,7 +105,7 @@ class puppet_infrastructure::rsyslog_server (
     owner   => 'root',
     group   => 'root',
     mode    => '0644',
-    content => epp('puppet_infrastructure/rsyslog/rsyslog-hosts.logrotate.epp', {
+    content => epp('infra_populi/rsyslog/rsyslog-hosts.logrotate.epp', {
       log_root => $log_root,
     }),
   }
@@ -93,7 +117,7 @@ class puppet_infrastructure::rsyslog_server (
     owner   => 'root',
     group   => 'root',
     mode    => '0755',
-    content => epp('puppet_infrastructure/rsyslog/rsyslog-hosts-retention.sh.epp', {
+    content => epp('infra_populi/rsyslog/rsyslog-hosts-retention.sh.epp', {
       log_root       => $log_root,
       active_days    => $active_days,
       retention_days => $retention_days,
@@ -108,4 +132,16 @@ class puppet_infrastructure::rsyslog_server (
     require => File["${bindir}/rsyslog-hosts-retention.sh"],
   }
 
+  # Opt-in, off by default. The module's check script
+  # (files/rsyslog/rsyslog-check.sh, the page's checks) installed in the site's bindir, so it is run by its path.
+  if $install_check_script {
+    $check_bindir = lookup('filesystem::bindir')
+    file { "${check_bindir}/rsyslog-check.sh":
+      ensure => file,
+      owner  => 'root',
+      group  => 'root',
+      mode   => '0755',
+      source => 'puppet:///modules/infra_populi/rsyslog/rsyslog-check.sh',
+    }
+  }
 }

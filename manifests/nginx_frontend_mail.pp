@@ -1,16 +1,11 @@
-### PURPOSE ########
-# This class sets up mail reverse proxy with the following ports and protocols (by default):
-# - port 993: imap with ssl
-# - port 465: smpt with ssl
-# - port 25: smtp
-# 
-# In this setup, we have 3 mailhost servers (one for each of the protocols above),
-# 4 http server blocks (one that proxies the request to the backend web interface by using the nginx_frontend_domain class,
-# and the other three are to set up the authentication on the backend by using the nginx::resource::server defined type)
-# and three stream servers (that will, effectively, pass the authentication to the backend,
-# for that we used the nginx::resource::streamhost)
-
-class puppet_infrastructure::nginx_frontend_mail (
+# @summary Makes the node a mail frontend: nginx proxies IMAPS, SMTPS and SMTP to a mail backend.
+#
+# Each protocol gets an nginx mail host, authorised by a local nginx auth server and passed to mail_backend by a local
+# stream; also proxies HTTPS to the backend's web interface (infra_populi::nginx_frontend_domain) and installs the
+# frontend certificate (infra_populi::ssl_nginx_domain). Every agent run reports one notice listing the backend servers.
+#
+# Module dependencies: puppet-nginx.
+class infra_populi::nginx_frontend_mail (
   String $domain,
   String $mail_backend,
   $frontend_sslprefix,
@@ -23,7 +18,7 @@ class puppet_infrastructure::nginx_frontend_mail (
   Integer $smtp_port = 25,
 ){
 
-  puppet_infrastructure::ssl_nginx_domain { $frontend_sslprefix:
+  infra_populi::ssl_nginx_domain { $frontend_sslprefix:
     sslprefix               => $frontend_sslprefix,
     letsencrypt_certificate => $letsencrypt_certificate,
   }
@@ -42,7 +37,7 @@ class puppet_infrastructure::nginx_frontend_mail (
     $ssl_verify = 'off'
   }
 
-  puppet_infrastructure::nginx_frontend_domain { $domain:
+  infra_populi::nginx_frontend_domain { $domain:
     domain                  => $domain,
     frontend_sslprefix      => $frontend_sslprefix,
     backend_hosts_and_ports => ["${mail_backend}:${https_port}", ],
@@ -52,7 +47,7 @@ class puppet_infrastructure::nginx_frontend_mail (
   }
 
   nginx::resource::mailhost { "imaps_${domain}":
-    auth_http                => 'localhost:4242/auth',
+    auth_http                => '127.0.0.1:4242/auth', # The auth server listens on IPv4 only
     protocol                 => 'imap',
     listen_port              => $imaps_port,
     xclient                  => 'off',
@@ -65,7 +60,7 @@ class puppet_infrastructure::nginx_frontend_mail (
   }
 
   nginx::resource::mailhost { "smtps_${domain}":
-    auth_http                => 'localhost:4243/auth',
+    auth_http                => '127.0.0.1:4243/auth', # The auth server listens on IPv4 only
     protocol                 => 'smtp',
     listen_port              => $smtps_port,
     xclient                  => 'off',
@@ -75,22 +70,18 @@ class puppet_infrastructure::nginx_frontend_mail (
     ssl                      => true,
     ssl_cert                 => $ssl_cert_path,
     ssl_key                  => $ssl_key_path,
-    raw_prepend              => [
-      'proxy_smtp_auth          on;',
-    ],
+    proxy_smtp_auth           => 'on',
   }
 
   nginx::resource::mailhost { $smtp_helo:
-    auth_http                => 'localhost:4244/auth',
+    auth_http                => '127.0.0.1:4244/auth', # The auth server listens on IPv4 only
     xclient                  => 'off',
     protocol                 => 'smtp',
     listen_port              => $smtp_port,
     smtp_auth                => 'none',
     proxy_pass_error_message => 'on',
     ssl                      => false,
-    raw_prepend              => [
-      'proxy_smtp_auth          off;',
-    ],
+    proxy_smtp_auth           => 'off',
   }
 
   nginx::resource::streamhost { 'imap_auth_stream':

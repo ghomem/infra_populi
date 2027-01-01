@@ -1,21 +1,23 @@
-### Purpose ########
-# This class opens firewall ports so sysadmins
-# are able to access machines with the helpdesk feature
-# Ref: https://bitbucket.org/asolidodev/is-desktop8/wiki/Helpdesk%20connection
-class puppet_infrastructure::firewall_addon_xrdp {
+# @summary Opens the firewall for xrdp remote desktop connections.
+#
+# Accepts TCP 3389 (xrdp), and over IPv6 accepts TCP to port 5900 (VNC) on lo and established TCP from port 5900,
+# so xrdp can reach the local VNC server.
+#
+# Module dependencies: puppetlabs-firewall.
+class infra_populi::firewall_addon_xrdp {
     
   firewall { '3389 allow xrdp':
     proto  => 'tcp',
     dport  => 3389,
-    action => 'accept',
+    jump   => 'accept',
   }
 
   firewall { '3389 allow xrdp to vnc ipv6':
     proto    => 'tcp',
     iniface  => 'lo',
     dport    => 5900,
-    action   => 'accept',
-    provider => 'ip6tables'
+    jump     => 'accept',
+    protocol => 'ip6tables'
   }
 
 # The behind this rule is the following:
@@ -34,10 +36,10 @@ class puppet_infrastructure::firewall_addon_xrdp {
 # rule does not exist
   firewall { '003 Allow established ipv6':
     proto    => 'tcp',
-    state    => ['ESTABLISHED'],
+    state    => 'ESTABLISHED',
     sport    => '5900',
-    action   => 'accept',
-    provider => 'ip6tables',
+    jump     => 'accept',
+    protocol => 'ip6tables',
   }
 
 }

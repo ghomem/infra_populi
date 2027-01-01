@@ -1,22 +1,11 @@
-### Purpose ########
-# Setup a SMTP server with SSL and configurable restrictions
-# - only certain IPs can use it
-# - only certain users can use it (note: using own user database, separate from OS users)
-# - only MAIL FROM in a configurable list can be used in general
-# - and deach MAIL FROM can only be used by certain (configured) user(s)
-### Warnings #######
-# The general MAIL FROM list prevails. That is, if a user is allowed to use a MAIL FROM address
-# but then that address is not in the general MAIL FROM list, then sending will NOT be allowed.
-# A user can use any FROM address but a warning will be logged if
-# the used FROM address is in a configurable list (common for all users).
-### Justifications #
-# As of today there are no supported nor approved puppet forge postfix modules
-# There are only two modules with more than 25k downloads:
-#  camptocamp/postfix
-#  mjhas/postfix
-# But community ratings are not high (respectively 3.1 and 3.6) and they do not support puppet 5.
-# So we roll our own class for this.
-class puppet_infrastructure::postfix_smtp_base (
+# @summary An SMTP server (Postfix with Dovecot SASL) with TLS and client, user and sender restrictions.
+#
+# Only allowed_client_ips may connect, only smtp_users (a Dovecot user file, not OS accounts) may send, and each only
+# from MAIL FROM addresses allowed both in general and for that user. Installs the certificate through
+# infra_populi::ssl_postfix. Does not go with infra_populi::postfix_smtp_node (both manage postfix and main.cf).
+#
+# Module dependencies: none.
+class infra_populi::postfix_smtp_base (
   $smtp_hostname,
   $smtp_sslprefix,
   $postfix_port,
@@ -44,7 +33,7 @@ class puppet_infrastructure::postfix_smtp_base (
 
   ## Certificates
   # Install certificates
-  class { 'puppet_infrastructure::ssl_postfix':
+  class { 'infra_populi::ssl_postfix':
     sslprefix               => $smtp_sslprefix,
     letsencrypt_certificate => $letsencrypt_certificate,
   }
@@ -91,7 +80,7 @@ class puppet_infrastructure::postfix_smtp_base (
     ensure    => present,
     subscribe => Package['dovecot-core'],
     notify    => Service['dovecot'],
-    source    => 'puppet:///modules/puppet_infrastructure/postfix_smtp_base/10-master.conf',
+    source    => 'puppet:///modules/infra_populi/postfix_smtp_base/10-master.conf',
   }
   # Declare Dovecot authorization config file
   # The original file is kept in files as '10-auth.conf.original'.
@@ -110,7 +99,11 @@ class puppet_infrastructure::postfix_smtp_base (
     ensure    => present,
     subscribe => Package['dovecot-core'],
     notify    => Service['dovecot'],
-    source    => 'puppet:///modules/puppet_infrastructure/postfix_smtp_base/10-auth.conf',
+    # Dovecot 2.4 (Ubuntu after 24.04) takes the same settings in its own syntax
+    source    => ($facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0) ? {
+      true    => 'puppet:///modules/infra_populi/postfix_smtp_base/10-auth.conf.dovecot24',
+      default => 'puppet:///modules/infra_populi/postfix_smtp_base/10-auth.conf',
+    },
   }
 
   # Declare Dovecot users file (usernames and password hashes).
@@ -118,7 +111,7 @@ class puppet_infrastructure::postfix_smtp_base (
     ensure    => present,
     subscribe => Package['dovecot-core'],
     notify    => Service['dovecot'],
-    content   => template('puppet_infrastructure/postfix_smtp_base/sasl_users.erb'),
+    content   => template('infra_populi/postfix_smtp_base/sasl_users.erb'),
   }
 
   # Ensure dovecot service is running
@@ -128,15 +121,15 @@ class puppet_infrastructure::postfix_smtp_base (
   }
 
   # Configure data source with the IPs allowed for SMTP clients
-  puppet_infrastructure::postfix_smtp_base_config_file {'/etc/postfix/client_access':
+  infra_populi::postfix_smtp_base_config_file {'/etc/postfix/client_access':
   }
 
   # Configure data source with MAIL FROM addresses that are globally allowed
-  puppet_infrastructure::postfix_smtp_base_config_file {'/etc/postfix/sender_access':
+  infra_populi::postfix_smtp_base_config_file {'/etc/postfix/sender_access':
   }
 
   # Configure data source that sets which users can use which MAIL FROM addresses
-  puppet_infrastructure::postfix_smtp_base_config_file {'/etc/postfix/controlled_envelope_senders':
+  infra_populi::postfix_smtp_base_config_file {'/etc/postfix/controlled_envelope_senders':
   }
 
   # Configure postfix
@@ -145,7 +138,7 @@ class puppet_infrastructure::postfix_smtp_base (
     ensure    => present,
     subscribe => Package['postfix'],
     notify    => Service['postfix'],
-    content   => template('puppet_infrastructure/postfix_smtp_base/main.cf.erb'),
+    content   => template('infra_populi/postfix_smtp_base/main.cf.erb'),
     owner     => 'root',
     group     => 'root',
     mode      => 'u=rw,g=r,o=r',
@@ -156,7 +149,7 @@ class puppet_infrastructure::postfix_smtp_base (
     ensure    => present,
     subscribe => Package['postfix'],
     notify    => Service['postfix'],
-    content   => template('puppet_infrastructure/postfix_smtp_base/master.cf.erb'),
+    content   => template('infra_populi/postfix_smtp_base/master.cf.erb'),
     owner     => 'root',
     group     => 'root',
     mode      => 'u=rw,g=r,o=r',
@@ -167,7 +160,7 @@ class puppet_infrastructure::postfix_smtp_base (
     ensure    => present,
     subscribe => Package['postfix'],
     notify    => Service['postfix'],
-    content   => template('puppet_infrastructure/postfix_smtp_base/smtp_header_checks.regexp.erb'),
+    content   => template('infra_populi/postfix_smtp_base/smtp_header_checks.regexp.erb'),
     # Ensure it's owned by root:root
     owner     => 'root',
     group     => 'root',

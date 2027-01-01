@@ -1,0 +1,484 @@
+class: mariadb_server
+baseline: 874f854 (874f854)
+fixture: params
+peer:
+  kind: ubuntu2
+  why: the class's users are for any host, so another machine must log in to the class node over the network
+purpose: Runs a MariaDB server whose root account is local only, with up to two users (read/write and read-only) that log
+  in from any host with ed25519 passwords and only over TLS, using certificates the class generates from Hiera's subject data.
+outcomes:
+- outcome: MariaDB runs with the class's TLS files, required secure transport, the ed25519 plugin and a bind on every address
+  from: manifests/mariadb_server.pp:40-55, 158-166
+  checks:
+  - mariadb-server-installed-and-running
+  - server-runs-the-override-options
+  - ed25519-plugin-active
+  - insecure-transport-refused
+- outcome: root is local only and no anonymous user remains
+  from: manifests/mariadb_server.pp:1-4, 161
+  checks:
+  - root-is-local-only-and-no-anonymous-user
+- outcome: the class generates the server certificate from Hiera's subject data and deploys key, certificate and CA
+  from: manifests/mariadb_server.pp:89-130
+  checks:
+  - server-key-matches-certificate
+  - certificate-subject-from-hiera
+  - certificate-files-owner-and-mode
+  - the-server-key-is-private-and-the-server-restarts-with-tls
+- outcome: the log directory has the class's owner and mode
+  from: manifests/mariadb_server.pp:168-174
+  checks:
+  - log-directory-attributes
+- outcome: the rw and ro users exist for any host with ed25519 and required TLS; they log in over TLS, rw with every privilege,
+    ro read-only (it reads tables and view definitions and cannot write); each may pass its own privileges on (GRANT OPTION)
+  from: manifests/mariadb_server.pp:5-12, 135-164
+  checks:
+  - the-users-are-ed25519-and-require-tls
+  - the-users-log-in-with-their-grants
+  - the-grants-take-effect
+- outcome: another host logs in over the network with TLS, and without TLS is refused
+  from: manifests/mariadb_server.pp:5-12, 53
+  checks:
+  - another-host-logs-in-over-tls
+- outcome: on Ubuntu 18.04 the client package for ed25519 logins is libmariadbclient18 (every other release
+    takes libmariadb3, shown in effect by the-users-log-in-with-their-grants)
+  from: manifests/mariadb_server.pp:68-71
+  uncovered:
+    why: no test node runs Ubuntu 18.04; the planned kind ubuntu1804 is an inventory entry, not built
+    lifted_by: ubuntu1804
+    evidence: 'the test machines'' inventory: ubuntu1804 has status planned and no baseline snapshot'
+- outcome: the class initialises the data directory /var/lib/mysql only when it holds no database (no subdirectory but
+    lost+found), and the server then serves from it; a database already there is left as it is
+  from: manifests/mariadb_server.pp:158-159
+  checks:
+  - the-data-directory-is-initialised-and-served
+  - an-existing-database-is-left-intact
+- outcome: a data directory moved by custom_mysqld_configs (its datadir option) is the one the class initialises when it
+    holds no database, and the server then serves from it
+  from: manifests/mariadb_server.pp:32, 56, 158, 165
+  checks:
+  - a-moved-data-directory-is-initialised-and-served
+- outcome: other custom mysqld or mariadb options, certificates not generated, a single user or none
+  from: manifests/mariadb_server.pp:30-37, 89
+  uncovered:
+    why: 'parameter variants the maintainers accepted untested (the fixture: generated certificates, both users, no
+      custom options; the datadir variant sets custom_mysqld_configs to move the data directory only)'
+    accepted_gap:
+    - custom_mysqld_configs
+    - custom_mariadb_configs
+    - generate_certificates
+    - ro_user
+    - rw_user
+    evidence: 'no class of the repository sets custom_mysqld_configs, custom_mariadb_configs, generate_certificates,
+      ro_user or rw_user on mariadb_server'
+- outcome: an agent run that replaces the private key reports none of it, in what it prints or in the report it sends
+    to the master
+  from: manifests/mariadb_server.pp:115-120 (generate_certificates false)
+  checks:
+  - owncert-the-site-key-drifts
+  - owncert-the-agent-run-that-restores-the-key-reports-none-of-it
+node_agent:
+  after: owncert-the-site-key-drifts
+  why: the site key's file resource replaces a changed key at the next agent run, and only that run's report shows what the
+    run printed about it
+checks:
+- id: the-data-directory-is-initialised-and-served
+  what: /var/lib/mysql holds the system tables, owned by mysql, and the running server serves from it (on a fresh 26.04
+    node the package's first start leaves only InnoDB and Aria files there, which the class initialises)
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: '158'
+    text: 'class { ''::mysql::server'':'
+  - path: manifests/mariadb_server.pp
+    lines: '159'
+    text: package_name            => 'mariadb-server',
+  probe: |
+    stat -c '%U %G' /var/lib/mysql/mysql
+    mysql -NB -e 'SELECT @@datadir'
+    mysql -NB -e 'SELECT SIGN(COUNT(*)) FROM mysql.global_priv'
+  expect:
+    rc: 0
+    stdout: \Amysql mysql\n/var/lib/mysql/\n1\n\Z
+- id: a-moved-data-directory-is-initialised-and-served
+  what: 'with custom_mysqld_configs moving datadir to /srv/p8test-mariadb, that directory holds the system tables, owned by
+    mysql, and the running server serves from it (before that change the catalog failed
+    to compile, its initialisation ordered before a Mysql_datadir for /var/lib/mysql that a moved directory does not have)'
+  variant: datadir
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: '32'
+    text: $custom_mysqld_configs = {},
+  - path: manifests/mariadb_server.pp
+    lines: '56'
+    text: $temp_mysqld_options = $my_mysqld_options + $custom_mysqld_configs
+  - path: manifests/mariadb_server.pp
+    lines: '165'
+    text: override_options        => $full_override_options,
+  probe: |
+    stat -c '%U %G' /srv/p8test-mariadb/mysql
+    mysql -NB -e 'SELECT @@datadir'
+    mysql -NB -e 'SELECT SIGN(COUNT(*)) FROM mysql.global_priv'
+  expect:
+    rc: 0
+    stdout: \Amysql mysql\n/srv/p8test-mariadb/\n1\n\Z
+- id: an-existing-database-is-left-intact
+  what: with a database and a table already in /var/lib/mysql, the class applies, does not initialise the directory (its
+    guard holds) and the data is intact (the row, the table's checksum, and an account the database held)
+  variant: existing-db
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: '158'
+    text: 'class { ''::mysql::server'':'
+  probe: |
+    mysql -NB -e 'SELECT v FROM p8test_keep.t'
+    mysql -NB -e 'CHECKSUM TABLE p8test_keep.t' | cmp -s - /root/p8test-keep.checksum && echo checksum-same || echo checksum-differs
+    mysql -NB -e "SELECT COUNT(*) FROM mysql.user WHERE User = 'p8test_keepuser'"
+    find /var/lib/mysql -mindepth 1 -maxdepth 1 -type d ! -name lost+found | grep -q . && echo guard-holds || echo guard-open
+  expect:
+    rc: 0
+    stdout: \Ap8test-kept-row\nchecksum-same\n1\nguard-holds\n\Z
+- id: mariadb-server-installed-and-running
+  what: the MariaDB server package is installed and the running server reports itself as MariaDB
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: '159'
+    text: package_name            => 'mariadb-server',
+  probe: |
+    dpkg-query -W -f '${Package} ${Status}\n' mariadb-server
+    mysql -NB -e 'SELECT @@version' | grep -c MariaDB
+  expect:
+    rc: 0
+    stdout: \Amariadb-server install ok installed\n1\n\Z
+- id: server-runs-the-override-options
+  what: the server runs with the class's TLS files, required secure transport and bind address
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: '37'
+    text: $ssl_dir      = '/etc/mysql/certificates/'
+  - path: manifests/mariadb_server.pp
+    lines: 49-53
+    text: '''require_secure_transport'' => ''ON'','
+  probe: |
+    mysql -NB -e 'SELECT @@ssl_ca, @@ssl_cert, @@ssl_key, @@require_secure_transport, @@bind_address'
+  expect:
+    rc: 0
+    stdout: \A/etc/mysql/certificates//ca\.pem\t/etc/mysql/certificates//server-cert\.pem\t/etc/mysql/certificates//server-key\.pem\t1\t0\.0\.0\.0\n\Z
+- id: ed25519-plugin-active
+  what: the ed25519 authentication plugin is loaded and active
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: '44'
+    text: '''plugin_load_add'' => ''auth_ed25519'','
+  probe: |
+    mysql -NB -e "SELECT PLUGIN_STATUS FROM information_schema.PLUGINS WHERE PLUGIN_NAME = 'ed25519'"
+  expect:
+    rc: 0
+    stdout: \AACTIVE\n\Z
+- id: insecure-transport-refused
+  what: the root login connects over TCP with TLS and is refused over the same TCP without TLS (secure transport required)
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: '52'
+    text: '''require_secure_transport'' => ''ON'','
+  probe: |
+    tls=$(mysql --protocol=TCP -h 127.0.0.1 --ssl -NB -e 'SELECT 1' >/dev/null 2>&1 && echo connected || echo refused)
+    plain=$(mysql --protocol=TCP -h 127.0.0.1 --skip-ssl -NB -e 'SELECT 1' >/dev/null 2>&1 && echo connected || echo refused)
+    echo "tls=$tls plain=$plain"
+  mismatch:
+    varies: 'only the transport of the first login (--skip-ssl instead of --ssl): it must be refused too, so "tls=connected"
+      must not come back'
+    probe: |
+      tls=$(mysql --protocol=TCP -h 127.0.0.1 --skip-ssl -NB -e 'SELECT 1' >/dev/null 2>&1 && echo connected || echo refused)
+      plain=$(mysql --protocol=TCP -h 127.0.0.1 --skip-ssl -NB -e 'SELECT 1' >/dev/null 2>&1 && echo connected || echo refused)
+      echo "tls=$tls plain=$plain"
+  expect:
+    rc: 0
+    stdout: \Atls=connected plain=refused\n\Z
+- id: root-is-local-only-and-no-anonymous-user
+  what: after removing the default accounts, root exists only as root@localhost and there is no anonymous user
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: '161'
+    text: remove_default_accounts => true,
+  probe: |
+    mysql -NB -e "SELECT CONCAT(user, '@', host) FROM mysql.user WHERE user IN ('root', '') ORDER BY 1"
+  expect:
+    rc: 0
+    stdout: \Aroot@localhost\n\Z
+- id: server-key-matches-certificate
+  what: the deployed server key is the key of the deployed server certificate
+  control: negative
+  derived_from:
+  - path: templates/mariadb/deploy_self_signed_certificates.sh.erb
+    lines: 10-11
+    text: openssl req -newkey rsa:2048 -days 365000 -nodes -keyout server-key.pem -subj "$CERT_INFO" -out server-req.pem
+  - path: templates/mariadb/deploy_self_signed_certificates.sh.erb
+    lines: '19'
+    text: mv ca.pem server-key.pem server-cert.pem <%= @ssl_dir %>
+  probe: |
+    a=$(openssl x509 -in /etc/mysql/certificates/server-cert.pem -noout -pubkey)
+    b=$(openssl pkey -in /etc/mysql/certificates/server-key.pem -pubout)
+    test -n "$a" && test "$a" = "$b" && echo key-matches-certificate
+  mismatch:
+    varies: 'only the certificate compared (the generated ca.pem instead of server-cert.pem): the CA has its own key, so the
+      public keys must differ'
+    probe: |
+      a=$(openssl x509 -in /etc/mysql/certificates/ca.pem -noout -pubkey)
+      b=$(openssl pkey -in /etc/mysql/certificates/server-key.pem -pubout)
+      test -n "$a" && test "$a" = "$b" && echo key-matches-certificate
+  expect:
+    rc: 0
+    stdout: \Akey-matches-certificate\n\Z
+- id: certificate-subject-from-hiera
+  what: the server certificate's subject carries the organization, common name and email from Hiera
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: 38-40
+    text: $cname        = lookup('db::cname')
+  - path: templates/mariadb/deploy_self_signed_certificates.sh.erb
+    lines: '4'
+    text: CERT_INFO="/C=PT/ST=Lisbon/L=Lisbon/O=<%= @organization %>/OU=IT/CN=<%= @cname %>/emailAddress=<%= @email %>"
+  probe: |
+    openssl x509 -in /etc/mysql/certificates/server-cert.pem -noout -subject | sed 's/ = /=/g'
+  expect:
+    rc: 0
+    stdout: \Asubject=C=PT, ST=Lisbon, L=Lisbon, O=My Company, OU=IT, CN=example\.com, emailAddress=user@example\.com\n\Z
+- id: certificate-files-owner-and-mode
+  what: 'the CA and the server certificate are root:root 0644, and the server key root:mysql 0640 (the
+    baseline''s 0644 let any local user read it)'
+  control: negative
+  derived_from:
+  - path: templates/mariadb/deploy_self_signed_certificates.sh.erb
+    lines: 20-21
+    text: chmod 644 <%= @ssl_dir %>*
+  probe: |
+    stat -c '%n %U %G %a' /etc/mysql/certificates/ca.pem /etc/mysql/certificates/server-cert.pem /etc/mysql/certificates/server-key.pem
+  expect:
+    rc: 0
+    stdout: \A/etc/mysql/certificates/ca\.pem root root 644\n/etc/mysql/certificates/server-cert\.pem root root 644\n/etc/mysql/certificates/server-key\.pem
+      root mysql 640\n\Z
+- id: the-server-key-is-private-and-the-server-restarts-with-tls
+  what: 'another local user (nobody) cannot read the server''s private key, and MariaDB, restarted, reads it and serves TLS:
+    a TCP login over TLS reports its TLS version'
+  control: negative
+  derived_from:
+  - path: templates/mariadb/deploy_self_signed_certificates.sh.erb
+    lines: 20-21
+    text: chmod 644 <%= @ssl_dir %>*
+  - path: manifests/mariadb_server.pp
+    lines: '50'
+    text: '''ssl-key''                  => "${ssl_dir}/server-key.pem",'
+  mutates: 'on the node: restarts the mariadb service'
+  probe: |
+    systemctl restart mariadb
+  effect: |
+    k=/etc/mysql/certificates/server-key.pem
+    test -s $k || exit 1
+    runuser -u nobody -- cat $k >/dev/null 2>&1 && echo "nobody reads the key" || echo "nobody cannot read the key"
+    systemctl is-active mariadb
+    mysql --protocol=TCP -h 127.0.0.1 --ssl -NB -e "SHOW SESSION STATUS LIKE 'Ssl_version'" | cut -f1
+  expect:
+    rc: 0
+    stdout: \Anobody cannot read the key\nactive\nSsl_version\n\Z
+- id: log-directory-attributes
+  what: /var/log/mysql is a directory owned by mysql:adm with mode 0755
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: 168-172
+    text: group   => 'adm',
+  probe: |
+    stat -c '%F %U %G %a' /var/log/mysql
+  expect:
+    rc: 0
+    stdout: \Adirectory mysql adm 755\n\Z
+- id: the-users-are-ed25519-and-require-tls
+  what: p8test_mrw and p8test_mro exist for host % with the ed25519 plugin and required SSL (ssl_type 1, ANY)
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: '138'
+    text: plugin => 'ed25519', tls_options => [ 'SSL' ]
+  - path: manifests/mariadb_server.pp
+    lines: 7-12
+    text: '# Those users can only connect using ssl (ex: --ssl flag on the command line)'
+  probe: |
+    mysql -NB -e "SELECT user, host, plugin, JSON_VALUE(priv,'$.ssl_type') FROM mysql.global_priv g JOIN mysql.user u USING (user, host) WHERE user LIKE 'p8test_m%' ORDER BY user"
+  expect:
+    rc: 0
+    stdout: \Ap8test_mro\t%\ted25519\t1\np8test_mrw\t%\ted25519\t1\n\Z
+- id: the-users-log-in-with-their-grants
+  what: over TCP with TLS both users log in with their passwords (CURRENT_USER at %); a wrong password is refused; the ro
+    user's CREATE DATABASE is refused (ERROR 1044) while rw creates and drops one
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: '139'
+    text: privileges => ['ALL'], table => '*.*'
+  - path: manifests/mariadb_server.pp
+    lines: '149'
+    text: privileges => ['SELECT','SHOW VIEW'], table => '*.*'
+  - path: manifests/mariadb_server.pp
+    lines: 72-75
+    text: $client_pkg_name = 'libmariadb3'
+  mutates: 'six TCP logins to 127.0.0.1:3306; as p8test_mrw creates and drops the database p8test_mrwdb, as p8test_mro one
+    refused CREATE DATABASE; the server records them in its data directory (/var/lib/mysql: system tables, logs); the answers
+    go to /run/p8test-mariadb/answers.txt'
+  probe: |
+    install -d -m 0700 /run/p8test-mariadb; o=/run/p8test-mariadb/answers.txt
+    m="mysql --protocol=TCP -h 127.0.0.1 -P3306 --ssl -NB"
+    $m -u p8test_mrw -p'p8test-mrw-not-a-secret' -e 'SELECT CURRENT_USER()' > $o 2>/dev/null
+    $m -u p8test_mro -p'p8test-mro-not-a-secret' -e 'SELECT CURRENT_USER()' >> $o 2>/dev/null
+    $m -u p8test_mrw -p'p8test-wrong-password' -e 'SELECT 1' 2>&1 | grep -oE 'ERROR [0-9]+' | head -1 | sed 's/^/wrong password: /' >> $o
+    $m -u p8test_mro -p'p8test-mro-not-a-secret' -e 'CREATE DATABASE p8test_mrodb' 2>&1 | grep -oE 'ERROR [0-9]+' | head -1 | sed 's/^/ro create: /' >> $o
+    $m -u p8test_mrw -p'p8test-mrw-not-a-secret' -e 'CREATE DATABASE p8test_mrwdb; DROP DATABASE p8test_mrwdb' 2>&1 | grep -oE 'ERROR [0-9]+' | head -1 | sed 's/^/rw create: /' >> $o
+  effect: |
+    cat /run/p8test-mariadb/answers.txt
+  expect:
+    rc: 0
+    stdout: '\Ap8test_mrw@%\np8test_mro@%\nwrong password: ERROR 1045\nro create: ERROR 1044\n\Z'
+- id: the-grants-take-effect
+  what: over TLS the ro user reads a table and a view's definition (SELECT, SHOW VIEW) and cannot insert; each user passes
+    on a privilege it holds to another account (GRANT OPTION), and ro cannot pass on one it lacks
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: '139'
+    text: options => ['GRANT'], privileges => ['ALL'], table => '*.*'
+  - path: manifests/mariadb_server.pp
+    lines: '149'
+    text: options => ['GRANT'], privileges => ['SELECT','SHOW VIEW'], table => '*.*'
+  mutates: 'as p8test_mrw creates the database p8test_mgrdb (a table with one row and a view) and the account p8test_mgx@localhost;
+    as p8test_mro reads them and makes one refused INSERT and one refused GRANT; each user grants p8test_mgx one privilege on
+    p8test_mgrdb; root then drops p8test_mgx and p8test_mgrdb; the answers go to /run/p8test-mariadb/grants.txt'
+  probe: |
+    install -d -m 0700 /run/p8test-mariadb; o=/run/p8test-mariadb/grants.txt; : > $o
+    m="mysql --protocol=TCP -h 127.0.0.1 -P3306 --ssl -NB"
+    rw="$m -u p8test_mrw -pp8test-mrw-not-a-secret"
+    ro="$m -u p8test_mro -pp8test-mro-not-a-secret"
+    say() { e=$(grep -oE 'ERROR [0-9]+' | head -1); echo "$1: ${e:-ok}" >> $o; }
+    $rw -e "CREATE DATABASE p8test_mgrdb; CREATE TABLE p8test_mgrdb.t (x INT); INSERT INTO p8test_mgrdb.t VALUES (7); CREATE VIEW p8test_mgrdb.v AS SELECT x FROM p8test_mgrdb.t; CREATE USER 'p8test_mgx'@'localhost'" 2>&1 | say "rw setup"
+    echo "ro select: $($ro -e 'SELECT x FROM p8test_mgrdb.t' 2>&1)" >> $o
+    echo "ro show view: $($ro -e 'SHOW CREATE VIEW p8test_mgrdb.v' 2>&1 | cut -f1)" >> $o
+    $ro -e 'INSERT INTO p8test_mgrdb.t VALUES (8)' 2>&1 | say "ro insert"
+    $ro -e "GRANT INSERT ON p8test_mgrdb.* TO 'p8test_mgx'@'localhost'" 2>&1 | say "ro grant insert"
+    $rw -e "GRANT INSERT ON p8test_mgrdb.* TO 'p8test_mgx'@'localhost'" 2>&1 | say "rw grant insert"
+    $ro -e "GRANT SELECT ON p8test_mgrdb.* TO 'p8test_mgx'@'localhost'" 2>&1 | say "ro grant select"
+    mysql -NB -e "SHOW GRANTS FOR 'p8test_mgx'@'localhost'" 2>&1 | grep p8test_mgrdb >> $o
+    mysql -NB -e "DROP USER IF EXISTS 'p8test_mgx'@'localhost'; DROP DATABASE IF EXISTS p8test_mgrdb" >/dev/null 2>&1
+  effect: |
+    cat /run/p8test-mariadb/grants.txt
+  expect:
+    rc: 0
+    stdout: '\Arw setup: ok\nro select: 7\nro show view: v\nro insert: ERROR 1142\nro grant insert: ERROR 1044\nrw grant insert: ok\nro grant select: ok\nGRANT SELECT, INSERT ON `p8test_mgrdb`\.\* TO `p8test_mgx`@`localhost`\n\Z'
+- id: another-host-logs-in-over-tls
+  what: from another machine (the peer), p8test_mrw logs in to the class node's MariaDB over TLS (ed25519) and the class node
+    answers; the same login without TLS is refused
+  control: negative
+  host: peer
+  timeout: 300
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: 1-12
+    text: '# 3. and 2 other users that can access from any host'
+  - path: manifests/mariadb_server.pp
+    lines: '53'
+    text: '''bind-address''             => "0.0.0.0",'
+  mutates: installs mariadb-client-core on the peer if absent; makes three TCP logins from the peer to the class node's port
+    3306; the answers go to /run/p8test-mariadb-peer/answers.txt
+  probe: |
+    command -v mariadb >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get -qq -y install mariadb-client-core >/dev/null 2>&1
+    install -d -m 0700 /run/p8test-mariadb-peer; o=/run/p8test-mariadb-peer/answers.txt
+    m="mariadb --protocol=TCP -h {{NODE_ADDR}} -P3306 -u p8test_mrw -pp8test-mrw-not-a-secret -NB"
+    $m --ssl -e 'SELECT CURRENT_USER(), @@hostname' 2>/dev/null > $o
+    $m --ssl -e "SHOW SESSION STATUS LIKE 'Ssl_version'" 2>/dev/null | cut -f2 | sed 's/^TLSv1\.[23]$/TLS/' >> $o
+    $m --skip-ssl -e 'SELECT 1' 2>&1 | grep -oE 'ERROR [0-9]+' | head -1 >> $o
+  effect: |
+    cat /run/p8test-mariadb-peer/answers.txt
+  expect:
+    rc: 0
+    stdout: \Ap8test_mrw@%\t{{NODE_NAME}}\nTLS\nERROR (1045|3159)\n\Z
+- id: owncert-the-site-key-drifts
+  variant: owncert
+  what: setup for the next check, a comment line appended by hand to the deployed private key, so that the node's next agent
+    run replaces the key's content
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: 115-120
+    text: 'source  => ''puppet:///extra_files/ssl/db/server-key.pem'','
+  mutates: appends the line '# p8test drift' to the deployed key on the node
+  probe: |
+    k=/etc/mysql/certificates/server-key.pem
+    echo '# p8test drift' >> $k
+  effect: |
+    k=/etc/mysql/certificates/server-key.pem
+    p8_count '^# p8test drift$' $k
+  expect:
+    rc: 0
+    stdout: \A1\n\Z
+- id: owncert-the-agent-run-that-restores-the-key-reports-none-of-it
+  variant: owncert
+  what: 'after the node''s agent run, the key is restored (the drift line gone, still a valid key) and that run replaced
+    its content, while the report the run sends (the node''s last-run report, which holds the messages the run prints)
+    carries no line of the key and not the drift line: no content diff of the key; the file resource''s
+    title is $ssl_dir, which ends in a slash, plus /server-key.pem'
+  control: negative
+  derived_from:
+  - path: manifests/mariadb_server.pp
+    lines: 115-120
+    text: 'source  => ''puppet:///extra_files/ssl/db/server-key.pem'','
+  - path: manifests/mariadb_server.pp
+    lines: '37'
+    text: '$ssl_dir      = ''/etc/mysql/certificates/'''
+  mutates: none beyond reading the key and the node's last-run report (declared mutating so it runs after the node's
+    agent run)
+  probe: |
+    true
+  effect: |
+    k=/etc/mysql/certificates/server-key.pem; t=/etc/mysql/certificates//server-key.pem; r=$(p8_agent lastrunreport)
+    echo "drift lines in the key: $(p8_count '^# p8test drift$' $k)"
+    openssl pkey -in $k -noout 2>/dev/null && echo valid-key
+    [ "$(grep -c -F "File[$t]/content" "$r")" -ge 1 ] && echo replaced-in-this-run
+    n=$(grep -c -F -f <(grep -v -e '^-----' -e '^#' -e '^$' $k) "$r"); echo "key lines in the report: ${n:-0}"
+    echo "drift lines in the report: $(p8_count 'p8test drift' "$r")"
+  expect:
+    rc: 0
+    stdout: '\Adrift lines in the key: 0\nvalid-key\nreplaced-in-this-run\nkey lines in the report: 0\ndrift lines in
+      the report: 0\n\Z'
+apply:
+  resource_type: class
+  node: ubuntu
+  catalog:
+    Debian:
+    - class: filesystem_base
+    - class: mariadb_server
+  expected_run2_events:
+  - 'Notify[Produced configs: *]'
+  requires:
+  - server
+  requires_why: the owncert run takes the site's own TLS files from the server's file mount puppet:///extra_files/ssl/db
+variants:
+- name: datadir
+  why: a node that moves the data directory with custom_mysqld_configs (the class's documented example moves it to its own
+    path) - the initialisation must follow it
+  node: ubuntu
+  params: datadir
+- name: existing-db
+  why: a node whose /var/lib/mysql already holds a database (upgraded in place, or set up before the class) - the class
+    must leave it alone
+  node: ubuntu
+  node_fixture: p8test_mariadb_existing_db
+- name: owncert
+  why: 'generate_certificates false: the server''s TLS files are the site''s own, from the server''s extra_files/ssl/db (the test setup master''s throwaway set), whose key resource is where an agent run that replaces the key reports it; the class documents it for a site certificate'
+  node: ubuntu
+  params: owncert

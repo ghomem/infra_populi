@@ -1,14 +1,11 @@
-### Purpose ########
-# This class provides a Puppet based user directory and CLI management interface called Hashman
-
-### Outputs ########
-# - pp_auth.py CLI interface
-# - empty usable user database after first run
-
-### Dependencies ###
-#  packages: see below
-#  hiera: see below
-class puppet_infrastructure::hashman_base (
+# @summary Installs Hashman, a Puppet-based user directory managed from the command line with pp_auth.
+#
+# Deploys the pp_auth CLI and its Python library to Hiera hashman::bindir, the wrapper pp_auth.sh to <localdir>/bin and
+# the Python packages it uses, and creates the empty database files in hashman::dbdir once, never replacing them. Needs
+# the hashman::* and filesystem::localdir Hiera keys, and <filesystem::localdir>/bin declared elsewhere.
+#
+# Module dependencies: none.
+class infra_populi::hashman_base (
   # if true, the execution of /usr/local/<PREFIX>/bin/pp_auth.sh will print extra debug output
   $debug_mode = false,
 ) {
@@ -66,7 +63,7 @@ class puppet_infrastructure::hashman_base (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    source  => 'puppet:///modules/puppet_infrastructure/hashman/common/hashman_utils.py',
+    source  => 'puppet:///modules/infra_populi/hashman/common/hashman_utils.py',
     require => File[ "${hashmandir}/common" ],
   }
 
@@ -74,7 +71,7 @@ class puppet_infrastructure::hashman_base (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/hashman/pp_auth.py.erb'),
+    content => template('infra_populi/hashman/pp_auth.py.erb'),
     require => File[ "${hashmandir}/common" ],
   }
 
@@ -82,7 +79,7 @@ class puppet_infrastructure::hashman_base (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/hashman/libhashman/switch.py.erb'),
+    content => template('infra_populi/hashman/libhashman/switch.py.erb'),
     require => File[ "${hashmandir}/common/libhashman" ],
   }
 
@@ -90,7 +87,7 @@ class puppet_infrastructure::hashman_base (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/hashman/libhashman/config.py.erb'),
+    content => template('infra_populi/hashman/libhashman/config.py.erb'),
     require => File[ "${hashmandir}/common/libhashman" ],
   }
 
@@ -98,7 +95,7 @@ class puppet_infrastructure::hashman_base (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/hashman/libhashman/coding.py.erb'),
+    content => template('infra_populi/hashman/libhashman/coding.py.erb'),
     require => File[ "${hashmandir}/common/libhashman" ],
   }
 
@@ -106,7 +103,7 @@ class puppet_infrastructure::hashman_base (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/hashman/libhashman/typeutils.py.erb'),
+    content => template('infra_populi/hashman/libhashman/typeutils.py.erb'),
     require => File[ "${hashmandir}/common/libhashman" ],
   }
 
@@ -114,7 +111,7 @@ class puppet_infrastructure::hashman_base (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/hashman/libhashman/dbutils.py.erb'),
+    content => template('infra_populi/hashman/libhashman/dbutils.py.erb'),
     require => File[ "${hashmandir}/common/libhashman" ],
   }
 
@@ -122,7 +119,7 @@ class puppet_infrastructure::hashman_base (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/hashman/libhashman/mailutils.py.erb'),
+    content => template('infra_populi/hashman/libhashman/mailutils.py.erb'),
     require => File[ "${hashmandir}/common/libhashman" ],
   }
 
@@ -130,7 +127,7 @@ class puppet_infrastructure::hashman_base (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/hashman/libhashman/miscutils.py.erb'),
+    content => template('infra_populi/hashman/libhashman/miscutils.py.erb'),
     require => File[ "${hashmandir}/common/libhashman" ],
   }
 
@@ -138,7 +135,7 @@ class puppet_infrastructure::hashman_base (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/hashman/libhashman/interface.py.erb'),
+    content => template('infra_populi/hashman/libhashman/interface.py.erb'),
     require => File[ "${hashmandir}/common/libhashman" ],
   }
 
@@ -146,7 +143,7 @@ class puppet_infrastructure::hashman_base (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/hashman/libhashman/test.py.erb'),
+    content => template('infra_populi/hashman/libhashman/test.py.erb'),
     require => File[ "${hashmandir}/common/libhashman" ],
   }
 
@@ -155,7 +152,7 @@ class puppet_infrastructure::hashman_base (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/hashman/pp_auth.sh.erb'),
+    content => template('infra_populi/hashman/pp_auth.sh.erb'),
     require => File[ "${localdir}/bin" ],
   }
 
@@ -169,5 +166,11 @@ class puppet_infrastructure::hashman_base (
   }
 
   package { [ 'python3-cracklib', 'python3-setproctitle', 'python3-openssl', 'python3-rsa', 'python3-prettytable' ]: ensure => present, }
+
+  # Python 3.13 removed the crypt
+  # module the templates import; on Ubuntu 26.04 and later they fall back to crypt_r, the same module over libcrypt.
+  if $facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '26.04') >= 0 {
+    package { 'python3-crypt-r': ensure => present, }
+  }
 
 }

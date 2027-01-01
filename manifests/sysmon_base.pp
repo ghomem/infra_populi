@@ -1,6 +1,11 @@
-### Purpose ########
-# This class provides a nagios plugin that can be used trigger and monitor puppet runs, cpu, memory and zimbra
-class puppet_infrastructure::sysmon_base {
+# @summary Installs the node-side Nagios check scripts that the monitoring server runs on the node.
+#
+# Installs net-tools, the module's check scripts in <filesystem::localdir>/bin and CPU and memory checks in
+# /usr/lib64/nagios/plugins. Needs infra_populi::packages_base, <filesystem::localdir>/bin declared elsewhere and
+# /usr/lib64/nagios/plugins present; it creates neither. infra_populi::node_base declares it.
+#
+# Module dependencies: none.
+class infra_populi::sysmon_base {
 
   $os_family = $facts['os']['family']
     
@@ -18,13 +23,16 @@ class puppet_infrastructure::sysmon_base {
   $localdir = lookup('filesystem::localdir')
   $bindir   = lookup('filesystem::bindir')
 
+  # check_netstat_conns.sh and check_netstat_cip.sh run netstat
+  package { 'net-tools': ensure => installed, }
+
 
 # puppet
   file { "${localdir}/bin/nagios-puppet.sh":
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  source  => 'puppet:///modules/puppet_infrastructure/sysmon/nagios-puppet.sh',
+  source  => 'puppet:///modules/infra_populi/sysmon/nagios-puppet.sh',
   require => File[ "${localdir}/bin" ],
   }
 
@@ -33,7 +41,7 @@ class puppet_infrastructure::sysmon_base {
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  source  => 'puppet:///modules/puppet_infrastructure/sysmon/check_reboot_required.sh',
+  source  => 'puppet:///modules/infra_populi/sysmon/check_reboot_required.sh',
   require => File[ "${localdir}/bin" ],
   }
 
@@ -42,7 +50,7 @@ class puppet_infrastructure::sysmon_base {
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  source  => 'puppet:///modules/puppet_infrastructure/sysmon/check_file_handles.sh',
+  source  => 'puppet:///modules/infra_populi/sysmon/check_file_handles.sh',
   require => File[ "${localdir}/bin" ],
   }
 
@@ -51,7 +59,7 @@ class puppet_infrastructure::sysmon_base {
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  source  => 'puppet:///modules/puppet_infrastructure/sysmon/check_netstat_conns.sh',
+  source  => 'puppet:///modules/infra_populi/sysmon/check_netstat_conns.sh',
   require => File[ "${localdir}/bin" ],
   }
 
@@ -60,7 +68,7 @@ class puppet_infrastructure::sysmon_base {
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  source  => 'puppet:///modules/puppet_infrastructure/sysmon/check_netstat_cip.sh',
+  source  => 'puppet:///modules/infra_populi/sysmon/check_netstat_cip.sh',
   require => File[ "${localdir}/bin" ],
   }
 
@@ -69,7 +77,7 @@ class puppet_infrastructure::sysmon_base {
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  source  => 'puppet:///modules/puppet_infrastructure/sysmon/check_package_count.sh',
+  source  => 'puppet:///modules/infra_populi/sysmon/check_package_count.sh',
   require => File[ "${localdir}/bin" ],
   }
 
@@ -78,7 +86,7 @@ class puppet_infrastructure::sysmon_base {
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  source  => 'puppet:///modules/puppet_infrastructure/sysmon/check_bandwidth.sh',
+  source  => 'puppet:///modules/infra_populi/sysmon/check_bandwidth.sh',
   require => File[ "${localdir}/bin" ],
   }
 
@@ -87,7 +95,7 @@ class puppet_infrastructure::sysmon_base {
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  source  => 'puppet:///modules/puppet_infrastructure/sysmon/check_dd_latency.sh',
+  source  => 'puppet:///modules/infra_populi/sysmon/check_dd_latency.sh',
   require => File[ "${localdir}/bin" ],
   }
 
@@ -96,8 +104,8 @@ class puppet_infrastructure::sysmon_base {
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  content => template('puppet_infrastructure/sysmon/check_cpu.py.erb'),
-  require => Class['puppet_infrastructure::packages_base'],
+  content => template('infra_populi/sysmon/check_cpu.py.erb'),
+  require => Class['infra_populi::packages_base'],
   }
 
 # memory
@@ -105,8 +113,8 @@ class puppet_infrastructure::sysmon_base {
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  source  => 'puppet:///modules/puppet_infrastructure/sysmon/check_mem.pl',
-  require => Class['puppet_infrastructure::packages_base'],
+  source  => 'puppet:///modules/infra_populi/sysmon/check_mem.pl',
+  require => Class['infra_populi::packages_base'],
   }
 
 # operating system version
@@ -114,7 +122,7 @@ class puppet_infrastructure::sysmon_base {
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  source  => 'puppet:///modules/puppet_infrastructure/sysmon/check_os_version.sh',
+  source  => 'puppet:///modules/infra_populi/sysmon/check_os_version.sh',
   require => File[ "${localdir}/bin" ],
   }
 
@@ -123,7 +131,7 @@ class puppet_infrastructure::sysmon_base {
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  source  => 'puppet:///modules/puppet_infrastructure/sysmon/check_http_ssl_cert.sh',
+  source  => 'puppet:///modules/infra_populi/sysmon/check_http_ssl_cert.sh',
   require => File[ "${localdir}/bin" ],
   }
 
@@ -131,7 +139,7 @@ class puppet_infrastructure::sysmon_base {
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    source  => 'puppet:///modules/puppet_infrastructure/sysmon/elastic_query_check.py',
+    source  => 'puppet:///modules/infra_populi/sysmon/elastic_query_check.py',
     require => File[ "${localdir}/bin" ],
   }
 

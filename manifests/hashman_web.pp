@@ -1,23 +1,11 @@
-### Purpose ########
-# This class provides the web interface to Hashman
-
-### Outputs ########
-# - python based web server httpserver.py and related utils
-# - systemd service
-
-### Inputs #########
-# - the certificate, intermediate certificates and key should be in the expected input location (see our ssl_nginx class)
-
-### Dependencies ###
-#  packages: nginx, python, python3-flask, gunicorn
+# @summary The Hashman web portal, run by gunicorn and served through an nginx HTTPS frontend.
 #
-#  classes:
-#    puppet_infrastructure::nginx_frontend
-#    puppet_infrastructure::ssl_nginx
-#    puppet_infrastructure::hashman
+# Copies the portal to hashman::bindir/httpserver, renders its settings from the hashman::* Hiera keys and runs it as
+# the systemd service hashman on 127.0.0.1:8080, behind the nginx_frontend it declares for hashman::address.
+# Requires hashman_base. Every agent run reports one notify message.
 #
-#  hiera: see below
-class puppet_infrastructure::hashman_web (
+# Module dependencies: none.
+class infra_populi::hashman_web (
   $letsencrypt_certificate = false,
 ) {
 
@@ -57,13 +45,16 @@ class puppet_infrastructure::hashman_web (
   # hashman web facing code, recursive copy
   file { "${hashmandir}/httpserver/":
     ensure  => directory,
-    source  => 'puppet:///modules/puppet_infrastructure/hashman/httpserver',
+    source  => 'puppet:///modules/infra_populi/hashman/httpserver',
     recurse => true,
+    # gunicorn 25 (Ubuntu 26.04) opens its control socket gunicorn.ctl (0600)
+    # in its working directory, this tree; managed, it got 0644 and restarted hashman on every agent run
+    ignore  => ['gunicorn.ctl'],
     mode    => '0644',
     owner   => 'root',
     group   => 'root',
     notify  => Service[ 'hashman' ],
-    require =>  Class[ 'puppet_infrastructure::hashman_base' ],
+    require =>  Class[ 'infra_populi::hashman_base' ],
   }
 
   # this file is outside the tree because it has configurable parameters
@@ -71,7 +62,7 @@ class puppet_infrastructure::hashman_web (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/hashman/httpserver/httpserver.py.erb'),
+    content => template('infra_populi/hashman/httpserver/httpserver.py.erb'),
     require => File[ "${hashmandir}/httpserver" ],
     notify  => Service[ 'hashman' ],
   }
@@ -81,7 +72,7 @@ class puppet_infrastructure::hashman_web (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/hashman/httpserver/static/js/customvalidation.js.erb'),
+    content => template('infra_populi/hashman/httpserver/static/js/customvalidation.js.erb'),
     require => File[ "${hashmandir}/httpserver" ],
     notify  => Service[ 'hashman' ],
   }
@@ -91,7 +82,7 @@ class puppet_infrastructure::hashman_web (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/hashman/httpserver/templates/next.html.erb'),
+    content => template('infra_populi/hashman/httpserver/templates/next.html.erb'),
     require => File[ "${hashmandir}/httpserver" ],
     notify  => Service[ 'hashman' ],
   }
@@ -111,7 +102,7 @@ class puppet_infrastructure::hashman_web (
       owner   => 'root',
       group   => 'root',
       replace => 'yes',
-      source  => 'puppet:///modules/puppet_infrastructure/hashman/extra/logo.png',
+      source  => 'puppet:///modules/infra_populi/hashman/extra/logo.png',
       require => File[ "${hashmandir}/httpserver", "${hashmandir}/httpserver/static/img/" ],
     }
   } else {
@@ -132,7 +123,7 @@ class puppet_infrastructure::hashman_web (
       owner   => 'root',
       group   => 'root',
       replace => 'yes',
-      source  => 'puppet:///modules/puppet_infrastructure/hashman/extra/logo-email.png',
+      source  => 'puppet:///modules/infra_populi/hashman/extra/logo-email.png',
       require => File[ "${hashmandir}/httpserver", "${hashmandir}/httpserver/static/img/" ],
     }
   } else {
@@ -151,7 +142,7 @@ class puppet_infrastructure::hashman_web (
     owner   => 'root',
     group   => 'root',
     replace => 'no',
-    source  => 'puppet:///modules/puppet_infrastructure/hashman/extra/valid.png',
+    source  => 'puppet:///modules/infra_populi/hashman/extra/valid.png',
     require => File[ "${hashmandir}/httpserver", "${hashmandir}/httpserver/static/img/" ],
   }
 
@@ -168,7 +159,8 @@ class puppet_infrastructure::hashman_web (
     mode    => '0644',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/hashman/hashman.service.erb'),
+    content => template('infra_populi/hashman/hashman.service.erb'),
+    notify  => Service['hashman'],
   }
 
   package { [ 'gunicorn', 'python3-flask' ]: ensure => present, }
@@ -182,7 +174,7 @@ class puppet_infrastructure::hashman_web (
 
   # nginx - we use our own nginx configuration class
 
-  class {'puppet_infrastructure::nginx_frontend':
+  class {'infra_populi::nginx_frontend':
     domain                     => $address,
     frontend_sslprefix         => $sslprefix,
     backend_hosts_and_ports    => ['127.0.0.1:8080', ],

@@ -1,13 +1,11 @@
-### Purpose ########
-# This class provides a base firewall configuration that DROPs INPUT and FORWARD
-# allowing OUTPUT and specific INPUTs for SSH and ICMP
-
-### Dependencies ###
-#  modules: puppetlabs-firewall
-
-# IMPORTANT: consider using firewall_secure instead of this class
-
-class puppet_infrastructure::firewall {
+# @summary A base IPv4 firewall: INPUT and FORWARD dropped by default, ICMP and SSH accepted from any host.
+#
+# Purges every firewall rule Puppet does not manage, accepts loopback and related/established traffic, leaves OUTPUT
+# open and installs iptables-flush.sh into <filesystem::localdir>/bin (that File declared by another class).
+# Does not go with infra_populi::firewall_secure or firewall_secure_extra (same chains, rules and script).
+#
+# Module dependencies: puppetlabs-firewall.
+class infra_populi::firewall {
   Firewall {
     require => undef,
   }
@@ -19,7 +17,7 @@ class puppet_infrastructure::firewall {
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    source  => 'puppet:///modules/puppet_infrastructure/iptables/iptables-flush.sh',
+    source  => 'puppet:///modules/infra_populi/iptables/iptables-flush.sh',
     require => File[ "${localdir}/bin" ],
   }
 
@@ -33,30 +31,30 @@ class puppet_infrastructure::firewall {
   # Default firewall rules
   firewall { '000 accept all icmp':
     proto  => 'icmp',
-    action => 'accept',
+    jump   => 'accept',
   }
   -> firewall { '001 accept all to lo interface':
     proto   => 'all',
     iniface => 'lo',
-    action  => 'accept',
+    jump    => 'accept',
   }
   -> firewall { '002 reject local traffic not on loopback interface':
     iniface     => '! lo',
     proto       => 'all',
     destination => '127.0.0.1/8',
-    action      => 'reject',
+    jump        => 'reject',
   }
   -> firewall { '003 accept related established rules':
     proto  => 'all',
     state  => ['RELATED', 'ESTABLISHED'],
-    action => 'accept',
+    jump   => 'accept',
   }
 
   # accept SSH from all
   firewall { '100 accept ssh':
     proto  => 'tcp',
     dport  => 22,
-    action => 'accept',
+    jump   => 'accept',
   }
 
 }

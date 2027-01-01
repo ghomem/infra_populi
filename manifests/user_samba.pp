@@ -1,7 +1,15 @@
-define puppet_infrastructure::user_samba( $myname = 'Dummy Dummier',
+# @summary Defines one Zentyal (Samba AD) domain user with a given Samba password hash.
+#
+# Creates the user with create-user.pl unless pdbedit lists it, then sets its hash with set-user-samba-hash.sh unless
+# Samba's sam.ldb already holds it. Needs both scripts in <filesystem::localdir>/bin or /usr/bin; this module does not
+# install them.
+#
+# Module dependencies: none.
+define infra_populi::user_samba( $myname = 'Dummy Dummier',
                                    $mysmbhash = '',
 ){
   $username = $title
+  $localdir = lookup('filesystem::localdir')
 
   $separate_name = split($myname, ' ')
   $first_name    = $separate_name[0]

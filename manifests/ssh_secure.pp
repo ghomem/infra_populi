@@ -1,7 +1,11 @@
-### Purpose ########
-# This class provides sshd management class with improved security settings
-
-class puppet_infrastructure::ssh_secure (
+# @summary Manages the SSH server with hardened settings.
+#
+# Configures sshd through ssh::server: restricted key exchange, ciphers and MACs, no password or root login by default,
+# client keepalive and, on sshd 9.2 or later, idle timeouts. Installs the module's moduli file and the group ssh_in.
+# Only sudo (wheel on RedHat), naemon, ssh_in and Hiera <clientcert>::ssh::othergroups groups may log in over SSH.
+#
+# Module dependencies: saz-ssh.
+class infra_populi::ssh_secure (
   Integer $client_alive_interval   = 14400, 
   Boolean $password_authentication = false, 
   Boolean $root_login              = false, 
@@ -12,7 +16,7 @@ class puppet_infrastructure::ssh_secure (
   String $macs                     = 'hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512,hmac-sha2-256',
 ) {
 
-  case $::osfamily {
+  case $facts['os']['family'] {
       'RedHat': {
         $ssh_service = 'sshd'
         $admin_group = 'wheel'
@@ -28,7 +32,7 @@ class puppet_infrastructure::ssh_secure (
   owner  => root,
   group  => root,
   mode   => '0644',
-  source => 'puppet:///modules/puppet_infrastructure/ssh/moduli',
+  source => 'puppet:///modules/infra_populi/ssh/moduli',
   notify => Service[ $ssh_service ]
   }
 
@@ -50,6 +54,15 @@ class puppet_infrastructure::ssh_secure (
     $my_root_login = 'no'
   } else {
     $my_root_login = 'yes'
+  }
+
+  # Current OpenSSH ends no idle session with ClientAliveCountMax 0 ("disables connection termination", sshd_config(5)
+  # on Ubuntu 24.04). OpenSSH 9.2 and later have sshd's own idle timeouts: set them from the same interval. An older
+  # sshd (RHEL 9) has none, and the idle disconnect is not enforced there.
+  $sshd_release = $facts['ssh_server_version_release']
+  $idle_timeouts = ($sshd_release =~ String and versioncmp($sshd_release, '9.2') >= 0) ? {
+    true    => { 'ChannelTimeout' => "session:*=${client_alive_interval}s", 'UnusedConnectionTimeout' => "${client_alive_interval}s" },
+    default => {},
   }
 
   class { 'ssh::server':
@@ -77,7 +90,7 @@ class puppet_infrastructure::ssh_secure (
       'UsePrivilegeSeparation'  => 'yes' ,
       'X11DisplayOffset'        => '10' ,
       'AllowGroups'             => "${admin_group} naemon ${othergroups}" ,
-    },
+    } + $idle_timeouts,
   }
 
 }

@@ -1,0 +1,329 @@
+class: user_sudoer
+baseline: release-0.9.10 (cf477c6)
+fixture: params
+purpose: 'Creates a user account that can administer the machine: the user (through user_base) with its name, password and
+  SSH key, in the OS family''s admin group (sudo on Debian, wheel on RedHat), so it can run any command as root with sudo.'
+outcomes:
+- outcome: the account exists with its name, home, shell and own primary group, and its SSH key is pushed
+  from: manifests/user_sudoer.pp:6, 14; manifests/user_base.pp:25-26, 63-99
+  checks:
+  - user-with-own-primary-group
+  - the-given-key-is-pushed
+  - the-pushed-key-logs-in
+- outcome: on Debian the user is in sudo (and only its own group besides), and sudo grants it every command
+  from: manifests/user_sudoer.pp:8-12
+  checks:
+  - member-of-sudo
+  - sudo-grants-all
+- outcome: the user becomes root with sudo and its password; a wrong password and an account outside the admin group are refused
+  from: manifests/user_sudoer.pp:2, 8-14
+  checks:
+  - the-user-becomes-root-with-sudo
+- outcome: on RedHat the admin group is wheel
+  from: manifests/user_sudoer.pp:8-9
+  checks:
+  - on-redhat-member-of-wheel-and-sudo-grants-all
+- outcome: 'a given group list comes before sudo: its first group becomes the primary group and its groups memberships, with
+    sudo'
+  from: manifests/user_sudoer.pp:8-14
+  checks:
+  - forwarded-the-group-list-home-and-shell
+  - forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root
+- outcome: the forwarded home, home mode, shell and ignorekey reach user_base
+  from: manifests/user_sudoer.pp:6, 14
+  checks:
+  - forwarded-the-group-list-home-and-shell
+- outcome: the forwarded ecryptfs values (myppsigs, myppwrapped) reach user_base
+  from: manifests/user_sudoer.pp:6, 14
+  checks:
+  - ecryptfs-the-forwarded-passphrase-is-pushed
+  - ecryptfs-with-ignorekey-no-key-is-written-into-the-home
+  - ecryptfs-the-login-password-unwraps-the-mount-passphrase
+checks:
+- id: user-with-own-primary-group
+  what: the user exists with its own same-named primary group (sudo first in the list keeps the default primary)
+  control: negative
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: '14'
+    text: mygrouplist => $grouplist,
+  - path: manifests/user_base.pp
+    lines: 25-26
+    text: if ( $mygrouplist == [] or $mygrouplist[0] == 'sudo' or $mygrouplist[0] == 'wheel' ){
+  probe: |
+    IFS=: read -r name _ uid gid gecos home shell < <(getent passwd p8testuser)
+    echo "$name|$gecos|$home|$shell"
+    echo "primary group: $(getent group "$gid" | cut -d: -f1)"
+  expect:
+    rc: 0
+    stdout: '\Ap8testuser\|P8 Test User\|/home/p8testuser\|/bin/bash\nprimary group: p8testuser\n\Z'
+- id: member-of-sudo
+  what: on Debian the user's groups are its own and sudo, nothing else
+  control: negative
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: 10-11
+    text: $grouplist = flatten( [ $mygrouplist, [ 'sudo' ] ] )
+  probe: id -nG p8testuser | tr ' ' '\n' | sort | tr '\n' ' '
+  expect:
+    rc: 0
+    stdout: \Ap8testuser sudo \Z
+- id: sudo-grants-all
+  what: through the sudo group the node's sudoers grants the user every command (sudo's own verdict)
+  control: negative
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: '2'
+    text: '# This class defines a sudoer user'
+  - path: manifests/user_sudoer.pp
+    lines: 10-11
+    text: $grouplist = flatten( [ $mygrouplist, [ 'sudo' ] ] )
+  probe: |
+    sudo -l -U p8testuser | grep -E '^\s+\(ALL : ALL\) ALL$'
+  mismatch:
+    varies: 'the user: `nobody` is in no admin group, so sudo must not list the ALL rule for it'
+    probe: |
+      sudo -l -U nobody | grep -E '^\s+\(ALL : ALL\) ALL$'
+  expect:
+    rc: 0
+    stdout: '\A\s+\(ALL : ALL\) ALL\n\Z'
+- id: the-given-key-is-pushed
+  what: the key is pushed (ignorekey defaults to false), one ssh-rsa line with comment <title>@puppet
+  control: negative
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: '6'
+    text: $ignorekey = false
+  - path: manifests/user_base.pp
+    lines: 96-99
+    text: 'ssh_authorized_key { "${myusername}@puppet" :'
+  probe: |
+    grep -v '^#' /home/p8testuser/.ssh/authorized_keys | grep -v '^$'
+  expect:
+    rc: 0
+    stdout: \Assh-rsa AAAAB3NzaC1yc2EAAAADAQAB[A-Za-z0-9+/=]{200,} p8testuser@puppet\n\Z
+- id: the-pushed-key-logs-in
+  control: negative
+  timeout: 60
+  what: the private half of the given key (the suite's throwaway test key) logs the sudoer in over SSH, and another key is
+    refused
+  mutates: writes the throwaway private key and a fresh key to /run/p8test-keylogin and logs in to 127.0.0.1 as p8testuser with
+    each
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: '14'
+    text: 'myname => $myname, myhash => $myhash , mykey => $mykey, mygrouplist => $grouplist, ignorekey => $ignorekey'
+  - path: manifests/user_base.pp
+    lines: 96-100
+    text: 'ssh_authorized_key { "${myusername}@puppet" :'
+  probe: |
+    install -d -m 0700 /run/p8test-keylogin
+    printf '%s' '{{FIXTURE_B64:p8test-throwaway-rsa}}' | base64 -d > /run/p8test-keylogin/id
+    chmod 600 /run/p8test-keylogin/id
+    ssh-keygen -q -t ed25519 -N '' -f /run/p8test-keylogin/other
+    for k in id other; do ssh -i /run/p8test-keylogin/$k -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 p8testuser@127.0.0.1 'id -un' > /run/p8test-keylogin/$k.out 2>/dev/null; echo $? > /run/p8test-keylogin/$k.rc; done
+  effect: |
+    echo "given key: rc $(cat /run/p8test-keylogin/id.rc) $(cat /run/p8test-keylogin/id.out)"
+    [ "$(cat /run/p8test-keylogin/other.rc)" = 0 ] && echo "another key: logged in" || echo "another key: refused"
+  expect:
+    rc: 0
+    stdout: '\Agiven key: rc 0 p8testuser\nanother key: refused\n\Z'
+- id: the-user-becomes-root-with-sudo
+  what: as p8testuser, `sudo -S -k id -u` with the test password answers 0 (root); with a wrong password sudo refuses; the
+    account nobody, given the same password, is refused (not in the admin group)
+  control: negative
+  timeout: 90
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: '2'
+    text: '# This class defines a sudoer user'
+  - path: manifests/user_sudoer.pp
+    lines: 10-11
+    text: $grouplist = flatten( [ $mygrouplist, [ 'sudo' ] ] )
+  mutates: three sudo attempts (p8testuser with the test password and with a wrong one, nobody with the test password); sudo
+    logs them to the journal and /var/log/auth.log, and the successful one creates Ubuntu's marker /home/p8testuser/.sudo_as_admin_successful
+    (-k keeps no credential timestamp); the answers go to /run/p8test-sudoer/sudo.txt
+  probe: |
+    install -d -m 0700 /run/p8test-sudoer; o=/run/p8test-sudoer/sudo.txt; : > $o
+    a=$(printf '%s\n' 'p8test-user-not-a-secret' | timeout 20 runuser -u p8testuser -- sudo -S -k -p '' id -u 2>/dev/null)
+    echo "user, test password: ${a:-refused}" >> $o
+    a=$(printf '%s\n' 'p8test-wrong-password' | timeout 20 runuser -u p8testuser -- sudo -S -k -p '' id -u 2>/dev/null)
+    echo "user, wrong password: ${a:-refused}" >> $o
+    a=$(printf '%s\n' 'p8test-user-not-a-secret' | timeout 20 runuser -u nobody -- sudo -S -k -p '' id -u 2>/dev/null)
+    echo "nobody, test password: ${a:-refused}" >> $o
+  effect: |
+    cat /run/p8test-sudoer/sudo.txt
+  expect:
+    rc: 0
+    stdout: '\Auser, test password: 0\nuser, wrong password: refused\nnobody, test password: refused\n\Z'
+- id: on-redhat-member-of-wheel-and-sudo-grants-all
+  control: negative
+  what: on RedHat the user is in wheel (and its own group), and sudo grants it all commands through the distribution's %wheel
+    rule
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: 8-9
+    text: $grouplist = flatten( [ $mygrouplist, [ 'wheel' ] ] )
+  - path: manifests/user_sudoer.pp
+    lines: '2'
+    text: '# This class defines a sudoer user'
+  probe: |
+    id -nG p8testuser | tr ' ' '\n' | sort | tr '\n' ' '
+    echo
+    sudo -l -U p8testuser | grep -E '^\s+\(ALL\) ALL$'
+  expect:
+    rc: 0
+    stdout: \Ap8testuser wheel \n\s+\(ALL\) ALL\n\Z
+  variant: rhel
+- id: forwarded-the-group-list-home-and-shell
+  what: 'with mygrouplist [users], myhome /srv/p8testhome, myhomemode 0700, user_shell /bin/sh and ignorekey true: the given
+    list comes before sudo, so users is the primary group and users and sudo the memberships; the home, its mode (owned by
+    the user and its primary group) and the shell are the given ones, and no key is pushed'
+  control: negative
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: '11'
+    text: $grouplist = flatten( [ $mygrouplist, [ 'sudo' ] ] )
+  - path: manifests/user_sudoer.pp
+    lines: '14'
+    text: mygrouplist => $grouplist, ignorekey => $ignorekey
+  - path: manifests/user_base.pp
+    lines: 81-91
+    text: mode    => $myhomemode,
+  probe: |
+    getent passwd p8testuser | cut -d: -f6,7
+    id -gn p8testuser
+    id -Gn p8testuser | tr ' ' '\n' | sort
+    stat -c '%U %G %a' /srv/p8testhome
+    if test -e /srv/p8testhome/.ssh/authorized_keys; then grep -cvE '^(#|$)' /srv/p8testhome/.ssh/authorized_keys; else echo 'no authorized key'; fi
+  expect:
+    rc: 0
+    stdout: \A/srv/p8testhome:/bin/sh\nusers\nsudo\nusers\np8testuser users 700\nno authorized key\n\Z
+  variant: forwarded
+- id: forwarded-the-sudoer-logs-in-to-its-home-and-shell-and-is-root
+  variant: forwarded
+  what: 'in effect, with mygrouplist [users], myhome /srv/p8testhome, myhomemode 0700 and user_shell /bin/sh: a login lands in
+    /srv/p8testhome under /bin/sh, a file the user creates gets the primary group users, sudo still makes it root with its
+    password (the class appends sudo after the given list), and another member of users is refused the 0700 home'
+  control: negative
+  timeout: 60
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: '11'
+    text: $grouplist = flatten( [ $mygrouplist, [ 'sudo' ] ] )
+  - path: manifests/user_base.pp
+    lines: '30'
+    text: $myprimary = $mygrouplist[0]
+  - path: manifests/user_base.pp
+    lines: 63-74
+    text: home           => $myhomedir,
+  - path: manifests/user_base.pp
+    lines: 63-74
+    text: shell          => $user_shell,
+  - path: manifests/user_base.pp
+    lines: 81-91
+    text: mode    => $myhomemode,
+  mutates: creates the account p8testpeer (primary group users, no home); logs in as p8testuser with su (a login shell) twice,
+    creating and removing a temporary file in its home; one sudo attempt as p8testuser with the test password (logged to the
+    journal and /var/log/auth.log; Ubuntu's marker .sudo_as_admin_successful in the home); one listing of the home as
+    p8testpeer; the answers go to /run/p8test-sudoer/forwarded.txt
+  probe: |
+    install -d -m 0700 /run/p8test-sudoer; o=/run/p8test-sudoer/forwarded.txt
+    id p8testpeer >/dev/null 2>&1 || useradd -M -N -g users -s /bin/sh p8testpeer
+    {
+      su - p8testuser -c 'echo "a login lands in $(pwd) as $0"'
+      su - p8testuser -c 'f=$(mktemp -p "$HOME"); stat -c "a new file gets group %G" "$f"; rm -f "$f"'
+      a=$(printf '%s\n' 'p8test-user-not-a-secret' | timeout 20 runuser -u p8testuser -- sudo -S -k -p '' id -u 2>/dev/null)
+      echo "sudo with the test password: uid ${a:-refused}"
+      runuser -u p8testpeer -- ls /srv/p8testhome >/dev/null 2>&1 && echo "another member of users: lists the home" || echo "another member of users: refused"
+    } > $o
+  effect: |
+    cat /run/p8test-sudoer/forwarded.txt
+  expect:
+    rc: 0
+    stdout: '\Aa login lands in /srv/p8testhome as -sh\na new file gets group users\nsudo with the test password: uid 0\nanother member of users: refused\n\Z'
+- id: ecryptfs-the-forwarded-passphrase-is-pushed
+  what: 'the forwarded ecryptfs values reach user_base: the given wrapped passphrase is written, base64 as given, to the user''s
+    encrypted home''s ecryptfs directory and decoded beside it'
+  control: negative
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: '14'
+    text: mygrouplist => $grouplist, ignorekey => $ignorekey
+  - path: manifests/user_base.pp
+    lines: '119'
+    text: 'file { "${ecryptdir}/wrapped-passphrase.b64":'
+  probe: |
+    stat -c '%U %a' /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase.b64
+    printf '%s' '{{FIXTURE_B64:p8test-throwaway-wrapped-passphrase}}' | cmp -s - /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase.b64 && echo b64-is-the-given-value
+    base64 -d < /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase.b64 | cmp -s - /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase && echo decoded-beside-it
+  expect:
+    rc: 0
+    stdout: \Ap8testuser 600\nb64-is-the-given-value\ndecoded-beside-it\n\Z
+  variant: ecryptfs
+- id: ecryptfs-with-ignorekey-no-key-is-written-into-the-home
+  variant: ecryptfs
+  what: with ignorekey true, forwarded to user_base, no key is written into the encrypted home's unmounted stub
+  control: negative
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: '14'
+    text: 'myname => $myname, myhash => $myhash , mykey => $mykey, mygrouplist => $grouplist, ignorekey => $ignorekey'
+  - path: manifests/user_base.pp
+    lines: '94'
+    text: if ( $ignorekey == false ) {
+  probe: |
+    id -un p8testuser
+    test -e /home/p8testuser/.ssh/authorized_keys && echo "a key file in the home" || echo "no key file in the home"
+    grep -c 'p8testuser@puppet' /home/p8testuser/.ssh/authorized_keys 2>/dev/null || echo "0 pushed keys"
+  expect:
+    rc: 0
+    stdout: \Ap8testuser\nno key file in the home\n0 pushed keys\n\Z
+- id: ecryptfs-the-login-password-unwraps-the-mount-passphrase
+  variant: ecryptfs
+  control: negative
+  what: the forwarded wrapped passphrase opens with the user's login password and yields the mount passphrase whose signature
+    the private directory carries, so the sudoer's encrypted home unlocks at login
+  derived_from:
+  - path: manifests/user_sudoer.pp
+    lines: '14'
+    text: 'myname => $myname, myhash => $myhash , mykey => $mykey, mygrouplist => $grouplist, ignorekey => $ignorekey'
+  - path: manifests/user_base.pp
+    lines: '108'
+    text: if( $ppsigs != '' ) and ( $ppwrapped != '' ) {
+  - path: manifests/user_base.pp
+    lines: '129'
+    text: command => "cat ${ecryptdir}/wrapped-passphrase.b64 |base64 -d > ${ecryptdir}/wrapped-passphrase",
+  probe: |
+    set -- 'p8test-user-not-a-secret'
+    printf '%s' "$1" | ecryptfs-unwrap-passphrase /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase - 2>/dev/null
+    printf '%s' '{{FIXTURE_B64:p8test-throwaway-private-sig}}' | base64 -d | cmp -s - /home/.ecryptfs/p8testuser/.ecryptfs/Private.sig && echo the-directory-carries-its-signature
+  mismatch:
+    varies: 'the password: a wrong login password must not unwrap the mount passphrase'
+    probe: |
+      set -- 'p8test-wrong-not-a-secret'
+      printf '%s' "$1" | ecryptfs-unwrap-passphrase /home/.ecryptfs/p8testuser/.ecryptfs/wrapped-passphrase - 2>/dev/null
+      printf '%s' '{{FIXTURE_B64:p8test-throwaway-private-sig}}' | base64 -d | cmp -s - /home/.ecryptfs/p8testuser/.ecryptfs/Private.sig && echo the-directory-carries-its-signature
+  expect:
+    rc: 0
+    stdout: \Ap8test-mount-not-a-secret\nthe-directory-carries-its-signature\n\Z
+variants:
+- name: rhel
+  node: rhel9
+  why: the RedHat branch (the admin group wheel instead of sudo) on the rhel9 node, with the set's own params fixture
+- name: forwarded
+  params: forwarded
+  why: 'the class''s own group-list composition and the parameters it forwards to user_base'
+- name: ecryptfs
+  params: ecryptfs
+  node_fixture: p8test_ecryptfs_home
+  why: the forwarded ecryptfs values on an encrypted home (node fixture p8test_ecryptfs_home, as user_base's ecryptfs variant)
+apply:
+  resource_type: define
+  node: ubuntu
+  title: p8testuser
+  catalog:
+    Debian:
+    - class: user_sudoer
+    RedHat:
+    - class: user_sudoer

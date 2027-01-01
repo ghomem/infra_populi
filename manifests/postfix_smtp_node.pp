@@ -1,8 +1,14 @@
-### Purpose ########
-# Parametrized class for postfix to allow email sending from any non specialized node, by mean of a relayhost.
-class puppet_infrastructure::postfix_smtp_node (
+# @summary Lets the node send mail with Postfix through a relay host, with a SASL login.
+#
+# Installs postfix and the SASL plain module, writes main.cf, the relay credentials and /etc/aliases, and keeps postfix
+# running. Needs the Hiera keys postfix_smtp_node::relayhost, relayport, myorigin and <certname>::postfix_smtp_node::
+# relayuser and relaypass. Does not go with infra_populi::postfix_smtp_base (both manage postfix and main.cf).
+#
+# Module dependencies: none.
+class infra_populi::postfix_smtp_node (
   ) {
 
+  $hostname = $facts['networking']['hostname']
   $relayhost  = lookup('postfix_smtp_node::relayhost')
   $relayport  = lookup('postfix_smtp_node::relayport')
   $myorigin   = lookup( [ "${clientcert}::postfix_smtp_node::myorigin",  'postfix_smtp_node::myorigin'  ] )
@@ -21,7 +27,7 @@ class puppet_infrastructure::postfix_smtp_node (
   # The file for postfix to use with the "CA certificates of root CAs trusted"
   # (http://www.postfix.org/postconf.5.html#smtp_tls_CAfile)
   # is different when using CentOS
-  case $::osfamily {
+  case $facts['os']['family'] {
       'RedHat': {
         $smtp_tls_CAfile = '/etc/ssl/certs/ca-bundle.crt'
         $cyrus_sasl_package = 'cyrus-sasl-plain'
@@ -43,7 +49,7 @@ class puppet_infrastructure::postfix_smtp_node (
     mode      => '0644',
     owner     => 'root',
     group     => 'root',
-    content   => template('puppet_infrastructure/postfix_smtp_node/main.cf'),
+    content   => template('infra_populi/postfix_smtp_node/main.cf'),
     subscribe => Package['postfix'],
     notify    => Service['postfix'],
   }
@@ -52,7 +58,7 @@ class puppet_infrastructure::postfix_smtp_node (
     mode      => '0640',
     owner     => 'root',
     group     => 'root',
-    content   => template('puppet_infrastructure/postfix_smtp_node/sasl_passwd'),
+    content   => template('infra_populi/postfix_smtp_node/sasl_passwd'),
     subscribe => Package['postfix'],
     notify    => Exec['postmap_sasl'],
   }
@@ -79,7 +85,7 @@ class puppet_infrastructure::postfix_smtp_node (
     mode      => '0644',
     owner     => 'root',
     group     => 'root',
-    content   => template('puppet_infrastructure/postfix_smtp_node/aliases'),
+    content   => template('infra_populi/postfix_smtp_node/aliases'),
     subscribe => Package['postfix'],
     notify    => Exec['newaliases'],
   }

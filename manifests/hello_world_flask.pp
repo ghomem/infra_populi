@@ -1,4 +1,11 @@
-define puppet_infrastructure::hello_world_flask (
+# @summary Defines one Flask demo application, run by gunicorn as a systemd service on a given address and port.
+#
+# Deploys the application (showing welcome_msg) to <filesystem::localdir>/hello_world_flask/<title> and the unit
+# hello-world-flask-<title>, restarted when they change; includes hello_world_flask_common. uninstall removes the
+# application and the unit and stops the service, but leaves the packages.
+#
+# Module dependencies: none.
+define infra_populi::hello_world_flask (
   # The IP adress where the application is listening to incoming connections
   $ip_address = '0.0.0.0',
   # The port where the application is listening to incoming connections
@@ -12,7 +19,7 @@ define puppet_infrastructure::hello_world_flask (
 
   $localdir            = lookup('filesystem::localdir')
 
-  include puppet_infrastructure::hello_world_flask_common
+  include infra_populi::hello_world_flask_common
 
   if ($uninstall) {
      $directory_ensure = 'absent'
@@ -46,7 +53,7 @@ define puppet_infrastructure::hello_world_flask (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/hello_world_flask/hello_world_flask.py.erb'),
+    content => template('infra_populi/hello_world_flask/hello_world_flask.py.erb'),
     require => File[ "${app_dir}" ],
     notify  => $files_notify
   }
@@ -57,7 +64,7 @@ define puppet_infrastructure::hello_world_flask (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    source  => 'puppet:///modules/puppet_infrastructure/hello_world_flask/wsgi.py',
+    source  => 'puppet:///modules/infra_populi/hello_world_flask/wsgi.py',
     require => File[ "${app_dir}/hello_world_flask.py" ],
     notify  => $files_notify
   }
@@ -68,7 +75,7 @@ define puppet_infrastructure::hello_world_flask (
     mode    => '0644',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/hello_world_flask/hello-world-flask.service.erb'),
+    content => template('infra_populi/hello_world_flask/hello-world-flask.service.erb'),
     notify  => $systemd_file_notify
   }
 
@@ -89,5 +96,7 @@ define puppet_infrastructure::hello_world_flask (
     command => "/usr/bin/systemctl daemon-reload",
     refreshonly => true,
   }
+  # systemd keeps a unit's loaded definition until a daemon-reload, so a changed unit is reloaded before the restart.
+  Exec["hello-world-flask-${title}-reload"] -> Exec["hello-world-flask-${title}-restart"]
 
 }

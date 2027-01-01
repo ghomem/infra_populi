@@ -1,176 +1,151 @@
-# This class creates:
+# @summary A MySQL server with its data under base_dir, listening on all addresses and accepting TLS connections only.
 #
-# 1. a working mariadb server
-# 2. with a root@localhost user that can't access from the outside
-# 3. and 2 other users that can access from any host
+# Declares mysql::server (mysql-server or mysql-server-<version>, default accounts removed) and mysql::client, copies
+# the TLS chain, certificate and key from extra_files/ssl to /etc/mysql/ssl and gives AppArmor a local rule for those
+# paths. Opens no firewall port. Not with mariadb_server.
 #
-# The users that can access from any host are created with an ed25519 hash
-# that can be generated on a Mariadb server with this command
-#
-# mysql -u SOMEUSER -p -e 'SELECT ed25519_password("reallyGoodPassword");'
-#
-# Those users can only connect using ssl (ex: --ssl flag on the command line)
-#
-# Notes: 
-# 
-# https://mariadb.com/kb/en/secure-connections-overview/
-# https://mariadb.com/kb/en/authentication-plugin-ed25519/
-# SELECT user,host,password,authentication_string,plugin FROM mysql.user;
-#
-# Supports Ubuntu >= 18.04. For Ubuntu 18.04 we need to run
-#
-# sudo mysql -u root -e 'UPDATE mysql.user SET plugin="" where user="root"; FLUSH PRIVILEGES;'
-#
-# before we can use the mysql root user without sudo.
-
-class puppet_infrastructure::mysql_server ( 
+# Module dependencies: puppetlabs-mysql.
+class infra_populi::mysql_server (
   $root_pw,
-  $rw_user = undef,
-  $rw_hash = undef,
-  $ro_user = undef,
-  $ro_hash = undef,
-  $custom_mysqld_configs = {},
-  $custom_mariadb_configs = {}, 
-  Boolean $generate_certificates = true,
+  $ssl_chain,
+  $ssl_key,
+  $ssl_cert,
+  $base_dir,
+  $version = undef,
 ) {
 
-  $ssl_dir      = '/etc/mysql/certificates/'
-  $organization = lookup('db::organization')
-  $cname        = lookup('db::cname')
-  $email        = lookup('db::email')
-  $bindir       = lookup('filesystem::bindir')
-
-  $my_mariadb_options = {
-    'plugin_load_add' => 'auth_ed25519',
+  $ssl_dir        = '/etc/mysql/ssl'
+  $ssl_chain_file = "${ssl_dir}/${ssl_chain}"
+  $ssl_key_file   = "${ssl_dir}/${ssl_key}"
+  $ssl_cert_file  = "${ssl_dir}/${ssl_cert}"
+  $data_dir       = "${base_dir}/mysql"
+  $config_file    = '/etc/mysql/mysql.conf.d/zz-infra-populi.cnf'
+  # Without $version, the release's own server package, mysql-server (Ubuntu
+  # 26.04 has MySQL 8.4 under that name and no mysql-server-<version>); with it, mysql-server-${version} as before.
+  $server_package = $version ? {
+    undef   => 'mysql-server',
+    default => "mysql-server-${version}",
   }
+  # MySQL 8.4 (Ubuntu after 24.04) loads mysql_native_password only when
+  # asked, and puppetlabs-mysql sets root's password, as node declarations give theirs, as native hashes; accounts of a
+  # node upgraded from 8.0 keep them too. MySQL 8.0 does not know the option, so only after 24.04.
+  # To be removed once every account uses caching_sha2_password.
+  $native_password_plugin = $facts['os']['name'] == 'Ubuntu' and versioncmp($facts['os']['release']['major'], '24.04') > 0
 
-  $my_mysqld_options = {
-    'ssl'                      => 'true',
-    'ssl-cert'                 => "${ssl_dir}/server-cert.pem",
-    'ssl-key'                  => "${ssl_dir}/server-key.pem",
-    'ssl-ca'                   => "${ssl_dir}/ca.pem",
-    'require_secure_transport' => 'ON',
-    'bind-address'             => "0.0.0.0",
-  }
-
-  $temp_mysqld_options = $my_mysqld_options + $custom_mysqld_configs
-  $temp_mariadb_options = $my_mariadb_options + $custom_mariadb_configs
-
-  $full_override_options = {
-    'mariadb' => $temp_mariadb_options,
-    'mysqld'  => $temp_mysqld_options,
-  }
-
-  notify { "Produced configs: ${full_override_options}" : loglevel => 'debug' }
-
-  $major_release = $facts['os']['release']['major']
-
-  # needed for ed25519 auth client side
-  if $major_release == '18.04' {
-    $client_pkg_name = 'libmariadbclient18'
-  }
-  else {
-    # 20.04 and 22.04
-    $client_pkg_name = 'libmariadb3'
-  }
-
-  class {'::mysql::client':
-    package_name    => $client_pkg_name,
-    bindings_enable => false,
-  }
-
-  file { $ssl_dir:
+  # Ubuntu confines mysqld with AppArmor. Put the exception in place before
+  # the package is installed so its post-installation profile reload includes it.
+  file { '/etc/apparmor.d/local':
     ensure => directory,
-    owner  => root,
-    group  => root,
-    mode   => '0755'
+    owner  => 'root',
+    group  => 'root',
+    mode   => '0755',
   }
 
-  if ( $generate_certificates ) {
-
-    file { "$bindir/deploy_self_signed_certificates.sh":
-      owner   => root,
-      group   => root,
-      mode    => '0755',
-      content => template('puppet_infrastructure/mysql/deploy_self_signed_certificates.sh.erb'),
-      require => File[ $ssl_dir ]
-    }
-
-    exec { "generate the ssl certificates, sign them and deploy them at $ssl_dir":
-      command => "$bindir/deploy_self_signed_certificates.sh",
-      require => File[ "$bindir/deploy_self_signed_certificates.sh" ]
-    }
-
-  }
-  else {
-
-      file { "$ssl_dir/server-cert.pem":
-        source  => 'puppet:///extra_files/ssl/db/server-cert.pem',
-        owner   => root,
-        group   => root,
-        mode    => '0644',
-        require => File[ $ssl_dir ] 
-      }
-
-      file { "$ssl_dir/server-key.pem":
-        source  => 'puppet:///extra_files/ssl/db/server-key.pem',
-        owner   => root,
-        group   => root,
-        mode    => '0644',
-        require => File[ $ssl_dir ] 
-      }
-
-      file { "$ssl_dir/ca.pem":
-        source  => 'puppet:///extra_files/ssl/db/ca.pem',
-        owner   => root,
-        group   => root,
-        mode    => '0644',
-        require => File[ $ssl_dir ] 
-      }
-
+  file { '/etc/apparmor.d/local/usr.sbin.mysqld':
+    ensure  => file,
+    owner   => 'root',
+    group   => 'root',
+    mode    => '0644',
+    content => epp('infra_populi/mysql/apparmor-local.epp', {
+      'data_dir'       => $data_dir,
+      'ssl_chain_file' => $ssl_chain_file,
+      'ssl_key_file'   => $ssl_key_file,
+      'ssl_cert_file'  => $ssl_cert_file,
+    }),
+    require => File['/etc/apparmor.d/local'],
   }
 
-  # Prepare hashmap with the users to include in the database
-  if ($rw_user and !$rw_hash) {
-    fail("Error: Please provide a value for the 'rw_hash' variable, if it's not passed you won't be able to use the database with this user.")
-  }
-  if ($rw_user and $rw_hash) {
-    $rw_user_map       = { "${rw_user}@%"     => { ensure => 'present', password_hash => $rw_hash, plugin => 'ed25519', tls_options => [ 'SSL' ], } }
-    $rw_user_grant_map = { "${rw_user}@%/*.*" => { ensure => 'present', options => ['GRANT'], privileges => ['ALL'], table => '*.*', user => "${rw_user}@%", } }
-  } else {
-    $rw_user_map       = {}
-    $rw_user_grant_map = {}
-  }
-  if ($ro_user and !$ro_hash) {
-    fail("Error: Please provide a value for the 'ro_hash' variable, if it's not passed you won't be able to use the database with this user.")
-  }
-  if ($ro_user and $ro_hash) {
-    $ro_user_map       = { "${ro_user}@%"     => { ensure => 'present', password_hash => $ro_hash, plugin => 'ed25519', tls_options => [ 'SSL' ], } }
-    $ro_user_grant_map = { "${ro_user}@%/*.*" => { ensure => 'present', options => ['GRANT'], privileges => ['SELECT','SHOW VIEW'], table => '*.*', user => "${ro_user}@%", } }
-  } else {
-    $ro_user_map       = {}
-    $ro_user_grant_map = {}
-  }
-  $db_users  = $rw_user_map       + $ro_user_map
-  $db_grants = $rw_user_grant_map + $ro_user_grant_map
-
-  # Provide the database server with the users described above
+  # Let the Ubuntu package install and initialize its default environment
+  # before enabling the custom datadir configuration. puppetlabs-mysql will
+  # initialize $data_dir after the package is installed.
   class { '::mysql::server':
-    package_name            => 'mariadb-server',
+    package_name            => $server_package,
+    package_ensure          => 'present',
+    service_name            => 'mysql',
     root_password           => $root_pw,
     remove_default_accounts => true,
-    restart                 => true,
-    users                   => $db_users,
-    grants                  => $db_grants,
-    override_options        => $full_override_options,
+    manage_config_file      => false,
+    restart                 => false,
+    override_options        => {
+      'mysqld' => {
+        'datadir' => $data_dir,
+      },
+    },
   }
 
-  file { '/var/log/mysql':
-    ensure  => 'directory',
-    owner   => 'mysql',
-    group   => 'adm',
-    mode    => '0755',
+  class { '::mysql::client': package_name => 'mysql-client', }
+
+  File['/etc/apparmor.d/local/usr.sbin.mysqld']
+    -> Package['mysql-server']
+
+  file { $ssl_dir:
+    ensure  => directory,
+    owner   => 'root',
+    group   => 'mysql',
+    mode    => '0750',
     require => Package['mysql-server'],
   }
-}
 
+  file { $ssl_chain_file:
+    ensure  => file,
+    source  => "puppet:///extra_files/ssl/${ssl_chain}",
+    owner   => 'root',
+    group   => 'mysql',
+    mode    => '0644',
+    require => File[$ssl_dir],
+  }
+
+  file { $ssl_cert_file:
+    ensure  => file,
+    source  => "puppet:///extra_files/ssl/${ssl_cert}",
+    owner   => 'root',
+    group   => 'mysql',
+    mode    => '0644',
+    require => File[$ssl_dir],
+  }
+
+  # show_diff false, so an agent run that replaces the key prints no content diff of it and its report carries none
+  file { $ssl_key_file:
+    ensure    => file,
+    show_diff => false,
+    source    => "puppet:///extra_files/ssl/${ssl_key}",
+    owner     => 'root',
+    group     => 'mysql',
+    mode      => '0640',
+    require   => File[$ssl_dir],
+  }
+
+  exec { 'reload mysql apparmor profile':
+    command     => '/usr/sbin/apparmor_parser -r /etc/apparmor.d/usr.sbin.mysqld',
+    refreshonly => true,
+    subscribe   => File['/etc/apparmor.d/local/usr.sbin.mysqld'],
+    require     => Package['mysql-server'],
+    onlyif      => '/usr/bin/test -f /etc/apparmor.d/usr.sbin.mysqld',
+  }
+
+  # Apply our runtime settings only after puppetlabs-mysql has initialized
+  # the custom data directory.
+  file { $config_file:
+    ensure  => file,
+    owner   => 'root',
+    group   => 'root',
+    mode    => '0644',
+    content => epp('infra_populi/mysql/server.cnf.epp', {
+      'data_dir'       => $data_dir,
+      'ssl_chain_file' => $ssl_chain_file,
+      'ssl_key_file'   => $ssl_key_file,
+      'ssl_cert_file'  => $ssl_cert_file,
+      'native_password_plugin' => $native_password_plugin,
+    }),
+    require => [
+      Mysql_datadir[$data_dir],
+      File[$ssl_chain_file],
+      File[$ssl_cert_file],
+      File[$ssl_key_file],
+      Exec['reload mysql apparmor profile'],
+    ],
+    notify => Service['mysqld'],
+  }
+
+  File[$config_file] -> Service['mysqld']
+}

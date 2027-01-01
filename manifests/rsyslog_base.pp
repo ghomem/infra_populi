@@ -1,7 +1,11 @@
-# Shared rsyslog setup for both server and client nodes.
-# Installs rsyslog + GnuTLS and copies Puppet TLS material so rsyslog can use it.
-
-class puppet_infrastructure::rsyslog_base (
+# @summary The rsyslog setup shared by log servers and clients: rsyslog with TLS and the node's Puppet certificate.
+#
+# Installs rsyslog with GnuTLS, copies the node's Puppet CA, certificate and key into /etc/rsyslog.d/tls and keeps
+# rsyslog running, restarted when they change. They come from ssldir_override, else the agent's ssldir (fact
+# infra_populi_agent); with neither, the catalog fails. On RedHat it adds a syslog user and group.
+#
+# Module dependencies: none.
+class infra_populi::rsyslog_base (
   Optional[String] $ssldir_override = undef,
 ) {
 
@@ -27,11 +31,17 @@ class puppet_infrastructure::rsyslog_base (
     }
   }
 
-  # Normal nodes use the default Puppet SSL dir; the master can override it.
-
-  $ssldir = $ssldir_override ? {
-    undef   => '/var/lib/puppet/ssl',
-    default => $ssldir_override,
+  # Normal nodes use the agent's own SSL dir; the master can override it.
+  # The agent reports its own
+  # ssldir (fact infra_populi_agent, lib/facter/infra_populi_agent.rb), whatever its puppet.conf sets (the site's node
+  # installer keeps /var/lib/puppet/ssl; OpenVox's default is /etc/puppetlabs/puppet/ssl). ssldir_override still wins.
+  $agent_ssldir = $facts.dig('infra_populi_agent', 'ssldir')
+  if $ssldir_override {
+    $ssldir = $ssldir_override
+  } elsif $agent_ssldir {
+    $ssldir = $agent_ssldir
+  } else {
+    fail("infra_populi::rsyslog_base: the agent of ${trusted['certname']} did not report its ssldir (fact infra_populi_agent: pluginsync off, or an agent older than this module); set ssldir_override")
   }
 
   $certname = $trusted['certname']
@@ -62,12 +72,14 @@ class puppet_infrastructure::rsyslog_base (
     require => File['/etc/rsyslog.d/tls'],
   }
 
+  # show_diff false, so an agent run that replaces the key prints no content diff of it and its report carries none
   file { "/etc/rsyslog.d/tls/${certname}.key":
-    source  => "${ssldir}/private_keys/${certname}.pem",
-    owner   => 'syslog',
-    group   => 'syslog',
-    mode    => '0600',
-    require => File['/etc/rsyslog.d/tls'],
+    source    => "${ssldir}/private_keys/${certname}.pem",
+    show_diff => false,
+    owner     => 'syslog',
+    group     => 'syslog',
+    mode      => '0600',
+    require   => File['/etc/rsyslog.d/tls'],
   }
 
   # Keep rsyslog running and reload it whenever the TLS files change.
@@ -76,6 +88,6 @@ class puppet_infrastructure::rsyslog_base (
     ensure    => running,
     enable    => true,
     provider  => 'systemd',
-    subscribe => File['/etc/rsyslog.d/tls'],
+    subscribe => File['/etc/rsyslog.d/tls', '/etc/rsyslog.d/tls/ca.pem', "/etc/rsyslog.d/tls/${certname}.pem", "/etc/rsyslog.d/tls/${certname}.key"],
   }
 }

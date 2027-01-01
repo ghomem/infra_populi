@@ -1,16 +1,11 @@
-### Purpose ########
-# This class configures an OpenVPN server with user auth and
-# and an internal caching nameserver for DNS resolution to be
-# provided independently from the VPN client network.
+# @summary An OpenVPN server whose clients resolve names through a caching nameserver on the VPN network.
 #
-# It expects OpenVPN SSL environment specific files at:
+# Declares infra_populi::openvpn_server (bridge, address pool, cipher, client isolation), caching_nameserver for the
+# VPN network, firewall_addon_caching_nameserver on the bridge and firewall_addon_openvpn_server between the bridge and
+# wan_iface. Needs the server's TLS files (server.crt, server.key, ca.crt, dh2048.pem) in extra_files/openvpn/keys.
 #
-#   puppet://extra_files/openvpn/keys/server.crt
-#   puppet://extra_files/openvpn/keys/server.key
-#   puppet://extra_files/openvpn/keys/ca.crt
-#   puppet://extra_files/openvpn/keys/dh2048.pem
-
-class puppet_infrastructure::network_vpn (
+# Module dependencies: none.
+class infra_populi::network_vpn (
   Boolean $client_isolation = true,
   $wan_iface                = 'eth0',
   $openvpn_lan_iface        = 'lo:0',
@@ -28,23 +23,23 @@ class puppet_infrastructure::network_vpn (
 
     # Caching nameserver for the VPN
 
-    class { 'puppet_infrastructure::caching_nameserver':
+    class { 'infra_populi::caching_nameserver':
         allowed_networks => ["${openvpn_network}/24"]
     }
 
-    class { 'puppet_infrastructure::firewall_addon_caching_nameserver':
+    class { 'infra_populi::firewall_addon_caching_nameserver':
         lan_iface => $openvpn_bridge_iface
     }
 
     # OpenVPN specific internal firewall rules
 
-    class { 'puppet_infrastructure::firewall_addon_openvpn_server':
+    class { 'infra_populi::firewall_addon_openvpn_server':
         wan_iface        => $wan_iface,
         lan_bridge_iface => $openvpn_bridge_iface,
     }
 
     # expects OpenVPN SSL files at: puppet://extra_files/openvpn/keys
-    class { 'puppet_infrastructure::openvpn_server':
+    class { 'infra_populi::openvpn_server':
         lan_static_ip    => $openvpn_static_ip,
         lan_netmask      => $openvpn_netmask,
         lan_network      => $openvpn_network,

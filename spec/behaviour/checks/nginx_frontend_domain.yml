@@ -1,0 +1,630 @@
+class: nginx_frontend_domain
+baseline: release-0.9.10 (cf477c6)
+fixture: params
+purpose: 'A TLS frontend for one domain in nginx: plain HTTP on the domain and on www redirects to HTTPS, and HTTPS on the
+  domain and www proxies to the domain''s backends (an upstream), with the domain''s certificate and modern TLS settings.'
+outcomes:
+- outcome: plain HTTP on the domain redirects (301) to HTTPS on the domain, keeping the path
+  from: manifests/nginx_frontend_domain.pp:416-433
+  checks:
+  - a-backend-answers
+  - http-redirects-to-https
+- outcome: plain HTTP on www redirects (301) to HTTPS on www, keeping the path
+  from: manifests/nginx_frontend_domain.pp:445-454
+  checks:
+  - http-redirects-to-https
+- outcome: HTTPS on www and on the domain proxies to the backend, with the domain's certificate, which verifies against its
+    issuer
+  from: manifests/nginx_frontend_domain.pp:409-412, 521-524, 564, 576-577, 684-696
+  checks:
+  - https-proxies-to-the-backend
+- outcome: only TLS 1.3 is accepted (the default protocol list)
+  from: manifests/nginx_frontend_domain.pp:92, 311, 695
+  checks:
+  - only-tls-1-3-is-accepted
+- outcome: 'the parameters a typical use sets (Let''s Encrypt, proxy timeouts, ad-hoc location config, backend headers,
+    protocols, the naked domain decorated to www, a pass suffix, other locations, the www redirect fix, dynamic DNS,
+    security headers)'
+  from: manifests/nginx_frontend_domain.pp:1-140 (parameters)
+  checks:
+  - production-parameters-render
+  - the-naked-domain-redirects-to-www
+  - dynamic-dns-proxies-through-the-variable
+- outcome: 'with TLSv1.2 enabled (base_ssl_protocols_prefix), only the class''s cipher list is accepted for it'
+  from: manifests/nginx_frontend_domain.pp:96-112, 315-318, 696
+  checks:
+  - under-tls-1-2-only-the-class-ciphers-are-accepted
+- outcome: with TLSv1.2 enabled, the server's cipher order wins (ssl_prefer_server_ciphers, fixed on, not a parameter) and a
+    DHE handshake uses the custom 2048-bit DH group that nginx_base generates
+  from: manifests/nginx_frontend_domain.pp:305-308, 509-510, 697-698
+  checks:
+  - prod-server-cipher-order-and-dh-group
+- outcome: 'the parameters the maintainers accepted untested (servers_create, enable_ssl, additional_ssl_protocols,
+    additional_ssl_ciphers, base_ssl_ciphers_prefix, base_ssl_ciphers_suffix, base_ssl_ecdh_curve, ip_whitelist,
+    proxy_locations_ignore_headers, redirect_http_www_to_https_www_create, server_https_www_create,
+    redirects_external_prevented, redirects_external_location, redirects_external_whitelisted,
+    redirects_external_prevented_adhoc_config, use_compact_log_format, resolver)'
+  from: manifests/nginx_frontend_domain.pp:1-140 (parameters)
+  uncovered:
+    why: 'parameter variants the maintainers accepted untested'
+    accepted_gap:
+    - servers_create
+    - enable_ssl
+    - additional_ssl_protocols
+    - additional_ssl_ciphers
+    - base_ssl_ciphers_prefix
+    - base_ssl_ciphers_suffix
+    - base_ssl_ecdh_curve
+    - ip_whitelist
+    - proxy_locations_ignore_headers
+    - redirect_http_www_to_https_www_create
+    - server_https_www_create
+    - redirects_external_prevented
+    - redirects_external_location
+    - redirects_external_whitelisted
+    - redirects_external_prevented_adhoc_config
+    - use_compact_log_format
+    - resolver
+    evidence: 'no class of the repository sets any of these on nginx_frontend_domain'
+- outcome: on RedHat the key is read from /etc/pki/tls/private
+  from: manifests/nginx_frontend_domain.pp:272-283
+  checks:
+  - on-redhat-the-key-is-read-from-pki-tls-private
+- outcome: 'with the parameters of a typical use (prod run), requests to the www server show them in effect: the backend
+    path suffix and set header, the ad-hoc and other-location headers, the security headers, the https rewrite of a
+    backend redirect, a slow backend waited for past the default, an unreachable one given up at the connect timeout'
+  from: manifests/nginx_frontend_domain.pp:461-462, 549, 568, 579, 588, 592-593, 627
+  checks:
+  - prod-an-echoing-backend-answers
+  - prod-www-proxies-with-the-suffix-and-the-headers
+  - prod-a-suffixed-request-is-passed-without-the-suffix-again
+  - prod-a-backend-http-redirect-comes-back-as-https
+  - prod-the-other-location-adds-its-header
+  - prod-a-slow-backend-is-waited-for-past-the-default
+  - prod-an-unreachable-backend-ends-at-the-connect-timeout
+- outcome: proxy_send_timeout (prod, 122s) bounds the wait between two writes of a request to the backend
+  from: manifests/nginx_frontend_domain.pp:233, 594
+  checks:
+  - prod-a-backend-that-stops-reading-ends-at-the-send-timeout
+variants:
+- name: prod
+  why: 'the parameters a typical use sets on nginx_frontend_domain (letsencrypt_certificate, the proxy timeouts,
+    ad-hoc and other location config, backend headers, decorate_naked, www_fix_redirect and more), with test values;
+    dynamic_dns_resolution is in `dyn` (the class cannot take both, see the header)'
+  params: prod
+- name: dyn
+  why: 'dynamic_dns_resolution on nginx_frontend_domain, with the set''s own fixture otherwise'
+  params: dyn
+- name: rhel
+  why: the RedHat branch (the key read from /etc/pki/tls/private), on the rhel9 node with the set's own params fixture
+  node: rhel9
+checks:
+- id: a-backend-answers
+  what: setup for the frontend checks, a backend on 127.0.0.1:8080 (the fixture's backend) serving a page that names it
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: 409-412
+    text: 'nginx::resource::upstream { $backend_name:'
+  mutates: starts a transient unit p8test-backend (python3 -m http.server on 127.0.0.1:8080, serving /run/p8test-frontend/www,
+    whose index.html says p8test-backend)
+  probe: |
+    install -d -m 0755 /run/p8test-frontend/www
+    echo p8test-backend > /run/p8test-frontend/www/index.html
+    systemd-run --unit p8test-backend -q python3 -m http.server 8080 --bind 127.0.0.1 --directory /run/p8test-frontend/www
+    sleep 2
+  effect: |
+    curl -s --max-time 5 http://127.0.0.1:8080/
+  expect:
+    rc: 0
+    stdout: \Ap8test-backend\n\Z
+- id: http-redirects-to-https
+  what: plain HTTP to the domain and to www answers 301 to HTTPS on the same name, with the path and query kept
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '420'
+    text: $naked_str = "301 https://${domain}\$request_uri"
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '453'
+    text: '''return'' => "301 https://www.${domain}\$request_uri",'
+  mutates: none beyond two local HTTP requests (declared mutating so it runs after the backend starts)
+  probe: |
+    true
+  effect: |
+    for h in p8test.example.com www.p8test.example.com; do
+      curl -s -o /dev/null --max-time 5 --resolve "$h:80:127.0.0.1" -w '%{http_code} %{redirect_url}\n' "http://$h/p8test/path?q=1"
+    done
+  expect:
+    rc: 0
+    stdout: \A301 https://p8test\.example\.com/p8test/path\?q=1\n301 https://www\.p8test\.example\.com/p8test/path\?q=1\n\Z
+- id: https-proxies-to-the-backend
+  what: HTTPS to www and to the domain returns the backend's page, over a certificate that verifies against the issuer in
+    the domain's bundle under each name; under a name the certificate does not hold (other.example.com) the verification fails
+    and no page is returned; the handshake needs the key, which on Ubuntu (the default OS arm) is only at /etc/ssl/private
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: 279-282
+    text: $ssl_private_dir = '/etc/ssl/private'
+  - path: manifests/nginx_frontend_domain.pp
+    lines: 521-524
+    text: $domain_list = [ $domain, "www.${domain}" ]
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '564'
+    text: $proxy_value = "${backend_protocol}://${backend_name}"
+  mutates: none beyond two local HTTPS requests (declared mutating so it runs after the backend starts)
+  probe: |
+    true
+  effect: |
+    ca=$(awk '/BEGIN CERT/{i++} i==2' /etc/ssl/certs/p8test.nginx.bundle.crt)
+    for h in www.p8test.example.com p8test.example.com other.example.com; do
+      echo "$h: $(curl -s --max-time 5 --cacert <(echo "$ca") --resolve "$h:443:127.0.0.1" "https://$h/")"
+    done
+  expect:
+    rc: 0
+    stdout: '\Awww\.p8test\.example\.com: p8test-backend\np8test\.example\.com: p8test-backend\nother\.example\.com: \n\Z'
+- id: only-tls-1-3-is-accepted
+  what: a TLS 1.3 handshake with the frontend succeeds and a TLS 1.2 one is refused
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '92'
+    text: $base_ssl_protocols_prefix = ['TLSv1.3', ],
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '695'
+    text: ssl_protocols             => $base_ssl_protocols,
+  mutates: none beyond two local TLS handshakes (declared mutating so it runs after the backend starts)
+  probe: |
+    true
+  effect: |
+    for v in tls1_3 tls1_2; do
+      openssl s_client -connect 127.0.0.1:443 -servername www.p8test.example.com -$v </dev/null 2>/dev/null | grep -q '^New, TLSv1' && echo "$v accepted" || echo "$v refused"
+    done
+  expect:
+    rc: 0
+    stdout: \Atls1_3 accepted\ntls1_2 refused\n\Z
+- id: production-parameters-render
+  variant: prod
+  what: 'with the parameters a typical use sets (given test values), nginx''s running configuration carries each of
+    them: the Let''s Encrypt bundle, the three timeouts, the ad-hoc location line, the backend header, the protocols,
+    the www server, the pass suffix, another location''s config, the www redirect fix and the security headers'
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: 1-140
+    text: $letsencrypt_certificate
+  probe: |
+    T=$(nginx -T 2>/dev/null)
+    printf '%s\n' "$T" | grep -qE 'ssl_certificate .*p8test\.nginx\.bundle\.pem' && echo "Let's Encrypt bundle: rendered" || echo "Let's Encrypt bundle: missing"
+    printf '%s\n' "$T" | grep -qE 'proxy_read_timeout +121s' && echo 'read timeout: rendered' || echo 'read timeout: missing'
+    printf '%s\n' "$T" | grep -qE 'proxy_connect_timeout +31s' && echo 'connect timeout: rendered' || echo 'connect timeout: missing'
+    printf '%s\n' "$T" | grep -qE 'proxy_send_timeout +122s' && echo 'send timeout: rendered' || echo 'send timeout: missing'
+    printf '%s\n' "$T" | grep -qE 'add_header X-P8test-Adhoc on' && echo 'ad-hoc location config: rendered' || echo 'ad-hoc location config: missing'
+    printf '%s\n' "$T" | grep -qE 'proxy_set_header +X-P8test-Set' && echo 'backend header: rendered' || echo 'backend header: missing'
+    printf '%s\n' "$T" | grep -qE 'ssl_protocols +TLSv1\.2 TLSv1\.3' && echo 'protocols: rendered' || echo 'protocols: missing'
+    printf '%s\n' "$T" | grep -qE 'proxy_pass .*/p8test-suffix' && echo 'pass suffix: rendered' || echo 'pass suffix: missing'
+    printf '%s\n' "$T" | grep -qE 'location +/p8test-other/' && echo 'other location config: rendered' || echo 'other location config: missing'
+    printf '%s\n' "$T" | grep -qE 'add_header X-P8test-Other on' && echo 'other location line: rendered' || echo 'other location line: missing'
+    printf '%s\n' "$T" | grep -qE 'proxy_redirect +http://\$host/ https://\$host/' && echo 'www fix redirect: rendered' || echo 'www fix redirect: missing'
+    printf '%s\n' "$T" | grep -qE 'X-Frame-Options.*DENY' && echo 'security headers: rendered' || echo 'security headers: missing'
+  expect:
+    rc: 0
+    stdout: '\ALet''s Encrypt bundle: rendered\nread timeout: rendered\nconnect timeout: rendered\nsend timeout: rendered\nad-hoc
+      location config: rendered\nbackend header: rendered\nprotocols: rendered\npass suffix: rendered\nother location config:
+      rendered\nother location line: rendered\nwww fix redirect: rendered\nsecurity headers: rendered\n\Z'
+- id: the-naked-domain-redirects-to-www
+  variant: prod
+  what: with decorate_naked true the naked domain gets 301 to https://www.<domain> with its path, over HTTP (the naked HTTP
+    server) and over HTTPS (the separate https_<domain> server)
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: 416-417
+    text: $naked_str = "301 https://www.${domain}\$request_uri"
+  - path: manifests/nginx_frontend_domain.pp
+    lines: 494-519
+    text: 'nginx::resource::server { "https_${domain}":'
+  probe: |
+    curl -s -o /dev/null --max-time 5 --resolve p8test.example.com:80:127.0.0.1 -w 'naked http %{http_code} %{redirect_url}\n' 'http://p8test.example.com/p8test/path?q=1'
+    curl -s -k -o /dev/null --max-time 5 --resolve p8test.example.com:443:127.0.0.1 -w 'naked https %{http_code} %{redirect_url}\n' 'https://p8test.example.com/p8test/path?q=1'
+  mismatch:
+    varies: the name requested over HTTPS (www, which the domain's server holds and proxies, in place of the naked domain)
+    probe: |
+      curl -s -o /dev/null --max-time 5 --resolve p8test.example.com:80:127.0.0.1 -w 'naked http %{http_code} %{redirect_url}\n' 'http://p8test.example.com/p8test/path?q=1'
+      curl -s -k -o /dev/null --max-time 5 --resolve www.p8test.example.com:443:127.0.0.1 -w 'naked https %{http_code} %{redirect_url}\n' 'https://www.p8test.example.com/p8test/path?q=1'
+  expect:
+    rc: 0
+    stdout: \Anaked http 301 https://www\.p8test\.example\.com/p8test/path\?q=1\nnaked https 301 https://www\.p8test\.example\.com/p8test/path\?q=1\n\Z
+- id: under-tls-1-2-only-the-class-ciphers-are-accepted
+  variant: prod
+  what: with TLSv1.2 enabled, a TLSv1.2 handshake on www offering only ECDHE-RSA-AES128-GCM-SHA256 (in the class's list) succeeds,
+    and one offering only AES128-SHA (not in it) is refused; the client allows every cipher (SECLEVEL 0), so the refusal is
+    the server's
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '110'
+    text: ECDHE-RSA-AES128-GCM-SHA256
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '318'
+    text: $base_ssl_ciphers = "${base_ssl_ciphers_prefix}:${additional_ssl_ciphers_string}:${base_ssl_ciphers_suffix}"
+  probe: |
+    for c in ECDHE-RSA-AES128-GCM-SHA256 AES128-SHA; do
+      if echo | openssl s_client -connect 127.0.0.1:443 -servername www.p8test.example.com -tls1_2 -cipher "$c:@SECLEVEL=0" 2>/dev/null | grep -q "Cipher is $c\$"; then echo "$c accepted"; else echo "$c refused"; fi
+    done
+  mismatch:
+    varies: the cipher offered second (ECDHE-RSA-AES256-GCM-SHA384, in the class's list, in place of AES128-SHA)
+    probe: |
+      for c in ECDHE-RSA-AES128-GCM-SHA256 ECDHE-RSA-AES256-GCM-SHA384; do
+        if echo | openssl s_client -connect 127.0.0.1:443 -servername www.p8test.example.com -tls1_2 -cipher "$c:@SECLEVEL=0" 2>/dev/null | grep -q "Cipher is $c\$"; then echo "$c accepted"; else echo "$c refused"; fi
+      done
+  expect:
+    rc: 0
+    stdout: \AECDHE-RSA-AES128-GCM-SHA256 accepted\nAES128-SHA refused\n\Z
+- id: prod-server-cipher-order-and-dh-group
+  variant: prod
+  what: 'with TLSv1.2 enabled, a client on www preferring DHE-RSA-AES128-GCM-SHA256 over ECDHE-RSA-AES128-GCM-SHA256 gets the
+    ECDHE suite, which comes first in the class''s list (the server''s order wins); offering DHE-RSA-AES128-GCM-SHA256 alone,
+    it gets that suite with a 2048-bit DH key, so DHE was available and the first answer was the server''s choice'
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '110'
+    text: ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '110'
+    text: DHE-RSA-AES128-GCM-SHA256
+  - path: manifests/nginx_frontend_domain.pp
+    lines: 305-306
+    text: $base_ssl_prefer_server_ciphers = 'on'
+  - path: manifests/nginx_frontend_domain.pp
+    lines: 307-308
+    text: $base_dh_params = '/etc/nginx/dhparams.pem'
+  - path: manifests/nginx_frontend_domain.pp
+    lines: 697-698
+    text: ssl_dhparam               => $base_dh_params,
+  - path: manifests/nginx_base.pp
+    lines: '36'
+    text: $dh_params_bits = 2048,
+  probe: |
+    o() { echo | openssl s_client -connect 127.0.0.1:443 -servername www.p8test.example.com -tls1_2 -cipher "$1" 2>&1 | grep -oE '^(New, TLSv1\.2, Cipher is \S+|(Server|Peer) Temp Key: [^,]+, [0-9]+ bits)$' | sed 's/^Peer Temp Key/Server Temp Key/'; }
+    echo "client prefers DHE: $(o 'DHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256' | grep -oE 'Cipher is \S+')"
+    echo "DHE only:"; o 'DHE-RSA-AES128-GCM-SHA256'
+  mismatch:
+    varies: 'the suite offered alone (ECDHE-RSA-AES128-GCM-SHA256 in place of the DHE one): without DHE on offer neither the
+      DHE suite nor a DH key may appear'
+    probe: |
+      o() { echo | openssl s_client -connect 127.0.0.1:443 -servername www.p8test.example.com -tls1_2 -cipher "$1" 2>&1 | grep -oE '^(New, TLSv1\.2, Cipher is \S+|(Server|Peer) Temp Key: [^,]+, [0-9]+ bits)$' | sed 's/^Peer Temp Key/Server Temp Key/'; }
+      echo "client prefers DHE: $(o 'DHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256' | grep -oE 'Cipher is \S+')"
+      echo "DHE only:"; o 'ECDHE-RSA-AES128-GCM-SHA256'
+  expect:
+    rc: 0
+    stdout: '\Aclient prefers DHE: Cipher is ECDHE-RSA-AES128-GCM-SHA256\nDHE only:\nServer Temp Key: DH, 2048 bits\nNew, TLSv1\.2, Cipher is DHE-RSA-AES128-GCM-SHA256\n\Z'
+- id: dynamic-dns-proxies-through-the-variable
+  variant: dyn
+  what: 'with dynamic_dns_resolution and a backend given by name (p8test-dynbackend.example.com:8080, in /etc/hosts, answered
+    by the resolver 127.0.0.53), the server sets $proxy_backend to it and the root location proxies to that variable; a request
+    gets the backend at the name''s address, and after the name moves to another address and the resolver''s valid=10s has
+    passed, the next request gets the backend at the new address: the name is resolved at request time, where a static
+    upstream keeps the address it resolved at start'
+  control: negative
+  timeout: 90
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '216'
+    text: configure nginx so that the name to address resolution for upstream servers is done periodically
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '221'
+    text: Array $resolver = ['127.0.0.53 valid=10s'],
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '397'
+    text: $server_cfg_prepend = { 'set' => "\$proxy_backend ${backend_protocol}://${backend_reconstructed_upstreams[0]}" }
+  - path: manifests/nginx_frontend_domain.pp
+    lines: 560-561
+    text: $proxy_value = '$proxy_backend'
+  mutates: 'starts transient units p8test-backend (python3 -m http.server on 127.0.0.1:8080) and p8test-backend2 (on
+    127.0.0.2:8080), serving pages that name them from /run/p8test-frontend/www1 and www2; adds p8test-dynbackend.example.com
+    to /etc/hosts at 127.0.0.1, makes one HTTPS request, moves the name to 127.0.0.2, waits 15 s and makes another; the pages
+    received go to /run/p8test-frontend/dyn1.txt and dyn2.txt'
+  probe: |
+    d=/run/p8test-frontend
+    install -d -m 0755 $d/www1 $d/www2
+    echo p8test-backend-one > $d/www1/index.html
+    echo p8test-backend-two > $d/www2/index.html
+    systemd-run --unit p8test-backend -q python3 -m http.server 8080 --bind 127.0.0.1 --directory $d/www1
+    systemd-run --unit p8test-backend2 -q python3 -m http.server 8080 --bind 127.0.0.2 --directory $d/www2
+    echo '127.0.0.1 p8test-dynbackend.example.com' >> /etc/hosts
+    sleep 2
+    ca=$(awk '/BEGIN CERT/{i++} i==2' /etc/ssl/certs/p8test.nginx.bundle.crt)
+    r() { curl -s --max-time 5 --cacert <(echo "$ca") --resolve www.p8test.example.com:443:127.0.0.1 https://www.p8test.example.com/; }
+    r > $d/dyn1.txt
+    sed -i 's/^127\.0\.0\.1 p8test-dynbackend\.example\.com$/127.0.0.2 p8test-dynbackend.example.com/' /etc/hosts
+    sleep 15
+    r > $d/dyn2.txt
+  effect: |
+    T=$(nginx -T 2>/dev/null)
+    printf '%s\n' "$T" | grep -cE 'set +\$proxy_backend +http://p8test-dynbackend\.example\.com:8080;'
+    printf '%s\n' "$T" | grep -cE 'proxy_pass +\$proxy_backend;'
+    printf '%s\n' "$T" | grep -qE 'resolver +127\.0\.0\.53 valid=10s' && echo resolver || echo no-resolver
+    nginx -t 2>&1 | grep -c 'test is successful'
+    cat /run/p8test-frontend/dyn1.txt /run/p8test-frontend/dyn2.txt
+  expect:
+    rc: 0
+    stdout: \A1\n1\nresolver\n1\np8test-backend-one\np8test-backend-two\n\Z
+- id: prod-an-echoing-backend-answers
+  variant: prod
+  what: setup for the prod run's requests, a backend on 127.0.0.1:8080 (the fixture's backend) that answers with the path and
+    the X-P8test-Set header it received, redirects a p8test-redirect path to plain http, and answers a p8test-slow path after
+    100 s
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '568'
+    text: 'proxy_value = "${backend_protocol}://${backend_name}/${domain_backend_pass_suffix}"'
+  mutates: starts a transient unit p8test-echo-backend (python3, /run/p8test-frontend/echo.py, on 127.0.0.1:8080)
+  probe: |
+    install -d -m 0755 /run/p8test-frontend
+    cat > /run/p8test-frontend/echo.py <<'PY'
+    import http.server, time
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            if 'p8test-redirect' in self.path:
+                self.send_response(302)
+                self.send_header('Location', 'http://www.p8test.example.com/p8test-landing')
+                self.end_headers()
+                return
+            if 'p8test-slow' in self.path:
+                time.sleep(100)
+            raw = self.requestline.split(' ')[1]  # self.path collapses a leading // (Python 3.12+)
+            body = ('path=%s set=%s\n' % (raw, self.headers.get('X-P8test-Set', '-'))).encode()
+            self.send_response(200)
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        def log_message(self, *a):
+            pass
+    http.server.ThreadingHTTPServer(('127.0.0.1', 8080), H).serve_forever()
+    PY
+    systemd-run --unit p8test-echo-backend -q python3 /run/p8test-frontend/echo.py
+    sleep 2
+  effect: |
+    curl -s --max-time 5 http://127.0.0.1:8080/p8test-probe
+  expect:
+    rc: 0
+    stdout: \Apath=/p8test-probe set=-\n\Z
+- id: prod-www-proxies-with-the-suffix-and-the-headers
+  variant: prod
+  what: 'an HTTPS request to the www server reaches the backend under domain_backend_pass_suffix (proxy_pass ends in
+    /p8test-suffix, so /abc arrives as /p8test-suffixabc) with the header domain_backend_set_headers sets, and the response
+    carries the proxy_locations_adhoc_config header and, with security_headers, its four headers: X-Frame-Options DENY
+    (x_frame_options_value), X-Content-Type-Options nosniff, X-XSS-Protection 1; mode=block and Strict-Transport-Security
+    max-age=31536000; includeSubdomains'
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '568'
+    text: 'proxy_value = "${backend_protocol}://${backend_name}/${domain_backend_pass_suffix}"'
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '579'
+    text: 'proxy_set_header => $domain_backend_set_headers,'
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '549'
+    text: '$proxy_locations_raw_append = $redirects_external_prevent_config + $proxy_locations_adhoc_config'
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '588'
+    text: 'raw_append => $proxy_locations_raw_append,'
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '602-609'
+    text: '''X-Frame-Options''           => $x_frame_options_value,'
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '607'
+    text: '''X-Content-Type-Options''    => ''nosniff'','
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '608'
+    text: '''X-XSS-Protection''          => ''1; mode=block'','
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '609'
+    text: '''Strict-Transport-Security'' => ''max-age=31536000; includeSubdomains'','
+  mutates: none beyond local HTTPS requests (declared mutating so it runs after the backend starts)
+  probe: |
+    true
+  effect: |
+    w() { curl -s -k --max-time "${T:-10}" --resolve www.p8test.example.com:443:127.0.0.1 "$@"; }
+    w https://www.p8test.example.com/abc
+    w -D - -o /dev/null https://www.p8test.example.com/abc | tr -d '\r' | grep -iE '^(x-p8test-adhoc|x-frame-options|x-content-type-options|x-xss-protection|strict-transport-security):' | awk '{print tolower($0)}' | sort
+  expect:
+    rc: 0
+    stdout: '\Apath=/p8test-suffixabc set=p8test\nstrict-transport-security: max-age=31536000; includesubdomains\nx-content-type-options: nosniff\nx-frame-options: deny\nx-p8test-adhoc: on\nx-xss-protection: 1; mode=block\n\Z'
+- id: prod-a-backend-http-redirect-comes-back-as-https
+  variant: prod
+  what: with www_fix_redirect the root location rewrites a backend's plain-http redirect to its own host into https (proxy_redirect
+    http://$host/ https://$host/), so the client is sent to https://www.p8test.example.com/p8test-landing
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '461-462'
+    text: '$www_redir_str = ''http://$host/ https://$host/'''
+  mutates: none beyond a local HTTPS request (declared mutating so it runs after the backend starts)
+  probe: |
+    true
+  effect: |
+    w() { curl -s -k --max-time "${T:-10}" --resolve www.p8test.example.com:443:127.0.0.1 "$@"; }
+    w -o /dev/null -w '%{http_code} %{redirect_url}\n' https://www.p8test.example.com/p8test-redirect
+  expect:
+    rc: 0
+    stdout: \A302 https://www\.p8test\.example\.com/p8test-landing\n\Z
+- id: prod-a-suffixed-request-is-passed-without-the-suffix-again
+  variant: prod
+  what: 'with www_fix_redirect the www-catcher location (regex ~ /p8test-suffix) takes a request that already carries the
+    suffix and proxies it to the backend as it is, without the root location''s suffix added again: /p8test-suffix/page
+    arrives as /p8test-suffix/page, with the set header'
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: 461-476
+    text: location              => "~ /${domain_backend_pass_suffix}",
+  mutates: none beyond a local HTTPS request (declared mutating so it runs after the backend starts)
+  probe: |
+    true
+  effect: |
+    w() { curl -s -k --max-time "${T:-10}" --resolve www.p8test.example.com:443:127.0.0.1 "$@"; }
+    w https://www.p8test.example.com/p8test-suffix/page
+  expect:
+    rc: 0
+    stdout: \Apath=/p8test-suffix/page set=p8test\n\Z
+- id: prod-the-other-location-adds-its-header
+  variant: prod
+  what: proxy_locations_others_config's location /p8test-other/ proxies like the root location (the suffix, the set header)
+    and adds its own raw_append header after the root's
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '627'
+    text: '$proxy_locations_others_config_raw_append_parsed = $proxy_locations_others_config.map |$hash| {'
+  mutates: none beyond a local HTTPS request (declared mutating so it runs after the backend starts)
+  probe: |
+    true
+  effect: |
+    w() { curl -s -k --max-time "${T:-10}" --resolve www.p8test.example.com:443:127.0.0.1 "$@"; }
+    w https://www.p8test.example.com/p8test-other/x
+    w -D - -o /dev/null https://www.p8test.example.com/p8test-other/x | tr -d '\r' | grep -iE '^x-p8test-other:' | awk '{print tolower($0)}'
+  expect:
+    rc: 0
+    stdout: '\Apath=/p8test-suffixx set=p8test\nx-p8test-other: on\n\Z'
+- id: prod-a-slow-backend-is-waited-for-past-the-default
+  variant: prod
+  what: 'with proxy_read_timeout 121s a backend that answers after 100 s is waited for: the request gets the page, where the
+    class default (90s) would end it with 504'
+  control: negative
+  timeout: 180
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '227'
+    text: 'String $proxy_read_timeout = ''90s'','
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '592'
+    text: 'proxy_read_timeout => $proxy_read_timeout,'
+  mutates: none beyond a local HTTPS request that waits about 100 s (declared mutating so it runs after the backend starts)
+  probe: |
+    true
+  effect: |
+    w() { curl -s -k --max-time "${T:-10}" --resolve www.p8test.example.com:443:127.0.0.1 "$@"; }
+    T=150 w https://www.p8test.example.com/p8test-slow
+  expect:
+    rc: 0
+    stdout: '\Apath=/p8test-suffixp8test-slow set=p8test\n\Z'
+- id: prod-an-unreachable-backend-ends-at-the-connect-timeout
+  variant: prod
+  what: 'with proxy_connect_timeout 31s, while new connections to the backend are dropped (an nftables rule on the node),
+    the request ends with 504 after about 31 s, where the class default (90s) would wait 90 s'
+  control: negative
+  timeout: 150
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '230'
+    text: 'String $proxy_connect_timeout = ''90s'','
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '593'
+    text: 'proxy_connect_timeout => $proxy_connect_timeout,'
+  mutates: 'adds the nftables table inet p8test with an output rule dropping SYNs to 127.0.0.1:8080, makes one HTTPS request,
+    then deletes the table; the result in /run/p8test-frontend/connect.txt'
+  probe: |
+    w() { curl -s -k --max-time "${T:-10}" --resolve www.p8test.example.com:443:127.0.0.1 "$@"; }
+    nft add table inet p8test
+    nft add chain inet p8test out '{ type filter hook output priority 0; }'
+    nft add rule inet p8test out ip daddr 127.0.0.1 tcp dport 8080 tcp flags syn drop
+    T=120 w -o /dev/null -w '%{http_code} %{time_total}\n' https://www.p8test.example.com/p8test-connect > /run/p8test-frontend/connect.raw
+    nft delete table inet p8test
+    awk '{printf "%s after %d s\n", $1, $2}' /run/p8test-frontend/connect.raw > /run/p8test-frontend/connect.txt
+  effect: |
+    cat /run/p8test-frontend/connect.txt
+  expect:
+    rc: 0
+    stdout: \A504 after 3[0-4] s\n\Z
+- id: prod-a-backend-that-stops-reading-ends-at-the-send-timeout
+  variant: prod
+  what: 'with proxy_send_timeout 122s, a backend that accepts the connection and then stops reading (a small receive window)
+    stalls nginx while it writes a 1,000,000-byte request body; the request ends with 504 after about 122 s, where the class
+    default (90s) would end it after 90 s; nginx logs the timeout as one while sending the request (the read timeout, 121s,
+    would log one while reading the response header)'
+  control: negative
+  timeout: 300
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '233'
+    text: 'String $proxy_send_timeout = ''90s'','
+  - path: manifests/nginx_frontend_domain.pp
+    lines: '594'
+    text: 'proxy_send_timeout => $proxy_send_timeout,'
+  mutates: 'stops the transient unit p8test-echo-backend; starts a transient unit p8test-stall-backend (python3,
+    /run/p8test-frontend/stall.py, on 127.0.0.1:8080: receive buffer 2048 bytes and MSS 536 set before listen, accepts
+    connections and never reads, exits after 280 s); writes a 1,000,000-byte body to /run/p8test-frontend/body; makes one
+    HTTPS POST of it through www; stops the stall unit; the result in /run/p8test-frontend/send.txt'
+  probe: |
+    w() { curl -s -k --max-time "${T:-10}" --resolve www.p8test.example.com:443:127.0.0.1 "$@"; }
+    systemctl stop p8test-echo-backend 2>/dev/null || true
+    cat > /run/p8test-frontend/stall.py <<'PY'
+    import socket, time
+    s = socket.socket()
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 2048)
+    s.setsockopt(socket.IPPROTO_TCP, socket.TCP_MAXSEG, 536)
+    s.bind(('127.0.0.1', 8080))
+    s.listen(4)
+    held, end = [], time.time() + 280
+    s.settimeout(1)
+    while time.time() < end:
+        try:
+            held.append(s.accept()[0])
+        except OSError:
+            pass
+    PY
+    systemd-run --unit p8test-stall-backend -q python3 /run/p8test-frontend/stall.py
+    sleep 1
+    head -c 1000000 /dev/zero > /run/p8test-frontend/body
+    n() { cat /var/log/nginx/*error.log 2>/dev/null | grep 'p8test-send' | grep -c 'while sending request to upstream'; }
+    b=$(n)
+    T=250 w -X POST --data-binary @/run/p8test-frontend/body -o /dev/null -w '%{http_code} %{time_total}\n' https://www.p8test.example.com/p8test-send > /run/p8test-frontend/send.raw
+    systemctl stop p8test-stall-backend 2>/dev/null || true
+    awk '{printf "%s after %d s\n", $1, $2}' /run/p8test-frontend/send.raw > /run/p8test-frontend/send.txt
+    echo "send-phase timeouts logged: before $b, after $(n)" >> /run/p8test-frontend/send.txt
+  effect: |
+    cat /run/p8test-frontend/send.txt
+  expect:
+    rc: 0
+    stdout: '\A504 after 1(2[2-9]|3[0-4]) s\nsend-phase timeouts logged: before 0, after 1\n\Z'
+- id: on-redhat-the-key-is-read-from-pki-tls-private
+  variant: rhel
+  what: on RedHat nginx reads the frontend's key from /etc/pki/tls/private, and its configuration is valid
+  control: negative
+  derived_from:
+  - path: manifests/nginx_frontend_domain.pp
+    lines: 272-283
+    text: /etc/pki/tls/private
+  probe: |
+    nginx -T 2>/dev/null | grep -E '^\s*ssl_certificate_key ' | grep -c '/etc/pki/tls/private/p8test' | sed 's/^[1-9][0-9]*$/key from pki/'
+    nginx -t 2>&1 | grep -c 'test is successful'
+  expect:
+    rc: 0
+    stdout: \Akey from pki\n1\n\Z
+apply:
+  resource_type: define
+  node: ubuntu
+  title: nginx_frontend_domain
+  catalog:
+    Debian:
+    - external: apt
+    - class: nginx_base
+    - class: nginx_frontend_domain
+    RedHat:
+    - class: nginx_base
+    - class: nginx_frontend_domain
+  expected_run2_events:
+  - Notify[Generated Upstream members for *]
+  - ubuntu2604:Concat[/etc/nginx/sites-available/https_www.p8test.example.com.conf]
+  - ubuntu2604:Concat[/etc/nginx/sites-available/https_p8test.example.com.conf]
+  - ubuntu2604:Service[nginx]
+  requires:
+  - server
+  requires_why: ssl_base takes the key and certificates from the server's file mount puppet:///extra_files

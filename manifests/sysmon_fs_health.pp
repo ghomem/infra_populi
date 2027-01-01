@@ -1,6 +1,10 @@
-### Purpose ########
-# This class provides a nagios plugin that can be used trigger and monitor puppet runs, cpu, memory and zimbra
-define puppet_infrastructure::sysmon_fs_health ( $basedir, $size_threshold, $nfiles ) {
+# @summary Defines a Nagios health check of one storage volume, such as a backup tree, which nagios runs through sudo.
+#
+# Installs check-fs-health-<title>.sh in filesystem::bindir and a sudo rule letting nagios run it without a password.
+# Needs the bindir directory declared elsewhere.
+#
+# Module dependencies: saz-sudo.
+define infra_populi::sysmon_fs_health ( $basedir, $size_threshold, $nfiles ) {
 
   $bindir   = lookup('filesystem::bindir')
   $volname = $title # name of the volume to be checked
@@ -13,7 +17,7 @@ define puppet_infrastructure::sysmon_fs_health ( $basedir, $size_threshold, $nfi
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  content => template("puppet_infrastructure/sysmon/${prefix}.sh.erb"),
+  content => template("infra_populi/sysmon/${prefix}.sh.erb"),
   require => File[ $bindir ],
   }
 

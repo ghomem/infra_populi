@@ -1,16 +1,11 @@
-### Purpose ########
-# Our nginx static class does two things:
-# - it installs nginx servers for the given domain (using our defined type
-# nginx_static_domain);
-# - it bundles the needed certificates (using our class ssl_nginx);
-### Outputs ########
-# - configured and running nginx servers
-# - the bundled certificate and key are placed in (see our ssl_nginx class)
-#   "${ssl_certs_dir}/${domain}.nginx.bundle.crt",
-#   "${ssl_private_dir}/${domain}.key",
-# For more documentation, read the comments in nginx_static_domain, nginx_frontend and nginx_frontend_domain
-# and the wiki: https://bitbucket.org/asolidodev/puppet_infrastructure/wiki/NGINX%20Static%20server
-class puppet_infrastructure::nginx_static (
+# @summary Serves a domain's static files with nginx, with a default server for other host names.
+#
+# Declares one infra_populi::nginx_static_domain for domain, passing its parameters, with the default server on by
+# default (other host names get 404); includes infra_populi::nginx_base and removes the package's default
+# site. HTTPS needs the static_sslprefix certificate and key in place, or manage_ssl to install them.
+#
+# Module dependencies: none.
+class infra_populi::nginx_static (
   # These are the same parameters as those of our defined type nginx_static_domain,
   # so the explanation is given there. 
   String $domain,
@@ -43,12 +38,12 @@ class puppet_infrastructure::nginx_static (
 ) {
 
   # includes the nginx_base class, can get overriden
-  require Class[ 'puppet_infrastructure::nginx_base' ]
+  require Class[ 'infra_populi::nginx_base' ]
 
   # This removes the default nginx config file from the package
-  include puppet_infrastructure::nginx_default_removal
+  include infra_populi::nginx_default_removal
 
-  puppet_infrastructure::nginx_static_domain { $domain:
+  infra_populi::nginx_static_domain { $domain:
     domain                    => $domain,
     www_root                  => $www_root,
     static_sslprefix          => $static_sslprefix,

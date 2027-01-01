@@ -1,4 +1,10 @@
-class puppet_infrastructure::hello_world_flask_common {
+# @summary Provides the packages and the directory every hello_world_flask application needs.
+#
+# Installs python3-gunicorn and python3-flask and creates <filesystem::localdir>/hello_world_flask, where the
+# applications live. Needs the Hiera key filesystem::localdir; included by infra_populi::hello_world_flask.
+#
+# Module dependencies: none.
+class infra_populi::hello_world_flask_common {
 
   $os_family = $facts['os']['family']
 

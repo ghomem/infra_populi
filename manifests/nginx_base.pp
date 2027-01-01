@@ -1,32 +1,11 @@
-### Purpose ########
-# Our base nginx class installs nginx and performs configurations common to all servers (aka vhosts)
-
-### Usage ########
-# For default behavior:
-# include puppet_infrastructure::nginx_base
-# Example for custom behavior:
-# class {'puppet_infrastructure::nginx_base':
-#   my_configs => {
-#     names_hash_bucket_size => 128,
-#     proxy_connect_timeout  => '50s',
-#   },
-#   ad_hoc_configs => [
-#     "fastcgi_buffers 4 256k;",
-#     "fastcgi_buffer_size 128k;",
-#   ],
-# }
-
-# WARNING We changed the way this class is declared.
-# If you were declaring nodes using any of these previous attributes of this class, they should now go into the my_configs hash:
-## my_package_name
-## worker_processes
-## worker_connections
-## worker_rlimit_nofile
-# and these should now go into strings in the ad_hoc_configs array:
-## proxy_buffers
-## proxy_buffer_size
-
-class puppet_infrastructure::nginx_base (
+# @summary Installs nginx from the distribution with the settings every web frontend shares.
+#
+# Declares class nginx (no extra repository, auto workers, server_tokens off, the main and compact log formats) with
+# my_configs merged over it, writes ad_hoc_configs to /etc/nginx/conf.d/infra_populi.conf and generates the DH group
+# /etc/nginx/dhparams.pem. On Ubuntu it needs Exec['apt_update'] from class apt, which packages_base declares.
+#
+# Module dependencies: puppet-nginx, puppetlabs-apt, puppetlabs-stdlib.
+class infra_populi::nginx_base (
   # Using a non-standard DH group with greater bits protects against state actors and leaks from them.
   # As mentioned in https://weakdh.org/sysadmin.html:
   # "We further estimate that an academic team can break a 768-bit prime and that a nation-state can break a 1024-bit prime."
@@ -83,7 +62,8 @@ class puppet_infrastructure::nginx_base (
     # disable 'emitting nginx version on error pages and in the “Server” response header field.'
     server_tokens     => 'off',
     log_format        => $log_formats,
-    nginx_cfg_prepend => {'include' => '/etc/nginx/modules-enabled/*'},
+    include_modules_enabled => true,
+    stream_access_log => 'off',
   }
 
   # Beware the merge function behavior:
@@ -118,7 +98,7 @@ class puppet_infrastructure::nginx_base (
   }
 
   #file in conf.d for adhoc configs
-  file {'/etc/nginx/conf.d/puppet_infrastructure.conf':
+  file {'/etc/nginx/conf.d/infra_populi.conf':
     ensure  => $config_ensure,
     mode    => '0644',
     owner   => 'root',

@@ -1,6 +1,11 @@
-### Purpose ########
-# This class implements a simple multi host remote to local daily synchronization
-define puppet_infrastructure::sync ( $localdir, $remotedir, $localuser, $remoteuser, $hour, $minute, $hostlist, $suffix = '', Integer[0] $bwlimit_mbitps = 0, )  {
+# @summary Defines a daily copy of one remote directory from several hosts into local mirrors, by rsync over ssh.
+#
+# Installs a sync script in filesystem::bindir and a cron job for localuser that mirrors remotedir from each host of
+# hostlist into its own directory under localdir, optionally with a bandwidth cap. Needs key-based SSH from localuser
+# to remoteuser on each host.
+#
+# Module dependencies: none.
+define infra_populi::sync ( $localdir, $remotedir, $localuser, $remoteuser, $hour, $minute, $hostlist, $suffix = '', Integer[0] $bwlimit_mbitps = 0, )  {
 
   $bindir  = lookup('filesystem::bindir')
   $mytag   = $title
@@ -33,7 +38,7 @@ define puppet_infrastructure::sync ( $localdir, $remotedir, $localuser, $remoteu
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  content => template('puppet_infrastructure/backup/sync.sh.erb'),
+  content => template('infra_populi/backup/sync.sh.erb'),
   }
 
   cron { "cron_sync_${mytag}":

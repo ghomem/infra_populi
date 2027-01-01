@@ -1,6 +1,11 @@
-### Purpose ########
-# This class provides the minimum set of packages for a generic Ubuntu node
-class puppet_infrastructure::packages_base (
+# @summary Installs the minimum package set of a generic node (Debian or RedHat family).
+#
+# Installs basic tools (vim, wget, acl, monitoring plugins, firewall persistence), removes supervisor and cloud-init,
+# and installs or removes unattended-upgrades (RedHat: dnf-automatic) per unattended_upgrades; on RedHat it also
+# declares infra_populi::extra_packages_el. Every agent run reports one apt update (RedHat: dnf makecache).
+#
+# Module dependencies: puppetlabs-apt.
+class infra_populi::packages_base (
   Boolean $unattended_upgrades = false,
 ) {
   
@@ -26,7 +31,7 @@ class puppet_infrastructure::packages_base (
     $nagios_package_name = 'monitoring-plugins-standard'
     $package_list = ['iptables-persistent', $nagios_package_name, 'ecryptfs-utils', 'vim', 'wget', 'aptitude', 'acl']
   } elsif $os_family == 'RedHat' {
-    include puppet_infrastructure::extra_packages_el
+    include infra_populi::extra_packages_el
     $package_manager = 'dnf'
     $nagios_package_name = 'nagios-plugins-all'
     $package_list = ['iptables-services', $nagios_package_name, 'vim', 'wget', 'yum-utils', 'acl']

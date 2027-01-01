@@ -1,4 +1,11 @@
-class puppet_infrastructure::letsencrypt_base (
+# @summary Sets up certbot with a DNS provider's plugin, certificate renewal and deployment of renewed certificates.
+#
+# Installs the plugin for provider (DigitalOcean from apt, Hetzner in a virtual environment under <localdir>/certbot),
+# writes the API token to dns_creds_file and declares class letsencrypt with a renew cron that reloads nginx; a second
+# cron copies the certificates of domains to /etc/puppetlabs/puppet/extra_files/ssl. Needs Hiera filesystem::* keys.
+#
+# Module dependencies: puppet-letsencrypt.
+class infra_populi::letsencrypt_base (
   String $email,
   String $dns_creds_file              = "${lookup('filesystem::etcdir')}/dns-creds.ini",
   String $dns_api_token,
@@ -18,6 +25,8 @@ class puppet_infrastructure::letsencrypt_base (
     $ensure_value     = 'installed'
     $api_property_str = 'dns_digitalocean_token'
     $required_packages = []
+    $certbot_settings = {}
+    $plugin = Package['letsencrypt plugin']
   } else {
 
     # hetzner-cloud is the new Hetzner Cloud API
@@ -28,27 +37,51 @@ class puppet_infrastructure::letsencrypt_base (
       $package_version = '2.0.0'
     }
 
-    $package_name     = 'certbot-dns-hetzner'
-    $package_provider = 'pip'
-    $ensure_value     = $package_version
     $api_property_str = 'dns_hetzner_api_token'
-    $required_packages = ['Package[python3 pip]']
 
-    # python3 pip required for intalling certbot-dns-hetzner
-    package { 'python3 pip':
-      name     => 'python3-pip',
+    # certbot and the plugin in one virtual environment, at the versions of
+    # files/letsencrypt/certbot-<provider>-requirements.txt (certbot 5.10.0, the plugin at $package_version and every
+    # dependency, from a working install). The environment is rebuilt whenever its packages differ from that list. The
+    # letsencrypt class below runs its certbot, and the module installs no other.
+    $certbot_venv         = "${lookup('filesystem::localdir')}/certbot"
+    $certbot_requirements = "${lookup('filesystem::etcdir')}/certbot-requirements.txt"
+    $certbot_settings     = { 'manage_install' => false, 'package_command' => "${certbot_venv}/bin/certbot" }
+    $plugin               = Exec['letsencrypt plugin']
+    $certbot_install      = "/usr/bin/python3 -m venv --clear ${certbot_venv} && ${certbot_venv}/bin/pip install -q --no-cache-dir --no-deps -r ${certbot_requirements}"
+    $certbot_installed    = "${certbot_venv}/bin/pip freeze --all | grep -v '^pip==' | cmp -s - ${certbot_requirements}"
+
+    package { 'python3 venv':
+      name     => 'python3-venv',
       ensure   => 'installed',
       provider => 'apt',
     }
 
+    file { $certbot_requirements:
+      ensure => file,
+      mode   => '0644',
+      owner  => 'root',
+      group  => 'root',
+      source => "puppet:///modules/infra_populi/letsencrypt/certbot-${provider}-requirements.txt",
+    }
+
+    # letsencrypt plugin
+    exec { 'letsencrypt plugin':
+      command  => $certbot_install,
+      unless   => $certbot_installed,
+      provider => 'shell',
+      timeout  => 900,
+      require  => [Package['python3 venv'], File[$certbot_requirements]],
+    }
   }
 
-  # letsencrypt plugin
-  package { 'letsencrypt plugin':
-    name     => $package_name,
-    ensure   => $ensure_value,
-    provider => $package_provider,
-    require  => $required_packages,
+  if $provider == 'digitalocean' {
+    # letsencrypt plugin
+    package { 'letsencrypt plugin':
+      name     => $package_name,
+      ensure   => $ensure_value,
+      provider => $package_provider,
+      require  => $required_packages,
+    }
   }
 
   # dns API token file location
@@ -57,7 +90,7 @@ class puppet_infrastructure::letsencrypt_base (
     owner     => 'root',
     group     => 'root',
     show_diff => false,
-    content => template('puppet_infrastructure/letsencrypt/dns-creds.ini.erb'),
+    content => template('infra_populi/letsencrypt/dns-creds.ini.erb'),
   }
 
   class { 'letsencrypt':
@@ -69,7 +102,8 @@ class puppet_infrastructure::letsencrypt_base (
     renew_cron_monthday      => $renew_cron_monthday,
     # reload NGINX (no downtime) after renewing certs
     renew_post_hook_commands => 'service nginx reload',
-    require                  => Package['letsencrypt plugin'],
+    require                  => $plugin,
+    *                        => $certbot_settings,
   }
 
 
@@ -85,7 +119,7 @@ class puppet_infrastructure::letsencrypt_base (
     mode      => '0700',
     owner     => 'root',
     group     => 'root',
-    content   => template('puppet_infrastructure/letsencrypt/deploy_maintained_certificates.sh.erb'),
+    content   => template('infra_populi/letsencrypt/deploy_maintained_certificates.sh.erb'),
   }
 
   # Cronjob to run the scripts. The cronjob is set to present if the variable $automate_deployment is passed as true. Otherwise it is set to absent.

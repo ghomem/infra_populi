@@ -1,7 +1,11 @@
-### Purpose ########
-# This class provides helper scripts for apt based system updates
-
-class puppet_infrastructure::filesystem_apt (
+# @summary Apt update helper scripts and a daily list of relevant security updates, for Ubuntu machines.
+#
+# Installs the apt update scripts into <filesystem::localdir>/bin; with relevant_updates_method 2, also openscap and a
+# root cron job that lists, from Ubuntu's OVAL data, the updates at or above filesystem_apt::prio_threshold (Hiera);
+# 0 removes that job. Needs a File resource for <filesystem::localdir>/bin declared by another class.
+#
+# Module dependencies: none.
+class infra_populi::filesystem_apt (
   # list of critical surface packages, if empty it will use a builtin default list
   Array[String] $apt_surface_list = [],
   # this parameter must be set to:
@@ -25,13 +29,16 @@ class puppet_infrastructure::filesystem_apt (
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  source  => 'puppet:///modules/puppet_infrastructure/apt/apt-update-pkg.sh',
+  source  => 'puppet:///modules/infra_populi/apt/apt-update-pkg.sh',
   require => File[ "${localdir}/bin" ],
   }
 
   # security surface default lists
+  # The release's OpenSSL library package, measured on 24.04 and 26.04 (libssl.so.3 is in
+  # libssl3t64 on both); releases before 24.04 keep the baseline's name
+  $libssl_pkg = versioncmp($facts['os']['release']['major'], '24.04') >= 0 ? { true => 'libssl3t64', default => 'libssl1.1' }
   $apt_surface_server = ['openssh-server', 'openssh-client', 'openssh-sftp-server',
-                         'openssl', 'libssl1.1',
+                         'openssl', $libssl_pkg,
                          'libudev1', 'ca-certificates',
                          'vim', 'vim-runtime', 'vim-common',
                          'coreutils', 'gzip', 'less', 'multitail',
@@ -41,7 +48,7 @@ class puppet_infrastructure::filesystem_apt (
                          'rsyslog', 'rsyslog-gnutls', ]
 
   $apt_surface_desktop = ['openssh-server', 'openssh-client', 'openssh-sftp-server',
-                          'openssl', 'libssl1.1',
+                          'openssl', $libssl_pkg,
                           'libudev1', 'ca-certificates',
                           'vim', 'vim-runtime', 'vim-common',
                           'coreutils', 'gzip', 'less', 'multitail',
@@ -57,7 +64,8 @@ class puppet_infrastructure::filesystem_apt (
       $_apt_surface_list = join($apt_surface_desktop, " ")
     }
   } else {
-    $_apt_surface_list = $apt_surface_list
+    # Join a custom list as the default lists are, so the script gets package names
+    $_apt_surface_list = join($apt_surface_list, " ")
   }
 
   # security surface updates
@@ -65,7 +73,7 @@ class puppet_infrastructure::filesystem_apt (
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  content => template('puppet_infrastructure/apt/apt-update-surface.sh.erb'),
+  content => template('infra_populi/apt/apt-update-surface.sh.erb'),
   require => File[ "${localdir}/bin" ],
   }
 
@@ -86,7 +94,7 @@ class puppet_infrastructure::filesystem_apt (
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  source  => 'puppet:///modules/puppet_infrastructure/apt/apt-update-kernel.sh',
+  source  => 'puppet:///modules/infra_populi/apt/apt-update-kernel.sh',
   require => File[ "${localdir}/bin" ],
   }
 
@@ -95,7 +103,7 @@ class puppet_infrastructure::filesystem_apt (
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  source  => 'puppet:///modules/puppet_infrastructure/apt/apt-update-dist.sh',
+  source  => 'puppet:///modules/infra_populi/apt/apt-update-dist.sh',
   require => File[ "${localdir}/bin" ],
   }
 
@@ -117,7 +125,8 @@ class puppet_infrastructure::filesystem_apt (
     # install openscap scanner package
     $major_release = $facts['os']['release']['major']
 
-    if $major_release == '24.04' {
+    # openscap-scanner from 24.04 on (26.04 has no libopenscap8)
+    if versioncmp($major_release, '24.04') >= 0 {
       $openscap_pkg = 'openscap-scanner'
     }
     else {
@@ -132,7 +141,7 @@ class puppet_infrastructure::filesystem_apt (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    source  => 'puppet:///modules/puppet_infrastructure/apt/get-relevant-updates-list',
+    source  => 'puppet:///modules/infra_populi/apt/get-relevant-updates-list',
     require => File[ "${localdir}/bin" ]
     }
 
@@ -150,7 +159,7 @@ class puppet_infrastructure::filesystem_apt (
     mode    => '0755',
     owner   => 'root',
     group   => 'root',
-    content => template('puppet_infrastructure/apt/apt-check-updates-v2.sh.erb'),
+    content => template('infra_populi/apt/apt-check-updates-v2.sh.erb'),
     require => File[ "${localdir}/bin" ]
     }
 
@@ -167,7 +176,10 @@ class puppet_infrastructure::filesystem_apt (
   # because the execution is slow we have a cronjob that keeps the update list available for priorities >= $prio_threshold
   # this will allow integration with monitoring systems
 
+  # With relevant_updates_method 0 there is no apt-check-updates.sh, so the job is removed (also from a
+  # machine that had it)
   cron { 'apt_check_updates':
+  ensure   => $relevant_updates_method ? { 0 => 'absent', default => 'present' },
   command  => "${localdir}/bin/apt-check-updates.sh ${prio_threshold}",
   user     => root,
   monthday => '*',
@@ -186,7 +198,7 @@ class puppet_infrastructure::filesystem_apt (
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  content => template('puppet_infrastructure/apt/apt-update-relevant.sh.erb'),
+  content => template('infra_populi/apt/apt-update-relevant.sh.erb'),
   require => File[ "${localdir}/bin" ],
   }
 

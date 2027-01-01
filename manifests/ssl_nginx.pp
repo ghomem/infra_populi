@@ -1,11 +1,15 @@
-### Purpose ########
-# class to control ssl cert and key for nginx
-class puppet_infrastructure::ssl_nginx (
+# @summary Deploys a site's TLS key and certificate bundle for nginx, and restarts nginx when either changes.
+#
+# Declares infra_populi::ssl_base for service nginx with the given sslprefix. Needs Service['nginx'] declared elsewhere.
+# Not with infra_populi::ssl_nginx_domain or ssl_postfix for the same sslprefix.
+#
+# Module dependencies: none.
+class infra_populi::ssl_nginx (
   String $sslprefix
 )
 {
 
-  puppet_infrastructure::ssl_base { 'puppet_infrastructure::ssl_base_nginx':
+  infra_populi::ssl_base { 'infra_populi::ssl_base_nginx':
     myprefix      => $sslprefix,
     myservice     => 'nginx',
     myservicename => 'nginx'

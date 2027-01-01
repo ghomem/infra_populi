@@ -1,7 +1,10 @@
-### Purpose ########
-# This defined type supports managing several users_sudoers and excluding some of them of this management
-
-define puppet_infrastructure::users_sudoers (
+# @summary Defines a set of sudoer users from one hash, leaving out the users named as unmanaged.
+#
+# Declares infra_populi::user_sudoer for every configs entry (name => parameters) whose name is not in
+# unmanaged_users; an unmanaged user is neither created nor changed.
+#
+# Module dependencies: puppetlabs-stdlib.
+define infra_populi::users_sudoers (
   # A hash-of-hashes of the users to be managed (this may include users that are to be excluded of management)
   Hash $configs,
   # An array with the resource names of the users that are to be excluded from being managed (even if they are present in the $configs hash)
@@ -15,6 +18,6 @@ define puppet_infrastructure::users_sudoers (
   $configs_filtered = $configs.filter |$key, $value| {!member($unmanaged_users, $key)}
 
   # Create the users
-  create_resources (puppet_infrastructure::user_sudoer, $configs_filtered)
+  create_resources (infra_populi::user_sudoer, $configs_filtered)
 
 }

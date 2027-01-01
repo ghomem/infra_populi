@@ -1,6 +1,10 @@
-### Purpose ########
-# This class provides a script that generates checksum lists for the sysmon_integrity_node class to use
-class puppet_infrastructure::sysmon_integrity_master ( $filelist = '' ) {
+# @summary Installs the script that generates the checksum list which infra_populi::sysmon_integrity_node verifies.
+#
+# Installs checklist-integrity.sh in filesystem::bindir, which writes the list into 97_integrity.pp under Hiera
+# puppet::manifdir when run; nothing here runs it. Needs the bindir directory declared elsewhere.
+#
+# Module dependencies: none.
+class infra_populi::sysmon_integrity_master ( $filelist = '' ) {
 
   $bindir   = lookup('filesystem::bindir')
   $outdir   = lookup('puppet::manifdir')
@@ -11,7 +15,7 @@ class puppet_infrastructure::sysmon_integrity_master ( $filelist = '' ) {
   mode    => '0755',
   owner   => 'root',
   group   => 'root',
-  content => template('puppet_infrastructure/sysmon/checklist-integrity.sh.erb'),
+  content => template('infra_populi/sysmon/checklist-integrity.sh.erb'),
   require => File[ $bindir ],
   }
 

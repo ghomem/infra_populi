@@ -1,0 +1,549 @@
+class: node_base
+baseline: release-0.9.10 (cf477c6)
+fixture: params
+purpose: 'The base of a generic Ubuntu server: hardened SSH (key-only, no root login, a fixed set of ciphers, MACs and key
+  exchange), a default-drop firewall that admits SSH from the node''s ACL and drops IPv6, base packages without unattended
+  upgrades, the local tree with the server update scripts, restricted network tools, and time kept by NTP.'
+outcomes:
+- outcome: every base component is applied together on an Ubuntu node (packages, monitoring scripts, SSH, firewall, IPv6 drop,
+    local tree, lib64 link, apt scripts, restricted tools)
+  from: manifests/node_base.pp:52-59, 79-120, 131-133
+  checks:
+  - the-base-components-are-all-applied
+- outcome: SSH negotiates only node_base's ciphers, MACs and key exchange, admits keys only, and refuses root
+  from: manifests/node_base.pp:3, 26, 29-32, 59
+  checks:
+  - ssh-negotiates-only-the-node-base-algorithms-and-keys
+- outcome: the firewall is firewall_secure (not the extra variant) with the node's ACL whitelisted for SSH, and IPv6 is dropped
+  from: manifests/node_base.pp:5, 8, 79-104
+  checks:
+  - a-listed-source-bypasses-the-ssh-limits
+  - the-firewall-is-firewall-secure-with-the-acl
+- outcome: unattended upgrades are not installed (node_base passes unattended_upgrades false)
+  from: manifests/node_base.pp:52-54
+  checks:
+  - unattended-upgrades-are-not-installed
+- outcome: the apt update scripts use the server surface list (server_mode true), with no desktop link
+  from: manifests/node_base.pp:114-119
+  checks:
+  - the-apt-scripts-are-in-server-mode
+- outcome: the network tools are restricted to the group Hiera names for Ubuntu
+  from: manifests/node_base.pp:123-124, 127-133
+  checks:
+  - the-tools-are-restricted-to-the-hiera-group
+- outcome: on RedHat, the network tools are restricted to the group Hiera names for RedHat, so a process outside that group
+    is refused them and a member of it is not
+  from: manifests/node_base.pp:123-126, 131-133
+  checks:
+  - on-redhat-the-tools-are-restricted-to-the-rhel-group
+- outcome: time is kept by the ntp module's service (ntpsec on Ubuntu 24.04) from the Hiera servers, and it synchronises
+  from: manifests/node_base.pp:148-160
+  checks:
+  - ntp-keeps-the-time
+- outcome: with no nameservers given, the node's DNS setup is left as it is
+  from: manifests/node_base.pp:46, 167-169
+  checks:
+  - dns-is-left-alone
+- outcome: no boot-time agent run unless asked (run_puppet_on_boot false)
+  from: manifests/node_base.pp:27, 163-165
+  checks:
+  - no-boot-run-by-default
+- outcome: on RedHat, firewalld is stopped, disabled and masked, chrony keeps the time, and filesystem_yum replaces the apt
+    scripts
+  from: manifests/node_base.pp:61-76, 110-111, 135-147
+  checks:
+  - on-redhat-chrony-keeps-the-time
+  - on-redhat-firewalld-masked-chrony-and-the-yum-scripts
+- outcome: strict SSH, firewall purge off with ignore patterns, and the boot run, when their parameters are set
+  from: manifests/node_base.pp:4, 27, 101, 164
+  checks:
+  - prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one
+  - prod-after-a-reboot-the-boot-ran-the-agent
+  - production-parameters-strict-keep-and-boot-run
+  - prod-two-unmanaged-rules-are-planted
+  - prod-the-agent-run-keeps-the-matching-rule
+- outcome: 'the parameters node_base forwards that the maintainers accepted untested (custom NTP, nameservers, the extra
+    firewall and its options, SSH options, syslog mode, apt and update options, filesystem security)'
+  from: manifests/node_base.pp:1-50 (parameters), 52-170
+  uncovered:
+    why: 'parameter variants the maintainers accepted untested on node_base'
+    accepted_gap:
+    - anti_ddos
+    - apt_surface_list
+    - bad_mark
+    - ciphers
+    - country_whitelist
+    - customize_syslog_mode
+    - custom_ntp
+    - ddos_limit
+    - ddos_limit_per_time_unit
+    - ddos_limit_time_unit
+    - filesystem_security
+    - firewall_secure_extra
+    - forward_iniface
+    - good_mark
+    - host_keys
+    - internal_forward
+    - internal_forward_list
+    - ip_blacklist
+    - ip_filter
+    - ip_whitelist
+    - kex_algorithm
+    - macs
+    - nameservers
+    - ntp_servers
+    - password_authentication
+    - relevant_updates_method
+    - relevant_updates_no_kernel
+    - server_ppa
+    - service_list
+    - ssh_allow_root_login
+    - ssh_port
+    - syslog_mode
+    evidence: 'no class of the repository declares node_base, so the module itself sets none of these parameters'
+node_agent:
+  after:
+  - prod-two-unmanaged-rules-are-planted
+  why: firewall_secure purges unmanaged rules, except those matching an ignore pattern, only on its next agent run
+variants:
+- name: rhel
+  why: the RedHat branch (firewalld masked, chrony, filesystem_yum), on the rhel9 node with the set's own params fixture
+  node: rhel9
+- name: prod
+  why: 'the parameters a typical use sets on node_base (ssh_strict, firewall_strict_purge false with
+    firewall_ignore_patterns, run_puppet_on_boot)'
+  params: prod
+reboot:
+  why: run_puppet_on_boot's effect is an agent run at the next boot, which only a real boot of the prod run's node shows
+checks:
+- id: the-base-components-are-all-applied
+  what: one sentinel per component node_base applies on Ubuntu, each from that component's code
+  control: negative
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: 52-54
+    text: 'class { ''puppet_infrastructure::packages_base'':'
+  - path: manifests/node_base.pp
+    lines: 55-57
+    text: 'class { ''puppet_infrastructure::sysmon_base'':'
+  - path: manifests/node_base.pp
+    lines: '104'
+    text: include puppet_infrastructure::firewall_ipv6_drop
+  - path: manifests/node_base.pp
+    lines: 112-113
+    text: include puppet_infrastructure::filesystem_lib64
+  probe: |
+    dpkg-query -W -f '${Package} ${Status}\n' aptitude monitoring-plugins-standard
+    test -x {{LOCALDIR}}/bin/nagios-puppet.sh && echo sysmon-scripts
+    ip6tables -S INPUT | grep -c -- '--comment "600 Drop ALL IPv6 - INPUT"'
+    readlink /usr/lib64/nagios
+    test -x {{LOCALDIR}}/bin/apt-update-pkg.sh && echo apt-scripts
+  expect:
+    rc: 0
+    stdout: \Aaptitude install ok installed\nmonitoring-plugins-standard install ok installed\nsysmon-scripts\n1\n/usr/lib/nagios\napt-scripts\n\Z
+- id: ssh-negotiates-only-the-node-base-algorithms-and-keys
+  what: over loopback, a client offering node_base's cipher, MAC and key exchange is offered public keys only; one offering
+    only curve25519 key exchange finds no match; sshd refuses root login
+  control: negative
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: 30-32
+    text: String $kex_algorithm                             = 'diffie-hellman-group-exchange-sha256',
+  - path: manifests/node_base.pp
+    lines: '59'
+    text: 'class { ''puppet_infrastructure::ssh_secure'': password_authentication => $password_authentication, root_login
+      => $ssh_allow_root_login, port => $ssh_port, host_keys => $host_keys, kex_algorithm => $kex_algorithm, ciphers => $ciphers,
+      macs => $macs}'
+  probe: |
+    o='-o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5'
+    ssh $o -c aes256-ctr -m hmac-sha2-256 -o KexAlgorithms=diffie-hellman-group-exchange-sha256 p8testuser@127.0.0.1 true 2>&1 | grep -o 'Permission denied ([a-z,-]*)'
+    ssh $o -o KexAlgorithms=curve25519-sha256 p8testuser@127.0.0.1 true 2>&1 | grep -o 'no matching key exchange method found'
+    sshd -T 2>/dev/null | grep -E '^permitrootlogin '
+  mismatch:
+    varies: the cipher (aes128-cbc, which node_base's list does not hold) in the first connection
+    probe: |
+      o='-o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5'
+      ssh $o -c aes128-cbc -m hmac-sha2-256 -o KexAlgorithms=diffie-hellman-group-exchange-sha256 p8testuser@127.0.0.1 true 2>&1 | grep -o 'Permission denied ([a-z,-]*)'
+      ssh $o -o KexAlgorithms=curve25519-sha256 p8testuser@127.0.0.1 true 2>&1 | grep -o 'no matching key exchange method found'
+      sshd -T 2>/dev/null | grep -E '^permitrootlogin '
+  expect:
+    rc: 0
+    stdout: \APermission denied \(publickey\)\nno matching key exchange method found\npermitrootlogin no\n\Z
+- id: the-firewall-is-firewall-secure-with-the-acl
+  what: INPUT drops by default, two addresses are whitelisted for SSH (the test Hiera's 127.0.0.1 and the ACL's one), firewall_secure's
+    limit chain stands and the extra variant's side chain does not
+  control: negative
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: 100-102
+    text: 'class { ''puppet_infrastructure::firewall_secure'': strict => $ssh_strict, acl => $ssh_acl, strict_purge => $firewall_strict_purge,
+      ignore_patterns => $firewall_ignore_patterns, ssh_port => $ssh_port }'
+  probe: |
+    iptables -S | grep -E '^-P INPUT '
+    iptables -S INPUT | grep -c -- '--comment "100 SSH whitelist '
+    iptables -S LIMIT_OVERALL | grep -c -- '--comment "116 SSH LIMIT_OVERALL"'
+    iptables -S WHITELIST_SIDE_CHAIN >/dev/null 2>&1 && echo side-chain || echo no-side-chain
+  expect:
+    rc: 0
+    stdout: \A-P INPUT DROP\n3\n1\nno-side-chain\n\Z
+- id: unattended-upgrades-are-not-installed
+  what: the unattended-upgrades package is not installed (removed if it was)
+  control: negative
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: 52-54
+    text: unattended_upgrades => false,
+  probe: |
+    dpkg-query -W -f '${Status}\n' unattended-upgrades 2>/dev/null | grep -q '^install ok installed$' && echo installed || echo not-installed
+  expect:
+    rc: 0
+    stdout: \Anot-installed\n\Z
+- id: the-apt-scripts-are-in-server-mode
+  what: the surface update script holds the server list (nginx-core, postfix, no firefox) and no desktop compatibility link
+    exists
+  control: negative
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: 114-119
+    text: server_mode                => true,
+  probe: |
+    s=$(grep '^SURFACE=' {{LOCALDIR}}/bin/apt-update-surface.sh)
+    for p in nginx-core postfix rsyslog-gnutls firefox; do case " ${s#SURFACE=\"} " in *" $p "*|*" $p\""*) echo "$p listed";; *) echo "$p not listed";; esac; done
+    test -e {{LOCALDIR}}/bin/apt-update-surface-desktop.sh && echo desktop-link || echo no-desktop-link
+  expect:
+    rc: 0
+    stdout: \Anginx-core listed\npostfix listed\nrsyslog-gnutls listed\nfirefox not listed\nno-desktop-link\n\Z
+- id: the-tools-are-restricted-to-the-hiera-group
+  what: the restricted commands belong to the group the test Hiera names for Ubuntu (sudo), mode 750
+  control: negative
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: 127-129
+    text: $restricted_group = lookup( [ "${clientcert}::filesystem::restricted_group", 'filesystem::restricted_group_ubuntu'
+      ] )
+  - path: manifests/node_base.pp
+    lines: 131-133
+    text: 'puppet_infrastructure::filesystem_sec { ''filesystem_sec'': restricted_cmds => $restricted_cmds, restricted_group
+      => $restricted_group , restricted_mode => $restricted_mode }'
+  probe: |
+    stat -c '%n %U:%G %a' /usr/bin/wget /usr/bin/curl /usr/bin/ssh
+  expect:
+    rc: 0
+    stdout: \A/usr/bin/wget root:sudo 750\n/usr/bin/curl root:sudo 750\n/usr/bin/ssh root:sudo 750\n\Z
+- id: ntp-keeps-the-time
+  what: 'ntpsec (the ntp module''s package on Ubuntu 24.04, and on later releases through a change in this module) runs with the
+    Hiera server in its managed config and, asked over 127.0.0.1, has selected a time source within 60 s, with an offset
+    under 1 s'
+  control: negative
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: 158-160
+    text: include ::ntp
+  probe: |
+    systemctl is-active ntpsec
+    grep -E '^server ' /etc/ntpsec/ntp.conf
+    for i in $(seq 12); do ntpq -pn 127.0.0.1 2>/dev/null | grep -q '^\*' && break; sleep 5; done
+    ntpq -pn 127.0.0.1 2>/dev/null | awk '/^\*/ {o = $9 < 0 ? -$9 : $9; print (o < 1000 ? "a server selected, offset under 1 s" : "a server selected, offset " $9 " ms")}'
+  expect:
+    rc: 0
+    stdout: \Aactive\nserver pt\.pool\.ntp\.org iburst\na server selected, offset under 1 s\n\Z
+- id: dns-is-left-alone
+  what: 'with no nameservers given, /etc/resolv.conf stays the node''s own: the applied catalog declares dns_client and no
+    resolv_conf resource, and the file was last written before that catalog'
+  control: negative
+  derived_from:
+  - path: manifests/dns_client.pp
+    lines: 8-12
+    text: if ($nameservers != []) {
+  - path: manifests/node_base.pp
+    lines: 167-169
+    text: nameservers => $nameservers,
+  probe: |
+    python3 -c 'import json,sys; c=json.load(open(sys.argv[1])); r=c["resources"]; print("dns_client applied:", any(x["type"]=="Class" and x["title"]=="Infra_populi::Dns_client" for x in r)); print("resolv_conf resources:", sum(1 for x in r if "resolv_conf" in x["title"].lower() or "Resolv_conf" in x["type"]))' $(ls "$(p8_agent client_datadir)"/catalog/*.json 2>/dev/null | head -1) 2>/dev/null || echo "no catalog"
+    c=$(ls "$(p8_agent client_datadir)"/catalog/*.json 2>/dev/null | head -1)
+    [ -n "$c" ] && [ /etc/resolv.conf -ot "$c" ] && echo "resolv.conf last written before the applied catalog"
+  expect:
+    rc: 0
+    stdout: '\Adns_client applied: True\nresolv_conf resources: 0\nresolv\.conf last written before the applied catalog\n\Z'
+- id: no-boot-run-by-default
+  what: no boot-run unit or script is installed
+  control: invariant
+  why_invariant: the clean node has no boot-run unit, and node_base must not add one by default
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: 163-165
+    text: if ($run_puppet_on_boot){
+  probe: |
+    test -e /etc/systemd/system/puppet_boot_run.service && echo unit || echo no-unit
+    test -e {{LOCALDIR}}/bin/puppet_boot_run.sh && echo script || echo no-script
+  expect:
+    rc: 0
+    stdout: \Ano-unit\nno-script\n\Z
+- id: a-listed-source-bypasses-the-ssh-limits
+  what: 'the base run''s ssh_acl (the runner''s source and 192.0.2.3) reaches firewall_secure, whose rule 100 accepts a listed
+    source before any SSH limit: from a network namespace on the node, 20 simultaneous new SSH connections from 192.0.2.3 all get
+    in, while 20 from an unlisted source (192.0.2.2) are cut to the overall limit''s burst of 5'
+  control: negative
+  timeout: 150
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: '101'
+    text: 'class { ''puppet_infrastructure::firewall_secure'': strict => $ssh_strict, acl => $ssh_acl, strict_purge => $firewall_strict_purge,
+      ignore_patterns => $firewall_ignore_patterns, ssh_port => $ssh_port }'
+  - path: manifests/firewall_secure.pp
+    lines: '34'
+    text: '$mylist = unique ( flatten( [ $whitelist, $acl ] ) )'
+  - path: manifests/firewall_secure.pp
+    lines: '83'
+    text: 'firewall { "100 SSH whitelist ${ip}":  chain => ''INPUT'', proto  => ''tcp'', dport  => $ssh_port, source => $ip,  action
+      => ''accept'', }'
+  - path: manifests/node_base.pp
+    lines: '5'
+    text: Array $ssh_acl                                    = [],
+  mutates: 'on the node: creates the network namespace p8nb and the veth pair p8nb0 (node side, 192.0.2.1/24) and p8nb1 (in
+    the namespace, 192.0.2.2/24 and 192.0.2.3/24); after 61 s, 20 parallel TCP connects to port 22 from each source (nc -z, 2 s
+    timeout); counts in /run/p8test-nb/listed.txt'
+  probe: |
+    ip netns add p8nb
+    ip link add p8nb0 type veth peer name p8nb1
+    ip link set p8nb1 netns p8nb
+    ip addr add 192.0.2.1/24 dev p8nb0
+    ip link set p8nb0 up
+    ip netns exec p8nb ip addr add 192.0.2.2/24 dev p8nb1
+    ip netns exec p8nb ip addr add 192.0.2.3/24 dev p8nb1
+    ip netns exec p8nb ip link set lo up
+    ip netns exec p8nb ip link set p8nb1 up
+    sleep 2
+    install -d -m 0700 /run/p8test-nb
+    sleep 61
+    b() { for i in $(seq 20); do (ip netns exec p8nb nc -z -w2 -s "$1" 192.0.2.1 22 >/dev/null 2>&1 && echo in || echo dropped) & done; wait; }
+    {
+      echo "listed: $(b 192.0.2.3 | grep -c '^in$') of 20 in"
+      echo "unlisted: $(b 192.0.2.2 | grep -c '^in$') of 20 in"
+    } > /run/p8test-nb/listed.txt
+  effect: |
+    cat /run/p8test-nb/listed.txt
+  expect:
+    rc: 0
+    stdout: '\Alisted: 20 of 20 in\nunlisted: 5 of 20 in\n\Z'
+- id: on-redhat-firewalld-masked-chrony-and-the-yum-scripts
+  variant: rhel
+  what: on RedHat firewalld is masked and stopped, chronyd keeps the time, and the local bin holds filesystem_yum's scripts
+    and none of filesystem_apt's
+  control: negative
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: 63-76
+    text: command => '/bin/systemctl mask firewalld',
+  - path: manifests/node_base.pp
+    lines: 140-147
+    text: include ::chrony
+  - path: manifests/node_base.pp
+    lines: 110-111
+    text: include puppet_infrastructure::filesystem_yum
+  probe: |
+    systemctl is-enabled firewalld 2>/dev/null
+    systemctl is-active firewalld 2>/dev/null || true
+    systemctl is-active chronyd
+    ls {{LOCALDIR}}/bin | grep -c yum | sed 's/^[1-9][0-9]*$/yum scripts present/'
+    ls {{LOCALDIR}}/bin | grep -c '^apt-update' || true
+  expect:
+    rc: 0
+    stdout: \Amasked\ninactive\nactive\nyum scripts present\n0\n\Z
+- id: on-redhat-chrony-keeps-the-time
+  variant: rhel
+  what: 'on RedHat node_base''s NTP arm declares the chrony class (no custom servers): chronyd runs from the module''s managed
+    /etc/chrony.conf (its header, the module''s default servers 0-3.pool.ntp.org, in place of RHEL''s own pool line), has
+    selected a time source within 60 s, and the system clock reports synchronised'
+  control: negative
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: 135-148
+    text: include ::chrony
+  probe: |
+    systemctl is-active chronyd
+    head -n1 /etc/chrony.conf
+    grep -E '^(server|pool) ' /etc/chrony.conf
+    for i in $(seq 12); do chronyc -n sources 2>/dev/null | grep -q '^\^\*' && break; sleep 5; done
+    chronyc -n sources 2>/dev/null | grep -c '^\^\*'
+    timedatectl show -p NTPSynchronized --value
+  expect:
+    rc: 0
+    stdout: \Aactive\n# This file is being maintained by Puppet\. Do not edit\.\nserver 0\.pool\.ntp\.org iburst\nserver 1\.pool\.ntp\.org
+      iburst\nserver 2\.pool\.ntp\.org iburst\nserver 3\.pool\.ntp\.org iburst\n1\nyes\n\Z
+- id: on-redhat-the-tools-are-restricted-to-the-rhel-group
+  variant: rhel
+  what: on RedHat the restricted commands belong to the group the test Hiera names for RedHat (wheel), mode 750, and the
+    restriction holds; an unprivileged user (nobody) outside wheel is refused curl, and the same user given wheel as a
+    supplementary group runs it
+  control: negative
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: 125-126
+    text: $restricted_group = lookup( [ "${clientcert}::filesystem::restricted_group", 'filesystem::restricted_group_rhel'
+      ] )
+  - path: manifests/node_base.pp
+    lines: 131-133
+    text: 'puppet_infrastructure::filesystem_sec { ''filesystem_sec'': restricted_cmds => $restricted_cmds, restricted_group
+      => $restricted_group , restricted_mode => $restricted_mode }'
+  probe: |
+    stat -c '%n %U:%G %a' /usr/bin/wget /usr/bin/curl /usr/bin/ssh
+    runuser -u nobody -- /usr/bin/curl --version >/dev/null 2>&1; echo "outside wheel: rc $?"
+    runuser -u nobody -G wheel -- /usr/bin/curl --version >/dev/null 2>&1; echo "wheel member: rc $?"
+  mismatch:
+    varies: the supplementary group of the second process (nobody's own group instead of wheel), which the restriction
+      must refuse
+    probe: |
+      stat -c '%n %U:%G %a' /usr/bin/wget /usr/bin/curl /usr/bin/ssh
+      runuser -u nobody -- /usr/bin/curl --version >/dev/null 2>&1; echo "outside wheel: rc $?"
+      runuser -u nobody -G nobody -- /usr/bin/curl --version >/dev/null 2>&1; echo "wheel member: rc $?"
+  expect:
+    rc: 0
+    stdout: '\A/usr/bin/wget root:wheel 750\n/usr/bin/curl root:wheel 750\n/usr/bin/ssh root:wheel 750\noutside wheel: rc 1\nwheel
+      member: rc 0\n\Z'
+- id: production-parameters-strict-keep-and-boot-run
+  variant: prod
+  what: 'with ssh_strict, firewall_strict_purge false with an ignore pattern, and run_puppet_on_boot: INPUT has no SSH rate-limit
+    rule (strict mode), the boot-run unit is enabled and its script installed root 0750'
+  control: negative
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: '101'
+    text: 'class { ''puppet_infrastructure::firewall_secure'': strict => $ssh_strict, acl => $ssh_acl, strict_purge => $firew'
+  - path: manifests/node_base.pp
+    lines: 162-165
+    text: include puppet_infrastructure::puppet_boot_run
+  probe: |
+    iptables -S | grep -E '^-P INPUT '
+    iptables -S INPUT | grep -c '110 SSH' | sed 's/^/rate-limit rules: /'
+    systemctl is-enabled puppet_boot_run.service
+    stat -c '%U:%G %a' {{LOCALDIR}}/bin/puppet_boot_run.sh
+  expect:
+    rc: 0
+    stdout: '\A-P INPUT DROP\nrate-limit rules: 0\nenabled\nroot:root 750\n\Z'
+- id: prod-strict-ssh-admits-a-listed-source-drops-an-unlisted-one
+  variant: prod
+  what: 'with ssh_strict true only the ssh_acl reaches SSH; from a network namespace on the node a TCP connection from a
+    listed source (192.0.2.3) gets in and one from an unlisted source (192.0.2.2) is dropped'
+  control: negative
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: '101'
+    text: 'class { ''puppet_infrastructure::firewall_secure'': strict => $ssh_strict, acl => $ssh_acl, strict_purge => $firewall_strict_purge,
+      ignore_patterns => $firewall_ignore_patterns, ssh_port => $ssh_port }'
+  - path: manifests/firewall_secure.pp
+    lines: '34'
+    text: '$mylist = unique ( flatten( [ $whitelist, $acl ] ) )'
+  - path: manifests/firewall_secure.pp
+    lines: '83'
+    text: 'firewall { "100 SSH whitelist ${ip}":  chain => ''INPUT'', proto  => ''tcp'', dport  => $ssh_port, source => $ip,  action
+      => ''accept'', }'
+  - path: manifests/firewall_secure.pp
+    lines: '87'
+    text: if ( $strict == true ) {
+  - path: manifests/node_base.pp
+    lines: '4'
+    text: Boolean $ssh_strict                               = false,
+  mutates: 'on the node: creates the network namespace p8nb and the veth pair p8nb0 (node side, 192.0.2.1/24) and p8nb1 (in
+    the namespace, 192.0.2.2/24 and 192.0.2.3/24); one TCP connection attempt to 192.0.2.1:22 from each source address (nc -z,
+    5 s timeout); outcomes in /run/p8test-nb/strict.txt'
+  probe: |
+    ip netns add p8nb
+    ip link add p8nb0 type veth peer name p8nb1
+    ip link set p8nb1 netns p8nb
+    ip addr add 192.0.2.1/24 dev p8nb0
+    ip link set p8nb0 up
+    ip netns exec p8nb ip addr add 192.0.2.2/24 dev p8nb1
+    ip netns exec p8nb ip addr add 192.0.2.3/24 dev p8nb1
+    ip netns exec p8nb ip link set lo up
+    ip netns exec p8nb ip link set p8nb1 up
+    sleep 2
+    install -d -m 0700 /run/p8test-nb
+    for src in 192.0.2.3 192.0.2.2; do
+      if ip netns exec p8nb nc -z -w 5 -s "$src" 192.0.2.1 22 2>/dev/null; then echo "$src in"; else echo "$src dropped"; fi
+    done > /run/p8test-nb/strict.txt
+  effect: |
+    cat /run/p8test-nb/strict.txt
+  expect:
+    rc: 0
+    stdout: \A192\.0\.2\.3 in\n192\.0\.2\.2 dropped\n\Z
+- id: prod-after-a-reboot-the-boot-ran-the-agent
+  variant: prod
+  what: 'with run_puppet_on_boot true the node''s next boot runs the agent: after a reboot, puppet_boot_run.service ran
+    during this boot and succeeded, its log is this boot''s, it ran the agent once and the agent applied its catalog,
+    and the agent''s last run is from this boot'
+  control: negative
+  after_reboot: true
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: 163-165
+    text: if ($run_puppet_on_boot){
+  - path: files/etc/puppet_boot_run.sh
+    lines: 33-36
+    text: timeout "$PUPPET_TIMEOUT" /opt/puppetlabs/bin/puppet agent -t >> "$LOG" 2>&1
+  probe: |
+    boot=$(date -d "$(uptime -s)" +%s)
+    ran=$(systemctl show -p ExecMainStartTimestampMonotonic --value puppet_boot_run.service 2>/dev/null)
+    [ "${ran:-0}" -gt 0 ] 2>/dev/null && echo "the unit ran during this boot"
+    systemctl show -p Result --value puppet_boot_run.service
+    systemctl show -p ExecMainStatus --value puppet_boot_run.service
+    s=$(sed -n 's/^Puppet boot-run started at: //p' /tmp/puppet_boot_run.log 2>/dev/null)
+    [ -n "$s" ] && [ "$(date -d "$s" +%s)" -ge "$boot" ] && echo "its log is this boot's"
+    p8_count '^Running puppet.agent at' /tmp/puppet_boot_run.log
+    p8_count 'Notice: Applied catalog in ' /tmp/puppet_boot_run.log
+    last=$(sed -n 's/^ *last_run: *//p' "$(p8_agent lastrunfile)")
+    [ "${last:-0}" -ge "$boot" ] && echo "the agent's last run is from this boot"
+  expect:
+    rc: 0
+    stdout: \Athe unit ran during this boot\nsuccess\n0\nits log is this boot's\n1\n1\nthe agent's last run is from this boot\n\Z
+- id: prod-two-unmanaged-rules-are-planted
+  variant: prod
+  what: setup for the next check, two rules Puppet does not manage added to INPUT by hand, one matching the ignore pattern
+    p8test-keep
+  control: negative
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: '101'
+    text: strict_purge => $firewall_strict_purge, ignore_patterns => $firewall_ignore_patterns
+  mutates: appends two ACCEPT rules to INPUT on the node, commented p8test-keep-me (source 10.255.255.2) and p8test-other
+    (source 10.255.255.3)
+  probe: |
+    iptables -A INPUT -s 10.255.255.2/32 -m comment --comment p8test-keep-me -j ACCEPT
+    iptables -A INPUT -s 10.255.255.3/32 -m comment --comment p8test-other -j ACCEPT
+  effect: |
+    iptables -S INPUT | grep -cE 'p8test-(keep-me|other)'
+  expect:
+    rc: 0
+    stdout: \A2\n\Z
+- id: prod-the-agent-run-keeps-the-matching-rule
+  variant: prod
+  what: after the node's agent run, the rule matching node_base's firewall_ignore_patterns stays and the other unmanaged rule
+    is purged (firewall_strict_purge false, forwarded to firewall_secure)
+  control: negative
+  derived_from:
+  - path: manifests/node_base.pp
+    lines: '101'
+    text: 'class { ''puppet_infrastructure::firewall_secure'': strict => $ssh_strict'
+  - path: manifests/firewall_secure.pp
+    lines: 39-44
+    text: if ( ! $strict_purge and ! $ignore_patterns.empty )
+  mutates: none beyond reading the rules (declared mutating so it runs after the node's agent run)
+  probe: |
+    true
+  effect: |
+    iptables -S INPUT | grep -c p8test-keep-me | sed 's/^/kept: /'
+    iptables -S INPUT | grep -c p8test-other | sed 's/^/other: /'
+  expect:
+    rc: 0
+    stdout: '\Akept: 1\nother: 0\n\Z'
+apply:
+  resource_type: class
+  node: ubuntu
+  catalog:
+    Debian:
+    - class: node_base
+    RedHat:
+    - class: node_base
+  expected_run2_events:
+  - Exec[apt_update]
+  - Exec[dnf-makecache]

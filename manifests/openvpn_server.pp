@@ -1,11 +1,11 @@
-### Purpose ########
-# Configure a server running ubuntu as a OpenVPN server
-# This configuration is based on our gateway's configuration
-
-## Warnings ##
-# This class as only been tested on Ubuntu 16.04
-
-class puppet_infrastructure::openvpn_server (
+# @summary Makes the node an OpenVPN server whose clients are bridged onto a LAN.
+#
+# Configures lo, lan_iface and the bridge lan_bridge_iface (LAN address) for ifupdown, runs the OpenVPN server
+# 'infra_populi' (UDP, tap0, PAM logins, bridged address pool, pushed DNS) and sets client isolation by sysctl.
+# Needs ca.crt, server.crt, server.key and dh2048.pem in openvpn/keys of the master's extra_files mount.
+#
+# Module dependencies: puppet-network, puppet-openvpn, thias-sysctl, puppetlabs-stdlib.
+class infra_populi::openvpn_server (
 
     $lan_static_ip,
     $lan_netmask,
@@ -32,7 +32,7 @@ class puppet_infrastructure::openvpn_server (
 ){
     $major_release = $facts['os']['release']['major']
 
-    package { [ 'ifupdown', 'bridge-utils']: ensure => present }
+    ensure_packages(['ifupdown', 'bridge-utils'], { 'ensure' => 'present' })
 
     # enabling the service, following these instruction
     # https://askubuntu.com/questions/1031709/ubuntu-18-04-switch-back-to-etc-network-interfaces
@@ -114,19 +114,13 @@ class puppet_infrastructure::openvpn_server (
                       },
     }
 
-    service { 'openvpn-server@puppet_infrastructure':
-        ensure   => 'running',
-        enable   => 'true',
-        provider => 'systemd',
-    }
-
     # security files for openvpn server 
     file {"${openvpn_keys_dir}/ca.crt":
         mode   => '0644',
         owner  => 'root',
         group  => 'root',
         source => "puppet:///extra_files/${openvpn_keys_subdir}/ca.crt",
-        notify => Service['openvpn-server@puppet_infrastructure'],
+        notify => Service['openvpn-server@infra_populi'],
     }
 
     file {"${openvpn_keys_dir}/dh2048.pem":
@@ -134,7 +128,7 @@ class puppet_infrastructure::openvpn_server (
         owner  => 'root',
         group  => 'root',
         source => "puppet:///extra_files/${openvpn_keys_subdir}/dh2048.pem",
-        notify => Service['openvpn-server@puppet_infrastructure'],
+        notify => Service['openvpn-server@infra_populi'],
     }
 
     file {"${openvpn_keys_dir}/server.crt":
@@ -142,15 +136,18 @@ class puppet_infrastructure::openvpn_server (
         owner  => 'root',
         group  => 'root',
         source => "puppet:///extra_files/${openvpn_keys_subdir}/server.crt",
-        notify => Service['openvpn-server@puppet_infrastructure'],
+        notify => Service['openvpn-server@infra_populi'],
     }
 
+    # The server's private key readable by root only (OpenVPN reads it as root; persist_key keeps it)
+    # show_diff false, so an agent run that replaces the key prints no content diff of it and its report carries none
     file {"${openvpn_keys_dir}/server.key":
-        mode   => '0644',
-        owner  => 'root',
-        group  => 'root',
-        source => "puppet:///extra_files/${openvpn_keys_subdir}/server.key",
-        notify => Service['openvpn-server@puppet_infrastructure'],
+        mode      => '0600',
+        owner     => 'root',
+        group     => 'root',
+        show_diff => false,
+        source    => "puppet:///extra_files/${openvpn_keys_subdir}/server.key",
+        notify    => Service['openvpn-server@infra_populi'],
     }
 
     #Set the default path of the config file
@@ -158,12 +155,20 @@ class puppet_infrastructure::openvpn_server (
       server_directory => '/etc/openvpn/server',
     }
 
+    # OpenVPN 2.6 ignores `cipher` when negotiating and accepts only its data-ciphers (default
+    # AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305), so a client using $cipher was refused: keep those, then accept $cipher.
+    $data_ciphers = join(unique(['AES-256-GCM', 'AES-128-GCM', 'CHACHA20-POLY1305', $cipher]), ':')
+
+    # puppet-openvpn writes `compression` as a line of its own and leaves it out only when
+    # undef; OpenVPN has no `none` directive, so the documented 'none' turns compression off by leaving the line out.
+    $compression_directive = $compression ? { 'none' => undef, default => $compression }
+
     # configuration of the openvpn server itself
-    openvpn::server { 'puppet_infrastructure':
+    openvpn::server { 'infra_populi':
         verb                     => '3',
         user                     => 'nobody',
         proto                    => 'udp',
-        compression              => $compression,
+        compression              => $compression_directive,
         dev                      => 'tap0',
         username_as_common_name  => true,
         pam                      => true,
@@ -182,8 +187,7 @@ class puppet_infrastructure::openvpn_server (
         tls_auth                 => false,
         require                  => [ File["${openvpn_keys_dir}/ca.crt"], File["${openvpn_keys_dir}/dh2048.pem"], File["${openvpn_keys_dir}/server.crt"], File["${openvpn_keys_dir}/server.key"] ],
         local                    => $local,
-        custom_options           => { 'reneg-sec' => $reneg_sec, 'verify-client-cert' => 'none' },
-        notify                   => Service['openvpn-server@puppet_infrastructure'],
+        custom_options           => { 'reneg-sec' => $reneg_sec, 'verify-client-cert' => 'none', 'data-ciphers' => $data_ciphers },
     }
 
     file { '/usr/lib/openvpn':
@@ -203,9 +207,9 @@ class puppet_infrastructure::openvpn_server (
         mode    => '0755',
         owner   => 'root',
         group   => 'root',
-        source  => 'puppet:///modules/puppet_infrastructure/openvpn/openvpn-up.sh',
+        source  => 'puppet:///modules/infra_populi/openvpn/openvpn-up.sh',
         require => Package[ 'openvpn' ],
-        notify  => Service['openvpn'],
+        notify  => Service['openvpn-server@infra_populi'],
     }
 
     sysctl  { 'net.ipv4.conf.br0.proxy_arp_pvlan': value => $proxy_arp  }

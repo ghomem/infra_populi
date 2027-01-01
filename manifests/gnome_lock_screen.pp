@@ -1,7 +1,11 @@
-# Enforce GNOME screen lock policy using system dconf settings.
+# @summary Enforces a GNOME screen lock policy through the system dconf database.
 #
-# This is intended for Ubuntu/GNOME desktops.
-class puppet_infrastructure::gnome_lock_screen (
+# Installs dconf-cli and writes the dconf user profile and a local database entry that sets the idle delay
+# (screenlock_timeout_minutes), turns the screen lock on and sets its delay (screenlock_grace_seconds); the three keys
+# are locked against user changes, and dconf update recompiles the database when they change.
+#
+# Module dependencies: none.
+class infra_populi::gnome_lock_screen (
   Integer $screenlock_timeout_minutes = 5,
   Integer $screenlock_grace_seconds   = 0,
 ) {

@@ -1,4 +1,11 @@
-class puppet_infrastructure::extra_packages_el {
+# @summary Enables the EPEL and CodeReady Builder repositories on a RHEL machine.
+#
+# Installs the EPEL repository package for the machine's major version, then enables the CodeReady Builder
+# repository for that version and architecture, each unless already done. RHEL only: it uses sudo, dnf, rpm and
+# subscription-manager and has no OS check.
+#
+# Module dependencies: none.
+class infra_populi::extra_packages_el {
 
   $os_major_version = $facts['os']['release']['major']
   $os_architecture = $facts['os']['architecture']

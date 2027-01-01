@@ -1,11 +1,14 @@
 #!/bin/bash
+# Example Hashman plugin: run the agent once no other agent run holds its lock. The lock file is where the agent's own
+# puppet.conf puts it (HQ 2026-12-15 (3): never an assumed agent directory; a node installer keeps /var/lib/puppet,
+# a default OpenVox agent such as a master's uses /opt/puppetlabs/puppet/cache).
 
-LOCKFILE=/var/lib/puppet/state/agent_catalog_run.lock
+PUPPET=/opt/puppetlabs/bin/puppet
+LOCKFILE="$($PUPPET config print agent_catalog_run_lockfile --section agent)"
 DELAY=2
 
-while [ -f $LOCKFILE ]; do
+while [ -f "$LOCKFILE" ]; do
     sleep $DELAY
 done
 
-puppet agent --test
-
+$PUPPET agent --test

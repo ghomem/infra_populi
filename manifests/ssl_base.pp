@@ -1,26 +1,11 @@
-### Purpose ########
-# This defined type is used by our classes which control the deploy
-# of ssl certs and keys for different types of services in different distributions
-### Outputs ########
-# The key file is placed in the node in:
-#   ${ssl_private/dir}/${myprefix}.key
-# The certificate is formated and/or bundled as needed by
-# the service and it is placed in the node in:
-#   ${ssl_certs_dir}/${myprefix}.${myservice}.bundle.crt
-# The service is restarted if the certificate changes.
-### Inputs ########
-# Strings:
-#   see below the class parameters
-# Files:
-#   certificate key to be found in master at:
-#     puppet:///extra_files/ssl/${myprefix}.key
-#   certificate to be found in master at:
-#     puppet:///extra_files/ssl/${myprefix}.crt
-#   intermediate certificates to be found in master at:
-#     puppet:///extra_files/ssl/${myprefix}.intermediate.crt
-### Environment ####
-# OS: ubuntu 16.04 (nginx and postfix), CentOS 7 (nginx)
-define puppet_infrastructure::ssl_base (
+# @summary Defines one service's TLS key and certificate bundle, and restarts the service when either changes.
+#
+# Copies <myprefix>'s key from puppet:///extra_files/ssl/ into the OS family's private key directory and bundles its
+# certificate and intermediates in /etc/ssl/certs. Needs Service[$myservicename] declared elsewhere; it does not
+# manage the directories. Two declarations with the same myprefix collide, even for different services.
+#
+# Module dependencies: puppetlabs-concat.
+define infra_populi::ssl_base (
   # For each parameter we set the Data Type (so that we get and error if there is an unexpected data type as input)
   # We also avoid setting a default such as "" (so that we avoid doing anything if the mandatory inputs are not given)
 
@@ -82,18 +67,20 @@ define puppet_infrastructure::ssl_base (
   }
 
   # Key file: always created, always notifies service
+  # show_diff false, so an agent run that replaces the key prints no content diff of it and its report carries none
   file { $key_file:
-    ensure => present,
-    notify => Service[$myservicename],
-    mode   => '0600',
-    owner  => $owner,
-    group  => $group,
-    source => $key_source,
+    ensure    => present,
+    show_diff => false,
+    notify    => Service[$myservicename],
+    mode      => '0600',
+    owner     => $owner,
+    group     => $group,
+    source    => $key_source,
   }
 
   # If the service is not one of the “known” ones, log a warning rather than fail.
     unless $myservice in ['nginx','postfix'] {
-    notify { "WARNING: puppet_infrastructure::ssl_base ${myprefix}: Externally managed service ${myservice} will be notified.": withpath => false }
+    notify { "WARNING: infra_populi::ssl_base ${myprefix}: Externally managed service ${myservice} will be notified.": withpath => false }
   }
 
   # Always do the bundling

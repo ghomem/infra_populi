@@ -1,6 +1,10 @@
-### Purpose ########
-# This class implements prerequisites for the backup_base_rsync defined type
-class puppet_infrastructure::backup_rsnapshot_pre {
+# @summary Installs what infra_populi::backup_rsnapshot backups need.
+#
+# Installs the rsnapshot package, creates /etc/rsnapshot.d for the backups' configurations, and installs the helper
+# rdiff.sh into the directory of the Hiera key filesystem::bindir.
+#
+# Module dependencies: none.
+class infra_populi::backup_rsnapshot_pre {
 
   $bindir  = lookup('filesystem::bindir')
 
@@ -17,7 +21,7 @@ class puppet_infrastructure::backup_rsnapshot_pre {
     mode   => '0755',
     owner  => 'root',
     group  => 'root',
-    source => 'puppet:///modules/puppet_infrastructure/backups/rdiff.sh',
+    source => 'puppet:///modules/infra_populi/backups/rdiff.sh',
   }
 
 }

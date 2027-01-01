@@ -1,24 +1,11 @@
-### Purpose ########
-# This defined resource configures ssh-server to restrict the given user to only use SFTP,
-# only in the given folder, and only from the given IP(s).
-### Warning ########
-## 1
-##   We do not manage the user here, neither the directory, and neither the parent (root jail) directories.
-## 2
-##   Notice that puppet_infrastructure restricts ssh access to certain groups so to allow SFTP access the user
-##   needs to belong to a group that allows for that. Set the corresponding hiera key e.g. to
-##   examplehostname::ssh::othergroups: 'sftp_in sftp_out'
-## 3
-##   If you need to allow the SFTP acess with password auth,
-##   you do NOT need to allow general SSH password authentication.
-##   Setting this for the SFTP jail is enough (see the defined type parameters below).
-### Justifications #
-# We do not use the puppet forge module puppet-sftp_jail just because it does not allow to add IP restrictions.
-# But it is a promising alternative to be considered (e.g. if IP restrictions are in the future implemented via firewall).
-### Dependencies ###
-# The given directory exists (notice read&write permission are those given to the user/group as per linux permissions)
-# and only root has write access to parent folders and others have execution permissions (ssh-server sftp-server requirement)
-define puppet_infrastructure::sftp_only(
+# @summary Defines an SFTP-only jail: one user limited to SFTP in one directory, and only from the given addresses.
+#
+# Adds sshd Match blocks: from a whitelisted address (any, if the list is empty) the user gets internal-sftp chrooted
+# to the directory's parent, with no forwarding; from any other address the user is denied. It manages neither the
+# user nor the directories.
+#
+# Module dependencies: puppetlabs-stdlib, saz-ssh.
+define infra_populi::sftp_only(
   # Mandatory arguments
   String $user_name,
   # if the array is empty conections from any IP are allowed
