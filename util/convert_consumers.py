@@ -5,7 +5,7 @@ on any leftover old name. Run it on a copy of each repository (wiki: Moving from
 infra_populi).
 
   convert_consumers.py convert <dir> [--to <name>] [--dry-run] [--quiet]
-      every text file under <dir> (node definitions of puppet-nodes or meaningful_puppet, Hiera data with its
+      every text file under <dir> (node definitions of a nodes repository or a site module, Hiera data with its
       automatic parameter keys and values, Hashman's generated user declarations, the operator's params directory):
       each form of the old name becomes the new one's (`puppet_infrastructure::` -> `infra_populi::`,
       `Puppet_infrastructure::` -> `Infra_populi::`, `puppet-infrastructure` -> `infra-populi`, e.g. a localdir path);
