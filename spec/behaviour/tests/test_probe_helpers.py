@@ -65,6 +65,7 @@ def test_count_sums_files_and_reads_stdin_and_is_zero_without_matches(tmp_path):
     assert r.stdout == "3\nrc=0\n0\nrc=0\n2\n0\nrc=0\n"
 
 
+@pytest.mark.skipif(shutil.which("ss") is None, reason="needs ss (iproute2)")
 def test_listening_tcp_open_and_closed(listener):
     closed = free_port()
     r = sh(f"p8_listening {listener}; p8_tcp 127.0.0.1 {listener}; p8_tcp 127.0.0.1 {closed} 1; echo rc=$?; "
@@ -142,6 +143,7 @@ def test_tls_accepts_the_served_version_and_refuses_the_other(tmp_path):
     assert r.stdout == "accepted\nrefused\nrefused\n"
 
 
+@pytest.mark.skipif(shutil.which("ss") is None, reason="needs ss (iproute2)")
 def test_hold_returns_at_once_and_ends_the_connection_after_its_seconds(listener):
     start = time.monotonic()
     r = sh(f"p8_hold 127.0.0.1 {listener} 3; echo rc=$?")
