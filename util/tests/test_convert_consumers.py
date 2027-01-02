@@ -20,7 +20,7 @@ def fixtures(root):
     (root / "nodes" / "p8test-web.pp").write_text(
         "node 'p8test-web.example.invalid' {\n  include puppet_infrastructure::node_base\n"
         "  class { 'puppet_infrastructure::nginx_frontend': domain => 'p8test.example.invalid' }\n"
-        "  include meaningful_puppet::meaningful_desktop\n"
+        "  include site_module::site_desktop\n"
         "  Class['Puppet_infrastructure::ssl_base'] -> Service['nginx']\n}\n")
     (root / "data").mkdir()
     (root / "data" / "common.yaml").write_text(
@@ -49,7 +49,7 @@ def test_convert_renames_every_form_and_every_name_and_leaves_the_rest(tmp_path)
     assert p.returncode == 0, p.stdout + p.stderr
     node = (tmp_path / "nodes" / "p8test-web.pp").read_text()
     assert "include infra_populi::node_base" in node and "class { 'infra_populi::nginx_frontend'" in node
-    assert "Class['Infra_populi::ssl_base']" in node and "include meaningful_puppet::meaningful_desktop" in node
+    assert "Class['Infra_populi::ssl_base']" in node and "include site_module::site_desktop" in node
     assert (tmp_path / "data" / "common.yaml").read_text() == (
         "filesystem::localdir: /opt/infra-populi\ninfra_populi::openvpn_server::local: '203.0.113.50'\n"
         "classes:\n  - infra_populi::sync\n")
